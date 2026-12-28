@@ -26,9 +26,11 @@ export interface PlayerIo {
   /**
    * BUG-0429 (Issue #1551): startet ein langlaufendes Programm, auf dessen Ende der Hub nicht wartet —
    * `--daemon` ist der Daemon selbst. `onExit` meldet das Ende genau einmal, solange der Hub läuft
-   * (`null`: nicht gestartet). stdio bleibt unverbunden, und der Prozess hält den Hub nicht offen.
+   * (`null`: nicht gestartet). stdio bleibt ohne Rohr zum Hub, und der Prozess hält den Hub nicht offen.
+   * BUG-0438 (Issue #1595): `ausgabe` ist der letzte Rest von stderr — was der Prozess beim Ende sagte
+   * („cliamp is already running“); leer, wenn er schwieg.
    */
-  startProcess(file: string, args: readonly string[], onExit: (code: number | null) => void): void;
+  startProcess(file: string, args: readonly string[], onExit: (code: number | null, ausgabe: string) => void): void;
 }
 
 /**
@@ -48,7 +50,8 @@ export interface CliampTransport {
   /**
    * BUG-0429 (Issue #1551): startet `--daemon` als langlaufenden Prozess. `--daemon` ist der Daemon
    * selbst („run headless, serving IPC") und beendet sich nicht — `ok()` wartete auf seinen Exit und
-   * erschlug ihn nach der Frist. `onExit` meldet das Ende (`null`: nicht gestartet).
+   * erschlug ihn nach der Frist. `onExit` meldet das Ende (`null`: nicht gestartet) und — seit BUG-0438 —
+   * was der Start auf stderr sagte.
    */
-  startDaemon(onExit: (code: number | null) => void): void;
+  startDaemon(onExit: (code: number | null, ausgabe: string) => void): void;
 }

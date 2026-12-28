@@ -4,7 +4,7 @@ title: In der App lässt sich am Handy nichts kopieren
 status: open
 area: pwa
 opened: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 models: []
 adr: []
 skills: []
@@ -83,3 +83,13 @@ im Kopf, nicht hier.
   - **Result:** offen — Sichtprüfung am Gerät (P000).
   - **Decision:** offen.
   - **Evidence:** —
+
+- V5 2026-12-28
+  - **Context:** E2E-Hub, Handy-Projekt, Terminal-Seite (EPIC-P128 T128.4).
+  - **Change:** `copy` meldet sein Ergebnis; „Kopiert“ erst danach, sonst Fehler. „Als Text“ öffnet den Verlauf als markierbaren Text.
+  - **Why:** Der Terminal-Port verwarf das Ergebnis von `copyIntoShelf`, die Seite konnte einen Fehlschlag nicht zeigen.
+  - **Hypothesis:** Ein abgelehntes Kopieren blieb im Terminal unsichtbar.
+  - **Expected (before the test):** Lehnen API und Rückfall ab, steht eine Fehlermeldung da und nirgends „Kopiert“; gelingt es, steht „Kopiert“ da und der Text liegt in der Zwischenablage. Umbrochene Zeilen erscheinen in „Als Text“ als eine Zeile.
+  - **Result:** Bestätigt. Bei abgelehnter API und abgelehntem Rückfall steht die Fehlermeldung da und nirgends „Kopiert“; bei Erfolg liegt der Text in der Zwischenablage. 300 Zeichen lange Ausgabe erscheint als eine Zeile.
+  - **Decision:** übernommen. Offen bleibt das echte Gerät (T000.85).
+  - **Evidence:** `e2e/specs/terminal-eingabe.spec.ts`, `apps/pwa/test/features/terminal/use-terminal-clipboard.test.ts`

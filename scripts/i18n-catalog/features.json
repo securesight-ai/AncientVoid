@@ -1225,28 +1225,33 @@
       "en": "Tile layout"
     },
     {
+      "key": "app.token_scope",
+      "de": "Kopple diesen Browser einmal pro Hub-Adresse. NetBird und Tailscale haben getrennte Anmeldungen.",
+      "en": "Pair this browser once per hub address. NetBird and Tailscale have separate sign-ins."
+    },
+    {
       "key": "app.token_intro_1",
-      "match": "Device-Token eingeben. Es kommt vom Setup-Wizard oder wird mit",
-      "de": "Device-Token eingeben. Es kommt vom Setup-Wizard oder wird mit",
-      "en": "Enter the device token. It comes from the setup wizard or is issued with"
+      "match": "Wo finde ich meinen Token?",
+      "de": "Wo finde ich meinen Token?",
+      "en": "Where can I find my token?"
     },
     {
       "key": "app.token_intro_2",
-      "match": "auf dem Rechner mit dem Hub\n        ausgestellt — nie in eine Adresse kopieren.",
-      "de": "auf dem Rechner mit dem Hub\n        ausgestellt — nie in eine Adresse kopieren.",
-      "en": "on the machine running the hub\n        — never copy it into an address."
+      "match": "Nutze den Token aus dem Setup oder erstelle ihn am Hub-Rechner mit einem eigenen Gerätenamen. Teile ihn nie im Chat oder per Link.",
+      "de": "Nutze den Token aus dem Setup oder erstelle ihn am Hub-Rechner mit einem eigenen Gerätenamen. Teile ihn nie im Chat oder per Link.",
+      "en": "Use the token from setup or create one on the hub computer with a unique device name. Never share it in chat or in a link."
     },
     {
       "key": "app.token_issue",
-      "match": "hubctl token issue &lt;label&gt;",
-      "de": "hubctl token issue &lt;label&gt;",
-      "en": "hubctl token issue <label>"
+      "match": "hubctl token issue mein-telefon",
+      "de": "hubctl token issue mein-telefon",
+      "en": "hubctl token issue my-phone"
     },
     {
       "key": "app.token_placeholder",
-      "match": "z. B. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s",
-      "de": "z. B. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s",
-      "en": "e.g. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s"
+      "match": "Token einfügen",
+      "de": "Token einfügen",
+      "en": "Paste token"
     },
     {
       "key": "approvals.allow",
@@ -12613,6 +12618,26 @@
       "en": "Density"
     },
     {
+      "key": "settings.bg_cube",
+      "de": "Würfel im Hintergrund",
+      "en": "Cube in the background"
+    },
+    {
+      "key": "settings.bg_cube_hint",
+      "de": "Der Runenwürfel liegt sehr schwach hinter der ganzen App",
+      "en": "The rune cube sits very faintly behind the whole app"
+    },
+    {
+      "key": "settings.bg_gradient",
+      "de": "Farbverlauf im Hintergrund",
+      "en": "Gradient in the background"
+    },
+    {
+      "key": "settings.bg_gradient_hint",
+      "de": "Ein leichter Schein in der Akzentfarbe an zwei Ecken",
+      "en": "A light glow in the accent colour in two corners"
+    },
+    {
       "key": "settings.depth3d",
       "de": "3D-Tiefe",
       "en": "3D depth"
@@ -13461,12 +13486,6 @@
       "match": "Einstellungen nicht erreichbar.",
       "de": "Einstellungen nicht erreichbar.",
       "en": "Settings unreachable."
-    },
-    {
-      "key": "settings.shortcut_hints",
-      "match": "Shortcut-Hinweise",
-      "de": "Shortcut-Hinweise",
-      "en": "Shortcut hints"
     },
     {
       "key": "settings.sidebar_order",
@@ -16495,9 +16514,8 @@
     },
     {
       "key": "vault.note_changed",
-      "match": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
-      "de": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
-      "en": "The note changed in the meantime — reload and try again (no silent loss)."
+      "de": "Die Notiz hat sich unterdessen geändert. Beide Fassungen sind noch da, gespeichert wird erst nach deiner Wahl.",
+      "en": "The note changed in the meantime. Both versions are still here, nothing is saved until you choose."
     },
     {
       "key": "vault.notes",
@@ -16518,9 +16536,8 @@
     },
     {
       "key": "vault.offline_locked",
-      "match": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
-      "de": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
-      "en": "Offline — saving locked, the text stays in the window."
+      "de": "Offline. Speichern gesperrt, dein Text bleibt auf diesem Gerät und geht danach von selbst hinaus.",
+      "en": "Offline. Saving is locked, your text stays on this device and is sent once you are back."
     },
     {
       "key": "vault.open_in_obsidian",
@@ -16871,6 +16888,46 @@
       "en": "working"
     },
     {
+      "key": "overview.modal_target",
+      "de": "Öffnet in Fenster {n}",
+      "en": "Opens in window {n}"
+    },
+    {
+      "key": "overview.modal_waiting",
+      "de": "{n} warten auf dich",
+      "en": "{n} are waiting for you"
+    },
+    {
+      "key": "overview.modal_waiting_one",
+      "de": "1 wartet auf dich",
+      "en": "1 is waiting for you"
+    },
+    {
+      "key": "overview.modal_filter",
+      "de": "Titel, Projekt oder Agent",
+      "en": "Title, project or agent"
+    },
+    {
+      "key": "overview.modal_group",
+      "de": "Nach Zustand filtern",
+      "en": "Filter by state"
+    },
+    {
+      "key": "overview.modal_archive",
+      "de": "Archiv einschließen",
+      "en": "Include archive"
+    },
+    {
+      "key": "overview.modal_no_match",
+      "de": "Keine Session passt zum Filter.",
+      "en": "No session matches the filter."
+    },
+    {
+      "key": "overview.modal_all",
+      "de": "Alle {n} zeigen",
+      "en": "Show all {n}"
+    },
+    {
       "key": "session.side_background",
       "de": "Background Task",
       "en": "Background task"
@@ -17014,6 +17071,596 @@
       "key": "session.shell_unknown_host",
       "de": "Dieser Rechner kennt den Weg nicht (älterer Stand) — den Hub dort aktualisieren.",
       "en": "This machine does not know the way (older version) — update the hub there."
+    },
+    {
+      "key": "windows.desk_name",
+      "de": "Bildschirm {n}",
+      "en": "Screen {n}"
+    },
+    {
+      "key": "windows.desk_new",
+      "de": "Weiterer Bildschirm",
+      "en": "Another screen"
+    },
+    {
+      "key": "windows.desk_move",
+      "de": "Auf Bildschirm …",
+      "en": "To screen …"
+    },
+    {
+      "key": "windows.desk_move_title",
+      "de": "Gewählte Kachel auf einen anderen Bildschirm verschieben",
+      "en": "Move the selected tile to another screen"
+    },
+    {
+      "key": "windows.desk_move_to",
+      "de": "Auf Bildschirm {n} verschieben",
+      "en": "Move to screen {n}"
+    },
+    {
+      "key": "windows.desk_move_new",
+      "de": "Neuer Bildschirm",
+      "en": "New screen"
+    },
+    {
+      "key": "windows.desk_closed",
+      "de": "Geschlossene Bildschirme lassen sich wieder öffnen.",
+      "en": "Closed screens can be opened again."
+    },
+    {
+      "key": "windows.desk_reopen",
+      "de": "Bildschirm {n} öffnen",
+      "en": "Open screen {n}"
+    },
+    {
+      "key": "windows.desk_discard",
+      "de": "Bildschirm {n} verwerfen",
+      "en": "Discard screen {n}"
+    },
+    {
+      "key": "app.key_sessions",
+      "de": "Sessions öffnen",
+      "en": "Open sessions"
+    },
+    {
+      "key": "app.key_sessions_say",
+      "de": "zeig alle Sessions",
+      "en": "show all sessions"
+    },
+    {
+      "key": "app.key_question",
+      "de": "Nächste offene Frage",
+      "en": "Next open question"
+    },
+    {
+      "key": "app.key_question_say",
+      "de": "nächste Frage",
+      "en": "next question"
+    },
+    {
+      "key": "app.key_answer",
+      "de": "Antwortfeld",
+      "en": "Reply field"
+    },
+    {
+      "key": "app.key_answer_say",
+      "de": "antworte: weiter so",
+      "en": "answer: keep going"
+    },
+    {
+      "key": "app.key_new",
+      "de": "Neue Session",
+      "en": "New session"
+    },
+    {
+      "key": "app.key_new_say",
+      "de": "neue Session",
+      "en": "new session"
+    },
+    {
+      "key": "app.key_speak",
+      "de": "Befehl sprechen",
+      "en": "Speak a command"
+    },
+    {
+      "key": "app.key_terminal",
+      "de": "Terminal öffnen",
+      "en": "Open terminal"
+    },
+    {
+      "key": "app.key_terminal_say",
+      "de": "öffne Terminal",
+      "en": "open terminal"
+    },
+    {
+      "key": "app.key_notes",
+      "de": "Notizen öffnen",
+      "en": "Open notes"
+    },
+    {
+      "key": "app.key_notes_say",
+      "de": "öffne Notizen",
+      "en": "open notes"
+    },
+    {
+      "key": "app.key_list",
+      "de": "Liste ein- oder ausklappen",
+      "en": "Show or hide the list"
+    },
+    {
+      "key": "app.key_list_say",
+      "de": "Liste ausblenden",
+      "en": "hide the list"
+    },
+    {
+      "key": "app.key_desk",
+      "de": "Weiterer Bildschirm",
+      "en": "Another screen"
+    },
+    {
+      "key": "app.key_desk_say",
+      "de": "öffne weiteren Bildschirm",
+      "en": "open another screen"
+    },
+    {
+      "key": "app.key_tile",
+      "de": "Fenster wählen",
+      "en": "Select a window"
+    },
+    {
+      "key": "app.key_tile_say",
+      "de": "Fenster zwei",
+      "en": "window two"
+    },
+    {
+      "key": "app.key_layout",
+      "de": "Nächstes Layout",
+      "en": "Next layout"
+    },
+    {
+      "key": "app.key_layout_say",
+      "de": "nächstes Layout",
+      "en": "next layout"
+    },
+    {
+      "key": "app.key_search",
+      "de": "Suchen und Befehle",
+      "en": "Search and commands"
+    },
+    {
+      "key": "app.key_files",
+      "de": "Projektbaum",
+      "en": "Project tree"
+    },
+    {
+      "key": "app.key_home",
+      "de": "Zur Übersicht",
+      "en": "Go to overview"
+    },
+    {
+      "key": "app.key_home_say",
+      "de": "zeig die Übersicht",
+      "en": "show the overview"
+    },
+    {
+      "key": "app.key_dictate",
+      "de": "Text diktieren",
+      "en": "Dictate text"
+    },
+    {
+      "key": "app.key_swap",
+      "de": "Fenster tauschen",
+      "en": "Swap windows"
+    },
+    {
+      "key": "app.key_close_tile",
+      "de": "Fenster schließen",
+      "en": "Close window"
+    },
+    {
+      "key": "app.key_phrase_or",
+      "de": "oder „{text}“",
+      "en": "or “{text}”"
+    },
+    {
+      "key": "app.key_phrase",
+      "de": "sag „{text}“",
+      "en": "say “{text}”"
+    },
+    {
+      "key": "app.key_no_question",
+      "de": "Keine offene Frage",
+      "en": "No open question"
+    },
+    {
+      "key": "app.key_suggest",
+      "de": "Als Nächstes lernen",
+      "en": "Learn next"
+    },
+    {
+      "key": "app.key_filter",
+      "de": "Kürzel suchen",
+      "en": "Search shortcuts"
+    },
+    {
+      "key": "app.key_stand_neu",
+      "de": "neu",
+      "en": "new"
+    },
+    {
+      "key": "app.key_stand_uebt",
+      "de": "übt",
+      "en": "practising"
+    },
+    {
+      "key": "app.key_stand_sitzt",
+      "de": "sitzt",
+      "en": "learned"
+    },
+    {
+      "key": "app.key_none_found",
+      "de": "Kein Kürzel gefunden",
+      "en": "No shortcut found"
+    },
+    {
+      "key": "settings.keys_title",
+      "de": "Tastatur und Sprache",
+      "en": "Keyboard and voice"
+    },
+    {
+      "key": "settings.keys_learn",
+      "de": "Kürzel lernen",
+      "en": "Learn shortcuts"
+    },
+    {
+      "key": "settings.keys_learn_hint",
+      "de": "Wer klickt, sieht ab und zu kurz das passende Kürzel. Aus heißt: keine Hinweise, alle Kürzel wirken weiter.",
+      "en": "Clicking now and then briefly shows the matching shortcut. Off means no hints; all shortcuts keep working."
+    },
+    {
+      "key": "settings.keys_example",
+      "de": "So sieht der Hinweis aus",
+      "en": "What the hint looks like"
+    },
+    {
+      "key": "settings.keys_speech",
+      "de": "Sprachvorschläge",
+      "en": "Voice suggestions"
+    },
+    {
+      "key": "settings.keys_speech_hint",
+      "de": "Der Hinweis nennt auch den Satz zum Sprechen",
+      "en": "The hint also names the phrase to say"
+    },
+    {
+      "key": "settings.keys_badges",
+      "de": "Kürzel an Knöpfen",
+      "en": "Shortcuts on buttons"
+    },
+    {
+      "key": "settings.keys_badges_hint",
+      "de": "Zeigt die Tasten direkt am Knopf",
+      "en": "Shows the keys right on the button"
+    },
+    {
+      "key": "settings.keys_badges_off",
+      "de": "Aus",
+      "en": "Off"
+    },
+    {
+      "key": "settings.keys_badges_alt",
+      "de": "Alt halten",
+      "en": "Hold Alt"
+    },
+    {
+      "key": "settings.keys_badges_always",
+      "de": "Immer",
+      "en": "Always"
+    },
+    {
+      "key": "settings.keys_progress",
+      "de": "Lernstand",
+      "en": "Learning progress"
+    },
+    {
+      "key": "settings.keys_progress_hint",
+      "de": "Zähler je Kürzel, nur auf diesem Gerät",
+      "en": "Counters per shortcut, on this device only"
+    },
+    {
+      "key": "settings.keys_reset",
+      "de": "Lernstand zurücksetzen",
+      "en": "Reset progress"
+    },
+    {
+      "key": "settings.keys_reset_done",
+      "de": "Zurückgesetzt",
+      "en": "Reset"
+    },
+    {
+      "key": "commands.not_here",
+      "de": "Das geht hier gerade nicht. Fenster, Liste und Layout gibt es ab Tabletbreite, weitere Bildschirme ab 1280 px.",
+      "en": "Not available here. Windows, list and layout need tablet width, further screens 1280 px."
+    },
+    {
+      "key": "commands.listening",
+      "de": "Ich höre zu. Sag einen Befehl. Esc bricht ab.",
+      "en": "Listening. Say a command. Esc cancels."
+    },
+    {
+      "key": "commands.recognizing",
+      "de": "Ich erkenne den Satz …",
+      "en": "Recognising …"
+    },
+    {
+      "key": "commands.speak",
+      "de": "Befehl sprechen",
+      "en": "Speak a command"
+    },
+    {
+      "key": "commands.speak_stop",
+      "de": "Fertig gesprochen",
+      "en": "Done speaking"
+    },
+    {
+      "key": "commands.enter_runs",
+      "de": "Enter führt aus, Esc verwirft.",
+      "en": "Enter runs it, Esc discards it."
+    },
+    {
+      "key": "terminal.as_text",
+      "de": "Als Text",
+      "en": "As text"
+    },
+    {
+      "key": "terminal.as_text_empty",
+      "de": "Noch keine Ausgabe.",
+      "en": "No output yet."
+    },
+    {
+      "key": "terminal.as_text_hint",
+      "de": "Verlauf als markierbaren Text öffnen",
+      "en": "Open the history as selectable text"
+    },
+    {
+      "key": "terminal.as_text_title",
+      "de": "Ausgabe als Text",
+      "en": "Output as text"
+    },
+    {
+      "key": "terminal.copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "terminal.copy_all",
+      "de": "Alles kopieren",
+      "en": "Copy all"
+    },
+    {
+      "key": "terminal.copy_failed",
+      "de": "Nicht kopiert, der Browser hat es abgelehnt. Der Text liegt in der Ablage der App.",
+      "en": "Not copied, the browser refused. The text is in the app's clipboard shelf."
+    },
+    {
+      "key": "terminal.open_files",
+      "de": "Dateien",
+      "en": "Files"
+    },
+    {
+      "key": "terminal.open_files_hint",
+      "de": "Projektbaum neben dem Terminal öffnen",
+      "en": "Open the project tree next to the terminal"
+    },
+    {
+      "key": "terminal.paste_line",
+      "de": "1 Zeile",
+      "en": "1 line"
+    },
+    {
+      "key": "terminal.paste_lines",
+      "de": "{n} Zeilen",
+      "en": "{n} lines"
+    },
+    {
+      "key": "terminal.paste_no_enter",
+      "de": "Der Text landet in der Eingabe. Ausgeführt wird er erst mit deiner Eingabetaste.",
+      "en": "The text lands in the prompt. It only runs when you press Enter."
+    },
+    {
+      "key": "terminal.paste_offline",
+      "de": "Keine Verbindung. Dein Text bleibt hier, gesendet wurde nichts.",
+      "en": "Not connected. Your text stays here, nothing was sent."
+    },
+    {
+      "key": "terminal.paste_retarget",
+      "de": "Für {target} übernehmen",
+      "en": "Use for {target}"
+    },
+    {
+      "key": "terminal.paste_target",
+      "de": "Ziel: {target}",
+      "en": "Target: {target}"
+    },
+    {
+      "key": "terminal.paste_target_changed",
+      "de": "Die Verbindung hat gewechselt. Dein Text bleibt hier, gesendet wurde nichts.",
+      "en": "The connection changed. Your text stays here, nothing was sent."
+    },
+    {
+      "key": "terminal.paste_text",
+      "de": "Einzufügender Text",
+      "en": "Text to paste"
+    },
+    {
+      "key": "terminal.paste_title",
+      "de": "Mehrere Zeilen einfügen?",
+      "en": "Paste several lines?"
+    },
+    {
+      "key": "terminal.paste_too_long",
+      "de": "Zu viel Text zum Einfügen (höchstens {max} Zeichen). Lege ihn als Datei ab.",
+      "en": "Too much text to paste ({max} characters at most). Save it as a file instead."
+    },
+    {
+      "key": "terminal.paste_unsafe",
+      "de": "Dieses Programm nimmt mehrere Zeilen nicht gesammelt an und würde jede sofort ausführen. Kürze auf eine Zeile.",
+      "en": "This program cannot take several lines at once and would run each one immediately. Reduce it to one line."
+    },
+    {
+      "key": "files.edit_changes",
+      "de": "Änderungen",
+      "en": "Changes"
+    },
+    {
+      "key": "files.edit_no_changes",
+      "de": "Keine Unterschiede.",
+      "en": "No differences."
+    },
+    {
+      "key": "files.edit_dirty",
+      "de": "nicht gespeichert",
+      "en": "not saved"
+    },
+    {
+      "key": "files.edit_conflict",
+      "de": "Die Datei wurde anderswo geändert. Beide Fassungen sind noch da, unten siehst du den Unterschied zu deiner.",
+      "en": "The file was changed elsewhere. Both versions are still here, the difference to yours is shown below."
+    },
+    {
+      "key": "files.edit_keep_mine",
+      "de": "Meine behalten",
+      "en": "Keep mine"
+    },
+    {
+      "key": "files.edit_take_theirs",
+      "de": "Andere übernehmen",
+      "en": "Take theirs"
+    },
+    {
+      "key": "files.indent_tabs",
+      "de": "Einrückung: Tabs",
+      "en": "Indent: tabs"
+    },
+    {
+      "key": "files.indent_spaces",
+      "de": "Einrückung: {n} Leerzeichen",
+      "en": "Indent: {n} spaces"
+    },
+    {
+      "key": "vault.status_conflict",
+      "de": "Konflikt, nicht gespeichert",
+      "en": "Conflict, not saved"
+    },
+    {
+      "key": "vault.status_saving",
+      "de": "speichere …",
+      "en": "saving …"
+    },
+    {
+      "key": "vault.status_saved",
+      "de": "gespeichert",
+      "en": "saved"
+    },
+    {
+      "key": "vault.status_draft",
+      "de": "ungespeichert, Entwurf auf diesem Gerät",
+      "en": "unsaved, draft on this device"
+    },
+    {
+      "key": "vault.status_dirty",
+      "de": "ungespeichert",
+      "en": "unsaved"
+    },
+    {
+      "key": "vault.conflict_show",
+      "de": "Andere Fassung ansehen",
+      "en": "View the other version"
+    },
+    {
+      "key": "vault.keep_both",
+      "de": "Beide behalten",
+      "en": "Keep both"
+    },
+    {
+      "key": "vault.keep_mine",
+      "de": "Meine speichern",
+      "en": "Save mine"
+    },
+    {
+      "key": "vault.take_theirs",
+      "de": "Andere übernehmen",
+      "en": "Take theirs"
+    },
+    {
+      "key": "vault.copy_suffix",
+      "de": "Kopie",
+      "en": "Copy"
+    },
+    {
+      "key": "vault.copy_failed",
+      "de": "Kopie konnte nicht angelegt werden. Dein Text steht weiter im Editor.",
+      "en": "Could not create the copy. Your text is still in the editor."
+    },
+    {
+      "key": "vault.copy_kept",
+      "de": "Deine Fassung liegt jetzt in „{name}“.",
+      "en": "Your version is now in “{name}”."
+    },
+    {
+      "key": "vault.editor_view",
+      "de": "Ansicht im Editor",
+      "en": "Editor view"
+    },
+    {
+      "key": "vault.pane_text",
+      "de": "Text",
+      "en": "Text"
+    },
+    {
+      "key": "vault.pane_preview",
+      "de": "Vorschau",
+      "en": "Preview"
+    },
+    {
+      "key": "vault.pin",
+      "de": "Anheften",
+      "en": "Pin"
+    },
+    {
+      "key": "vault.unpin",
+      "de": "Nicht mehr anheften",
+      "en": "Unpin"
+    },
+    {
+      "key": "vault.pinned",
+      "de": "Angeheftet",
+      "en": "Pinned"
+    },
+    {
+      "key": "vault.recent_folders",
+      "de": "Zuletzt genutzt",
+      "en": "Recently used"
+    },
+    {
+      "key": "vault.draft_found",
+      "de": "Auf diesem Gerät liegt ungespeicherter Text zu dieser Notiz.",
+      "en": "This device holds unsaved text for this note."
+    },
+    {
+      "key": "vault.draft_resume",
+      "de": "Weiterschreiben",
+      "en": "Continue writing"
+    },
+    {
+      "key": "files.edit_draft_found",
+      "de": "In diesem Tab liegt ungespeicherter Text zu dieser Datei.",
+      "en": "This tab holds unsaved text for this file."
+    },
+    {
+      "key": "files.edit_draft_resume",
+      "de": "Weiterschreiben",
+      "en": "Continue writing"
     }
   ]
 }

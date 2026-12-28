@@ -2,6 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useCommandsFrame } from "../application/frame-context.ts";
 import { useCommandRun } from "../application/use-command-run.ts";
 import { useCommandSources } from "../application/use-command-sources.ts";
+import { useCommandVoice } from "../application/use-command-voice.ts";
 import { runClientStep } from "./run-client-step.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { COMMANDS as EXAMPLES, quickMatches, type QuickTarget } from "../application/quick.ts";
@@ -11,11 +12,11 @@ import { CommandOutcome } from "./CommandOutcome.tsx";
 import { QuickJumps } from "./QuickJumps.tsx";
 import { deviceSession } from "../../../shared/session/device.ts";
 import { tCommands } from "../i18n.ts";
-const commandBarListeners = new Set<() => void>();
+const commandBarListeners = new Set<(listen: boolean) => void>();
 
 /** Open the command bar from anywhere. */
-export function openCommandBar(): void {
-  for (const fn of commandBarListeners) fn();
+export function openCommandBar(opts: { listen?: boolean } = {}): void {
+  for (const fn of commandBarListeners) fn(opts.listen === true);
 }
 /**
  * T9.4 (ADR-0027): one text entry for the whole hub — Ctrl/Cmd+K or ✦.
@@ -31,8 +32,30 @@ export function CommandBar({
   const { shell } = useCommandsFrame();
   const [open, setOpen] = useState(embedded);
   const [text, setText] = useState("");
-  const { plan, answers, setAnswers, busy, message, results, edit, setEdit, execute, submit, reset } = useCommandRun(embedded, (step) => runClientStep(shell, step), () => setOpen(false));
+  const { plan, answers, setAnswers, busy, message, results, edit, setEdit, execute, submit, reset } = useCommandRun(embedded, (step) => {
+    // Erst den Fokus zurück, dann handeln: sonst holt das Schließen ihn aus dem Ziel des Schritts wieder heraus.
+    giveBack();
+    try {
+      return runClientStep(shell, step);
+    } catch (err) {
+      input.current?.focus();
+      throw err;
+    }
+  }, (done) => {
+    // Hier und nicht im Effekt unten: mit dem Schließen verfällt das Ergebnis.
+    if (spoken.current) shell.noteSpoken(done.steps[0]!);
+    spoken.current = false;
+    setOpen(false);
+  });
   const input = useRef<HTMLInputElement>(null);
+  /** Der Plan kam aus gesprochenen Worten: dann wartet „Ausführen“ schon auf Enter. */
+  const spoken = useRef(false);
+  const voice = useCommandVoice(setText, (heard) => {
+    setText(heard);
+    setAnswers({});
+    spoken.current = true;
+    void submit(heard, {});
+  });
   const [, setSourceTick] = useState(0);
   const [selected, setSelected] = useState(-1);
   const sources = useCommandSources(open, active);
@@ -42,6 +65,7 @@ export function CommandBar({
       ? []
       : quickMatches(text, {
           ...sources,
+          desks: shell.canOpenDesk(),
           sourceRefs: shell.sourcesOf(here.sessionId ?? "new"),
           notes: sources.sessions.flatMap((s) => {
             const note = shell.readStatusNote(s.id);
@@ -61,6 +85,24 @@ export function CommandBar({
     };
   }, [shell]);
 
+  /** Beginnt zuzuhören; läuft es schon, ist der Satz damit zu Ende. */
+  const speak = () => {
+    if (!voice.active()) {
+      reset();
+      setText("");
+    }
+    voice.toggle();
+  };
+  // Gelernt ist, was lief. Ein schreibender Schritt zeigt erst den Plan und wartet auf Enter.
+  useEffect(() => {
+    if (!spoken.current || !plan) return;
+    const step = plan.steps[0];
+    if (step && results?.[0]?.ok) {
+      spoken.current = false;
+      shell.noteSpoken(step);
+    } else if (step && !results) sheet.current?.querySelector<HTMLElement>("[data-run]")?.focus();
+  }, [plan, results]);
+
   const jump = (target: QuickTarget) => {
     if (target.kind === "befehl") {
       setText(target.text);
@@ -71,7 +113,8 @@ export function CommandBar({
       setOpen(false);
       setText("");
     }
-    if (target.kind === "quelle") shell.jumpToSource(target);
+    if (target.kind === "ebene") shell.openLayer(target.layer);
+    else if (target.kind === "quelle") shell.jumpToSource(target);
     else if (target.kind === "statusnotiz") {
       deviceSession.set("ancientvoid.open-status-note", target.sessionId);
       runClientStep(shell, { op: "session.open", sessionId: target.sessionId, hostId: target.hostId });
@@ -92,7 +135,7 @@ export function CommandBar({
     }
   };
 
-  const { ref: sheet } = useOverlayFocus<HTMLDivElement>(open && !embedded, {
+  const { ref: sheet, giveBack } = useOverlayFocus<HTMLDivElement>(open && !embedded, {
     preferred: () => input.current,
   });
   useEffect(() => {
@@ -104,9 +147,17 @@ export function CommandBar({
       });
     }
     const openGrid = () => shell.openContent({ sessionId: "", content: { kind: "search" } });
-    const openIt = () => {
-      if (!openGrid()) setOpen(true);
+    const openIt = (listen: boolean) => {
+      if (listen) {
+        setOpen(true);
+        speak();
+      } else if (!openGrid()) setOpen(true);
     };
+    // Immer als Blatt, nie als Kachel: „Fenster zwei“ soll das gewählte Fenster nicht vorher ersetzen.
+    const offSpeak = shell.registerShortcut("command.speak", (e) => {
+      e.preventDefault();
+      openIt(true);
+    });
     commandBarListeners.add(openIt);
     const offToggle = shell.registerShortcut("command.toggle", (e) => {
       e.preventDefault();
@@ -121,14 +172,21 @@ export function CommandBar({
     return () => {
       commandBarListeners.delete(openIt);
       offToggle();
+      offSpeak();
       offClose?.();
     };
   }, [open, embedded, active, onClose, shell]);
 
   useEffect(() => {
     if (open && active) setTimeout(() => input.current?.focus(), 0);
-    else if (!open) reset();
   }, [open, active]);
+  // Sofort mit dem Schließen: ein späterer Effekt bräche ein gleich danach begonnenes Zuhören ab.
+  useLayoutEffect(() => {
+    if (open) return;
+    reset();
+    voice.cancel();
+    spoken.current = false;
+  }, [open]);
 
   if (!open) return null;
 
@@ -154,18 +212,30 @@ export function CommandBar({
           inputRef={input}
           text={text}
           busy={busy}
+          voice={voice.state}
+          onVoice={speak}
           jumps={jumps}
           selected={selected}
-          onText={setText}
+          onText={(next) => {
+            voice.cancel();
+            spoken.current = false;
+            setText(next);
+          }}
           onSelected={setSelected}
           onSubmitChosen={() => jump(jumps[selected]!.target)}
           onSubmitText={() => {
+            if (voice.active()) return voice.toggle();
             setAnswers({});
             void submit(text, {});
           }}
           onClose={() => (embedded ? onClose?.() : setOpen(false))}
         />
-        <QuickJumps jumps={jumps} selected={selected} onJump={jump} />
+        {(voice.state !== "off" || voice.error) && (
+          <div class={`command-voice${voice.state === "on" ? " live" : ""}`} role="status" data-testid="command-voice">
+            {voice.error || tCommands(voice.state === "on" ? "commands.listening" : "commands.recognizing")}
+          </div>
+        )}
+        <QuickJumps jumps={voice.state === "off" ? jumps : []} selected={selected} onJump={jump} />
         <CommandOutcome
           plan={plan}
           message={message}

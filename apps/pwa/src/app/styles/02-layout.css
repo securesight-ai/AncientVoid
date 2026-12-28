@@ -209,7 +209,7 @@ a {
   /* Globaler Schutz gegen Viewport-Sprengung (früher 01-base). */
   min-width: 0;
   max-width: 100%;
-  background: var(--bg-elev);
+  background: var(--card-bg);
   border: 1px solid var(--bg-chip);
   border-radius: var(--radius);
   padding: 12px 14px;
@@ -578,7 +578,8 @@ a {
   border: 1px solid var(--bg-chip);
   border-radius: var(--radius);
   padding: 0 12px;
-  background: var(--bg);
+  /* Laesst den Hintergrund der App leicht durch (67-backdrop.css). */
+  background: color-mix(in srgb, var(--bg-elev) 62%, transparent);
 }
 
 .tile.focused {
@@ -636,6 +637,7 @@ a {
   justify-items: center;
   text-align: center;
 }
+.tile-empty .brand-cube { opacity: 0.55; width: min(160px, 40%); height: auto; aspect-ratio: 1; }
 
 /* Markieren → Auto-Zwischenablage (2026-10-30): kurze Rückmeldung, dass die
    Auswahl bereits im Clipboard steht — kein zweiter Tap auf Kopieren nötig. */
@@ -679,5 +681,6 @@ a {
   gap: 8px;
 }
 .profile-picker select { min-height: 44px; max-width: 100%; }
+.initial-prompt-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
 .opinion-more { display: inline-block; }
 .opinion-more summary { cursor: pointer; list-style: none; padding: 6px 12px; }

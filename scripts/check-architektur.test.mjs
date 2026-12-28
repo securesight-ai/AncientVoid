@@ -5,8 +5,9 @@
  * N19 (presentation ohne I/O) kam mit T112.118 dazu; die PWA-I/O-Erkennung
  * „Bezeichner als Wert“ ebenfalls.
  */
-import { readFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
@@ -27,6 +28,8 @@ import {
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const SCRIPT = join(REPO, "scripts", "check-architektur.mjs");
+// Fixture-Bäume messen ohne N10: sonst startet jeder Aufruf check-di über den ganzen Arbeitsbaum.
+const N10_FREE = { n10: { value: 0, entries: [] } };
 
 const cleanHub = {
   "apps/hub/src/main.ts": "export {};\n",
@@ -682,50 +685,63 @@ describe("N6 und N19 (PWA): Schlüssel ist kein Treffer, Eigenschaft des globale
 
 describe("CLI-Modi", () => {
   it("status ist immer 0", () => {
-    const code = run(["--status", "--json"], { tree: treeOf(CLEAN), baseTree: treeOf(CLEAN) });
+    const code = run(["--status", "--json"], { tree: treeOf(CLEAN), baseTree: treeOf(CLEAN), ...N10_FREE });
     expect(code).toBe(0);
   });
 
   it("ratchet grün wenn gleich", () => {
     const t = treeOf(CLEAN);
-    const code = run([], { tree: t, baseTree: t });
+    const code = run([], { tree: t, baseTree: t, ...N10_FREE });
     expect(code).toBe(0);
   });
 
   it("AC-P123-15: leitet die PWA das Etikett ab, melden Ratsche und note-1 rot; im Hub gehört die Ableitung hin", () => {
     const inPwa = treeOf({ ...CLEAN, "apps/pwa/src/features/overview/domain/stand.ts": "// leitet der Hub ab (`deriveSessionStand`)\nexport const deriveSessionStand = (s) => s;\n" });
     expect(standDerivationHits(inPwa)).toEqual([{ path: "apps/pwa/src/features/overview/domain/stand.ts", line: 2 }]);
-    expect(run([], { tree: inPwa, baseTree: inPwa })).toBe(1);
-    expect(run(["--note-1"], { tree: inPwa, baseTree: inPwa })).toBe(1);
+    expect(run([], { tree: inPwa, baseTree: inPwa, ...N10_FREE })).toBe(1);
+    expect(run(["--note-1"], { tree: inPwa, baseTree: inPwa, ...N10_FREE })).toBe(1);
     const renamed = treeOf({ ...CLEAN, "apps/pwa/src/features/overview/presentation/Row.tsx": "function deriveStandFromFacts(f) {\n  return f;\n}\n" });
     expect(standDerivationHits(renamed)).toEqual([{ path: "apps/pwa/src/features/overview/presentation/Row.tsx", line: 1 }]);
     const inHub = treeOf({ ...CLEAN, "apps/hub/src/features/sessions/presentation/routes.ts": "const stand = deriveSessionStand(facts);\n" });
     expect(standDerivationHits(inHub)).toEqual([]);
-    expect(run([], { tree: inHub, baseTree: inHub })).toBe(0);
+    expect(run([], { tree: inHub, baseTree: inHub, ...N10_FREE })).toBe(0);
   });
 
   it("note-1 rot auf unsauberem Baum", () => {
     const code = run(["--note-1"], {
       tree: treeOf({ ...CLEAN, "apps/hub/src/platform/x.ts": "export {};\n" }),
+      ...N10_FREE,
     });
     expect(code).toBe(1);
   });
 
+  // Der Start als Prozess wird an einem kleinen Baum auf der Platte geprüft: Einstieg und Tabelle
+  // sind das Thema, nicht die Dauer der Messung des ganzen Arbeitsbaums.
   it("Skript startet und --status druckt Tabelle", () => {
-    const r = spawnSync(process.execPath, [SCRIPT, "--status"], {
-      cwd: REPO,
-      encoding: "utf8",
-      maxBuffer: 32 * 1024 * 1024,
-    });
-    expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/N1:/);
-    expect(r.stdout).toMatch(/N8:/);
-    // T112.118: N19 steht in der Tabelle, mit Hub- und PWA-Anteil
-    expect(r.stdout).toMatch(/^\s*[·✓] N19: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
-    // T112.148: N21 bis N25 stehen in der Tabelle; N23 und N25 mit Höchstwert
-    expect(r.stdout).toMatch(/^\s*[·✓] N21: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
-    expect(r.stdout).toMatch(/^\s*[·✓] N25: \d+ → sinkt nie \(höchstens \d+\)$/m);
-    expect(r.stdout).toMatch(/^\s*[·✓] N26: \d+ → 0$/m);
+    const root = mkdtempSync(join(tmpdir(), "check-architektur-status-"));
+    try {
+      for (const [p, text] of Object.entries(CLEAN)) {
+        mkdirSync(dirname(join(root, p)), { recursive: true });
+        writeFileSync(join(root, p), text);
+      }
+      execFileSync("git", ["init", "-q", root]);
+      const r = spawnSync(process.execPath, [SCRIPT, "--status", "--root", root], {
+        cwd: REPO,
+        encoding: "utf8",
+        maxBuffer: 32 * 1024 * 1024,
+      });
+      expect(r.status).toBe(0);
+      expect(r.stdout).toMatch(/N1:/);
+      expect(r.stdout).toMatch(/N8:/);
+      // T112.118: N19 steht in der Tabelle, mit Hub- und PWA-Anteil
+      expect(r.stdout).toMatch(/^\s*[·✓] N19: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
+      // T112.148: N21 bis N25 stehen in der Tabelle; N23 und N25 mit Höchstwert
+      expect(r.stdout).toMatch(/^\s*[·✓] N21: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
+      expect(r.stdout).toMatch(/^\s*[·✓] N25: \d+ → sinkt nie \(höchstens \d+\)$/m);
+      expect(r.stdout).toMatch(/^\s*[·✓] N26: \d+ → 0$/m);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

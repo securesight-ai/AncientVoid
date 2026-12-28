@@ -1,7 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../shared/i18n/index.ts";
+import { deskNo, readDesk, takesReturn } from "./desks/desks.ts";
+import { liveDesks } from "./desks/live.ts";
 import { defaultSessionRef } from "./tile-ref.ts";
-import { detachTile, forgetDetached, reattach, type TileRef } from "./workspace/tiles.ts";
+import { detachTile, forgetDetached, isDetached, reattach, type TileRef } from "./workspace/tiles.ts";
 import type { DropPoint } from "./windows/drag.ts";
 import { targetKey, tileWindowTarget } from "./windows/protocol.ts";
 import { onWindowMessage, openPopout, startWindowHub } from "./windows/windows.ts";
@@ -49,8 +51,9 @@ export function usePopoutWindows(latest: WorkspaceLive) {
         if (ref) latest.current.changeWorkspace(reattach(latest.current.ws, ref));
         return;
       }
-      const ref: TileRef = msg.target.hostId ? { sessionId: msg.target.sessionId, hostId: msg.target.hostId } : { sessionId: msg.target.sessionId };
-      latest.current.changeWorkspace(reattach(latest.current.ws, defaultSessionRef(ref)));
+      const ref = defaultSessionRef(msg.target.hostId ? { sessionId: msg.target.sessionId, hostId: msg.target.hostId } : { sessionId: msg.target.sessionId });
+      const others = liveDesks().map((desk) => ({ desk, detached: isDetached(readDesk(localStorage, desk), ref) }));
+      if (takesReturn(deskNo(), isDetached(latest.current.ws, ref), others)) latest.current.changeWorkspace(reattach(latest.current.ws, ref));
     });
     return () => {
       off();
@@ -68,14 +71,17 @@ export function usePopoutWindows(latest: WorkspaceLive) {
     if (!target) return;
     const result = await openPopout(target, drop);
     if (result === "blocked") {
-      setPopoutNotice(blockedNotice);
       // Rückfall der Ziehgeste: die Nutzeraktion kann abgelaufen sein — ein Klick auf den Knopf ist eine frische.
-      setRetryPopout(() => () => void popoutTile(index));
+      noteBlocked(() => void popoutTile(index));
       return;
     }
     setPopoutNotice("");
     // BUG-0245: nur neu geöffnete Fenster lösen die Kachel — „focused“ heißt das Fenster war schon da.
     if (result === "opened") latest.current.changeWorkspace(detachTile(latest.current.ws, index));
   };
-  return { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice };
+  const noteBlocked = (retry: () => void) => {
+    setPopoutNotice(blockedNotice);
+    setRetryPopout(() => retry);
+  };
+  return { noteBlocked, popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice };
 }

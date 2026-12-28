@@ -1,7 +1,7 @@
 ---
 id: BUG-0486
 slug: session-offline-ohne-fuehrung
-status: open
+status: done
 severity: S3
 area: pwa
 instance: dev
@@ -115,8 +115,26 @@ gibt `null` zurück; `standVon` ist `null`. `SessionRunStrip.tsx:18` leitet dara
 Die T117.21-Fälle sehen das nicht, weil dort die Live-Ereignisse beim Offline-Gang schon im
 Zustand stehen.
 
+## Behebung
+
+- **Ursache:** `session-tail-derived.ts:59-61` (vor dem Fix) las Führung und Zeit des Stands nur aus
+  den Live-Ereignissen. Ohne Verbindung sind die leer; gezeigt wird der gespeicherte Verlauf des
+  Geräts (`shownEvents`), den die Ableitung an anderen Stellen längst benutzt.
+- **Änderung:** `leadOf` und `lastKnownAt` bekommen `shownEvents`. Online ist das unverändert — dort
+  sind `shownEvents` die Live-Ereignisse.
+- **Tests** (28.12.2026):
+  - `npx vitest run apps/pwa/test/features/session/session-tail-derived.test.ts` (neu, drei Fälle) —
+    ohne Fix 2 rot (die Quelle zeigt „führt“ statt „abgegeben“, das Ziel keine Kette), mit Fix 3/3 grün.
+  - `npx playwright test e2e/specs/session-continuation.spec.ts --project=mobile --workers=1 --retries=0 -g offline`
+    — der Fall „offline geöffnet: die Session zeigt die Führung …“ (T117.22) ist aus dem `test.fixme`
+    befreit; 4 passed (52 s), zusammen mit den drei T117.21-Fällen.
+- **Grenzen:** Die übrigen Ableitungen derselben Stelle (Lauf-Fortschritt, Hintergrund-Aktivitäten,
+  Fabrik-Link, Workspace) lesen weiter nur die Live-Ereignisse — nicht Teil dieser Akte. Nicht am
+  Gerät geprüft.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`
+- [x] Gemergt mit #1876, ausgerollt am 28.12.2026 mit `1407b4173`. Nicht am Gerät geprüft.

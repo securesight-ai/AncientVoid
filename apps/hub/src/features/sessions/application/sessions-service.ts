@@ -45,7 +45,7 @@ export interface SessionsFacade {
   applyToProject(sessionId: string, actor?: string): Promise<{ ok: true; into: string; commit: string; files: number; } | { ok: false; detail: string; }>;
   refreshMirror(sessionId: string): Promise<void>;
   suggestFocus(sessionId: string, actor?: string): Promise<SessionRecord>;
-  recoverAll(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number }>;
+  recoverAll(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number; pending: number }>;
   shutdown(options?: { keepWorkers?: boolean }): Promise<void>;
   runHeartbeat(): Promise<void>;
 }

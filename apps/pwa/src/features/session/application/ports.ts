@@ -143,8 +143,8 @@ export interface SessionClient {
     id: string,
     body: { adapter: string; model?: string; prompt: string },
   ): Promise<SessionRecord>;
-  /** EPIC-P117 T117.12 (ADR-0155 §3): die Zweitmeinung — lesen, vorschauen, senden, abbrechen. */
-  secondOpinionLinks(id: string): Promise<SecondOpinionProjectionDto>;
+  /** EPIC-P117 T117.12 (ADR-0155 §3): die Zweitmeinung — lesen, vorschauen, senden, abbrechen. Liefert der Service Worker ohne Verbindung die gespeicherte Projektion (K10), trägt `cachedAt` ihre Speicherzeit. */
+  secondOpinionLinks(id: string): Promise<{ data: SecondOpinionProjectionDto; cachedAt: string | null }>;
   secondOpinionPreview(id: string, body: SecondOpinionWunsch): Promise<SecondOpinionPreviewDto>;
   secondOpinionSend(id: string, body: SecondOpinionWunsch & { consent: string }): Promise<SecondOpinionSendDto>;
   secondOpinionAbort(id: string, requestId: string): Promise<SecondOpinionSendDto>;

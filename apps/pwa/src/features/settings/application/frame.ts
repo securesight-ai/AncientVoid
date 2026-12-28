@@ -12,6 +12,7 @@ import type {
   ThemeStore,
   TtsPort,
   UiShell,
+  SettingsKeys,
   SettingsWindowTarget,
 } from "./ports.ts";
 import type { LayoutRestoreBus } from "./layout-restore.ts";
@@ -32,7 +33,8 @@ export type SettingsWindowFrame = {
   openPopout: (target: SettingsWindowTarget, drop?: undefined, placement?: WindowGeometry) => Promise<PopoutResult>;
   getOpenWindows: () => Record<string, { id: string; target: SettingsWindowTarget; lastSeen: number }>;
   windowGeometry: (target: SettingsWindowTarget) => WindowGeometry;
-  parseWorkspace: (raw: string | null) => {
+  /** Layout dieses Bildschirms, wie es gespeichert ist. */
+  readWorkspace: () => {
     layout: Layout;
     sizes?: { col?: number; row?: number; col2?: number };
   };
@@ -44,7 +46,7 @@ export type SettingsWindowFrame = {
   saveSidebar: (value: SidebarPreferences) => void;
   SIDEBAR_ENTRIES: readonly SidebarEntry[];
   SIDEBAR_KEY: string;
-  parseSidebar: (raw: string | null) => SidebarPreferences;
+  defaultSidebar: (minimized: boolean) => SidebarPreferences;
   subscribeSidebar: (fn: () => void) => () => void;
 };
 
@@ -56,6 +58,7 @@ export type SettingsFrame = {
   appearance: AppearanceStore;
   theme: ThemeStore;
   ui: UiShell;
+  keys: SettingsKeys;
   sound: SoundPort;
   pushDevice: PushDevicePort;
   stt: SttPort;

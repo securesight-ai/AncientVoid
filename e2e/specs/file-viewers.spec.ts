@@ -101,6 +101,39 @@ test.describe("Datei-Ansichten (EPIC-P46)", () => {
     await expect(app.getByRole("alert").filter({ hasText: "geändert" })).toBeVisible();
     await expect(editor).toHaveValue("# Mein Entwurf\n");
     expect(readFileSync(file, "utf8")).toBe("# Anderswo geändert\n");
+    // EPIC-P128 T128.5: beide Fassungen im Vergleich, geschrieben wird erst nach der Wahl.
+    const diff = app.getByTestId("file-edit-diff");
+    await expect(diff).toContainText("- # Anderswo geändert");
+    await expect(diff).toContainText("+ # Mein Entwurf");
+    await expect(app.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
+    await app.getByRole("button", { name: "Meine behalten" }).click();
+    expect(readFileSync(file, "utf8")).toBe("# Anderswo geändert\n");
+    await app.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(app.getByTestId("md-view").locator("h2")).toHaveText("Mein Entwurf");
+    expect(readFileSync(file, "utf8")).toBe("# Mein Entwurf\n");
+  });
+
+  test("Editor nennt Pfad, Kodierung, Zeilenenden und Einrückung; der Entwurf übersteht ein Neuladen", async ({ app, hub }) => {
+    writeFileSync(join(hub.alpha, "fakten.ts"), "if (a) {\r\n  b();\r\n}\r\n");
+    await openFile(app, hub, "fakten.ts");
+    await view(app, "Bearbeiten").click();
+    const facts = app.getByTestId("file-editor-facts");
+    for (const fact of ["fakten.ts", "utf-8", "CRLF", "2 Leerzeichen"]) await expect(facts).toContainText(fact);
+    const editor = app.getByRole("textbox", { name: "Dateiinhalt" });
+    await editor.fill("if (a) {\n  c();\n}\n");
+    await app.getByRole("button", { name: "Änderungen" }).click();
+    await expect(app.getByTestId("file-edit-diff")).toContainText("+   c();");
+    app.on("dialog", (dialog) => void dialog.accept());
+    await app.reload();
+    // Die Datei ist nach dem Neuladen noch offen und nennt den Entwurf; am Handy steht auch der Dateibaum schon wieder da.
+    const resume = app.getByRole("button", { name: "Weiterschreiben" });
+    await expect(async () => {
+      if (!(await app.getByTestId("files-sidebar").isVisible())) await openLayer(app, "Dateibaum");
+      await expect(resume).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await resume.click();
+    await expect(editor).toHaveValue("if (a) {\n  c();\n}\n");
+    expect(readFileSync(join(hub.alpha, "fakten.ts"), "utf8")).toContain("b();");
   });
 
   test("JSON-Struktur, CSV-Tabelle und Notebook (ohne Ausführung)", async ({ app, hub }) => {

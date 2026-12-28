@@ -48,7 +48,9 @@ Gemeinsamer Baukasten: [`docs/mockups/_kit/wire.css`](mockups/_kit/wire.css).
 - **Projekt und Stand:** erst das Projekt wählen; hat es Worktrees mit neuen oder geänderten Entwürfen,
   erscheint die Auswahl **Stand** (Haupt-Checkout oder ein Worktree, bei Hub-Sessions mit ihrem Titel).
   So sind Entwürfe sichtbar, bevor sie gemergt sind. `#/entwuerfe?session=<id>` öffnet direkt den
-  Worktree einer Session.
+  Worktree einer Session. Mit `&set=<id>` öffnet sich der Satz direkt. Für einen eindeutigen
+  Projektnamen funktioniert auch `#/entwuerfe?project=AncientVoid&set=2026-12-27_arbeitsplatz`.
+  Die separate Demo zeigt den öffentlichen Beispielsatz über „Entwürfe“ im Demo-Streifen.
 - **Rahmen:** ein Gerät in echter CSS-Breite (das Iframe hat die Gerätebreite, nur die Anzeige wird
   skaliert — Medienabfragen des Entwurfs greifen wie am Gerät).
 - **Nebeneinander** (Handy, Tablet, PC mit gemeinsamem Maßstab), **Vergleich** (Variante A | B),

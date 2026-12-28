@@ -70,6 +70,8 @@ export interface SttEnginePort {
   sttStatus(): Promise<SttStatus>;
   refreshSttStatus(): Promise<SttStatus>;
   createRecorder(): SttRecorder;
+  /** Meldet einmal Stille nach gesprochenen Worten; Rückgabe räumt auf. */
+  onSilence(track: MediaStreamTrack | undefined, done: () => void): () => void;
   transcribe(audio: Blob): Promise<{ text: string; engine: string; latencyMs: number }>;
 }
 

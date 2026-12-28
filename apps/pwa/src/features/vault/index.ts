@@ -1,6 +1,6 @@
 import type { ComponentChild, ComponentChildren, VNode } from "preact";
 import { h } from "preact";
-import type { VaultClient } from "./application/ports.ts";
+import type { VaultClient, VaultDeviceStore } from "./application/ports.ts";
 import type { ObsidianLink, OpenContentRef, PopoutResult, PopoutTarget, VaultFrame, VaultHashes } from "./application/frame.ts";
 import { VaultFrameContext } from "./application/frame-context.ts";
 import { VaultPane } from "./presentation/VaultPane.tsx";
@@ -9,6 +9,7 @@ import { VaultTabs } from "./presentation/VaultTabs.tsx";
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface VaultFeatureDeps {
   api: VaultClient;
+  device: VaultDeviceStore;
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget) => Promise<PopoutResult>;
   hashes: VaultHashes;
@@ -31,6 +32,7 @@ export function createVaultFeature(deps: VaultFeatureDeps): VaultFeature {
     openContent: deps.openContent,
     openPopout: deps.openPopout,
     api: deps.api,
+    device: deps.device,
     hashes: deps.hashes,
     renderFileViewer: deps.renderFileViewer,
     renderKnowledge: deps.renderKnowledge,

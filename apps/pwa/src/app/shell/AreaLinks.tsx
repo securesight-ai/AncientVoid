@@ -3,7 +3,7 @@ import { t, tApp } from "../i18n.ts";
 import { pageHash, type ListPage } from "../route.ts";
 import { AREAS, pagesOf, type Area } from "./areas.ts";
 import { TabIcon } from "../TabIcon.tsx";
-import { SIDEBAR_ENTRIES, loadSidebar, SIDEBAR_KEY, subscribeSidebar, type SidebarPreferences } from "./sidebar.ts";
+import { SIDEBAR_ENTRIES, loadSidebar, SIDEBAR_KEY, subscribeSidebar } from "./sidebar.ts";
 
 export function useSidebar() {
   const [prefs, setPrefs] = useState(loadSidebar);
@@ -12,7 +12,10 @@ export function useSidebar() {
     const storage = (e: StorageEvent) => { if (e.key === SIDEBAR_KEY || e.key === null) sync(); };
     const off = subscribeSidebar(sync);
     window.addEventListener("storage", storage);
-    return () => { off(); window.removeEventListener("storage", storage); };
+    // Die Vorgabe hängt an der Breite (Leiste oder Blatt „Mehr“), beim Auffalten gilt sie neu.
+    const width = matchMedia("(max-width: 699px)");
+    width.addEventListener("change", sync);
+    return () => { off(); window.removeEventListener("storage", storage); width.removeEventListener("change", sync); };
   }, []);
   return prefs;
 }
@@ -35,12 +38,6 @@ export const pageLabels = {
   releasenotes: tApp("dock.releasenotes"), status: tApp("dock.providerStatus"), pc: tApp("shell.area_pc"),
   netz: "Netz",
 };
-
-export function areaEntries(area: Area, prefs: SidebarPreferences): string[] {
-  const ids = new Set<string>(pagesOf(area));
-  if (area === "sessions") ids.add("search").add("projects").add("new");
-  return prefs.order.filter((id) => ids.has(id) && !prefs.hidden.includes(id));
-}
 
 export function AreaLinks({ page }: { page: ListPage }) {
   const prefs = useSidebar();

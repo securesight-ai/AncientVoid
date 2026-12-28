@@ -87,6 +87,7 @@ function counts(): Counts {
   const ATOMS = new Set([
     "(prefers-reduced-motion: reduce)",
     "(forced-colors: active)",
+    "(prefers-contrast: more)",
     "(hover: hover)",
     "(hover: none)",
     "(pointer: fine)",

@@ -4,8 +4,7 @@
 Keine automatische Wiederaufnahme nach grünen Vorgängern; nur auf ausdrücklichen Nutzerauftrag. Davon abhängige Arbeit bleibt bis zur erfüllten Voraussetzung blockiert; diese Zurückstellung hebt kein anderes Epic-Gating auf.
 
 **Dauerhafte Menschen-Abnahmen (seit 18.11.2026): [EPIC-P000](EPIC-000-testsuite-fuer-menschen.md).**
-Epics schließen, sobald Code und automatisierte Tests fertig sind; die
-verbleibende Menschen-Abnahme (Gerät, echte Stimmen/Remotes,
+Epics schließen, sobald Code und automatisierte Tests fertig sind; die verbleibende Menschen-Abnahme (Gerät, echte Stimmen/Remotes,
 Nutzer-Verifikation) ist dorthin delegiert (Delegationsvermerk
 „nach P000 verschoben“) und wird nur dort abgehakt. Epics mit reinem
 Agentenrest oder offenen Entscheidungen bleiben offen. Die Statusspalten
@@ -520,3 +519,5 @@ K9 Cursor-Breakage sichtbar < 60 s · K10 PWA-Offline mit Zeitstempel
 [P125 — Apps des Rechners wie im Starter](EPIC-P125-apps-des-rechners-im-starter.md) · Der Hub liest die Einträge des Starters von Omarchy mit dessen Regeln; die PWA übernimmt sie in einem Schritt in „Apps“; ein Tipp startet am Rechner des Hubs denselben Aufruf wie der Starter. Nur der Mensch startet ([ADR-0167](../docs/adr/0167-apps-des-rechners-starten.md), vom Eigentümer angenommen). Anschluss an P115, Tracker [#1775](https://github.com/securesight-ai/AncientVoid/issues/1775). **abgeschlossen 26.12.2026**, Sichtprüfung am Gerät nach P000 (T000.74) verschoben.
 [P126 — Befehle aus dem Chat](EPIC-P126-befehle-aus-dem-chat.md) · **In Umsetzung** (26.12.2026: Aufgaben fertig, Abnahme am Gerät offen). `! npm test` im Chat-Feld führt im Arbeitsordner der Session aus; die Ausgabe steht als Karte im Chat. Ein Befehl aus einem Code-Block einer Antwort hat „Übernehmen“ und steht dann mit `!` im Feld — ausgeführt wird erst mit Senden. Eigene Route und Policy (`shell.run`, nur ein Mensch); ADR präzisiert PRD §8.3.
 [P127 — Modellwechsel in jeder Kombination](EPIC-P127-modellwechsel-jede-kombination.md) · **Geplant am 26.12.2026, Umsetzung offen.** Jeder Adapter soll das Modell nach dem Start wechseln und lokale Modelle nutzen können, soweit sein Werkzeug das kann; sonst sagt die App es und bietet die Übergabe.
+[P128 — Arbeitsplatz für parallele Sessions](EPIC-P128-arbeitsplatz.md) · **Geplant am 27.12.2026.** Menü, Sessions-Modal, mehrere Bildschirme mit eigenem Layout, Lernen von Tasten und Sprache, Terminal, Notizen, Provider und Automationen. Varianten am 28.12.2026 gewählt.
+[P129 — Drittes Pentest-Backend: Decepticon](EPIC-P129-decepticon-drittes-pentest-backend.md) · Planungsentwurf: Decepticon (Apache-2.0, 11 Container, RoE als Datei, OPPLAN, SARIF) als Separatdienst neben Deck und ARTEX — dritter Adapter auf HTTP :2024 plus Workspace-Mount für RoE und Findings, Telemetrie hart aus und vom Adapter geprüft, Pin auf v2.2.2, immer Approval, RoE nur aus der Allowliste. Analyse: [docs/2026-12-27_decepticon-vs-artex.md](../docs/2026-12-27_decepticon-vs-artex.md). **offen (beauftragt 27.12.2026)**; keine blockierende Abhängigkeit; externe Abhängigkeiten: Decepticon-Deploy v2.2.2 und halogen über :18099. Geschätzt 3–4 Agenten-Wochen.

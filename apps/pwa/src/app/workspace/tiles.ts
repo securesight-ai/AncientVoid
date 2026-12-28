@@ -140,6 +140,20 @@ export function openInNewTile(ws: Workspace, ref: TileRef): Workspace {
 }
 
 /**
+ * EPIC-P128 T128.9: Wahl aus Liste oder Sessions-Modal. Ziel ist immer das zuletzt gewählte
+ * Fenster, auch wenn ein anderes leer ist. Ist die Session schon offen, tauschen beide Fenster
+ * den Inhalt — keine zweite Karte, Reiter und Tiefe bleiben. Nur das gelöste Raster wächst weiter.
+ */
+export function openInFocusedTile(ws: Workspace, ref: TileRef): Workspace {
+  const target = Math.min(Math.max(0, ws.focus), visibleTiles(ws).length - 1);
+  const at = ws.slots.findIndex((t) => sameSessionCard(t, ref));
+  if (at < 0) return isLayoutFixed(ws) ? put(ws, target, ref) : openInNewTile(ws, ref);
+  const slots = [...ws.slots];
+  [slots[target], slots[at]] = [slots[at]!, slots[target] ?? null];
+  return { ...ws, slots, focus: target };
+}
+
+/**
  * BUG-0268: Strg/⌘-Klick — eine eigene Kachel, auch im fixierten Raster. Ein
  * volles Raster wächst dafür eine Layout-Stufe, statt die fokussierte Kachel
  * zu verdrängen; eine schon offene Session bekommt nur den Fokus.
@@ -151,6 +165,20 @@ export function openAdditionalTile(ws: Workspace, ref: TileRef): Workspace {
   const visible = COUNT[ws.layout];
   if (ws.slots.slice(0, visible).includes(null)) return openInNewTile(ws, ref);
   return openInNewTile({ ...ws, layout: (GROW[visible] ?? "2x2") as Layout }, ref);
+}
+
+/**
+ * EPIC-P128 T128.4: Eine Datei öffnet neben dem Terminal, nie an seiner Stelle. Steht dort schon eine
+ * Datei, wechselt diese; sonst wächst das Raster. Sind alle vier belegt, weicht die letzte andere Kachel.
+ */
+export function openContentTile(ws: Workspace, ref: TileRef): Workspace {
+  const tiles = visibleTiles(ws);
+  const focused = tiles[ws.focus]?.content;
+  if (ref.content?.kind !== "file" || focused?.kind !== "page" || focused.page !== "terminal" || !isLayoutFixed(ws) || ws.slots.some((t) => same(t, ref))) return openInNewTile(ws, ref);
+  const file = tiles.findIndex((t) => t?.content?.kind === "file");
+  if (file >= 0) return put(ws, file, ref);
+  if (tiles.length < 4 || tiles.includes(null)) return openAdditionalTile(ws, ref);
+  return put(ws, ws.focus === tiles.length - 1 ? tiles.length - 2 : tiles.length - 1, ref);
 }
 
 /** BUG-0245: Lücken nach Ablösen/Schließen schließen und Layout auf die belegten Kacheln schrumpfen. */
@@ -270,7 +298,7 @@ export function serializeWorkspace(ws: Workspace): string {
   return JSON.stringify(ws);
 }
 
-function tileRef(raw: unknown): TileRef | null {
+export function parseTileRef(raw: unknown): TileRef | null {
   if (!raw || typeof raw !== "object") return null;
   const { sessionId, hostId, content: value } = raw as { sessionId?: unknown; hostId?: unknown; content?: unknown };
   const content = parseContent(value);
@@ -299,7 +327,7 @@ export function parseWorkspace(raw: string | null): Workspace {
     const content = (s as { content?: { kind?: string; page?: string } } | null | undefined)?.content;
     return content?.kind === "page" && content.page === "new";
   });
-  const ws: Workspace = { layout: layout as Layout, slots: Array.from({ length: Math.max(4, slots.length) }, (_, i) => tileRef(slots[i])), focus: 0 };
+  const ws: Workspace = { layout: layout as Layout, slots: Array.from({ length: Math.max(4, slots.length) }, (_, i) => parseTileRef(slots[i])), focus: 0 };
   const sized =
     sizes && typeof sizes === "object"
       ? {
@@ -308,7 +336,7 @@ export function parseWorkspace(raw: string | null): Workspace {
           ...(typeof (sizes as { col2?: unknown }).col2 === "number" ? { col2: (sizes as { col2: number }).col2 } : {}),
         }
       : undefined;
-  const away = Array.isArray(detached) ? detached.map(tileRef).filter((r): r is TileRef => r !== null) : [];
+  const away = Array.isArray(detached) ? detached.map(parseTileRef).filter((r): r is TileRef => r !== null) : [];
   const base = focusTile({
     ...ws,
     ...(sized && (sized.col !== undefined || sized.row !== undefined || sized.col2 !== undefined) ? { sizes: sized } : {}),

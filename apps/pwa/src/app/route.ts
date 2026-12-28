@@ -189,6 +189,7 @@ export function parseAppHash(hash: string): AppRoute {
   // Ein Anhang als eigenes Fenster — vor dem Slug-Match (der Slug-Regex traegt keine Pfade).
   const anhang = /^#\/anhang\/([^/?#]+)\/?$/.exec(hash);
   if (anhang?.[1]) return { view: "attachment", attachmentId: decodeURIComponent(anhang[1]) };
+  if (hash.startsWith("#/entwuerfe?")) return { view: "list", page: "mockups" };
   const slug = /^#\/([a-z]*)\/?$/.exec(hash || "#/")?.[1];
   if (slug !== undefined) {
     const page = (Object.keys(PAGE_SLUG) as ListPage[]).find((p) => PAGE_SLUG[p] === slug);

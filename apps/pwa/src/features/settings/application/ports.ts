@@ -138,10 +138,27 @@ export interface UiShell {
   depth3dOn(): boolean;
   applyDepth3d(on: boolean): void;
   subscribeDepth3d(fn: (on: boolean) => void): () => void;
-  shortcutHintsOn(): boolean;
-  applyShortcutHints(on: boolean): void;
+  /** EPIC-P128 T128.15: Würfel und Farbverlauf hinter der App. */
+  backdropOn(part: "cube" | "gradient"): boolean;
+  applyBackdrop(part: "cube" | "gradient", on: boolean): void;
+  subscribeBackdrop(fn: () => void): () => void;
   pinchZoomAllowed(): boolean;
   applyPinchZoom(allowed: boolean): void;
+}
+
+/** EPIC-P128 T128.13: Kürzel lernen. */
+export interface SettingsKeys {
+  hintsOn(): boolean;
+  applyHints(on: boolean): void;
+  speechOn(): boolean;
+  applySpeech(on: boolean): void;
+  /** Hat dieses Gerät eine Tastatur? Ohne sie entfällt „Kürzel an Knöpfen“. */
+  usable(): boolean;
+  badges(): "off" | "alt" | "always";
+  applyBadges(next: "off" | "alt" | "always"): void;
+  /** Der Hinweis, wie er auf diesem Gerät aussähe. */
+  example(): { name: string; key: string | null; say: string | null } | null;
+  reset(): void;
 }
 
 /** Der Anzeigezustand einer Session, wie die Vorschau ihn zeigt — die Regel besitzt session. */

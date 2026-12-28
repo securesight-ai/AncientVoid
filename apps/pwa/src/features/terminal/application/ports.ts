@@ -26,7 +26,8 @@ export interface LastSessionPort {
 
 /** Zwischenablage; `copy` legt zusätzlich in die Ablage der App. */
 export interface TerminalClipboardPort {
-  copy(text: string): void;
+  /** False, wenn der Text nicht in der Zwischenablage des Geräts ankam. */
+  copy(text: string): Promise<boolean>;
   /** null: dieser Browser kann nicht lesen. */
   read: (() => Promise<string>) | null;
 }

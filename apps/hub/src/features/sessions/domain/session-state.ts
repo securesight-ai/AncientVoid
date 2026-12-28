@@ -112,6 +112,9 @@ export interface LiveSession {
   workerExitPending?: boolean;
   /** T5.6: result of ctx.adoptWorker() during recover(), if it was asked. */
   adopted?: boolean;
+  /** BUG-0487: die Wiederherstellung läuft noch — Prompt und Resume warten darauf, sonst öffnete
+   * ein Prompt die Session neu, neben der laufenden Übernahme. */
+  recovering?: boolean;
   /** EPIC-P14: a long-lived worker (ACP, app-server) has the worktree as its
    * cwd — deleting it would pull the directory out from under the process. */
   persistentWorker?: boolean;

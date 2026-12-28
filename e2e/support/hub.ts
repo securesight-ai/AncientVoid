@@ -1,10 +1,12 @@
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { request } from "node:http";
-import { accessSync, constants, createWriteStream, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, copyFileSync, createWriteStream, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
+import { HubDatabase } from "../../apps/hub/src/composition/db.ts";
+import { wireIdentity } from "../../apps/hub/src/composition/identity.ts";
 import { standIn } from "./stand-in.ts";
 import { projectGit } from "./project-git.ts";
 
@@ -118,6 +120,20 @@ function freePort(): Promise<number> {
       server.close(() => resolvePort(port));
     });
   });
+}
+
+let migratedDb: string | undefined;
+
+/** Leere, migrierte Datenbank — einmal je Testprozess. Jede Migration kostet ein fsync (47 Stück, gemessen 212 ms je Hub). */
+function migratedTemplate(): string {
+  if (!migratedDb) {
+    const dir = mkdtempSync(join(tmpdir(), "av-e2e-db-"));
+    process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+    const path = join(dir, "hub.db");
+    new HubDatabase(path).close();
+    migratedDb = path;
+  }
+  return migratedDb;
 }
 
 function makeProject(root: string, name: string, readme: string, extra: Record<string, string> = {}): string {
@@ -412,16 +428,17 @@ export class TestHub {
     });
   }
 
+  /** Jeder Hub bekommt ein eigenes Token — daran erkennt `boot` einen fremden Hub auf demselben Port. */
   private issueToken(): void {
     mkdirSync(this.dataDir, { recursive: true });
-    const out = execFileSync(
-      process.execPath,
-      [join(repoRoot, "apps/hubctl/src/cli.ts"), "token", "issue", "e2e", "--db", join(this.dataDir, "hub.db")],
-      { cwd: repoRoot, encoding: "utf8" },
-    );
-    const token = out.split("\n").map((l) => l.trim()).find((l) => l && !l.startsWith("token for"));
-    if (!token) throw new Error(`hubctl token issue gave no token:\n${out}`);
-    this.token = token;
+    const path = join(this.dataDir, "hub.db");
+    copyFileSync(migratedTemplate(), path);
+    const db = new HubDatabase(path);
+    try {
+      this.token = wireIdentity(db).tokens.issue("e2e").token;
+    } finally {
+      db.close();
+    }
   }
 
   private async boot(): Promise<void> {

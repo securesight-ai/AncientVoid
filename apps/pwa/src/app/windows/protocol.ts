@@ -1,5 +1,5 @@
 import { appHash, browserHash, devicesHash, fileHash, filetreeHash, graphHash, isAppId, isToolPage, pageHash, projectFileHash, sessionHash, TOOL_PAGE_IDS, vaultFileHash, type ToolPageId } from "../route.ts";
-import type { TileRef } from "../workspace/tiles.ts";
+import { parseTileRef, type TileRef } from "../workspace/tiles.ts";
 
 /**
  * EPIC-P34 T34.10 (ADR-0053): Abstimmung zwischen dem Hauptfenster und eigenen Fenstern über
@@ -38,7 +38,12 @@ export type WindowTarget =
   | { kind: "browser"; sessionId: string; hostId?: string }
   | { kind: "device" }
   /** BUG-0128: die rechte Datei-Seitenleiste als Ganzes — Baum und alle offenen Dateien in genau einem Fenster. */
-  | { kind: "filetree" };
+  | { kind: "filetree" }
+  /** EPIC-P128 T128.16: ein Bildschirm, also die volle App; 1 ist die App ohne Zusatz. */
+  | { kind: "desk"; desk: number };
+
+/** Ziele eigener Fenster: ein Inhalt, keine ganze App. */
+export type PanelTarget = Exclude<WindowTarget, { kind: "desk" }>;
 
 export type WindowMessage =
   | { type: "hello"; id: string; target: WindowTarget }
@@ -49,6 +54,10 @@ export type WindowMessage =
   | { type: "return"; id: string; target: WindowTarget }
   /** ADR-0068: das Hauptfenster bittet ein Fenster, sich zurückzugeben (es antwortet mit `return` und schließt sich). */
   | { type: "recall"; id: string }
+  /** T128.18: `to` zeigt `want` nicht mehr und stattdessen `give`; die Session steht beim Absender schon. */
+  | { type: "swap"; id: string; to: number; want: { sessionId: string; hostId?: string }; give: TileRef | null }
+  /** T128.18: `to` soll `ref` zeigen. Es holt sie sich mit `swap`, erst dann verschwindet sie beim Absender. */
+  | { type: "put"; id: string; to: number; ref: TileRef }
   /** Das Hauptfenster (neu gestartet) bittet alle Fenster, sich zu melden. */
   | { type: "ping" };
 
@@ -60,6 +69,7 @@ export interface WindowEntry {
 export type WindowRegistry = Record<string, WindowEntry>;
 
 export function targetKey(target: WindowTarget): string {
+  if (target.kind === "desk") return `desk:${target.desk}`;
   if (target.kind === "tool") return `tool:${target.page}`;
   if (target.kind === "app") return `app:${target.appId}`;
   if (target.kind === "vault") return `vault:${target.path ?? ""}`;
@@ -104,6 +114,7 @@ export function tileWindowTarget(ref: TileRef): WindowTarget | null {
 
 /** Das Token steht nie in der URL — es liegt im gemeinsamen localStorage. */
 export function popoutUrl(target: WindowTarget): string {
+  if (target.kind === "desk") return target.desk === 1 ? "/" : `/?desk=${target.desk}`;
   if (target.kind === "tool") return `/?window=1${pageHash(target.page)}`;
   if (target.kind === "app") return `/?window=1${appHash(target.appId)}`;
   if (target.kind === "filetree") return `/?window=1${filetreeHash()}`;
@@ -118,9 +129,11 @@ export function popoutUrl(target: WindowTarget): string {
   return `/?window=1${sessionHash(target.sessionId, target.hostId)}`;
 }
 
+const isDesk = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 99;
+
 function parseTarget(raw: unknown): WindowTarget | null {
   if (!raw || typeof raw !== "object") return null;
-  const t = raw as { kind?: unknown; sessionId?: unknown; hostId?: unknown; project?: unknown; page?: unknown; path?: unknown; appId?: unknown };
+  const t = raw as { kind?: unknown; sessionId?: unknown; hostId?: unknown; project?: unknown; page?: unknown; path?: unknown; appId?: unknown; desk?: unknown };
   if (t.kind === "tool") return (TOOL_PAGE_IDS as readonly unknown[]).includes(t.page) ? { kind: "tool", page: t.page as ToolPageId } : null;
   if (t.kind === "session" && typeof t.sessionId === "string" && t.sessionId) {
     return typeof t.hostId === "string" && t.hostId ? { kind: "session", sessionId: t.sessionId, hostId: t.hostId } : { kind: "session", sessionId: t.sessionId };
@@ -138,6 +151,7 @@ function parseTarget(raw: unknown): WindowTarget | null {
   }
   // EPIC-P115: nur eine Kennung — ein Ziel an ihrer Stelle wäre ein Fenster zu einer fremden Adresse.
   if (t.kind === "app" && isAppId(t.appId)) return { kind: "app", appId: t.appId };
+  if (t.kind === "desk") return isDesk(t.desk) ? { kind: "desk", desk: t.desk } : null;
   if (t.kind === "filetree") return { kind: "filetree" };
   if (t.kind === "device") return { kind: "device" };
   if (t.kind === "queue") return { kind: "queue" };
@@ -154,7 +168,7 @@ function parseTarget(raw: unknown): WindowTarget | null {
 /** Nachrichten kommen aus einem Kanal, den jede Seite des Ursprungs beschreiben kann: nichts ungeprüft annehmen. */
 export function parseWindowMessage(raw: unknown): WindowMessage | null {
   if (!raw || typeof raw !== "object") return null;
-  const m = raw as { type?: unknown; id?: unknown; target?: unknown };
+  const m = raw as { type?: unknown; id?: unknown; target?: unknown; to?: unknown; want?: unknown; give?: unknown; ref?: unknown };
   if (m.type === "ping") return { type: "ping" };
   if (typeof m.id !== "string" || !m.id) return null;
   if (m.type === "heartbeat" || m.type === "focus" || m.type === "recall") return { type: m.type, id: m.id };
@@ -162,6 +176,16 @@ export function parseWindowMessage(raw: unknown): WindowMessage | null {
     const target = m.target !== undefined ? parseTarget(m.target) : undefined;
     if (m.target !== undefined && !target) return null;
     return target ? { type: "bye", id: m.id, target } : { type: "bye", id: m.id };
+  }
+  if (m.type === "swap") {
+    const want = parseTileRef(m.want);
+    const give = m.give === null ? null : parseTileRef(m.give);
+    if (!isDesk(m.to) || !want?.sessionId || (m.give !== null && !give)) return null;
+    return { type: "swap", id: m.id, to: m.to, want: { sessionId: want.sessionId, ...(want.hostId ? { hostId: want.hostId } : {}) }, give };
+  }
+  if (m.type === "put") {
+    const ref = parseTileRef(m.ref);
+    return isDesk(m.to) && ref?.sessionId ? { type: "put", id: m.id, to: m.to, ref } : null;
   }
   if (m.type === "hello" || m.type === "return") {
     const target = parseTarget(m.target);
@@ -195,6 +219,6 @@ export function pruneWindows(reg: WindowRegistry, now: number): WindowRegistry {
   return Object.fromEntries(Object.entries(reg).filter(([, e]) => now - e.lastSeen <= WINDOW_TTL_MS));
 }
 
-export function windowFor(reg: WindowRegistry, target: WindowTarget): WindowEntry | null {
+export function windowFor<E extends WindowEntry>(reg: Record<string, E>, target: WindowTarget): E | null {
   return Object.values(reg).find((e) => targetKey(e.target) === targetKey(target)) ?? null;
 }

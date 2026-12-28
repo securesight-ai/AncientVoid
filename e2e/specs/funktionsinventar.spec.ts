@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Locator, Page } from "@playwright/test";
-import { test, expect, cardAction } from "../support/fixtures.ts";
+import { test, expect, cardAction, openHiddenPage } from "../support/fixtures.ts";
 import { repoRoot, type TestHub } from "../support/hub.ts";
 
 /**
@@ -50,7 +50,10 @@ const dock = (c: Ctx, name: string) => c.page.locator(".dock").getByRole("button
  * am Handy und Tablet liegen Sessions, Agenten, Wissen, System und Konto unter „Mehr“
  * (Nutzerentscheid 21.12.2026: Start, Dateibaum und Terminal stehen dort direkt im Dock). */
 const nav = async (c: Ctx, name: string) => {
-  if (!(await dock(c, name).isVisible())) await c.tap(dock(c, "Mehr"));
+  if (!(await dock(c, name).isVisible())) {
+    if (await openHiddenPage(c.page, name)) return;
+    await c.tap(dock(c, "Mehr"));
+  }
   await c.tap(dock(c, name));
 };
 /** EPIC-P43 T43.4: Chat, Änderungen, Befehle sind Reiter (Änderungen trägt eine Zahl); seit EPIC-P119 T119.1 auch Git und
@@ -208,7 +211,7 @@ const DESKTOP: Entry[] = [
   { id: "P01", name: "Layoutwahl (sechs Layouts)", forms: PC, from: "session", reach: async (c) => { await expect(c.page.locator(".tile-layout-btn")).toHaveCount(7); await c.tap(c.page.getByRole("button", { name: "Zwei nebeneinander" })); await expect(c.page.locator(".tile")).toHaveCount(2); } },
   { id: "P02", name: "Kachel-Aktionen: Fokus, Tauschen, Layout, Schließen", forms: PC, from: "session", reach: async (c) => { const bar = c.page.getByRole("group", { name: "Kachel-Aktionen" }); for (const name of ["‹ Fokus", "Fokus ›", "⇄ Tauschen", "⟳ Layout", "✕ Schließen"]) await expect(bar.getByRole("button", { name })).toBeVisible(); } },
   { id: "P03", name: "Liste einklappen", forms: PC, from: "session", reach: async (c) => { await c.tap(c.page.locator(".tile-list-toggle")); await expect(c.page.locator(".split.list-collapsed")).toBeVisible(); } },
-  { id: "P04", name: "Tastaturhinweise", forms: PC, from: "session", reach: async (c) => { await c.page.keyboard.press("Shift+Slash"); await expect(c.page.locator(".cheatsheet")).toBeVisible(); await expect(c.page.locator(".cheatsheet-key").filter({ hasText: /^Alt\+1$/ })).toBeVisible(); await c.page.keyboard.press("Escape"); } },
+  { id: "P04", name: "Tastaturhinweise", forms: PC, from: "session", reach: async (c) => { await c.page.keyboard.press("Shift+Slash"); await expect(c.page.locator(".cheatsheet")).toBeVisible(); await expect(c.page.locator(".cheatsheet-key").filter({ hasText: /^Alt\+1–4$/ })).toBeVisible(); await c.page.keyboard.press("Escape"); } },
   { id: "P05", name: "Kachel in eigenes Fenster (Taste)", forms: PC, from: "session", reach: async (c) => { await expect(c.page.getByRole("button", { name: "Kachel 1 in eigenem Fenster öffnen" })).toBeVisible(); } },
   { id: "P06", name: "Kachel am Griff herausziehen", forms: PC, from: "session", reach: async (c) => { await expect(c.page.locator('[data-tile="1"] .tile-grip')).toBeVisible(); } },
   { id: "P07", name: "Kachel schließen", forms: PC, from: "session", reach: async (c) => { await c.tap(c.page.getByRole("button", { name: "Kachel 1 schließen" })); await expect(c.page.locator(".tile-empty")).toContainText("Session links wählen"); } },

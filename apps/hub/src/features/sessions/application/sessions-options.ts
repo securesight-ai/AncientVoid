@@ -47,6 +47,10 @@ export interface SessionsObservability {
   metrics?: HubMetrics;
   /** K7 budget for recoverAll in ms (default 3000); tests lower it. */
   recoveryBudgetMs?: number;
+  /** BUG-0487: so long the hub start waits for the sessions at most (default 10_000). What is
+   * still recovering then continues in the background; the hub listens, and those sessions stay
+   * closed to prompts until their recovery ends. Like steerWaitMs there is no "0 = off". */
+  recoveryWaitMs?: number;
   /** T17.4: hard cap for the hub's wait on one adapter submission in ms
    * (default 30_000, see DEFAULT_STEER_WAIT_MS); tests lower it. There is
    * deliberately no "0 = off" — no unbounded waits in the server. */

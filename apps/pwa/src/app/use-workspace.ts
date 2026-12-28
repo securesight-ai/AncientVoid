@@ -2,10 +2,11 @@ import { useRef, useState } from "preact/hooks";
 import { rememberSession } from "../shared/session/current.ts";
 import { popEntry, rememberView } from "./nav-history.ts";
 import { contentHash, warVorwaertsSchritt } from "./workspace/content.ts";
-import { focusTile, parseWorkspace, restoreTile, serializeWorkspace, visibleTiles, type TileRef, type Workspace } from "./workspace/tiles.ts";
+import { focusTile, restoreTile, serializeWorkspace, visibleTiles, type TileRef, type Workspace } from "./workspace/tiles.ts";
+import { deskKey, deskNo, readDesk, workspaceKey } from "./desks/desks.ts";
+import { deskOf } from "./desks/live.ts";
 import { defaultSessionRef } from "./tile-ref.ts";
 
-const WORKSPACE_KEY = "ancientvoid.workspace";
 const LIST_COLLAPSED_KEY = "ancientvoid.listCollapsed";
 
 /** Der Workspace-Stand hinter einer Referenz: Kanal-Handler (Einstellungen, eigene Fenster,
@@ -18,9 +19,9 @@ export function useWorkspace(deps: { letzterHash: { current: string } }) {
   const { letzterHash } = deps;
   // EPIC-P18 T18.5: layout and tiles are this device's choice; the hash
   // follows the focused tile (replaceState: focus moves are no history).
-  const [listCollapsed, setListCollapsed] = useState(() => localStorage.getItem(LIST_COLLAPSED_KEY) === "1");
+  const [listCollapsed, setListCollapsed] = useState(() => localStorage.getItem(deskKey(LIST_COLLAPSED_KEY)) === "1");
   const [ws, setWs] = useState(() => {
-    const stored = parseWorkspace(localStorage.getItem(WORKSPACE_KEY));
+    const stored = readDesk(localStorage, deskNo());
     return { ...stored, slots: stored.slots.map((ref) => ref ? defaultSessionRef(ref) : null) };
   });
   const changeWorkspace = (next: Workspace) => {
@@ -43,6 +44,8 @@ export function useWorkspace(deps: { letzterHash: { current: string } }) {
           if (at !== restored.focus) restored = focusTile(restored, at);
           break;
         }
+        // EPIC-P128 T128.18: was inzwischen auf einem anderen Bildschirm liegt, holt Schließen nicht zurück.
+        if (ref?.sessionId && deskOf(ref) !== null) continue;
         if (ref !== undefined) {
           restored = restoreTile(restored, ref);
           break;
@@ -58,7 +61,7 @@ export function useWorkspace(deps: { letzterHash: { current: string } }) {
       vorwaerts = warVorwaertsSchritt(before, after, visibleTiles(restored)[restored.focus], visibleTiles(ws));
     }
     setWs(restored);
-    localStorage.setItem(WORKSPACE_KEY, serializeWorkspace(restored));
+    localStorage.setItem(workspaceKey(), serializeWorkspace(restored));
     const focused = visibleTiles(restored)[restored.focus];
     rememberSession(focused?.sessionId ? focused : null);
     const hash = contentHash(focused);
@@ -80,7 +83,7 @@ export function useWorkspace(deps: { letzterHash: { current: string } }) {
   latest.current = { ws, changeWorkspace };
   const toggleListCollapsed = () =>
     setListCollapsed((v) => {
-      localStorage.setItem(LIST_COLLAPSED_KEY, v ? "0" : "1");
+      localStorage.setItem(deskKey(LIST_COLLAPSED_KEY), v ? "0" : "1");
       return !v;
     });
   return { ws, changeWorkspace, latest, listCollapsed, toggleListCollapsed };

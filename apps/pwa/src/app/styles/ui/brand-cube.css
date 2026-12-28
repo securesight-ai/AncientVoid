@@ -1,0 +1,31 @@
+/* EPIC-P128 T128.20: der Runenwürfel, die eine Quelle für jede Stelle mit Logo (AC-P128-17). Gebraucht als
+ * <span class="brand-cube" aria-hidden="true" />, ab 96 px mit brand-cube--large. Reine Zierde: Zustände stehen als Text
+ * daneben. Die Weiße-Fassung liegt als Alphamaske über einer Fläche in --accent — das Logo
+ * folgt der Akzentfarbe je Thema, live, statt acht Farbdateien. Den Schnitt je Größe und Thema bestimmen die Tokens
+ * --brand-logo-mask und --brand-logo-mask-small (00-tokens.css). Das Leuchten sitzt außen: am Maskenelement selbst
+ * schnitte die Maske es wieder ab. */
+.brand-cube {
+  flex: none;
+  display: block;
+  width: 40px;
+  height: 40px;
+  filter: var(--brand-logo-glow);
+}
+.brand-cube::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  -webkit-mask: var(--brand-logo-mask-small);
+  mask: var(--brand-logo-mask-small);
+}
+.brand-cube--large { width: 160px; height: 160px; filter: none; }
+.brand-cube--large::before {
+  -webkit-mask: var(--brand-logo-mask);
+  mask: var(--brand-logo-mask);
+}
+@media (forced-colors: active) {
+  .brand-cube { filter: none; }
+  .brand-cube::before { forced-color-adjust: none; background: CanvasText; }
+}

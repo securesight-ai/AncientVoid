@@ -1,7 +1,7 @@
 import { test, expect } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 import type { Page } from "@playwright/test";
-import { readFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -59,6 +59,72 @@ test.describe("Knowledge Vault (EPIC-P49)", () => {
     await app.locator(".vault-textarea").fill("Fassung A");
     await expect(app.getByText("hat sich unterdessen geändert", { exact: false })).toBeVisible({ timeout: 5_000 });
     expect(readFileSync(join(dir, "Konflikt.md"), "utf8")).toBe("Fassung B\n");
+    // EPIC-P128 T128.6: beide Fassungen behalten.
+    await app.getByTestId("vault-conflict").getByRole("button", { name: "Beide behalten" }).click();
+    await expect(app.locator(".vault-textarea")).toHaveValue("Fassung B\n");
+    const copy = readdirSync(dir).find((name) => name.startsWith("Konflikt Kopie"));
+    expect(copy).toBeDefined();
+    await expect(app.getByRole("status").filter({ hasText: copy! })).toBeVisible();
+    expect(readFileSync(join(dir, copy!), "utf8")).toBe("Fassung A");
+    expect(readFileSync(join(dir, "Konflikt.md"), "utf8")).toBe("Fassung B\n");
+  });
+
+  test("Vorschau zeigt Markdown beim Schreiben: am Handy umschaltbar, breit daneben @desktop", async ({ app, hub }, info) => {
+    writeFileSync(join(await pickVaultRoot(app, hub), "vorschau.md"), "alt\n");
+    if (info.project.name === "desktop") await app.setViewportSize({ width: 1600, height: 900 });
+    await app.goto(`${hub.origin}/#/notizen/datei/vorschau.md`);
+    await app.reload();
+    await app.getByRole("button", { name: "Bearbeiten" }).click();
+    await app.locator(".vault-textarea").fill("# Titel\n\n- eins\n- zwei\n");
+    const preview = app.getByTestId("vault-preview");
+    if (info.project.name === "mobile") {
+      await expect(preview).toBeHidden();
+      await app.getByRole("button", { name: "Vorschau" }).click();
+      await expect(app.locator(".vault-textarea")).toBeHidden();
+    } else await expect(app.locator(".vault-textarea")).toBeVisible();
+    await expect(preview.getByRole("heading", { name: "Titel" })).toBeVisible();
+    await expect(preview.locator("li")).toHaveCount(2);
+  });
+
+  test("Entwurf übersteht Funkloch und Neuladen und geht danach hinaus", async ({ app, hub }) => {
+    const dir = await pickVaultRoot(app, hub);
+    writeFileSync(join(dir, "unterwegs.md"), "alt\n");
+    await app.reload();
+    await app.locator(".vault-row").filter({ hasText: "unterwegs.md" }).click();
+    await app.getByRole("button", { name: "Bearbeiten" }).click();
+    // Nur das Schreiben fällt aus, damit die Seite selbst neu laden kann.
+    await app.route("**/api/vault/file?*", (route) => (route.request().method() === "PUT" ? route.abort() : route.fallback()));
+    await app.locator(".vault-textarea").fill("im Zug geschrieben\n");
+    await expect(app.getByTestId("vault-save-status")).toHaveText("ungespeichert, Entwurf auf diesem Gerät");
+    await app.reload();
+    await app.unroute("**/api/vault/file?*");
+    expect(readFileSync(join(dir, "unterwegs.md"), "utf8")).toBe("alt\n");
+    await app.getByRole("button", { name: "Weiterschreiben" }).click();
+    await expect(app.locator(".vault-textarea")).toHaveValue("im Zug geschrieben\n");
+    await expect(app.getByTestId("vault-save-status")).toHaveText("gespeichert");
+    expect(readFileSync(join(dir, "unterwegs.md"), "utf8")).toBe("im Zug geschrieben\n");
+  });
+
+  test("Anheften stellt die Notiz nach oben, zuletzt genutzte Ordner stehen in der Ordnerwahl", async ({ app, hub }) => {
+    const dir = await pickVaultRoot(app, hub);
+    writeFileSync(join(dir, "a.md"), "a\n");
+    writeFileSync(join(dir, "z.md"), "z\n");
+    const other = join(hub.projectsDir, "zweiter-vault");
+    mkdirSync(other, { recursive: true });
+    await app.reload();
+    await app.locator(".vault-row").filter({ hasText: "z.md" }).click();
+    await app.getByRole("button", { name: "Anheften" }).click();
+    await app.getByRole("button", { name: "← Liste" }).click();
+    await app.reload();
+    await expect(app.locator(".vault-row").first()).toContainText("z.md");
+    await app.getByRole("button", { name: "Ordner wechseln" }).click();
+    await app.locator("[data-testid=vault-path-input]").fill(other);
+    await app.locator("[data-testid=vault-path-apply]").click();
+    await expect(app.locator(".vault-title")).toContainText("zweiter-vault");
+    await app.getByRole("button", { name: "Ordner wechseln" }).click();
+    await app.getByRole("region", { name: "Zuletzt genutzt" }).getByRole("button", { name: /notizen-vault/ }).click();
+    await expect(app.locator(".vault-title")).toContainText("notizen-vault");
+    await expect(app.locator(".vault-row").first()).toContainText("z.md");
   });
 
   test("Nicht-markdown nur anschaubar; md mit Ansehen/Bearbeiten", async ({ app, hub }) => {

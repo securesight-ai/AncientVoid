@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { QualificationE2EReport } from "@ancientvoid/contracts";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { QualificationE2EReport, type QualificationE2EReport as QualificationE2EReportT } from "@ancientvoid/contracts";
 import {
   formatQualificationE2EReportMarkdown,
   runQualificationE2E,
@@ -26,18 +26,23 @@ function realWorktreeSha(): string {
 }
 
 describe("EPIC-P96 T96.12: Reale Qualifikations-E2E (Git+Build/Test)", () => {
-  it("Pflichtmatrix: echte SHAs, Feature+Fabric≥3, Cancel/Shadow, Worker 1/2/4, Autonomie 0", () => {
+  // Ein Lauf über alle Szenarien; beide Fälle lesen denselben Bericht.
+  let report: QualificationE2EReportT;
+  let worktreeBaseSha: string;
+  beforeAll(() => {
     const storeRoot = mkdtempSync(join(tmpdir(), "fabric-t9612-"));
     dirs.push(storeRoot);
-    const worktreeBaseSha = realWorktreeSha();
-    expect(isSyntheticGitSha(worktreeBaseSha)).toBe(false);
-
-    const report = runQualificationE2E({
+    worktreeBaseSha = realWorktreeSha();
+    report = runQualificationE2E({
       worktreeBaseSha,
       storeRoot,
       seed: 12,
       projectLabel: "T96.12 vitest",
     });
+  }, 60_000); // BUG-0441: ein Lauf mit Git und Bau — die 15 s des Satzes reichten unter Last nicht
+
+  it("Pflichtmatrix: echte SHAs, Feature+Fabric≥3, Cancel/Shadow, Worker 1/2/4, Autonomie 0", () => {
+    expect(isSyntheticGitSha(worktreeBaseSha)).toBe(false);
     expect(QualificationE2EReport.parse(report).ok).toBe(true);
     expect(report.ok).toBe(true);
     expect(report.note ?? "").toMatch(/reale Git-SHAs/);
@@ -80,13 +85,6 @@ describe("EPIC-P96 T96.12: Reale Qualifikations-E2E (Git+Build/Test)", () => {
   });
 
   it("Markdown-Bericht enthält echte SHA/REQ/Kosten und Worker-Vergleich", () => {
-    const storeRoot = mkdtempSync(join(tmpdir(), "fabric-t9612-md-"));
-    dirs.push(storeRoot);
-    const report = runQualificationE2E({
-      worktreeBaseSha: realWorktreeSha(),
-      storeRoot,
-      seed: 1,
-    });
     const md = formatQualificationE2EReportMarkdown(report);
     expect(md).toContain("T96.12 Qualifikations-E2E-Bericht");
     expect(md).toContain(report.worktreeBaseSha);
@@ -96,6 +94,5 @@ describe("EPIC-P96 T96.12: Reale Qualifikations-E2E (Git+Build/Test)", () => {
     expect(md).toMatch(/REQ-/);
     expect(md).toContain("qualification-fixture.ts");
     expect(md).not.toMatch(/`0{8}…`/);
-    writeFileSync(join(storeRoot, "preview.md"), md);
   });
 });

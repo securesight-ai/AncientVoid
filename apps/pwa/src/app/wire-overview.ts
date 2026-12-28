@@ -26,7 +26,8 @@ import { sessionDisplay } from "../features/session/domain/display-state.ts";
 import { registerField } from "./command-context.ts";
 import { graphHash, sessionHash } from "./route.ts";
 import { targetKey } from "./windows/protocol.ts";
-import { useOpenWindows } from "./windows/windows.ts";
+import { usePanelWindows } from "./windows/windows.ts";
+import { useSessionsElsewhere } from "./desks/live.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { appHttp } from "../shared/session/http.ts";
 
@@ -88,7 +89,8 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
     display: sessionDisplay,
     frame: {
       renderSkillSuggestions: opts.renderSkillSuggestions,
-      useOpenWindows,
+      useOpenWindows: usePanelWindows,
+      useSessionsElsewhere,
       targetKey,
       openFilesRoot: opts.openFilesRoot,
       renderVcsRail: (props) => h(opts.vcs.VcsRail, props),

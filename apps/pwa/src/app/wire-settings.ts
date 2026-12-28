@@ -19,6 +19,7 @@ import {
   setScale,
   subscribeScale,
 } from "./ui-scale.ts";
+import { applyBackdrop, backdropOn, subscribeBackdrop } from "./backdrop.ts";
 import { applyDepth3d, depth3dOn, subscribeDepth3d } from "./depth3d.ts";
 import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import { createSettingsFeature } from "../features/settings/index.ts";
@@ -54,18 +55,22 @@ import {
   SIDEBAR_ENTRIES,
   SIDEBAR_KEY,
   loadSidebar,
-  parseSidebar,
+  defaultSidebar,
   saveSidebar,
   subscribeSidebar,
 } from "./shell/sidebar.ts";
 import {
-  getOpenWindows,
+  getPanelWindows,
   openPopout,
   windowGeometry,
 } from "./windows/windows.ts";
-import { parseWorkspace, tileFractions } from "./workspace/tiles.ts";
+import { deskNo, readDesk } from "./desks/desks.ts";
+import { tileFractions } from "./workspace/tiles.ts";
 import type { WindowTarget } from "./windows/protocol.ts";
 import { appHttp } from "../shared/session/http.ts";
+import { applyKeyBadges, keyBadges } from "./key-badges.ts";
+import { resetLearned } from "./key-learning.ts";
+import { applyShortcutHints, applySpeechHints, hintParts, keysUsable, shortcutHintsOn, speechHintsOn } from "./shortcut-hint.ts";
 
 export type WireSettingsOpts = {
   openPopout: (
@@ -76,8 +81,6 @@ export type WireSettingsOpts = {
   copyText: (text: string) => Promise<boolean>;
   settingsSound: SoundPort;
   settingsPushDevice: PushDevicePort;
-  shortcutHintsOn: () => boolean;
-  applyShortcutHints: (on: boolean) => void;
 };
 
 export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof createSettingsFeature> {
@@ -86,9 +89,9 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
   return createSettingsFeature({
     window: {
       openPopout: opts.openPopout,
-      getOpenWindows,
+      getOpenWindows: () => getPanelWindows(),
       windowGeometry,
-      parseWorkspace: (raw) => parseWorkspace(raw),
+      readWorkspace: () => readDesk(localStorage, deskNo()),
       tileFractions,
       loadSidebar,
       saveSidebar,
@@ -99,7 +102,7 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
         ...(e.page ? { page: e.page } : {}),
       })),
       SIDEBAR_KEY,
-      parseSidebar,
+      defaultSidebar,
       subscribeSidebar,
     },
     api: createSettingsHttpClient(appHttp),
@@ -118,10 +121,22 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
       depth3dOn,
       applyDepth3d,
       subscribeDepth3d,
-      shortcutHintsOn: opts.shortcutHintsOn,
-      applyShortcutHints: opts.applyShortcutHints,
+      backdropOn,
+      applyBackdrop,
+      subscribeBackdrop,
       pinchZoomAllowed,
       applyPinchZoom,
+    },
+    keys: {
+      hintsOn: shortcutHintsOn,
+      applyHints: applyShortcutHints,
+      speechOn: speechHintsOn,
+      applySpeech: applySpeechHints,
+      usable: keysUsable,
+      badges: keyBadges,
+      applyBadges: applyKeyBadges,
+      example: () => hintParts("sessions.open"),
+      reset: resetLearned,
     },
     sound: opts.settingsSound,
     pushDevice: opts.settingsPushDevice,
