@@ -34,7 +34,8 @@ export function createTurns(k: AcpCore) {
       state.trailingFlush = null;
       // Replay-Inhalt hat der Load-Abschluss bereits geflusht (BUG-0036).
       if (state.replay) return;
-      emitAll(ctx, state.mapper.flush());
+      // BUG-0492: im laufenden Hub-Zug ist Stille kein Ende des Gedankens.
+      emitAll(ctx, state.busy ? state.mapper.flushInterim() : state.mapper.flush());
     }, LIVE_FLUSH_MS);
   }
 
@@ -178,7 +179,7 @@ export function createTurns(k: AcpCore) {
     // BUG-0033: interim flush of buffered message/thought text — a no-op
     // tick when nothing is pending, the tail's live feed otherwise.
     const liveFlush = setInterval(() => {
-      if (state.turnSeq === seq && state.busy) emitAll(ctx, state.mapper.flush());
+      if (state.turnSeq === seq && state.busy) emitAll(ctx, state.mapper.flushInterim());
     }, LIVE_FLUSH_MS);
     void promptBlocks(text, attachments, state.images)
       .then((prompt) => state.conn.request("session/prompt", { sessionId: state.acpSessionId, prompt }))
