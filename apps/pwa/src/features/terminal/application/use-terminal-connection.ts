@@ -5,6 +5,7 @@ import { TERMINAL_CLOSE_END } from "@ancientvoid/contracts";
 import { useTerminalFrame } from "./frame-context.ts";
 import { encodeSpecialKey, NO_MODS, transformInput, type KeyModifiers, type SpecialKey } from "../domain/terminal-keys.ts";
 import type { TerminalStream } from "./ports.ts";
+import { isUnbracketedBlock } from "../domain/paste.ts";
 import { isSocketOpen } from "../domain/terminal-socket.ts";
 
 type Ref<T> = { current: T };
@@ -19,10 +20,12 @@ interface Args {
   setSelected: (target: string) => void;
   /** Zurücksetzen der Seite, bevor eine neue Verbindung entsteht. */
   onReconnect: () => void;
+  /** Mehrzeiliger Block ohne Einfügeklammer: erst prüfen, nicht senden. */
+  onBlock: (text: string) => void;
 }
 
 /** Verbinden, Beenden, Tasten und Wiederanhängen an die letzte Hub-Sitzung. */
-export function useTerminalConnection({ termRef, fitRef, wsRef, setError, setSelected, onReconnect }: Args) {
+export function useTerminalConnection({ termRef, fitRef, wsRef, setError, setSelected, onReconnect, onBlock }: Args) {
   const terminalFrame = useTerminalFrame();
   const ports = terminalFrame;
   const [state, setState] = useState<ConnState>("idle");
@@ -119,6 +122,10 @@ export function useTerminalConnection({ termRef, fitRef, wsRef, setError, setSel
         setState("error");
       });
       dataDispRef.current = termRef.current.onData((data) => {
+        if (isUnbracketedBlock(data)) {
+          onBlock(data);
+          return;
+        }
         // Sticky Ctrl/Alt (ADR-0087 Nachtrag 2026-11-28): der nächste einzelne
         // Buchstabe aus der Bildschirmtastatur wird kombiniert (\x03 für
         // Ctrl+C), alles andere geht unverändert durch — danach entwaffnen.

@@ -11,6 +11,9 @@ import { TerminalToolbar } from "./TerminalToolbar.tsx";
 import { useTerminalTargets } from "../application/use-terminal-targets.ts";
 import { useTerminalConnection } from "../application/use-terminal-connection.ts";
 import { useTerminalClipboard } from "../application/use-terminal-clipboard.ts";
+import { bufferText } from "../domain/buffer-text.ts";
+import { OutputText } from "./OutputText.tsx";
+import { PasteDialog } from "./PasteDialog.tsx";
 import { useXterm } from "./use-xterm.ts";
 import { tTerminal } from "../i18n.ts";
 
@@ -20,11 +23,12 @@ import { tTerminal } from "../i18n.ts";
  */
 export function TerminalPage() {
   const terminalFrame = useTerminalFrame();
-  const ports = terminalFrame;
   const [selected, setSelected] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
   const [scrolledBack, setScrolledBack] = useState(false);
+  const [place, setPlace] = useState("");
+  const [outputText, setOutputText] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   // ADR-0087 Nachtrag 2026-12-01: Markier-Modus für Touch-Geräte — Ziehen
   // markiert ohne Langdruck (Scrollen ist dabei aus). State fürs Rendern,
@@ -44,7 +48,7 @@ export function TerminalPage() {
   const searchRef = useRef<SearchAddon | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<TerminalStream | null>(null);
-  const clipRef = useRef<{ paste(): void; copy(): void }>({ paste: () => {}, copy: () => {} });
+  const clipRef = useRef<{ offer(text: string): void; copy(): void }>({ offer: () => {}, copy: () => {} });
 
   const { state, sticky, toggleSticky, onSpecialKey, connect, connectRef, endSession } = useTerminalConnection({
     termRef,
@@ -56,16 +60,18 @@ export function TerminalPage() {
       leaveSelectMode();
       setSearchOpen(false);
       setScrolledBack(false);
+      setPlace("");
     },
+    onBlock: (text) => clipRef.current.offer(text),
   });
 
   const targets = useTerminalTargets({ setSelected, setError, connectRef });
 
-  useXterm({ hostRef, pageRef, termRef, searchRef, fitRef, wsRef, selectModeRef, clipRef }, setHasSelection, setScrolledBack);
+  useXterm({ hostRef, pageRef, termRef, searchRef, fitRef, wsRef, selectModeRef, clipRef }, setHasSelection, setScrolledBack, setPlace);
 
-  const { paste: pasteFromClipboard, copy: copySelection } = useTerminalClipboard({ termRef, setError, leaveSelectMode });
-
-  clipRef.current = { paste: pasteFromClipboard, copy: copySelection };
+  const clip = useTerminalClipboard({ termRef, wsRef, setError, leaveSelectMode });
+  const copySelection = () => void clip.copy();
+  clipRef.current = { offer: clip.offer, copy: copySelection };
 
   const empty = targets !== null && targets.length === 0;
   const closeSearch = () => {
@@ -89,8 +95,9 @@ export function TerminalPage() {
 
   return (
     <div class="terminal-page" data-testid="terminal-page" ref={pageRef}>
-      <TerminalToolbar targets={targets} selected={selected} state={state} coarse={coarse} mac={mac} hasSelection={hasSelection} searchOpen={searchOpen} selectMode={selectMode}
-        onSelect={setSelected} onConnect={() => void connect(selected)} onEnd={endSession} onPaste={pasteFromClipboard} onCopy={copySelection} onToggleSearch={toggleSearch}
+      <TerminalToolbar targets={targets} selected={selected} state={state} coarse={coarse} mac={mac} hasSelection={hasSelection} copied={clip.copied} place={place} searchOpen={searchOpen} selectMode={selectMode}
+        onSelect={setSelected} onConnect={() => void connect(selected)} onEnd={endSession} onPaste={clip.paste} onCopy={copySelection} onToggleSearch={toggleSearch}
+        onShowText={() => setOutputText(termRef.current ? bufferText(termRef.current.buffer.active) : "")} onOpenFiles={terminalFrame.openFiles}
         onToggleSelect={() => {
           selectModeRef.current = !selectModeRef.current;
           setSelectMode(selectModeRef.current);
@@ -101,6 +108,8 @@ export function TerminalPage() {
           <EmptyState text={tTerminal("terminal.no_targets")} />
         </div>
       )}
+      {clip.pending && <PasteDialog review={clip.pending} target={targets?.find((entry) => entry.id === selected)?.label ?? selected} connected={state === "open"} />}
+      {outputText !== null && <OutputText text={outputText} copied={clip.copied} onCopy={() => void clip.copyText(outputText)} onClose={() => setOutputText(null)} />}
       {error && <p class="ui-error" role="alert">{error}</p>}
       <div class="terminal-surface">
         <div class={selectMode ? "terminal-host terminal-selecting" : "terminal-host"} ref={hostRef} data-testid="terminal-xterm" />

@@ -756,3 +756,13 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Wort bis zum Text nehmen (K6: höchstens 1,5 s). Am Handy: ein Hinweis
   nennt nur einen Satz, nie eine Taste. In Firefox und auf einem Mac: Alt+S,
   Alt+J, Alt+A, Alt+B. Beleg: Datum, Gerät, Browser, Urteil, Zeiten.
+- [ ] **T000.85 — P128 Terminal, Dateien und Notizen am Gerät.**
+  (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.4–T128.6, AC-P128-3, AC-P128-4, `sim/P0002`, `sim/P0003`)
+  Android und iPhone: Terminal verbinden, Bildschirmtastatur fünfmal öffnen
+  und schließen. Beide Tastenreihen bleiben erreichbar, der Text im Prompt
+  bleibt stehen. Text markieren und kopieren: „Kopiert“ erscheint nur, wenn
+  er wirklich in der Zwischenablage liegt. „Als Text“ öffnen und mit den
+  Griffen des Geräts markieren. Zwei Zeilen über die Tastatur-Zwischenablage
+  einfügen: erst der Dialog, dann der Prompt, kein Start ohne Enter.
+  Notiz im Flugmodus ändern, App schließen, wieder online öffnen: „Weiter-
+  schreiben“ zeigt den Text. Beleg: Datum, Gerät, Browser, Urteil.

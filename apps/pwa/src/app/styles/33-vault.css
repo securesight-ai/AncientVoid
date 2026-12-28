@@ -24,7 +24,20 @@
 /* „← Liste“ nur im Drill-down (schmal); breit steht die Liste neben der Datei. */
 .vault-back { display: none; white-space: nowrap; }
 .vault-editor { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
-.vault-textarea { flex: 1; min-height: 240px; resize: vertical; background: var(--bg-elev); color: var(--fg); border: 1px solid var(--bg-chip); border-radius: var(--radius); padding: 10px; font-family: var(--font-code); font-size: var(--text-md); }
+.vault-textarea { flex: 1; min-width: 0; min-height: 240px; resize: vertical; background: var(--bg-elev); color: var(--fg); border: 1px solid var(--bg-chip); border-radius: var(--radius); padding: 10px; font-family: var(--font-code); font-size: var(--text-md); }
+.vault-split { display: flex; gap: 10px; flex: 1; min-height: 0; }
+.vault-preview { flex: 1; min-width: 0; min-height: 240px; overflow: auto; padding: 10px; border: 1px solid var(--bg-chip); border-radius: var(--radius); background: var(--bg-elev); }
+.vault-split[data-pane="text"] .vault-preview, .vault-split[data-pane="preview"] .vault-textarea { display: none; }
+/* Text und Vorschau nebeneinander, sobald die Notiz selbst breit genug ist, egal in welcher Kachel. */
+.vault-file { container-type: inline-size; }
+@container (min-width: 640px) {
+  .vault-split[data-pane] .vault-preview, .vault-split[data-pane] .vault-textarea { display: block; }
+  .vault-pane-switch { display: none; }
+}
+.vault-conflict p { margin: 0 0 6px; }
+.vault-conflict-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.vault-theirs { max-height: 30dvh; overflow: auto; margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-code); font-size: var(--text-sm); }
+.vault-recent-title { margin: 0 0 4px; font-size: var(--text-sm); }
 .vault-editor-actions { display: flex; gap: 10px; align-items: center; }
 
 .vault-picker { display: flex; flex-direction: column; gap: 10px; }

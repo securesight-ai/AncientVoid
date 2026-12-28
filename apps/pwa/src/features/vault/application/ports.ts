@@ -6,6 +6,22 @@ import type {
   VaultRead,
   VaultState,
 } from "@ancientvoid/contracts";
+import type { VaultPrefs } from "../domain/prefs.ts";
+
+/** Ungespeicherter Notiztext samt der Revision, auf der er beruht. */
+export interface NoteDraft {
+  text: string;
+  revision: string;
+}
+
+/** Port: was nur auf diesem Gerät liegt (T128.6). */
+export interface VaultDeviceStore {
+  readPrefs(): VaultPrefs;
+  writePrefs(prefs: VaultPrefs): void;
+  readDraft(root: string, path: string): NoteDraft | null;
+  /** False, wenn der Entwurf nicht abgelegt werden konnte. */
+  writeDraft(root: string, path: string, draft: NoteDraft | null): boolean;
+}
 
 /** Port: Hub-Vault-HTTP (presentation nutzt ihn über das Frame, nicht über infrastructure/). */
 export interface VaultClient {

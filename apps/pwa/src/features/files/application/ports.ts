@@ -23,6 +23,17 @@ export interface FilesApi {
   projects(): Promise<{ projects: { name: string; path: string }[] }>;
 }
 
+/** Ungespeicherter Text samt der Revision, auf der er beruht. */
+export interface FileDraft {
+  text: string;
+  revision: string;
+}
+
+export interface FileDraftStore {
+  read(key: string): FileDraft | null;
+  write(key: string, draft: FileDraft | null): void;
+}
+
 export interface FilesStateStore {
   load(): FilesState;
   save(state: FilesState): void;

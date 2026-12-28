@@ -167,6 +167,20 @@ export function openAdditionalTile(ws: Workspace, ref: TileRef): Workspace {
   return openInNewTile({ ...ws, layout: (GROW[visible] ?? "2x2") as Layout }, ref);
 }
 
+/**
+ * EPIC-P128 T128.4: Eine Datei öffnet neben dem Terminal, nie an seiner Stelle. Steht dort schon eine
+ * Datei, wechselt diese; sonst wächst das Raster. Sind alle vier belegt, weicht die letzte andere Kachel.
+ */
+export function openContentTile(ws: Workspace, ref: TileRef): Workspace {
+  const tiles = visibleTiles(ws);
+  const focused = tiles[ws.focus]?.content;
+  if (ref.content?.kind !== "file" || focused?.kind !== "page" || focused.page !== "terminal" || !isLayoutFixed(ws) || ws.slots.some((t) => same(t, ref))) return openInNewTile(ws, ref);
+  const file = tiles.findIndex((t) => t?.content?.kind === "file");
+  if (file >= 0) return put(ws, file, ref);
+  if (tiles.length < 4 || tiles.includes(null)) return openAdditionalTile(ws, ref);
+  return put(ws, ws.focus === tiles.length - 1 ? tiles.length - 2 : tiles.length - 1, ref);
+}
+
 /** BUG-0245: Lücken nach Ablösen/Schließen schließen und Layout auf die belegten Kacheln schrumpfen. */
 export function compactTiles(ws: Workspace): Workspace {
   const filled = ws.slots.filter((t): t is TileRef => t !== null);
