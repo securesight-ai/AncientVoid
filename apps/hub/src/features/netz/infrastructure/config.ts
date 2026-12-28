@@ -51,6 +51,19 @@ export const netzConfig = {
         )
         .max(16)
         .default([]),
+      /**
+       * Der Traumzyklus (T110.11–T110.13): einmal am Tag ab `stunde` Freigaben anlegen. `autofix` lässt die
+       * Allowlist (Journal kürzen, alte Arbeitsordner in /tmp löschen) selbsttätig laufen — ab Werk aus,
+       * weil dabei Dateien gelöscht werden. `berichtOrdner` bekommt je Lauf eine Notiz `<Datum>.md`.
+       */
+      traum: z
+        .object({
+          enabled: z.boolean().default(true),
+          stunde: z.number().int().min(0).max(23).default(4),
+          autofix: z.boolean().default(false),
+          berichtOrdner: z.string().min(1).optional(),
+        })
+        .prefault({}),
     })
     .prefault({}),
 };

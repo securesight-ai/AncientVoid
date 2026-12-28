@@ -131,6 +131,10 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `netz.peersIntervalSec` | integer | 60 |
 | `netz.sshHosts` | array<object> | [] |
 | `netz.restic` | array<object> | [] |
+| `netz.traum.enabled` | boolean | true |
+| `netz.traum.stunde` | integer | 4 |
+| `netz.traum.autofix` | boolean | false |
+| `netz.traum.berichtOrdner` | string | — |
 | `aiMetrics.intervalSec` | integer | 10 |
 | `aiMetrics.windowSec` | integer | 900 |
 | `aiMetrics.retentionSamples` | integer | 5400 |

@@ -155,9 +155,9 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 
 **M2 — Traumzyklus (3–4 Wochen)**
 - [ ] **T110.10** Prüfreihen 1–5 (Disk, tote Dateien, Dienste, Logs, Backups) als lesende Skripte; Report-Format. **K10** Teilumsetzung 28.12.2026: `GET /api/netz/traum` (nur Menschen) rechnet die Befunde der Reihen Disk, tote Dateien, Dienste, Logs, Backups und SSD aus den Alarmen und der nächtlichen Sonden-Reihe, die der Hub jetzt täglich auf seinem eigenen Host liest; liest nur und führt nichts aus. Offen: Nachtlauf auf Hosts ohne Hub und Peers, fester Takt 04:00, Report als Datei (T110.13).
-- [ ] **T110.11** Fix-Allowlist + Ausführungsrahmen (nice, Timeout, Protokoll, Snapshot); Fixes versioniert. **K11**
-- [ ] **T110.12** `approvals`-Freigaben mit Plan (Befehl, Rückweg, Risiko); Push nur bei `crit`. **K12**
-- [ ] **T110.13** Report → Vault `50_journal/traeume/` über den Server-Weg (Commit-Regel). **K13**
+- [ ] **T110.11** Fix-Allowlist + Ausführungsrahmen (nice, Timeout, Protokoll, Snapshot); Fixes versioniert. **K11** Umgesetzt 28.12.2026 ([ADR-0175](../docs/adr/0175-traumzyklus-freigaben-je-lauf-allowlist-ab-werk-aus.md)): geschlossene Fix-Menge, `nice`/`ionice`, Frist, Protokoll, Skripte unter `scripts/dream/`; die Allowlist ist ab Werk aus (`netz.traum.autofix`). Offen: Roll-out (T110.19).
+- [ ] **T110.12** `approvals`-Freigaben mit Plan (Befehl, Rückweg, Risiko); Push nur bei `crit`. **K12** Freigaben umgesetzt 28.12.2026: Aktion `netz.fix` je Lauf unter `traum-<Datum>`, Ausführung nach dem Ja. Offen: Push bei `crit`.
+- [ ] **T110.13** Report → Vault `50_journal/traeume/` über den Server-Weg (Commit-Regel). **K13** Teilumsetzung 28.12.2026: `netz.traum.berichtOrdner` bekommt je Lauf `<Datum>.md`; der Hub committet nicht. Offen: Ordner im Vault einstellen und den Commit-Weg festlegen (T110.19).
 - [ ] **T110.14** Seiten „Agenten", „Workflows", „Datenbanken", „Sicherheit", „Träume". **K14**
 - [ ] **T110.15** Historien-Test: Inventur-Funde vom 01.12. zurückgerechnet (AC-P110-6). **K15**
 - [ ] **T110.21** Sammler für SSD-Lesemuster und Lesegeschwindigkeit (`atime`-Scan, `fio`/`hdparm`-Test, SMART-Werte). **K21** *(neu 27.12.2026, nach Kais SSD-Fund)* Teilumsetzung 28.12.2026: Der Hub misst auf seinem eigenen Host einmal am Tag die Lesegeschwindigkeit großer Modell-Dateien (vier Stichproben mit `dd iflag=direct`, auch Hugging-Face- und Ollama-Blobs ohne Endung), Verlauf 90 Tage, Alarm `read_slow` (warn) im Cockpit. `atime` und `fio` entfallen (§3.5). Offen: SMART-Werte, Hosts ohne eigenen Hub und Peers.

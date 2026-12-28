@@ -31,3 +31,23 @@ export const NetzTraumReport = z.object({
   meldungen: z.array(z.string().max(300)).max(100),
 });
 export type NetzTraumReport = z.infer<typeof NetzTraumReport>;
+
+/** `GET /api/netz/traeume` — vergangene Läufe und was aus ihren Vorhaben wurde (Protokoll, AC-P110-5). */
+export const NetzTraeumeReport = z.object({
+  laeufe: z.array(z.object({ datum: z.string(), zeit: z.string(), befunde: z.number().int().nonnegative() })).max(30),
+  aktionen: z
+    .array(
+      z.object({
+        datum: z.string(),
+        zeit: z.string(),
+        art: z.string().max(40),
+        ziel: z.string().max(600),
+        ausloeser: z.enum(["allowlist", "freigabe"]),
+        /** offen/pending, laeuft, erledigt, gescheitert, rejected, timed_out. */
+        zustand: z.string().max(20),
+        ausgabe: z.string().max(8000),
+      }),
+    )
+    .max(100),
+});
+export type NetzTraeumeReport = z.infer<typeof NetzTraeumeReport>;
