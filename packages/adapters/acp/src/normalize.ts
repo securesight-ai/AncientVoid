@@ -157,21 +157,29 @@ export class UpdateMapper {
       this.live?.end("thinking");
       out.push({ type: "thinking", summary: summarize(this.thought) || "(denkt)", payload: { text: this.thought } });
     }
-    if (this.text) out.push({ type: "assistant", summary: summarize(this.text), payload: { text: this.text } });
+    if (this.text) {
+      this.live?.end("assistant");
+      out.push({ type: "assistant", summary: summarize(this.text), payload: { text: this.text } });
+    }
     this.thought = "";
     this.text = "";
     return out;
   }
 
-  /** BUG-0492: der Takt im laufenden Zug. Ein Gedanke, der schon als Live-Frames läuft (ADR-0083), bleibt
-   * bis zu seinem Ende liegen und wird ein Ereignis; Antworttext geht weiter in Abschnitten hinaus (BUG-0471). */
+  /** BUG-0492/0496: der Takt im laufenden Zug. Was als Live-Frames läuft (ADR-0083), bleibt bis zum Ende des
+   * Gedankens oder der Nachricht liegen und wird ein Ereignis; ohne Live-Kanal geht es in Abschnitten hinaus. */
   flushInterim(): EmittedEvent[] {
-    return this.live && this.thought ? [] : this.flush();
+    return this.live ? [] : this.flush();
   }
 
   private think(text: string): void {
     this.thought += text;
     this.live?.delta("thinking", text);
+  }
+
+  private say(text: string): void {
+    this.text += text;
+    this.live?.delta("assistant", text);
   }
 
   map(update: SessionUpdate): EmittedEvent[] {
@@ -181,10 +189,10 @@ export class UpdateMapper {
       case "agent_message_chunk":
         if (this.thought) {
           const out = this.flush();
-          this.text += block?.text ?? "";
+          this.say(block?.text ?? "");
           return out;
         }
-        this.text += block?.text ?? "";
+        this.say(block?.text ?? "");
         return [];
       case "agent_thought_chunk":
         if (this.text) {

@@ -34,7 +34,7 @@ export function createTurns(k: AcpCore) {
       state.trailingFlush = null;
       // Replay-Inhalt hat der Load-Abschluss bereits geflusht (BUG-0036).
       if (state.replay) return;
-      // BUG-0492: im laufenden Hub-Zug ist Stille kein Ende des Gedankens.
+      // BUG-0492/0496: im laufenden Hub-Zug ist Stille kein Ende des Gedankens oder der Nachricht.
       emitAll(ctx, state.busy ? state.mapper.flushInterim() : state.mapper.flush());
     }, LIVE_FLUSH_MS);
   }

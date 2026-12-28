@@ -16,6 +16,9 @@
 //             out live (BUG-0033), not only at the turn's end
 //   DENKPAUSE one thought in three chunks with 2 s of silence between them —
 //             it must reach the history as one event (BUG-0492)
+//   NACHTRAG  the turn answers at once; the reply follows on its own, one chunk,
+//             5 s of silence, then the rest. Without a pending prompt silence
+//             ends a piece, so it is stored as two events (BUG-0293, BUG-0471)
 //   MELDUNG   a message to the person, then one more step (a plan) and the
 //             short reply — what follows a final report when the harness
 //             nudges or a question follows (BUG-0474)
@@ -70,6 +73,14 @@ async function prompt(id, { sessionId, prompt: blocks }) {
         update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: part } });
     }, 300);
     return send({ id, result: { stopReason: "end_turn", usage: { totalTokens: 42, inputTokens: 30, outputTokens: 12 } } });
+  }
+  if (text.includes("NACHTRAG")) {
+    send({ id, result: { stopReason: "end_turn", usage: { totalTokens: 42, inputTokens: 30, outputTokens: 12 } } });
+    const reply = `Antwort auf: ${text.split("\n").pop()} · ACP`;
+    await sleep(300);
+    update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply.slice(0, 10) } });
+    await sleep(5_000);
+    return update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply.slice(10) } });
   }
   update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Ich überlege" } });
   update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: " kurz." } });
