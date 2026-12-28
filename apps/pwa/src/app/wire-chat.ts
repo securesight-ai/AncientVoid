@@ -14,7 +14,9 @@ import type { ChatProfileView } from "@ancientvoid/contracts";
 import {
   createChatAttachmentPort,
   createChatFeature,
+  chatHarness,
   createChatProfileClient,
+  createChatSettingsStore,
   createChatStyleStore,
   createConversation,
   createDraftStore,
@@ -56,9 +58,12 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort): ChatFeature 
     profile,
     draft: createDraftStore(),
     style: createChatStyleStore(),
+    settings: createChatSettingsStore(),
+    harness: chatHarness,
     // WP3: die Unterhaltung kennt nur Ports — HTTP, WebSocket und Uhr kommen von außen.
     conversation: createConversation({
       profile,
+      settings: createChatSettingsStore(),
       api: chatApi,
       tail: chatTail,
       clock: () => new Date().toISOString(),

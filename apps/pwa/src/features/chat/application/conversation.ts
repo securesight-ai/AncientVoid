@@ -6,7 +6,7 @@ import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type Cha
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
 import type { ChatStyle } from "../domain/start.ts";
-import type { ChatApi, ChatProfileClient, ChatSessionView, ChatTailPort } from "./ports.ts";
+import type { ChatAck, ChatApi, ChatProfileClient, ChatSessionView, ChatSettingsStore, ChatTailPort } from "./ports.ts";
 
 /**
  * Chat-Fassade WP3 — die Unterhaltung.
@@ -52,6 +52,7 @@ export interface ChatConversation {
   start(sessionId: string | null): Promise<void>;
   openSession(sessionId: string | null): Promise<void>;
   send(text: string, style: ChatStyle, attachmentIds?: readonly string[]): Promise<void>;
+  configure(input: { model?: string | null; permissionMode?: string | null }): Promise<ChatAck>;
   stop(): Promise<void>;
   loadHistory(): Promise<void>;
   /** Die lebende Leitung zumachen (die Fläche tut das beim Verlassen). */
@@ -64,6 +65,7 @@ export interface ChatConversation {
 
 export interface ChatConversationDeps {
   profile: ChatProfileClient;
+  settings: ChatSettingsStore;
   api: ChatApi;
   tail: ChatTailPort;
   clock: () => string;
@@ -78,6 +80,7 @@ type Listener = (state: ChatConversationState) => void;
 
 export function createConversation(deps: ChatConversationDeps): ChatConversation {
   const profileClient = deps.profile;
+  const settings = deps.settings;
   const api = deps.api;
   const tail = deps.tail;
   const clock = deps.clock;
@@ -231,12 +234,14 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     }
     set({ error: null });
     if (state.sessionId === null) {
+      const chosen = settings.get();
       const created = await api.create({
         adapter: profile.adapter,
         project: profile.project,
         prompt: withStyleMarker(body, style),
         attachmentIds,
-        model: profile.model,
+        model: chosen.model ?? profile.model,
+        permissionMode: chosen.permissionMode,
       });
       const id = "id" in created ? created.id : null;
       if (id === null) {
@@ -259,6 +264,23 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     }
     state.pending = [...state.pending, { kind: "question", seq: Number.MAX_SAFE_INTEGER, ts: clock(), text: body, attachments: [] }];
     publish();
+  };
+
+  const configure = async (input: { model?: string | null; permissionMode?: string | null }): Promise<ChatAck> => {
+    settings.set(input);
+    if (state.sessionId === null) return { ok: true };
+    const apiInput: { model?: string; permissionMode?: string } = {};
+    if (typeof input.model === "string" && input.model !== "") apiInput.model = input.model;
+    if (typeof input.permissionMode === "string" && input.permissionMode !== "") apiInput.permissionMode = input.permissionMode;
+    if (Object.keys(apiInput).length === 0) return { ok: true };
+    const ack = await api.configure(state.sessionId, apiInput);
+    if (!ack.ok) {
+      set({ error: { key: "chat.settings_failed", detail: ack.detail } });
+      return ack;
+    }
+    const session = await api.session(state.sessionId);
+    if (session) set({ session });
+    return ack;
   };
 
   const stop = async (): Promise<void> => {
@@ -293,6 +315,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     start,
     openSession,
     send,
+    configure,
     stop,
     loadHistory,
     approvals: async (sessionId: string) => {

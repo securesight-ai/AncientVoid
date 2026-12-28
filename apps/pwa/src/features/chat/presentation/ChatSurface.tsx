@@ -18,6 +18,7 @@ import { ChatEmpty } from "./ChatEmpty.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
+import { useChatHarness } from "../application/use-chat-harness.ts";
 import { useChatSpeech } from "../application/use-chat-speech.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
@@ -47,6 +48,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const read = useChatRead(ports.read);
   const copy = useChatCopy(ports.clipboard);
   const gate = useChatApprovals(ports.conversation, sessionId, state.status === "approval", state.lastSeq);
+  const adapterId = state.session?.adapter ?? (state.profile?.enabled ? state.profile.adapter : null) ?? null;
+  const adapterInfo = useChatHarness(adapterId, ports.harness);
   const ApprovalCard = ports.approvals.ApprovalCard;
 
   useEffect(() => {
@@ -183,9 +186,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           onClose={() => setSheet("none")}
         />
       )}
-      {sheet === "appearance" && (
-        <ChatAppearanceSheet appearance={ports.appearance} />
-      )}
+      {sheet === "appearance" && <ChatAppearanceSheet appearance={ports.appearance} settings={ports.settings} adapterInfo={adapterInfo} currentModel={state.session?.model ?? profile?.model ?? null} currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode} onSettings={(patch) => void ports.conversation.configure(patch)} />}
       {sheet === "sources" && (
         <ChatSourcesSheet sources={ready?.sources ?? []} onClose={() => setSheet("none")} />
       )}

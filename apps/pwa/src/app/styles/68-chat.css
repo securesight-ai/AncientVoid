@@ -1292,6 +1292,54 @@ html:has(.chat-shell) body {
   border: 1px solid var(--chat-line-strong);
 }
 
+.chat-sheet-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.chat-runtime-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.chat-runtime-caption {
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+}
+
+.chat-runtime-select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--chat-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-elev) 72%, transparent);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: 9px 10px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.chat-runtime-select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--chat-line));
+  background: var(--bg-elev);
+}
+
+.chat-runtime-select:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.chat-runtime-select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
 .chat-scale {
   width: 100%;
   margin-top: 10px;

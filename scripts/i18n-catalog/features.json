@@ -2734,6 +2734,71 @@
       "en": "System"
     },
     {
+      "key": "chat.settings_runtime",
+      "de": "Betrieb",
+      "en": "Runtime"
+    },
+    {
+      "key": "chat.settings_model",
+      "de": "Modell",
+      "en": "Model"
+    },
+    {
+      "key": "chat.settings_model_default",
+      "de": "Standardmodell",
+      "en": "Default model"
+    },
+    {
+      "key": "chat.settings_permission",
+      "de": "Freigaben",
+      "en": "Approvals"
+    },
+    {
+      "key": "chat.settings_permission_default",
+      "de": "Hub-Standard",
+      "en": "Hub default"
+    },
+    {
+      "key": "chat.settings_mode_auto",
+      "de": "automatisch",
+      "en": "auto"
+    },
+    {
+      "key": "chat.settings_mode_manual",
+      "de": "nachfragen",
+      "en": "ask"
+    },
+    {
+      "key": "chat.settings_mode_plan",
+      "de": "Plan",
+      "en": "plan"
+    },
+    {
+      "key": "chat.settings_mode_edits",
+      "de": "Änderungen ohne Nachfrage",
+      "en": "accept edits"
+    },
+    {
+      "key": "chat.settings_mode_dont_ask",
+      "de": "nicht nachfragen",
+      "en": "don't ask"
+    },
+    {
+      "key": "chat.settings_mode_allow_all",
+      "de": "alle Werkzeuge erlauben",
+      "en": "allow tools"
+    },
+    {
+      "key": "chat.settings_failed",
+      "de": "Die Änderung wurde vom Hub abgelehnt.",
+      "en": "The hub rejected the change."
+    },
+    {
+      "key": "chat.settings_loading",
+      "de": "Adapterangaben werden geladen …",
+      "en": "Loading adapter details …"
+    },
+    {
       "key": "chat.theme_dark",
       "de": "Dunkel",
       "en": "Dark"

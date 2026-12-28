@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { CHAT_ACCENTS, CHAT_FONTS, clampScale, scalePercent, scaleSteps } from "../domain/appearance-options.ts";
-import type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "../application/ports.ts";
+import type { ChatAppearancePort, ChatAppearanceView, ChatHarnessInfo, ChatSettingsStore, ChatThemeChoice } from "../application/ports.ts";
 import { tChat } from "../i18n.ts";
 
 /**
@@ -24,9 +24,33 @@ function swatchColor(choice: (typeof CHAT_ACCENTS)[number], dark: boolean): stri
   return hex ?? "transparent";
 }
 
-export function ChatAppearanceSheet({ appearance }: { appearance: ChatAppearancePort }) {
+const PERMISSION_LABEL: Record<string, "chat.settings_mode_auto" | "chat.settings_mode_manual" | "chat.settings_mode_plan" | "chat.settings_mode_edits" | "chat.settings_mode_dont_ask" | "chat.settings_mode_allow_all"> = {
+  auto: "chat.settings_mode_auto",
+  manual: "chat.settings_mode_manual",
+  plan: "chat.settings_mode_plan",
+  acceptEdits: "chat.settings_mode_edits",
+  dontAsk: "chat.settings_mode_dont_ask",
+  bypassPermissions: "chat.settings_mode_allow_all",
+};
+
+export function ChatAppearanceSheet({
+  appearance,
+  settings,
+  adapterInfo,
+  currentModel,
+  currentPermissionMode,
+  onSettings,
+}: {
+  appearance: ChatAppearancePort;
+  settings: ChatSettingsStore;
+  adapterInfo: ChatHarnessInfo | null;
+  currentModel: string | null;
+  currentPermissionMode: string | null;
+  onSettings(patch: { model?: string | null; permissionMode?: string | null }): void;
+}) {
   const [view, setView] = useState<ChatAppearanceView>(() => appearance.get());
   const [theme, setTheme] = useState<ChatThemeChoice>(() => appearance.theme());
+  const [chosen, setChosen] = useState(() => settings.get());
   const dark = theme !== "light";
 
   const apply = (patch: Partial<ChatAppearanceView>): void => {
@@ -34,8 +58,59 @@ export function ChatAppearanceSheet({ appearance }: { appearance: ChatAppearance
     setView(appearance.get());
   };
 
+  const applyRuntime = (patch: { model?: string | null; permissionMode?: string | null }): void => {
+    setChosen((prev) => ({ ...prev, ...patch }));
+    onSettings(patch);
+  };
+
   return (
     <section class="chat-sheet chat-sheet-appearance" aria-label={tChat("chat.customize")}>
+      <div class="chat-sheet-group">
+        <span class="chat-sheet-label">{tChat("chat.settings_runtime")}</span>
+        <div class="chat-sheet-fields">
+          <label class="chat-runtime-field">
+            <span class="chat-runtime-caption">{tChat("chat.settings_model")}</span>
+            <select
+              class="chat-runtime-select"
+              aria-label={tChat("chat.settings_model")}
+              value={chosen.model ?? currentModel ?? adapterInfo?.defaultModel ?? ""}
+              onChange={(e) => {
+                const value = (e.target as HTMLSelectElement).value;
+                applyRuntime({ model: value === "" ? null : value });
+              }}
+            >
+              <option value="">{tChat("chat.settings_model_default")}</option>
+              {currentModel !== null && !adapterInfo?.models.some((m) => m.id === currentModel) && (
+                <option value={currentModel}>{currentModel}</option>
+              )}
+              {adapterInfo?.models.map((m) => (
+                <option key={m.id} value={m.id}>{m.label ?? m.id}</option>
+              ))}
+            </select>
+          </label>
+          {adapterInfo !== null && adapterInfo.permissionModes.length > 0 && (
+            <label class="chat-runtime-field">
+              <span class="chat-runtime-caption">{tChat("chat.settings_permission")}</span>
+              <select
+                class="chat-runtime-select"
+                aria-label={tChat("chat.settings_permission")}
+                value={chosen.permissionMode ?? currentPermissionMode ?? ""}
+                onChange={(e) => {
+                  const value = (e.target as HTMLSelectElement).value;
+                  applyRuntime({ permissionMode: value === "" ? null : value });
+                }}
+              >
+                <option value="">{tChat("chat.settings_permission_default")}</option>
+                {adapterInfo.permissionModes.map((mode) => (
+                  <option key={mode} value={mode}>{PERMISSION_LABEL[mode] ? tChat(PERMISSION_LABEL[mode]) : mode}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        {adapterInfo === null && <div class="chat-runtime-note">{tChat("chat.settings_loading")}</div>}
+      </div>
+
       <div class="chat-sheet-group">
         <span class="chat-sheet-label">{tChat("chat.appear_theme")}</span>
         <div class="chat-sheet-choices">

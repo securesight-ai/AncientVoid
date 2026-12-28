@@ -20,6 +20,7 @@ interface SessionRow {
   project: string;
   adapter?: string | null;
   model?: string | null;
+  permissionMode?: string | null;
   status: string;
   updatedAt: string;
   lastSeq?: number;
@@ -42,6 +43,7 @@ const viewOf = (row: SessionRow): ChatSessionView => ({
   project: row.project,
   adapter: row.adapter ?? null,
   model: row.model ?? null,
+  permissionMode: row.permissionMode ?? null,
   updatedAt: row.updatedAt,
   lastSeq: row.lastSeq ?? 0,
 });
@@ -117,6 +119,7 @@ function createChatApi(deps: ChatApiDeps): ChatApi {
             // Der Chat arbeitet immer im eigenen Arbeitsort — nie im Checkout einer anderen Sitzung.
             workspaceMode: "worktree",
             ...(input.model ? { model: input.model } : {}),
+            ...(input.permissionMode ? { args: { permissionMode: input.permissionMode } } : {}),
             ...(input.attachmentIds.length > 0 ? { attachmentIds: [...input.attachmentIds] } : {}),
           }),
         });
@@ -135,6 +138,23 @@ function createChatApi(deps: ChatApiDeps): ChatApi {
             ...(input.text !== undefined ? { text: input.text } : {}),
             ...(input.attachmentIds && input.attachmentIds.length > 0 ? { attachmentIds: [...input.attachmentIds] } : {}),
             ...(input.queue !== undefined ? { queue: input.queue } : {}),
+            clientId: clientId(),
+          }),
+        });
+        return { ok: ack.ok !== false, ...(ack.detail !== undefined ? { detail: ack.detail } : {}) };
+      } catch (err) {
+        return failed(err);
+      }
+    },
+
+    async configure(id: string, input: { model?: string; permissionMode?: string }): Promise<ChatAck> {
+      try {
+        const ack = await http.api<{ ok?: boolean; detail?: string }>(`/api/sessions/${encodeURIComponent(id)}/steer`, {
+          method: "POST",
+          body: JSON.stringify({
+            kind: "configure",
+            ...(input.model !== undefined ? { model: input.model } : {}),
+            ...(input.permissionMode !== undefined ? { permissionMode: input.permissionMode } : {}),
             clientId: clientId(),
           }),
         });

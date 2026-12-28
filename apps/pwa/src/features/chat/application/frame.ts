@@ -6,8 +6,10 @@ import type {
   ChatAttachmentPort,
   ChatClipboardPort,
   ChatDraftStore,
+  ChatHarnessPort,
   ChatProfileClient,
   ChatReadAloudPort,
+  ChatSettingsStore,
   ChatSpeechPort,
   ChatStyleStore,
 } from "./ports.ts";
@@ -25,6 +27,8 @@ export interface ChatFrame {
   profile: ChatProfileClient;
   draft: ChatDraftStore;
   style: ChatStyleStore;
+  settings: ChatSettingsStore;
+  harness: ChatHarnessPort;
   /** Zurück in die klassische Oberfläche; die App entscheidet wohin (letzte Adresse). */
   openClassic(): void;
   /** WP3: die Unterhaltung — sie hält Sitzung, Ereignisse, Status und Verlauf. */

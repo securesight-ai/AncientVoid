@@ -35,6 +35,7 @@ export interface ChatSessionView {
   project: string;
   adapter: string | null;
   model: string | null;
+  permissionMode: string | null;
   updatedAt: string;
   lastSeq: number;
 }
@@ -48,12 +49,13 @@ export interface ChatAck {
 }
 
 export interface ChatCreateInput {
-  /** Adapter und Projekt kommen aus dem Hub-Profil — die Fläche wählt nichts aus. */
+  /** Adapter und Projekt kommen aus dem Hub-Profil; Modell/Freigabe können bewusst gewählt sein. */
   adapter: string;
   project: string;
   prompt: string;
   attachmentIds: readonly string[];
   model: string | null;
+  permissionMode?: string | null;
 }
 
 export interface ChatSteerInput {
@@ -73,6 +75,7 @@ export interface ChatApi {
   approvals(id: string): Promise<ApprovalRequest[]>;
   create(input: ChatCreateInput): Promise<ChatSessionView | ChatAck>;
   steer(id: string, input: ChatSteerInput): Promise<ChatAck>;
+  configure(id: string, input: { model?: string; permissionMode?: string }): Promise<ChatAck>;
   stop(id: string): Promise<ChatAck>;
 }
 
@@ -87,6 +90,37 @@ export interface ChatTailPort {
   ): () => void;
 }
 
+
+/**
+ * WP2.1 — gewählte Betriebsart des Chats. Nur Werte, die vom Adapter gemeldet werden,
+ * dürfen gesetzt werden; ein leerer Wert bedeutet „Hub-/Adapter-Standard“.
+ */
+export interface ChatSettingsView {
+  model: string | null;
+  permissionMode: string | null;
+}
+
+export interface ChatSettingsStore {
+  get(): ChatSettingsView;
+  set(patch: Partial<ChatSettingsView>): void;
+}
+
+export interface ChatModelOption {
+  id: string;
+  label?: string;
+}
+
+/** Nur belegte Adapterangaben — nichts aus einer Modellliste erfunden. */
+export interface ChatHarnessInfo {
+  permissionModes: readonly string[];
+  models: readonly ChatModelOption[];
+  defaultModel: string | null;
+  modelSwitch: boolean;
+}
+
+export interface ChatHarnessPort {
+  info(adapterId: string): Promise<ChatHarnessInfo | null>;
+}
 
 /**
  * WP4 — die Optik-Ports der Chat-Schublade. Dieselben Werte wie in der klassischen
