@@ -29,6 +29,14 @@ npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md
 npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md --check   # Exit 1 = veraltet
 ```
 
+**Private Pfade gehören nicht ins Repo** (es ist öffentlich). Dann die Datei außerhalb erzeugen und dem Hub nennen:
+
+```bash
+npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md --out ~/.config/ancientvoid/netz-soll.yaml
+```
+
+In der Hub-Konfiguration: `netz.sollDatei: "~/.config/ancientvoid/netz-soll.yaml"`, dann neu starten.
+
 Damit ein Backup einen letzten Erfolg zeigt, braucht der Host eine der beiden Quellen:
 
 - **Stempel:** in `~/.config/ancientvoid/netz-stempel` je Zeile `<Backup-Kennung im Soll> <Pfad der Stempel-Datei>`.

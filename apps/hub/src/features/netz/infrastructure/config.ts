@@ -56,6 +56,11 @@ export const netzConfig = {
        * Allowlist (Journal kürzen, alte Arbeitsordner in /tmp löschen) selbsttätig laufen — ab Werk aus,
        * weil dabei Dateien gelöscht werden. `berichtOrdner` bekommt je Lauf eine Notiz `<Datum>.md`.
        */
+      /**
+       * Eigene Soll-Datei (Form wie `datenorte.yaml`) statt der mitgelieferten — für Pfade und Hosts, die
+       * nicht ins Repo gehören. Erzeugen: `npm run netz:soll -- --ssot <Datei> --out <Ziel>`.
+       */
+      sollDatei: z.string().min(1).optional(),
       traum: z
         .object({
           enabled: z.boolean().default(true),
