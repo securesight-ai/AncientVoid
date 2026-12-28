@@ -1,5 +1,12 @@
 # Stand
 
+## Live-Stand (28.12.2026, 21:21)
+
+Der Live-Hub läuft auf `07181401e`; alles unten zu Routing, Plan-Lesen, BUG-0501, Sessions-Modal und Neustart-Verhalten
+ist damit ausgeliefert. Rollout: `kiosk-release.EzpXWt/rollout/2026-12-28-bugs-p102` (6 Sessions wiederhergestellt,
+Health über Loopback, Tailscale und NetBird 200). Offen: Test von Menschenhand. Unabhängig davon antwortet Halogen auf
+:18099 nicht.
+
 ## Routing-Journal (28.12.2026, EPIC-P102 T102.4)
 
 Journal mit Rückmeldung (`apps/hub/src/features/routing/`) und Router-Datensatz mit Rechtefeld je Merkmal
