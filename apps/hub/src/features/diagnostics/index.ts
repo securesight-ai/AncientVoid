@@ -4,6 +4,7 @@
  */
 import type { DiagnosticsApi } from "./application/api.ts";
 import type { CodeProbePort, DiagnosticsIo, TrustDb } from "./application/ports.ts";
+import { formatText } from "./application/format.ts";
 import { runDiagnostics, tscProjectDiagnostics } from "./application/run.ts";
 import { ProjectTrustStore } from "./infrastructure/trust-store.ts";
 import { createNodeDiagnosticsIo } from "./infrastructure/node-io.ts";
@@ -30,6 +31,7 @@ export function createDiagnosticsFeature(ports: DiagnosticsPorts): DiagnosticsAp
     // Die Verfahren bleiben freie Funktionen; hier werden sie an die Häfen gebunden.
     runDiagnostics: (root, path, opts) => runDiagnostics(ports.code, root, path, { ...opts, io: ports.io, env: ports.env, tscLocks }),
     tscProjectDiagnostics: (root, tsconfigs, opts) => tscProjectDiagnostics(root, tsconfigs, { ...opts, io: ports.io, env: ports.env, tscLocks }),
+    formatText: (root, path, draft, opts) => formatText(ports.code, root, path, draft, { ...opts, io: ports.io, env: ports.env }),
     trust: new ProjectTrustStore(ports.db),
   };
 }

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { SHELL_COMMAND_MAX_CHARS, ShellCommandRequest, type ActionDefinition } from "@ancientvoid/contracts";
+import { FILE_EDIT_MAX_BYTES, FormatRequest, SHELL_COMMAND_MAX_CHARS, ShellCommandRequest, type ActionDefinition } from "@ancientvoid/contracts";
 import {
   BUILTIN_ACTIONS,
   FEEDBACK_MAX_ITEMS,
@@ -62,6 +62,18 @@ export function registerCodeSessionRoutes(
     const trusted = deps.trust ? deps.trust.get(await trustKey(t)).trusted : false;
     const result = await deps.diagnostics.runDiagnostics(t.root, q.path, { trusted });
     return result ?? reply.code(404).send({ error: "file not found, not a regular file, or outside the workspace" });
+  });
+
+  /** EPIC-P128 T128.21: Text aus dem Editor prüfen und formatieren. Schreibt nichts; Projektwerkzeuge nur nach Freigabe. */
+  app.post("/api/code/format", { bodyLimit: 12 * FILE_EDIT_MAX_BYTES + 1024 }, async (req, reply) => {
+    const q = req.query as { path?: string };
+    const body = FormatRequest.safeParse(req.body);
+    if (!q.path || !body.success) return reply.code(400).send({ error: "Dateipfad, Text und gespeicherter Stand erforderlich." });
+    const t = await target(req, reply);
+    if (!t) return;
+    const trusted = deps.trust ? deps.trust.get(await trustKey(t)).trusted : false;
+    const result = await deps.diagnostics.formatText(t.root, q.path, body.data, { trusted });
+    return result ?? reply.code(404).send({ error: "Datei nicht gefunden oder außerhalb des Arbeitsordners." });
   });
 
   const FeedbackBody = z.object({

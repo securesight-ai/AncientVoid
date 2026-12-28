@@ -53,6 +53,22 @@ const de = {
   "files.find": "Suchen",
   "files.findings_need_session":
     "Befunde gesammelt — Feedback braucht eine Session als Quelle (nicht ein Projektordner).",
+  "files.format": "Formatieren",
+  "files.format_clean": "Folgt schon den Regeln ({tool}).",
+  "files.format_done": "Formatiert ({tool}), noch nicht gespeichert.",
+  "files.format_failed": "Formatieren fehlgeschlagen.",
+  "files.format_hint":
+    "Ordnet den Text nach den Regeln des Projekts. Gespeichert wird erst mit „Speichern“.",
+  "files.format_no_tool":
+    "Weder ruff noch black gefunden, im Projekt und auf dem Hub. Geprüft ist nur die Syntax.",
+  "files.format_syntax": "Zeile {line}, Spalte {column}: {message}",
+  "files.format_timeout": "{tool} hat zu lange gebraucht. Der Text ist unverändert.",
+  "files.format_tool_failed": "{tool} ist fehlgeschlagen. Der Text ist unverändert. {detail}",
+  "files.format_trust": "Projekt vertrauen und formatieren",
+  "files.format_undo": "Rückgängig",
+  "files.format_unsupported": "Für diese Datei ist kein Formatter eingerichtet.",
+  "files.format_untrusted":
+    "{tool} startet erst, wenn du dem Projekt vertraust. Es kann eigenen Code auf dem Rechner des Hubs ausführen.",
   "files.further": "Weitere",
   "files.hex": "Hex",
   "files.hex_original": "— Hex zeigt die Originalbytes.",
@@ -96,6 +112,7 @@ const de = {
   "files.resize_width": "Breite ändern",
   "files.revision_frag": "· Revision",
   "files.revision_state": "— Stand dieser Revision (nicht der aktuelle Worktree)",
+  "files.save_anyway": "Trotzdem speichern",
   "files.search_in_file": "In Datei suchen",
   "files.search_whole": "Suchen (ganze Datei)",
   "files.secured_preview":
@@ -165,6 +182,22 @@ const en: Record<keyof typeof de, string> = {
   "files.find": "Search",
   "files.findings_need_session":
     "Findings collected — feedback needs a session as source (not a project folder).",
+  "files.format": "Format",
+  "files.format_clean": "Already follows the rules ({tool}).",
+  "files.format_done": "Formatted ({tool}), not saved yet.",
+  "files.format_failed": "Formatting failed.",
+  "files.format_hint":
+    "Lays out the text by the project's rules. Nothing is saved until you press Save.",
+  "files.format_no_tool":
+    "Neither ruff nor black found in the project or on the hub. Only the syntax was checked.",
+  "files.format_syntax": "Line {line}, column {column}: {message}",
+  "files.format_timeout": "{tool} took too long. The text is unchanged.",
+  "files.format_tool_failed": "{tool} failed. The text is unchanged. {detail}",
+  "files.format_trust": "Trust project and format",
+  "files.format_undo": "Undo",
+  "files.format_unsupported": "No formatter is set up for this file.",
+  "files.format_untrusted":
+    "{tool} only runs once you trust this project. It can run its own code on the hub's machine.",
   "files.further": "Further ",
   "files.hex": "Hex",
   "files.hex_original": "— hex shows the original bytes.",
@@ -206,6 +239,7 @@ const en: Record<keyof typeof de, string> = {
   "files.resize_width": "Resize width",
   "files.revision_frag": "· Revision ",
   "files.revision_state": "— state of this revision (not the current worktree)",
+  "files.save_anyway": "Save anyway",
   "files.search_in_file": "Search in file",
   "files.search_whole": "Search (whole file)",
   "files.secured_preview": "Secured preview: no scripts, no network, no forms.",

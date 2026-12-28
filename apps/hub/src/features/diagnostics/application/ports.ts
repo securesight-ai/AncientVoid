@@ -26,6 +26,8 @@ export interface DiagnosticsExecOpts {
   timeout?: number;
   maxBuffer?: number;
   env?: NodeJS.ProcessEnv;
+  /** Text für die Standardeingabe. */
+  input?: string;
 }
 
 /**

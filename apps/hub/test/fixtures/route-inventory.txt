@@ -389,6 +389,7 @@ POST /api/automations
 POST /api/automations/:id/enable
 POST /api/automations/:id/resolve
 POST /api/automations/:id/run-now
+POST /api/code/format
 POST /api/commands/:id/execute
 POST /api/commands/plan
 POST /api/commands/transform

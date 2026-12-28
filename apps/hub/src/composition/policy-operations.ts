@@ -54,6 +54,8 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // eines Menschen; Agenten/Flotte/Displays beschallen den Dienst nicht.
   if (path === "/api/tts") return "voice.speak";
   if (method === "PUT" && path === "/api/code/file") return "files.writeWorkspace";
+  // Formatieren gehört zum Bearbeiten: es kann ein Werkzeug des freigegebenen Projekts starten, also nur der Mensch.
+  if (path === "/api/code/format") return "files.writeWorkspace";
   if (/^\/api\/sessions\/[^/]+\/(evaluation|focus)$/.test(path)) return "settings.manage";
   if (path === "/api/evaluation/runs") return "settings.manage";
   // EPIC-P99 (ADR-0144): Entwürfe ansehen ist `read`; eine Entscheidung festhalten ist Menschensache.
