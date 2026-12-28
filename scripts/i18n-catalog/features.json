@@ -7481,6 +7481,11 @@
       "en": "RAID without redundancy"
     },
     {
+      "key": "netz.alarm_read_slow",
+      "de": "Datei liest langsam – neu schreiben",
+      "en": "File reads slowly – rewrite it"
+    },
+    {
       "key": "netz.alarm_service_drift",
       "de": "Dienst des Solls fehlt",
       "en": "Expected service missing"

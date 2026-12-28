@@ -36,7 +36,7 @@ const SOLL: NetzSoll = {
 const KEIN_ABZUG: NetzAbzugPort = {
   hosts: () => [],
   host: () => ({ gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] }),
-  sollFehltSeit: () => null,
+  leseBefunde: () => [], sollFehltSeit: () => null,
 };
 
 const AKTUELL: NetzHostSicht = { gesammeltUm: iso(JETZT - MIN), fehler: null, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] };
@@ -45,7 +45,7 @@ const AKTUELL: NetzHostSicht = { gesammeltUm: iso(JETZT - MIN), fehler: null, di
 const abzugUeber = (sichten: Record<string, NetzHostSicht>, fehltSeit: Record<string, number> = {}): NetzAbzugPort => ({
   hosts: () => Object.keys(sichten),
   host: (id) => sichten[id] ?? KEIN_ABZUG.host(id),
-  sollFehltSeit: (_host, dienst) => fehltSeit[dienst] ?? null,
+  leseBefunde: () => [], sollFehltSeit: (_host, dienst) => fehltSeit[dienst] ?? null,
 });
 
 /** Verlauf der Woche je Reihe; vor der Woche liegt nichts. */

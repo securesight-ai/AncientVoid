@@ -3,15 +3,18 @@
  * schreibt ihn in den Speicher und führt dabei das Soll der Dienste mit: Seit wann fehlt ein Soll-Dienst
  * auf seinem Host. Ein hängender Durchgang stapelt sich nicht; ein Fehler bleibt als Meldung des Hosts stehen.
  */
-import type { Abzug } from "../domain/abzug.ts";
+import type { Abzug, LeseRate } from "../domain/abzug.ts";
 import type { NetzQuelle, NetzSoll, NetzStore } from "./ports.ts";
 import { sollIst } from "../domain/dienste.ts";
+import { NETZ_LESE } from "../domain/leserate.ts";
 
 export interface NetzAbzugSammler {
   start(): void;
   stop(): void;
   /** Ein Durchgang für eine Quelle; läuft schon einer, passiert nichts. Wirft nicht. */
   tick(id: string): Promise<void>;
+  /** Misst die Lesegeschwindigkeit des eigenen Hosts, wenn die letzte Messung einen Takt alt ist. Wirft nicht. */
+  leserateTick(id: string): Promise<void>;
 }
 
 export interface NetzAbzugSammlerDeps {
@@ -19,6 +22,8 @@ export interface NetzAbzugSammlerDeps {
   quellen: readonly NetzQuelle[];
   soll: NetzSoll;
   now(): number;
+  /** Liest die Lesegeschwindigkeiten aus einem Abzug der Reihe `leserate`. */
+  leseraten(abzug: Abzug): readonly LeseRate[];
   logger: { warn(message: string, fields?: Record<string, unknown>): void };
 }
 
@@ -70,6 +75,24 @@ export function createNetzAbzugSammler(deps: NetzAbzugSammlerDeps): NetzAbzugSam
     }
   }
 
+  const gemessen = new Map<string, number>();
+  async function leserateTick(id: string): Promise<void> {
+    const zustand = quellen.get(id);
+    // Nur der eigene Host: Ein Schlüssel auf einem Host ohne Hub liest genau eine Reihe (ADR-0173).
+    if (!zustand || zustand.quelle.art !== "hub") return;
+    const ts = deps.now();
+    try {
+      // Der Speicher zählt über Neustarts hinweg; die Merkliste deckt Hosts ohne eine große Datei.
+      const zuletzt = Math.max(gemessen.get(id) ?? 0, ...deps.store.leseraten(id).map((m) => m.ts));
+      if (ts - zuletzt < NETZ_LESE.taktMs) return;
+      gemessen.set(id, ts);
+      const abzug = await zustand.quelle.abrufen("leserate");
+      if (!gestoppt) deps.store.leseratenEintragen(id, ts, deps.leseraten(abzug));
+    } catch (error) {
+      deps.logger.warn("netz read speed failed", { host: id, error: fehlerText(error) });
+    }
+  }
+
   return {
     start() {
       for (const { quelle } of quellen.values()) {
@@ -77,6 +100,10 @@ export function createNetzAbzugSammler(deps: NetzAbzugSammlerDeps): NetzAbzugSam
         const timer = setInterval(() => void tick(quelle.id), quelle.intervalSec * 1000);
         timer.unref?.();
         timers.push(timer);
+        void leserateTick(quelle.id);
+        const stuendlich = setInterval(() => void leserateTick(quelle.id), 3_600_000);
+        stuendlich.unref?.();
+        timers.push(stuendlich);
       }
     },
     stop() {
@@ -84,5 +111,6 @@ export function createNetzAbzugSammler(deps: NetzAbzugSammlerDeps): NetzAbzugSam
       for (const timer of timers) clearInterval(timer);
     },
     tick,
+    leserateTick,
   };
 }

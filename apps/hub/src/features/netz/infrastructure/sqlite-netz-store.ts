@@ -3,6 +3,7 @@
  * Ein Eintrag ist eine Transaktion: Abzug, Dienste, Sockets und Stempel eines Hosts stehen zusammen oder gar nicht.
  */
 import type { NetzDienstArt, NetzDienstStatus } from "@ancientvoid/contracts";
+import { NETZ_LESE, type LeseMessung } from "../domain/leserate.ts";
 import type { Abzug, NetzDienstStand, RaidFehler, Socket, StempelZeile } from "../domain/abzug.ts";
 import type { NetzStore } from "../application/ports.ts";
 import { container, einheiten, raid, sockets, stempel } from "./abzug.ts";
@@ -111,7 +112,23 @@ export function createSqliteNetzStore(db: NetzDb): NetzStore {
   const sollFehltSchreiben = db.prepare("INSERT OR REPLACE INTO netz_soll_abweichung (host, dienst, seit_ms) VALUES (?, ?, ?)");
   const sollLaeuft = db.prepare("DELETE FROM netz_soll_abweichung WHERE host = ? AND dienst = ?");
 
+  const leserateSchreiben = db.prepare("INSERT OR REPLACE INTO netz_leserate (host, pfad, ts, mtime_ms, bytes, mount, bytes_pro_sek) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  const leserateVergessen = db.prepare("DELETE FROM netz_leserate WHERE host = ? AND ts < ?");
+  const leserateLesen = db.prepare("SELECT pfad, ts, mtime_ms AS mtimeMs, bytes, mount, bytes_pro_sek AS bytesProSek FROM netz_leserate WHERE host = ? ORDER BY ts, pfad");
+
   return {
+    leseratenEintragen(host, ts, raten) {
+      db.exec("BEGIN");
+      try {
+        for (const r of raten) if (r.bytesProSek !== null) leserateSchreiben.run(host, r.pfad, ts, r.mtimeMs, r.bytes, r.mount, r.bytesProSek);
+        leserateVergessen.run(host, ts - NETZ_LESE.verlaufMs);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
+    leseraten: (host) => leserateLesen.all(host) as LeseMessung[],
     stand(host) {
       const row = standLesen.get(host) as { ts: number; interval_sec: number; abzug: string } | undefined;
       if (!row) return null;

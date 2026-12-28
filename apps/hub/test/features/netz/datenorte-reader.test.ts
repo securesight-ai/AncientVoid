@@ -32,7 +32,7 @@ const DATEI: NetzDatenorte = {
 const stempel = (kennung: string, ein: Partial<StempelZeile> = {}): StempelZeile => ({ kennung, zeitMs: T0, bytes: 4096, inhalt: null, fehler: null, ...ein });
 const sicht = (stempel: readonly StempelZeile[]): NetzHostSicht => ({ gesammeltUm: iso(T0), fehler: null, dienste: [], sockets: [], raid: [], stempel, meldungen: [] });
 const KEIN_ABZUG: NetzHostSicht = { ...sicht([]), gesammeltUm: null, fehler: NOCH_KEIN_ABZUG };
-const abzugUeber = (sichten: Record<string, NetzHostSicht>): NetzAbzugPort => ({ hosts: () => Object.keys(sichten), host: (id) => sichten[id] ?? KEIN_ABZUG, sollFehltSeit: () => null });
+const abzugUeber = (sichten: Record<string, NetzHostSicht>): NetzAbzugPort => ({ hosts: () => Object.keys(sichten), host: (id) => sichten[id] ?? KEIN_ABZUG, leseBefunde: () => [], sollFehltSeit: () => null });
 const stempelPort = (lastOk: Record<string, number>): NetzStempelPort => ({ fehlendeQuellen: [], lastOk: (host, backup) => (lastOk[`${host}/${backup}`] ?? null) });
 
 const bericht = (klasse: "heiss" | "warm" | "kalt" | null = null, sichten: Record<string, NetzHostSicht> = {}, sammelt = true, lastOk: Record<string, number> = { "nas/nas-nacht": T0 - 3_600_000 }) =>

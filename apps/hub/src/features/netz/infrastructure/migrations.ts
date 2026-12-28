@@ -75,4 +75,20 @@ export const netzMigrations: ReadonlyArray<{ readonly id: number; readonly name:
       );
     `,
   },
+  {
+    id: 51,
+    name: "netz-leserate",
+    sql: `
+      CREATE TABLE IF NOT EXISTS netz_leserate (
+        host TEXT NOT NULL,
+        pfad TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        mtime_ms INTEGER,
+        bytes INTEGER,
+        mount TEXT,
+        bytes_pro_sek INTEGER NOT NULL,
+        PRIMARY KEY (host, pfad, ts)
+      );
+    `,
+  },
 ];

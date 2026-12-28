@@ -79,6 +79,14 @@ export function raidAlarme(arrays: readonly { readonly name: string; readonly se
   return alarme;
 }
 
+/**
+ * Read Disturb (AC-P110-9): eine große Datei liest dauerhaft deutlich langsamer als zuvor oder als ihre Nachbarn.
+ * warn — neu schreiben stellt die Geschwindigkeit wieder her. Von einem langen Pfad bleibt das Ende.
+ */
+export function leseAlarm(pfad: string, seitMs: number): NetzAlarm | null {
+  return alarm("read_slow", "warn", pfad.length > 200 ? `…${pfad.slice(-199)}` : pfad, seitMs);
+}
+
 /** Ampel eines Hosts: höchste Stufe seiner Alarme, ohne Alarm `ok`. */
 export function ampel(alarme: readonly NetzAlarm[]): NetzLevel {
   if (alarme.some((a) => a.level === "crit")) return "crit";

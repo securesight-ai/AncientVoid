@@ -87,6 +87,8 @@ export function createNetzPeerAbzug(lokal: NetzAbzugPort, peers: NetzPeers, deps
         const ein = stand.get(id);
         return ein ? { ...ein.sicht, fehler: ein.fehler ?? ein.sicht.fehler } : keinAbzug();
       },
+      // Lesegeschwindigkeiten misst nur der eigene Hub; ein Peer meldet sie nicht.
+      leseBefunde: (host) => lokal.leseBefunde(host),
       sollFehltSeit: (host, dienst) => (lokal.hosts().includes(host) ? lokal.sollFehltSeit(host, dienst) : (stand.get(host)?.sollFehltSeit.get(dienst) ?? null)),
     },
     // Frische Abzüge kosten nichts; ein veralteter hält das Lesen höchstens eine Frist lang auf.

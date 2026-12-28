@@ -74,7 +74,7 @@ async function lager(datei = false): Promise<{ db: HubDatabase; pfad: string | n
 
 function sammeln(db: HubDatabase, quellen: readonly NetzQuelle[], now: () => number) {
   const warnungen: string[] = [];
-  const s = createNetzAbzugSammler({ store: createSqliteNetzStore(db), quellen, soll: SOLL, now, logger: { warn: (message, fields) => warnungen.push(`${message} ${JSON.stringify(fields)}`) } });
+  const s = createNetzAbzugSammler({ store: createSqliteNetzStore(db), quellen, soll: SOLL, now, leseraten: () => [], logger: { warn: (message, fields) => warnungen.push(`${message} ${JSON.stringify(fields)}`) } });
   sammler.push(s);
   return { s, warnungen };
 }

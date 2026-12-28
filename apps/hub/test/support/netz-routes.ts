@@ -2,6 +2,7 @@
  * EPIC-P110 (ADR-0154, ADR-0173): ein Hub mit den Netz-Routen für IntegrationsTests — Token, Sammler und
  * Peers gestellt, alles im Speicher. `aufraeumen` schließt nach dem Test, was er aufgemacht hat.
  */
+import { leseraten } from "../../src/features/netz/infrastructure/abzug.ts";
 import { mkdtemp, rm } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -63,7 +64,7 @@ export function netzRoutenWerkzeug() {
   async function lager(quellen: readonly NetzQuelle[], soll: NetzSoll = packagedSoll(), restic: NetzResticPort | null = null, datei?: NetzDatenorte, peers: NetzPeers | null = null): Promise<NetzLager> {
     const db = new HubDatabase(":memory:");
     cleanup.push(() => db.close());
-    const sammler: NetzAbzugSammler = createNetzAbzugSammler({ store: createSqliteNetzStore(db), quellen, soll, now: Date.now, logger: { warn: () => undefined } });
+    const sammler: NetzAbzugSammler = createNetzAbzugSammler({ store: createSqliteNetzStore(db), quellen, soll, now: Date.now, leseraten, logger: { warn: () => undefined } });
     cleanup.push(() => sammler.stop());
     return { db, sammler, netz: wireNetz({ config: HubConfig.parse({}), hostMetrics: null, db, sammler: { abzug: sammler, restic }, peers, soll, datei }) };
   }

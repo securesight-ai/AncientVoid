@@ -85,7 +85,13 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 
 **Hintergrund:** Kais Erfahrung ([`docs/2026-12-27_ssd-read-disturb-fund.md`](../docs/2026-12-27_ssd-read-disturb-fund.md)) zeigt, dass häufiges Lesen großer Dateien (z.B. Sprachmodelle) die Lesegeschwindigkeit deutlich reduzieren kann. Ein Modell (132 GB) wurde ~100 mal komplett gelesen → Lesegeschwindigkeit sank von 5,8 GB/s auf 2,3 GB/s. Nach dem Neuschreiben: wieder 5,8 GB/s.
 
-**Prüfreihe „SSD-Pflege":**
+**Stand 28.12.2026 — was von der Tabelle unten gilt (Beleg: [ADR-0173](../docs/adr/0173-abzug-der-hosts-eine-sonde-feste-reihen-kein-eingang.md) §4):**
+
+- **Lesemuster fällt weg.** `atime` zählt keine Lesevorgänge (`relatime`: höchstens einer je Tag, `noatime`: keiner). „> 50 je Woche“ ist damit nicht messbar. Gemessen wird das Symptom selbst: die Lesegeschwindigkeit je Datei.
+- **Langsam** ist eine Datei, die zweimal hintereinander (Abstand ein Tag) mehr als 30 % unter ihrer besten Messung seit dem letzten Schreiben **oder** unter der schnellsten anderen großen Datei desselben Einhängepunkts liegt. Der zweite Vergleich findet auch Dateien, die vor der ersten Messung schon langsam waren.
+- **Refresh nie mit nacktem `cp`:** Auf btrfs und XFS legt `cp` seit coreutils 9 einen Reflink an — die neue Datei zeigt auf dieselben alten Zellen, es wird nichts neu geschrieben. Nötig ist `cp --reflink=never`, dazu freier Platz in Dateigröße, keine offenen Handles und ein Prüfsummenvergleich vor dem Umbenennen.
+
+**Prüfreihe „SSD-Pflege" (ursprünglicher Entwurf):**
 
 | Kriterium | Messung | Schwelle | Aktion |
 |---|---|---|---|
@@ -101,7 +107,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 3. **Automatisierung (mit Freigabe):**
    - Gelegentliches Neuschreiben großer, häufig gelesener Dateien
    - Takt: alle 30-60 Tage (konfigurierbar)
-   - Ausführung: `cp <datei> <datei>.tmp && mv <datei>.tmp <datei>` (atomar)
+   - Ausführung: `cp --reflink=never --preserve=all <datei> <datei>.tmp`, Prüfsummen vergleichen, dann `mv` (atomar)
    - Zeitfenster: nachts (Traumzyklus), `nice -n 19 ionice -c3`
    - Protokoll: EventStore-Eintrag mit Vorher/Nachher-Messung
 
@@ -154,7 +160,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - [ ] **T110.13** Report → Vault `50_journal/traeume/` über den Server-Weg (Commit-Regel). **K13**
 - [ ] **T110.14** Seiten „Agenten", „Workflows", „Datenbanken", „Sicherheit", „Träume". **K14**
 - [ ] **T110.15** Historien-Test: Inventur-Funde vom 01.12. zurückgerechnet (AC-P110-6). **K15**
-- [ ] **T110.21** Sammler für SSD-Lesemuster und Lesegeschwindigkeit (`atime`-Scan, `fio`/`hdparm`-Test, SMART-Werte). **K21** *(neu 27.12.2026, nach Kais SSD-Fund)*
+- [ ] **T110.21** Sammler für SSD-Lesemuster und Lesegeschwindigkeit (`atime`-Scan, `fio`/`hdparm`-Test, SMART-Werte). **K21** *(neu 27.12.2026, nach Kais SSD-Fund)* Teilumsetzung 28.12.2026: Der Hub misst auf seinem eigenen Host einmal am Tag die Lesegeschwindigkeit großer Modell-Dateien (vier Stichproben mit `dd iflag=direct`, auch Hugging-Face- und Ollama-Blobs ohne Endung), Verlauf 90 Tage, Alarm `read_slow` (warn) im Cockpit. `atime` und `fio` entfallen (§3.5). Offen: SMART-Werte, Hosts ohne eigenen Hub und Peers.
 - [ ] **T110.22** Prüfreihe „SSD-Pflege" im Traumzyklus: Lesemuster großer Dateien, Lesegeschwindigkeits-Degradation, SMART-Werte. **K22** *(neu 27.12.2026)*
 - [ ] **T110.23** Refresh-Automatisierung mit Freigabe: Neuschreiben großer, häufig gelesener Dateien (`.gguf`, `.safetensors`, `.bin` > 10 GB). **K23** *(neu 27.12.2026)*
 

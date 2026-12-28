@@ -1,5 +1,5 @@
 import { NETZ_GRENZEN, type NetzAlarm, type NetzStateHost, type NetzStateReport } from "@ancientvoid/contracts";
-import { ampel, backupAlarm, dienstAlarme, NETZ_SCHWELLEN, raidAlarme, schwellenAlarm, sollAlarm } from "../domain/alarme.ts";
+import { ampel, backupAlarm, dienstAlarme, leseAlarm, NETZ_SCHWELLEN, raidAlarme, schwellenAlarm, sollAlarm } from "../domain/alarme.ts";
 import type { Punkt } from "../domain/reihe.ts";
 import type { NetzAbzugPort, NetzFenster, NetzMesswertPort, NetzSoll, NetzStempelPort } from "./ports.ts";
 
@@ -83,6 +83,8 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
         schwellenAlarm("swap_used", "swap", ist(m?.swapUsedPercent ?? null), fenster((f) => deps.messwert.swap(id, f)), NETZ_SCHWELLEN.swap),
         ...backups.map((b) => backupAlarm(b.id, b.lastOkMs, b.taktMs, jetztMs)),
         ...abzugAlarme,
+        // Gilt über den laufenden Abzug hinaus: die Messung läuft täglich und verfällt selbst.
+        ...deps.abzug.leseBefunde(id).map((b) => leseAlarm(b.pfad, b.seitMs)),
       ].filter((a): a is NetzAlarm => a !== null);
       return {
         id,
