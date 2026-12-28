@@ -16,4 +16,7 @@ if (!hubUrl || !token || !sessionId) {
   console.error("[ancientvoid-permission] ANCIENTVOID_HUB_URL, ANCIENTVOID_BRIDGE_TOKEN and ANCIENTVOID_SESSION_ID are required.");
   process.exit(1);
 }
+// MCP über stdio: Schließt claude die Eingabe, ist die Brücke fertig. Das SDK merkt davon nichts — eine offene
+// Anfrage fragte den Hub sonst bis zu eine Stunde weiter, obwohl niemand mehr auf die Antwort wartet (P0020).
+for (const event of ["end", "close"]) process.stdin.once(event, () => process.exit(0));
 await buildPermissionServer({ hubUrl, token, sessionId }).connect(new StdioServerTransport());
