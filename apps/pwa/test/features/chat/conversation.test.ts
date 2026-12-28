@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChatProfileView } from "@ancientvoid/contracts";
+import type { ChatSettingsStore, ChatProfileView } from "@ancientvoid/contracts";
 import { createConversation } from "../../../src/features/chat/application/conversation.ts";
 import type { ChatApi, ChatCreateInput, ChatSessionView, ChatSteerInput, ChatTailPort } from "../../../src/features/chat/application/ports.ts";
 import type { ChatEvent } from "../../../src/features/chat/domain/transcript.ts";
@@ -90,8 +90,14 @@ function harness(input: {
     },
   };
 
+  const settings: ChatSettingsStore = {
+    get: () => ({ model: null, permissionMode: null }),
+    set: () => undefined,
+  };
+
   const conversation = createConversation({
     profile: { profile: async () => profiles },
+    settings,
     api,
     tail,
     clock: () => "2026-12-27T10:00:05Z",
@@ -131,7 +137,7 @@ describe("chat: Unterhaltung (application)", () => {
     expect(h.calls.create[0]).toMatchObject({
       adapter: "claude-lokal",
       project: "/srv/hub/chat",
-      prompt: "Was kostet Laden in Köln?\n\n[[av-chat-stil:ausfuehrlich]]",
+      prompt: "Was kostet Laden in Köln?\n\nBitte antworte ausführlich und strukturiert: Ergebnis, Begründung und konkrete Schritte.\n[[av-chat-stil:ausfuehrlich]]",
     });
     const state = h.conversation.state();
     expect(state.sessionId).toBe("neu");
@@ -194,10 +200,10 @@ describe("chat: Unterhaltung (application)", () => {
     await h.conversation.openSession("s1");
     await h.conversation.send("Und nachts?", "kurz");
     expect(h.calls.steer).toHaveLength(1);
-    expect(h.calls.steer[0]).toMatchObject({ id: "s1", input: { text: "Und nachts?\n\n[[av-chat-stil:kurz]]" } });
+    expect(h.calls.steer[0]).toMatchObject({ id: "s1", input: { text: "Und nachts?\n\nBitte halte die Antwort kurz: maximal drei Sätze, ohne Vorrede.\n[[av-chat-stil:kurz]]" } });
     let state = h.conversation.state();
     expect(state.pending.map((entry) => entry.text)).toEqual(["Und nachts?"]);
-    h.push([ev(3, "user", { text: "Und nachts?\n\n[[av-chat-stil:kurz]]" })]);
+    h.push([ev(3, "user", { text: "Und nachts?\n\nBitte halte die Antwort kurz: maximal drei Sätze, ohne Vorrede.\n[[av-chat-stil:kurz]]" })]);
     state = h.conversation.state();
     expect(state.pending).toEqual([]);
     expect(state.entries.filter((entry) => entry.kind === "question").map((entry) => entry.text)).toEqual(["Start", "Und nachts?"]);

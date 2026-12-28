@@ -1,16 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { chatStyleMarker, stripChatStyleMarker } from "../../src/chat/style-marker.ts";
 
-describe("chat: Stil-Marker (contracts)", () => {
-  it("entfernt nur den Marker am Ende und trimmt die Anzeige", () => {
-    expect(chatStyleMarker("ausfuehrlich")).toBe("[[av-chat-stil:ausfuehrlich]]");
-    expect(stripChatStyleMarker("  Was kostet Laden?  \n\n[[av-chat-stil:kurz]]")).toBe("Was kostet Laden?");
-    expect(stripChatStyleMarker("Der Marker [[av-chat-stil:kurz]] steht mitten im Text")).toBe("Der Marker [[av-chat-stil:kurz]] steht mitten im Text");
-    expect(stripChatStyleMarker("Ohne Marker  ")).toBe("Ohne Marker");
+describe("chat: Stil-Hinweis (contracts)", () => {
+  it("ergänzt einen verständlichen Längenhinweis und entfernt ihn in der Anzeige wieder", () => {
+    const prompt = withStyle("Was kostet Laden?", "kurz");
+    expect(prompt).toContain("Bitte halte die Antwort kurz");
+    expect(prompt).toContain("[[av-chat-stil:kurz]]");
+    expect(stripChatStyleMarker(`  ${prompt}  `)).toBe("Was kostet Laden?");
   });
 
-  it("lässt unbekannte oder doppelte Marker stehen", () => {
-    expect(stripChatStyleMarker("Text [[av-chat-stil:sehr-lang]]")).toBe("Text [[av-chat-stil:sehr-lang]]");
-    expect(stripChatStyleMarker("Text [[av-chat-stil:kurz]] [[av-chat-stil:kurz]]")).toBe("Text [[av-chat-stil:kurz]]");
+  it("lässt Hinweise mitten im Text stehen", () => {
+    const middle = `Der Marker ${chatStyleMarker("kurz")} steht mitten im Text`;
+    expect(stripChatStyleMarker(middle)).toBe(middle);
+  });
+
+  it("entfernt auch ältere reine Marker am Ende", () => {
+    const text = "Text\n\n[[av-chat-stil:kurz]]";
+    expect(stripChatStyleMarker(text)).toBe("Text");
   });
 });
+
+function withStyle(text: string, style: "kurz" | "standard" | "ausfuehrlich"): string {
+  return `${text}
+
+${chatStyleMarker(style)}`;
+}

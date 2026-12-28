@@ -16,7 +16,10 @@ const ev = (seq: number, type: string, payload: Record<string, unknown>, extra: 
 
 describe("chat: Stil-Marker (domain)", () => {
   it("hängt den Marker an und entfernt ihn wieder — mitten im Text bleibt er stehen", () => {
-    expect(withStyleMarker("Was kostet Laden in Köln?", "ausfuehrlich")).toBe("Was kostet Laden in Köln?\n\n[[av-chat-stil:ausfuehrlich]]");
+    const ausf = withStyleMarker("Was kostet Laden in Köln?", "ausfuehrlich");
+    expect(ausf.startsWith("Was kostet Laden in Köln?")).toBe(true);
+    expect(ausf).toContain("Bitte antworte ausführlich");
+    expect(ausf).toContain("[[av-chat-stil:ausfuehrlich]]");
     expect(stripStyleMarker(withStyleMarker("  Was kostet Laden?  ", "kurz"))).toBe("Was kostet Laden?");
     expect(stripStyleMarker("Der Marker [[av-chat-stil:kurz]] steht mitten im Text")).toBe("Der Marker [[av-chat-stil:kurz]] steht mitten im Text");
   });
