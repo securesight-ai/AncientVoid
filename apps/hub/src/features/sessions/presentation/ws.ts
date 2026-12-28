@@ -49,8 +49,11 @@ export function createTailHandler(sessions: SessionsApi, metrics?: HubMetrics) {
     let dropped = false;
     let buffer: NormalizedEvent[] = [];
     let flushing = false;
-    // While history is being sent, live events wait in `buffer`.
-    let replaying = false;
+    // Before `hello` and while history is being sent, live events wait in `buffer`: the client
+    // drops everything at or below its newest seq, so a live event ahead of the history would
+    // cost it the events in between (BUG-0501).
+    let replaying = true;
+    let busy = false;
 
     const flush = async () => {
       if (flushing || replaying || buffer.length === 0) return;
@@ -110,6 +113,7 @@ export function createTailHandler(sessions: SessionsApi, metrics?: HubMetrics) {
      * buffer (minus what the pages already covered) go out. */
     const replay = async (from: number, baseline: boolean): Promise<number> => {
       replaying = true;
+      busy = true;
       let since = from;
       try {
         for (let first = true; ; first = false) {
@@ -128,6 +132,7 @@ export function createTailHandler(sessions: SessionsApi, metrics?: HubMetrics) {
         }
       } finally {
         replaying = false;
+        busy = false;
       }
       buffer = buffer.filter((event) => event.seq > since);
       dropped = false;
@@ -159,7 +164,7 @@ export function createTailHandler(sessions: SessionsApi, metrics?: HubMetrics) {
         case "resync": {
           // Läuft schon ein Replay, liefert der alle Events — ein weiterer
           // würde nur dieselben Seiten nochmal lesen.
-          if (replaying) break;
+          if (busy) break;
           await replay(parsed.since, false);
           break;
         }

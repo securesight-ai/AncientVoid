@@ -1,7 +1,10 @@
-import { SwarmPlan, type SwarmDispatch, type Swarm, type SwarmStart, type SwarmOrigin } from "@ancientvoid/contracts";
+import { type SwarmDispatch, type Swarm, type SwarmStart, type SwarmOrigin } from "@ancientvoid/contracts";
+import { parsePlan, planError } from "../domain/plan-text.ts";
 import { answerGate as engineAnswer, applyOutcome, cancelRun, contextPacket, isSwarmEnded, nextDispatches, openGate, tasksFromPlan, validatePlan } from "./engine.ts";
 import type { SwarmIo } from "./ports.ts";
 import type { SwarmStore } from "./store.ts";
+
+export { parsePlan };
 
 /**
  * EPIC-P40 (ADR-0064): Session-Seite als Ports — der Hub injiziert den echten
@@ -13,8 +16,9 @@ export interface SwarmSessionPort {
   steer(sessionId: string, prompt: string, actor: string): Promise<unknown>;
   stop(sessionId: string, actor: string): Promise<unknown>;
   status(sessionId: string): Promise<string | null>;
-  /** Letzte Assistent-Nachricht (max. 64 KiB Text) — Grundlage der Ergebnisübernahme. */
-  lastAssistant(sessionId: string): Promise<{ text: string; bytes: number; blobRef: string | null } | null>;
+  /** Letzte Assistent-Nachricht (max. 64 KiB Text) — Grundlage der Ergebnisübernahme.
+   * `seq` unterscheidet eine neue, wortgleiche Antwort von der alten. */
+  lastAssistant(sessionId: string): Promise<{ text: string; bytes: number; blobRef: string | null; seq: number } | null>;
   /** Blob für Ergebnisse > 4 KB Metadaten (K5): Textvorschau + Referenz in der Worker-Session. */
   writeBlob(sessionId: string, text: string): Promise<string>;
 }
@@ -137,10 +141,14 @@ export class SwarmCoordinator {
     this.rejected.delete(runId);
     const parsed = parsePlan(text);
     if (!parsed) {
-      const gate = openGate(run, {
+      const seq = last?.seq ?? 0;
+      // Nach der Rückfrage: auf eine neue Antwort warten, auch über einen Neustart hinweg.
+      if (run.planRepairSeq === seq) return;
+      if (run.planRepairSeq === undefined && (await this.askForReadablePlan(runId, run, seq, text))) return;
+      openGate(run, {
         id: this.io.randomUUID(),
         reason: "plan_unreadable",
-        question: `Der Koordinator lieferte keinen lesbaren Aufgabenplan. Letzte Antwort: ${text.slice(0, 300) || "(leer)"}`,
+        question: `Der Koordinator lieferte keinen lesbaren Aufgabenplan. Letzte Antwort: ${text.slice(0, 1800) || "(leer)"}`,
         options: [
           { label: "Erneut versuchen", action: "retry_plan" },
           { label: "Swarm abbrechen", action: "cancel" },
@@ -148,7 +156,6 @@ export class SwarmCoordinator {
         taskId: null,
       });
       await this.store.update(runId, () => undefined);
-      void gate;
       return;
     }
     const err = validatePlan(parsed, run.frame);
@@ -178,6 +185,20 @@ export class SwarmCoordinator {
     run.status = "running";
     run.updatedAt = new Date().toISOString();
     await this.store.update(runId, () => undefined);
+  }
+
+  /** AC-P102-17: genau eine Rückfrage mit dem Fehler. false = sie kam nicht an, dann gilt das Gate. */
+  private async askForReadablePlan(runId: string, run: Swarm, seq: number, text: string): Promise<boolean> {
+    run.planRepairSeq = seq;
+    // Vor dem Senden festhalten: ein Absturz dazwischen darf keine zweite Rückfrage erzeugen.
+    await this.store.update(runId, () => undefined);
+    const prompt = `Dein Plan war nicht lesbar: ${planError(text)}. Antworte ausschließlich mit dem vollständigen \`\`\`swarm JSON-Block.`;
+    try {
+      await this.port.steer(run.coordinatorSessionId!, prompt, run.origin?.actor ?? "swarm");
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private async collectOutcomes(runId: string): Promise<void> {
@@ -359,22 +380,4 @@ export class SwarmError extends Error {
     super(message);
     this.code = code;
   }
-}
-
-/** JSON-Plan aus einer Koordinator-Antwort lesen: ```swarm …``` Block (Alt-Fences `team`/`orchestration` bleiben lesbar, ADR-0123), sonst erstes {tasks:…}-Objekt. */
-export function parsePlan(text: string): SwarmPlan | null {
-  const fence = /```(?:swarm|team|orchestration)\s*([\s\S]*?)```/.exec(text);
-  const candidates: string[] = [];
-  if (fence?.[1]) candidates.push(fence[1]);
-  const brace = /\{[\s\S]*"tasks"[\s\S]*\}/.exec(text);
-  if (brace?.[0]) candidates.push(brace[0]);
-  for (const c of candidates) {
-    try {
-      const parsed = SwarmPlan.safeParse(JSON.parse(c));
-      if (parsed.success) return parsed.data;
-    } catch {
-      // nächster Kandidat
-    }
-  }
-  return null;
 }

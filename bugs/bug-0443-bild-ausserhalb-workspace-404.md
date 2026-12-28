@@ -1,7 +1,7 @@
 ---
 id: BUG-0443
 slug: bild-ausserhalb-workspace-404
-status: in-progress
+status: done
 severity: S2
 area: pwa, server
 instance: dev
@@ -109,3 +109,7 @@ Gewählt: **Session-Artefakt**. Der Hub bleibt die einzige Stelle, die Datei-Byt
 - [ ] Datei im Index [`README.md`](README.md)
 - [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [x] `bugfix` — Fix in diesem Zweig
+
+## Abschluss
+
+Fix gemergt mit #1705, Issue #1706 geschlossen.

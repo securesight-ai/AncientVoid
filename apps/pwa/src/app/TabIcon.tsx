@@ -30,6 +30,9 @@ const PATHS = {
   raster: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   schirm: "M4 5h11v9H4zM8 18h3M9.5 14v4M18 8h2v9h-8",
   entwuerfe: "M4 4h16v16H4zM4 9h16M9 9v11",
+  system: "M4 4h16v6H4zM4 14h16v6H4zM7.5 7h.01M7.5 17h.01M11 7h6M11 17h6",
+  puls: "M3 12h4l2.5-6 4 12 2.5-6H21",
+  netz: "M10 3h4v4h-4zM3 17h4v4H3zM17 17h4v4h-4zM12 7v5M5 17v-5h14v5",
 } as const;
 
 export type TabIconName = keyof typeof PATHS;

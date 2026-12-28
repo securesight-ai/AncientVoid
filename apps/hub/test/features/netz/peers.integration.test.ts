@@ -48,13 +48,28 @@ const peerAntwort: NetzHostAbzug = {
 };
 const hivemind = { peers: () => [{ hostId: "hivemind", url: "http://hivemind.local/", token: "fleet-token" }] };
 
-/** Der Peer antwortet über die gestellte `fetch`; abgeräumt wird mit dem Test. */
+/** Was der Hub auf hivemind unter `/api/hostmetrics` liefert — die Schnittstelle gibt es seit EPIC-P81, auch bei älteren Peers. */
+const punkt = (key: string, value: number) => ({ key, group: key.split(":")[0]!, device: "", label: key, unit: "", value, reason: null, source: "test", powerDomain: null });
+const peerHost = { id: "hivemind-selbst", label: "hivemind", kind: "hub", status: { ok: true }, ts: iso(T0), intervalSec: 5, summary: null, spark: [], today: null };
+function messwertAntwort(url: string): Response | null {
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+  if (url.includes("/api/hostmetrics/history")) return json({ key: new URL(url).searchParams.get("key"), range: "7d", stepSec: 3600, points: [], days: [] });
+  if (url.includes("/api/hostmetrics/host")) {
+    return json({ host: peerHost, sample: { ts: iso(T0), points: [punkt("fs:/srv:used_percent", 71), punkt("memory:swap_used", 1), punkt("memory:swap_total", 4)], errors: [] } });
+  }
+  if (url.includes("/api/hostmetrics")) return json({ generatedAt: iso(T0), hosts: [peerHost] });
+  return null;
+}
+
+/** Der Peer antwortet über die gestellte `fetch`; abgeräumt wird mit dem Test. Messwerte liefert er immer. */
 function peerStellen(antwort: () => Response) {
-  const fetch = vi.fn(async () => antwort());
+  const fetch = vi.fn(async (url: string | URL) => messwertAntwort(String(url)) ?? antwort());
   vi.stubGlobal("fetch", fetch);
   cleanup.push(() => vi.unstubAllGlobals());
   return fetch;
 }
+
+const abzugAbrufe = (fetch: ReturnType<typeof peerStellen>) => fetch.mock.calls.filter(([url]) => String(url).endsWith("/api/netz/abzug")).length;
 
 describe("Peers (EPIC-P110 T110.7, ADR-0173 §4)", () => {
   it("GET /api/netz/abzug: der eigene Abzug — Ist ohne Bewertung, mit Stempel und Beginn der Soll-Abweichung; Agenten dürfen lesen", async () => {
@@ -92,7 +107,10 @@ describe("Peers (EPIC-P110 T110.7, ADR-0173 §4)", () => {
     expect(dienste.fehlendeQuellen).toEqual([]);
     expect(dienste.hosts.find((x) => x.id === "hivemind")).toMatchObject({ gesammeltUm: iso(T0), fehler: null, dienste: [{ id: "tot.service", status: "failed", soll: null }] });
     const state = NetzStateReport.parse((await h.get()).json());
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(abzugAbrufe(fetch)).toBe(1);
+    // Platten und Swap des Peers kommen über seine Messwerte (vorher stand hier „nicht gemeldet“).
+    expect(state.fehlendeQuellen).not.toContain("peers");
+    expect(state.hosts.find((x) => x.id === "hivemind")).toMatchObject({ disks: [{ mount: "/srv", usedPercent: 71 }], swapUsedPercent: 25 });
     // In der Reihenfolge des Berichts: Dienste, RAID, dann die Soll-Abweichungen; der Stempel des Peers steht bei den Backups.
     expect(state.hosts.find((x) => x.id === "hivemind")).toMatchObject({
       alarms: [
@@ -110,7 +128,7 @@ describe("Peers (EPIC-P110 T110.7, ADR-0173 §4)", () => {
     await sammler.tick("omarchy");
     const h = await hub({ netz });
     expect((await h.datenorte()).statusCode).toBe(200);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(abzugAbrufe(fetch)).toBe(1);
     const dienste = NetzDiensteReport.parse((await h.dienste()).json());
     expect(dienste.hosts.find((x) => x.id === "hivemind")).toMatchObject({ fehler: "Version zu alt — Hub auf diesem Host aktualisieren", dienste: [] });
     // Er wurde gelesen — nur eben vergeblich; und aus einem Abzug, der nicht aktuell ist, kommt kein Alarm.

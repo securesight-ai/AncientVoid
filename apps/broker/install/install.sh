@@ -6,6 +6,8 @@
 #
 # With --entry <host:port> --hub <https-origin> the same command sets up the entry origin, where a
 # person at a device adds an access without a terminal (EPIC-P124 T124.3, entry-setup.sh).
+# With --checkout <dir> it records the checkout that checks the Netz-Cockpit's target file (EPIC-P110
+# T110.6, edit.sh netz); without it, the working directory of the hub's unit, when that is a checkout.
 # Existing configuration is never overwritten. Undo: uninstall.sh
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -18,6 +20,7 @@ EDIT=/usr/local/bin/av-zugang-edit
 CONF=/etc/ancientvoid-broker
 UNIT=/etc/systemd/system/ancientvoid-broker.service
 ACCOUNT=av-broker
+PRUEFER_NAME=scripts/netz-soll-pruefen.ts
 
 die() { echo "install: $*" >&2; exit 1; }
 
@@ -26,6 +29,7 @@ service=1
 trust=0
 entry=""
 hub=""
+checkout=""
 reset=0
 sendTo=""
 while [ $# -gt 0 ]; do
@@ -34,10 +38,11 @@ while [ $# -gt 0 ]; do
     --no-service) service=0; shift ;;
     --trust-source) trust=1; shift ;;
     --entry) [ $# -ge 2 ] || die "--entry braucht <host:port>"; entry=$2; shift 2 ;;
+    --checkout) [ $# -ge 2 ] || die "--checkout braucht den Ordner eines Checkouts"; checkout=$2; shift 2 ;;
     --hub) [ $# -ge 2 ] || die "--hub braucht <https-origin>"; hub=$2; shift 2 ;;
     --reset-device) reset=1; shift ;;
     --an) [ $# -ge 2 ] || die "--an braucht den Namen eines Geräts im Tailscale-Netz"; sendTo=$2; shift 2 ;;
-    *) die "unbekannte Option $1 (--user <konto>, --no-service, --trust-source, --entry <host:port> --hub <https-origin> [--reset-device] [--an <gerät>])" ;;
+    *) die "unbekannte Option $1 (--user <konto>, --no-service, --trust-source, --checkout <ordner>, --entry <host:port> --hub <https-origin> [--reset-device] [--an <gerät>])" ;;
   esac
 done
 if [ -n "$entry" ] || [ -n "$hub" ]; then
@@ -65,6 +70,8 @@ uid=$(id -u "$user" 2>/dev/null) || die "Konto $user gibt es nicht"
 [ -z "$(find -L "$NODE" ! -user root -print -o -perm /022 -print)" ] || die "$NODE ist für andere als root änderbar"
 "$NODE" -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' || die "Node ab 22.18 nötig"
 command -v setfacl >/dev/null || die "setfacl fehlt (Paket acl)"
+[ -z "$checkout" ] || [ -f "$checkout/$PRUEFER_NAME" ] || die "$checkout hat kein $PRUEFER_NAME — ein Checkout des Repos?"
+command -v runuser >/dev/null || echo "install: Hinweis: runuser fehlt, die eigene Soll-Kopie des Kontos wird nicht geprüft" >&2
 # What runs here as root must not be changeable by the account it protects against.
 writable() {
   [ -n "$(find "$source_dir" \( ! -user root -o -perm /022 \) ! -type l -print | head -n 1)" ] && return 0
@@ -109,6 +116,61 @@ printf '%s\n' "$user" > "$CONF/user"
 find "$CONF" -path "$CONF/mobile" -prune -o -path "$CONF/entry" -prune -o -type d -exec chown root:"$ACCOUNT" {} + -exec chmod 0750 {} +
 find "$CONF" -path "$CONF/mobile" -prune -o -path "$CONF/entry" -prune -o -type f -exec chown root:"$ACCOUNT" {} + -exec chmod 0640 {} +
 
+# EPIC-P110 T110.6 (netz.sollDatei): the Netz-Cockpit's own target file — root's, readable for the hub's
+# account alone. It is created when missing: from the account's own copy when the hub's check accepts it,
+# otherwise as an empty valid skeleton; an existing one is never touched. `netz-pruefer` names the check
+# that `edit.sh netz` runs before a new version takes the place.
+home=$(getent passwd "$user" | cut -d: -f6)
+if [ -n "$checkout" ]; then
+  # Checked above, before anything changed.
+  printf '%s\n' "$checkout/$PRUEFER_NAME" > "$CONF/netz-pruefer"
+elif [ ! -e "$CONF/netz-pruefer" ]; then
+  # Without --checkout: the working directory of the hub's unit, when that is a checkout with the check.
+  if unit_dir=$(systemctl --user -M "$user@.host" show ancientvoid-hub.service -p WorkingDirectory --value 2>/dev/null) &&
+    [ -d "$unit_dir" ] && [ -f "$unit_dir/$PRUEFER_NAME" ]; then
+    printf '%s\n' "$unit_dir/$PRUEFER_NAME" > "$CONF/netz-pruefer"
+  fi
+fi
+if [ ! -e "$CONF/netz-soll.yaml" ]; then
+  eigene=$home/.config/ancientvoid/netz-soll.yaml
+  if [ -n "$home" ] && [ -r "$eigene" ] && [ -e "$CONF/netz-pruefer" ] && command -v runuser >/dev/null; then
+    if runuser -u "$user" -- env -i PATH=/usr/bin:/bin "$NODE" "$(cat "$CONF/netz-pruefer")" "$eigene" >/dev/null 2>&1; then
+      install -m 0640 -o root -g "$ACCOUNT" "$eigene" "$CONF/netz-soll.yaml"
+      echo "install: netz-soll.yaml aus der vorhandenen Kopie des Kontos $user übernommen."
+    else
+      echo "install: Hinweis: die eigene Kopie des Kontos $user bestand die Prüfung nicht — leeres Gerüst. Prüfen: /usr/bin/node $(cat "$CONF/netz-pruefer") $eigene" >&2
+    fi
+  fi
+  if [ ! -e "$CONF/netz-soll.yaml" ]; then
+    # The same host as the hub would name itself without a file (toHostId of the hostname), no expectations.
+    slug=$(hostname | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9-]\{1,\}/-/g; s/^-\{1,\}//; s/-\{1,\}$//')
+    [ -n "$slug" ] || slug=hub
+    label=$(hostname | cut -c1-60 | tr -d "'")
+    [ -n "$label" ] || label=$slug
+    cat > "$CONF/netz-soll.yaml" <<EOF
+# EPIC-P110 T110.6: Soll-Datei des Netz-Cockpits (netz.sollDatei) — was im Netz sein soll, als Daten.
+# Angelegt von install.sh als leeres Gerüst. Pflegen: sudo av-zugang-edit netz
+stand: '$(date +%Y-%m-%d)'
+quelle: von install.sh angelegt (leeres Gerüst)
+hosts:
+  - id: $slug
+    label: '$label'
+services: []
+backups: []
+dataStores: []
+EOF
+    chown root:"$ACCOUNT" "$CONF/netz-soll.yaml"
+    chmod 0640 "$CONF/netz-soll.yaml"
+  fi
+fi
+if [ -e "$CONF/netz-pruefer" ]; then
+  chown root:"$ACCOUNT" "$CONF/netz-pruefer"
+  chmod 0640 "$CONF/netz-pruefer"
+fi
+# The hub's account crosses the directory and reads this one file; nothing else in it.
+setfacl -m "u:$user:x" "$CONF"
+setfacl -m "u:$user:r" "$CONF/netz-soll.yaml"
+
 install -d -m 0755 "$(dirname "$UNIT")"
 sed "s/@UID@/$uid/g" "$here/ancientvoid-broker.service" > "$UNIT"
 chmod 0644 "$UNIT"
@@ -132,6 +194,7 @@ fi
 echo "install: fertig für das Konto $user."
 echo "  Werte eintragen:  sudo av-zugang-edit secrets"
 echo "  Regeln:           sudo av-zugang-edit rules"
+echo "  Netz-Soll (EPIC-P110, netz.sollDatei):  sudo av-zugang-edit netz  → $CONF/netz-soll.yaml"
 echo "  Prüfen (ohne sudo, als $user):  $LIB/install/verify.sh"
 
 if [ -n "$entry" ]; then

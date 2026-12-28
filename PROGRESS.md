@@ -14,6 +14,27 @@ wählt sie — und die Chat-Erkennung vergleicht aufgelöste Ordnerpfade. Bewies
 Sitzung mit ausführlicher Antwortlänge: 4444 Zeichen, 16 Absätze, kein Technik-Wort.
 Nicht hochgeladen: main ist lokal drei Schritte voraus und vier zurück.
 
+## Live-Stand (28.12.2026, 21:21)
+
+Der Live-Hub läuft auf `07181401e`; alles unten zu Routing, Plan-Lesen, BUG-0501, Sessions-Modal und Neustart-Verhalten
+ist damit ausgeliefert. Rollout: `kiosk-release.EzpXWt/rollout/2026-12-28-bugs-p102` (6 Sessions wiederhergestellt,
+Health über Loopback, Tailscale und NetBird 200). Offen: Test von Menschenhand. Unabhängig davon antwortet Halogen auf
+:18099 nicht.
+
+## Routing-Journal (28.12.2026, EPIC-P102 T102.4)
+
+Journal mit Rückmeldung (`apps/hub/src/features/routing/`) und Router-Datensatz mit Rechtefeld je Merkmal
+(`packages/contracts/src/routing/`, Nachtrag in ADR-0159). Noch ruft niemand das Journal auf: Das kommt mit T102.6
+(Swarm) und T102.8 (ralph); erst dann ist AC-P102-4 „jede Entscheidung“ erfüllt.
+Der lokale Branch `feat/p102-routing-stufe-1` (ungepusht) ist nicht übernommen: Für T102.6 bis T102.9 enthält er nur
+Testdateien, die ihre Funktionen selbst definieren.
+T102.5 (Skill-Karten, Skill-Treue, S-Stichprobe als reine Regeln) ist darauf gestapelt; der Dispatch ruft sie erst mit
+T102.6.
+Von T102.6 ist nur das Plan-Lesen gebaut (PR #1968, AC-P102-17). Nächstes: Klasse, Risiko und Prüfbefehl im Plan,
+Policy-Datei und Verfügbarkeit verdrahten, Dispatch über `routeTask` samt Journal, 🧍-Gates.
+Nebenbei: PR #1964 (Bug-Akten), #1965 (BUG-0501), #1966 (BUG-0497/0498). Beim Menschen: BUG-0438 (darf der Hub den
+alten cliamp-Daemon beenden?).
+
 ## Sessions-Modal: Karten (28.12.2026, `sim/P0032`, BUG-0510)
 
 Git-Kürzel stehen in einer Zeile, die überfahrene Karte hebt sich mit glühendem Rand ab. Anheften, Archivieren und Löschen
@@ -65,6 +86,14 @@ Mitschnitt. FreeHand braucht `planTool: false` in seiner Registrierung. Von selb
 Sitzungsregeln (6 von 6 Läufen, ohne 0 von 2).
 Neu sind `hubctl plan` und `hubctl checkpoint`; Letzteres ersetzt hier genau einen Abschnitt. Der Wortlaut der Sitzungsregeln
 (Fassung 2) braucht einen menschlichen Blick.
+
+## Chat und To-do in jeder Sitzung (28.12.2026, PR #1959, `sim/P0033`, `sim/P0034`)
+
+Die Kopfzeile einer geöffneten Sitzung erhält dieselbe Chat-Blase wie die Übersicht. Der
+Plan-Zähler zeigt jetzt `☑` statt nur eine Zahl. Live auf `https://cachyos-ai.taila03493.ts.net/`
+fehlte die Blase zusätzlich, weil die Produktivkonfiguration kein `chat`-Feld enthielt. Nach
+Ergänzung und Neustart meldet `/api/chat/profile` `enabled:true`; der Hub läuft auf main
+`9a40e70e...` (PWA `dirty:false`). Die vier Aufgaben der aktuellen Sitzung sind sichtbar.
 
 ## Chat-Betrieb und Startzeiten (28.12.2026, PR #1820, `sim/P0030`, ADR-0175)
 

@@ -31,7 +31,10 @@ async function changeable(path: string, owner = 0): Promise<string | null> {
     const info = await lstat(at);
     const sticky = info.isDirectory() && (info.mode & 0o1000) !== 0;
     if (info.uid !== 0 && info.uid !== owner) return `${at} gehört nicht root`;
-    if ((info.mode & 0o022) !== 0 && !sticky) return `${at} ist für andere als root änderbar`;
+    // A device node's bits say who may read or write the device, not who may change what the command is:
+    // a disk is `root:disk 0660` everywhere, and `smartctl -H -A /dev/nvme0n1` reads it (EPIC-P110 T110.21).
+    const geraet = info.isBlockDevice() || info.isCharacterDevice();
+    if ((info.mode & 0o022) !== 0 && !sticky && !geraet) return `${at} ist für andere als root änderbar`;
     if (at === dirname(at)) return null;
     at = dirname(at);
   }

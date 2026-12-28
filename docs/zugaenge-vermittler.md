@@ -41,6 +41,7 @@ für alles, was das Formular nicht kann.
 sudo av-zugang-edit secrets    # NAME=wert, eine Zeile je Wert
 sudo av-zugang-edit rules      # wofür ein Wert benutzt werden darf
 sudo av-zugang-edit hosts      # geprüfte SSH-Rechner (known_hosts)
+sudo av-zugang-edit netz       # Soll-Datei des Netz-Cockpits (EPIC-P110, unten)
 av-zugang list                 # Namen, Regeln, Probleme
 ```
 
@@ -180,6 +181,31 @@ sudo -n /usr/bin/systemctl restart beispiel.service   # so nutzt es der Agent
 - Alles andere läuft nicht ohne dein Passwort. Eine Freigabe am Handy gibt es
   nicht (EPIC-P97 T97.11).
 
+## Soll-Datei des Netz-Cockpits (EPIC-P110)
+
+Die Soll-Datei des Netz-Cockpits (`netz.sollDatei`, [netz-cockpit](netz-cockpit.md)) sagt, was im Netz
+sein soll — Hosts, Dienste mit ihren Units und Ports, Backups, Datenorte. Sie nennt private Pfade, gehört
+also nicht ins Repo; der Hub liest sie beim Start. Sie liegt wie die Werte unter root:
+
+```bash
+sudo av-zugang-edit netz        # ändert /etc/ancientvoid-broker/netz-soll.yaml
+```
+
+- Die Datei gehört root, das Konto des Hubs darf sie lesen (Zugriffsliste auf genau dieser Datei und dem
+  Durchgang durch den Ordner), sonst niemand. `install.sh` legt sie an, wenn sie fehlt — aus der
+  eigenen Kopie des Kontos (`~/.config/ancientvoid/netz-soll.yaml`), sonst als leeres gültiges Gerüst —
+  und überschreibt nie eine vorhandene.
+- Der Editor ändert eine Kopie, die nur root und das Konto des Hubs lesen. Erst die Prüfung des Hubs
+  (`scripts/netz-soll-pruefen.ts`, als das Konto des Hubs ausgeführt — der Vertrag `NetzDatenorte` lebt im
+  Hub-Code, der Vermittler nutzt nur die Node-Standardbibliothek) nimmt die Fassung an; eine ungültige
+  kommt nie an ihren Platz, und die geltende bleibt. Der Hub liest die neue Fassung beim nächsten Start.
+- Wo die Prüfung liegt, steht in `netz-pruefer`: `install.sh --checkout <Ordner, aus dem der Hub läuft>`
+  schreibt ihn; ohne Angabe der Arbeitsordner der Hub-Unit, wenn das ein Checkout mit dem Skript ist.
+  Steht dort nichts, verweigert `av-zugang-edit netz` vor dem Editor.
+- Grenze: Läuft der Hub unter deinem Konto, können Agenten unter diesem Konto die Datei lesen — das
+  ist dieselbe Grenze wie bei deinem `sudo`-Passwort (oben „Folgen und Grenzen“ in ADR-0139). Die
+  Zugriffsliste trennt andere Konten, nicht Prozesse desselben Kontos.
+
 ## Prüfen und umziehen
 
 ```bash
@@ -255,6 +281,7 @@ eigenen Werten und Regeln. Für jeden weiteren Rechner mit Agenten dort selbst
 | SSH zu einem anderen Rechner | Schlüssel und `known_hosts` ablegen, dann `rules` | [SSH](#ssh) |
 | Datenbank | `sudo av-zugang-edit rules` | [Datenbank](#datenbank-postgresql) |
 | einzelne `sudo`-Befehle | `sudo av-zugang-edit rules` | [sudo](#sudo) |
+| Soll-Datei des Netz-Cockpits | `sudo av-zugang-edit netz` | [Soll-Datei](#soll-datei-des-netz-cockpits-epic-p110) |
 | Zugang im Chat anlegen | `install.sh … --entry … --hub …` | [Zugang im Chat](#zugang-im-chat-anlegen-epic-p124) |
 
 Danach prüfen: `av-zugang list` und `av-zugang check`. Agenten erfahren beim

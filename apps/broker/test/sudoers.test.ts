@@ -50,6 +50,18 @@ describe("sudo rules (EPIC-P97 AC-P97-9, ADR-0139)", () => {
     expect((await sudoersFor("a b", new Map(), uid)).problems).toHaveLength(1);
   });
 
+  it("a root-owned device node is not 'changeable' by its bits: a disk is root:disk 0660, and smartctl on it is a fixed command (EPIC-P110 T110.21)", async () => {
+    // `/dev/null` is a character device `root:root 0666` on every Linux and macOS — the first SMART rule on a
+    // real host was refused as "änderbar" for this bit alone, while nothing about the file could be swapped.
+    const smart = rule("/usr/bin/true", "/dev/null");
+    const { text, problems } = await sudoersFor("agent", new Map([["smart", smart]]), uid);
+    expect(problems).toEqual([]);
+    expect(text).toContain(sudoersLine("agent", smart));
+    // An ordinary file with the same bits stays out.
+    const offen = rule(join(dir, "fest"), join(dir, "offen"));
+    expect((await sudoersFor("agent", new Map([["datei", offen]]), uid)).problems.join("\n")).toMatch(/sudo\.datei: .*änderbar/);
+  });
+
   it.skipIf(!existsSync("/usr/bin/visudo"))("is accepted by visudo", async () => {
     const { text } = await sudoersFor("agent", new Map([["a", rule(join(dir, "fest"), "x=y", "a:b", "100%", "@1")], ["b", rule(join(dir, "fest"))]]), uid);
     await writeFile(join(dir, "sudoers"), text);

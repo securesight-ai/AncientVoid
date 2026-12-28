@@ -3,7 +3,7 @@ import { t, tApp } from "../i18n.ts";
 import { pageHash, type ListPage } from "../route.ts";
 import { AREAS, pagesOf, type Area } from "./areas.ts";
 import { TabIcon } from "../TabIcon.tsx";
-import { SIDEBAR_ENTRIES, loadSidebar, SIDEBAR_KEY, subscribeSidebar } from "./sidebar.ts";
+import { SIDEBAR_ENTRIES, SYSTEM_PAGES, isSystemPage, loadSidebar, rememberSystemPage, SIDEBAR_KEY, subscribeSidebar } from "./sidebar.ts";
 
 export function useSidebar() {
   const [prefs, setPrefs] = useState(loadSidebar);
@@ -41,11 +41,19 @@ export const pageLabels = {
 
 export function AreaLinks({ page }: { page: ListPage }) {
   const prefs = useSidebar();
+  // Der Eintrag „System“ öffnet wieder die Seite, auf der man zuletzt war.
+  useEffect(() => rememberSystemPage(page), [page]);
+  // Die System-Seiten haben keinen eigenen Eintrag in der Leiste; ihre Reiter stehen immer da. Das Terminal steht für sich.
+  if (isSystemPage(page)) return <Links label={areaLabels.system} page={page} pages={SYSTEM_PAGES} />;
   const area = AREAS.find((a) => pagesOf(a).some((p) => p === page));
-  if (!area) return null;
+  if (!area || area === "system") return null;
   const pages = pagesOf(area).filter((p) => p === page || !prefs.hidden.includes(p));
   if (pages.length < 2) return null;
-  return <nav class="area-links" aria-label={areaLabels[area]}>
+  return <Links label={areaLabels[area]} page={page} pages={pages} />;
+}
+
+function Links({ label, page, pages }: { label: string; page: ListPage; pages: readonly (keyof typeof pageLabels)[] }) {
+  return <nav class="area-links" aria-label={label}>
     {pages.map((p) => <a key={p} href={pageHash(p)} aria-current={page === p ? "page" : undefined}><TabIcon name={SIDEBAR_ENTRIES.find((entry) => entry.page === p)!.icon} />{pageLabels[p]}</a>)}
   </nav>;
 }

@@ -8,7 +8,8 @@
 // vorgeladene Exemplar war die alte, auf Hochformat gesperrte Fassung, und ohne
 // Byte-Änderung an dieser Datei installiert Chrome niemals einen neuen Worker,
 // der den alten Cache räumen könnte.
-const CACHE_VERSION = "ancientvoid-v6";
+// sim/P0036: v7 räumt HTML-Seiten weg, die frühere Fassungen unter Asset-Adressen abgelegt haben.
+const CACHE_VERSION = "ancientvoid-v7";
 // T8.2: API projections live apart from the shell, so a token change can
 // drop them without touching the app itself.
 const API_CACHE = "ancientvoid-api";
@@ -95,12 +96,23 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+/** Gehashte Build-Dateien unter /assets/ ändern sich nie; dieselbe Adresse meint immer denselben Inhalt. */
+const isAsset = (req) => new URL(req.url).pathname.startsWith("/assets/");
+
 async function networkFirstShell(req) {
   try {
     const res = await fetch(req);
-    if (res.ok) {
+    // sim/P0036: Eine HTML-Antwort auf eine Asset-Adresse ist die Ersatzseite eines Hubs, nie die Datei selbst.
+    const wrongType = isAsset(req) && (res.headers.get("content-type") || "").includes("text/html");
+    if (res.ok && !wrongType) {
       const copy = res.clone();
       caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+      return res;
+    }
+    // Nach einem Hub-Update fehlt die Datei des alten Builds; ein Tab aus dieser Zeit bekommt sie aus dem Cache.
+    if (isAsset(req)) {
+      const cached = await caches.match(req);
+      if (cached) return cached;
     }
     return res;
   } catch {

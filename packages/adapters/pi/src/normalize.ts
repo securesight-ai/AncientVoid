@@ -140,7 +140,22 @@ function normalize(rec: Record_, live?: LivePump): EmittedEvent[] {
       const content = resultText(rec.result);
       const isError = rec.isError === true;
       const details = resultDetails(rec.result);
-      return [{ type: "tool_result", summary: summarize(content) || (isError ? "tool error" : "tool result"), payload: withDetails({ toolUseId: rec.toolCallId, isError, content }, details, rec.toolName) }];
+      const ergebnis: EmittedEvent = { type: "tool_result", summary: summarize(content) || (isError ? "tool error" : "tool result"), payload: withDetails({ toolUseId: rec.toolCallId, isError, content }, details, rec.toolName) };
+      // 28.12.2026: ein Modell hinter dem Evo-Pool nannte jedes Werkzeug „bash.bash“, „read.read“ — pi
+      // kennt „bash“, und die Session scheiterte an jedem Aufruf; mit --continue ahmte sie die eigenen
+      // Fehler nach. Die Ursache steht dann als eigene Meldung neben dem Ergebnis, nicht nur als „not found“.
+      const doppelt = isError ? /^Tool (\S+)\.(\1) not found$/.exec(content.trim()) : null;
+      if (doppelt) {
+        return [
+          ergebnis,
+          {
+            type: "system",
+            summary: `pi: Werkzeug „${doppelt[1]}.${doppelt[2]}“ gibt es nicht — das Modell verdoppelt den Namen; es heißt „${doppelt[1]}“`,
+            payload: { kind: "pi.toolname_verdoppelt", tool: doppelt[1] },
+          },
+        ];
+      }
+      return [ergebnis];
     }
     case "queue_update": {
       // Lenken mitten im Zug (BUG-0261-Fix): pi meldet die vorgemerkten Meldungen.

@@ -409,6 +409,28 @@ Datei, und `routeTask` muss die dokumentierte Entscheidung liefern.
 - **Nicht umgesetzt:** der Modus. Er steuert, ob eine Entscheidung wirkt, und gehört zu den Verbrauchern
   (T102.6, T102.8, T102.9).
 
+## Nachtrag 28.12.2026 — Journal und Router-Datensatz (T102.4)
+
+- **Ablage:** `routing/journal.jsonl` unter dem Hub-Datenverzeichnis, nur angehängt. Eine Zeile je Entscheidung
+  (`op: "decision"`), eine je Rückmeldung (`op: "feedback"`, die letzte gilt). Die Rückmeldung steht neben dem
+  Eintrag aus §8, nicht darin; `RoutingJournalEntry` bleibt unverändert.
+- **Zusätzlich je Entscheidung:** Projekt und Aufgabentext (≤ 500 Zeichen) mit Verfasser `human` | `coordinator`.
+  Geheimnisse werden vor dem Schreiben entfernt. Eine Zeile über 4 KiB wird abgewiesen (K5).
+- **Rechte:** Jedes Merkmal des Datensatzes trägt seine Herkunft (`human`, `rule`, `router`). Vom Koordinator
+  Geschriebenes fehlt, bis P89 T89.3 es freigibt, und wird gezählt. Ist der Text oder die Klasse vom Koordinator,
+  gilt auch für Risiken, Prüfbefehl und Skills: nicht dabei.
+- **Label:** die günstigste Stufe, deren Ergebnis die Prüfung bestand, je Aufgabe über alle Versuche; die
+  Merkmale stammen aus dem ersten Versuch. Aufgaben ohne bestandene Prüfung zählt der Export und lässt sie weg.
+
+## Nachtrag 28.12.2026 — Skill-Karten, Skill-Treue, Stichprobe (T102.5)
+
+- **Karten:** `.agents/skills/_routing/einfach.md` und `mittel.md` (Symlink auf den Skill-Ordner). L und G tragen die
+  Karte ihrer Klasse samt Dateirahmen und Prüfbefehl; ohne Karte entsteht kein Prompt. S bekommt keine.
+- **Treue:** Prüfbefehl nicht gelaufen oder Datei außerhalb des Rahmens zählt wie eine rote Prüfung. Grundlage ist,
+  was das Harness beobachtet, nie die Aussage des Modells.
+- **Stichprobe:** S prüft jedes L-Ergebnis mit Teständerung und jedes zehnte; die Zählung kommt aus dem Journal.
+  Ein verworfenes Ergebnis ist im Router-Datensatz kein Label. Die Rückmeldung trägt `violations` und `sample`.
+
 ## Verweise
 
 - [EPIC-P102](../../epics/EPIC-P102-routing-loops-swarm-lokal-zuerst.md) (§3.3 Entscheidungsfunktion, §3.4

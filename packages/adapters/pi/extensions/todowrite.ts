@@ -50,7 +50,9 @@ export default function (pi: PiApi) {
     name: "todowrite",
     label: "TodoWrite",
     description: "Write the full todo list for this turn. Pass todos: [{ content, status }] with status pending, in_progress, completed, cancelled or abandoned. Replaces the previous list.",
-    promptSnippet: "todowrite: replace the session todo list",
+    // pi zeigt den Schnipsel hinter dem Namen („- todowrite: <Schnipsel>“): der Name gehört nicht hinein —
+    // „todowrite: todowrite: …“ lehrt schwächeren Modellen ein verdoppeltes Werkzeugnamen-Muster.
+    promptSnippet: "replace the session todo list for this turn",
     promptGuidelines: ["Use todowrite when you start or update a multi-step plan. Send the whole list every time."],
     parameters: {
       type: "object",
