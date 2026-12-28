@@ -107,3 +107,9 @@ export function useHubStatus(everyMs = 1000): HubStatus {
   }, [everyMs]);
   return snapshot;
 }
+
+/** Name dieses Hubs, wie ihn die Flotte zeigt; leer, solange sie nicht geladen ist. */
+export function hostLabel(hosts: readonly FleetHost[]): string {
+  const self = hosts.find((h) => h.self);
+  return self?.label ?? self?.hostId ?? "";
+}

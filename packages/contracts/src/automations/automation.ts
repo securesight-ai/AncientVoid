@@ -253,8 +253,14 @@ export const AutomationInfo = z.object({
     swarmId: z.string().nullish(),
     sessionId: z.string().nullish(),
   }).nullish(),
+  /** EPIC-P128 T128.8: die letzten Läufe, ältester zuerst; fehlt bei älteren Hubs. */
+  recent: z.array(z.object({ utc: z.string(), state: AutomationClaimState, reason: AutomationSkipReason.nullish(), outcome: AutomationOutcome.nullish() })).max(7).optional(),
 });
 export type AutomationInfo = z.infer<typeof AutomationInfo>;
+
+/** EPIC-P128 T128.8: Folgetermine eines noch ungespeicherten Zeitplans, gerechnet mit der Funktion des Schedulers. */
+export const AutomationPreview = z.object({ occurrences: z.array(z.object({ utc: z.string(), local: z.string() })).max(AUTOMATION_LIMITS.preview) });
+export type AutomationPreview = z.infer<typeof AutomationPreview>;
 
 
 /** ADR-0065: die Aktivierung/Operation gilt genau für die geprüfte Generation. */
