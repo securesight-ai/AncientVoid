@@ -6,7 +6,8 @@ Umsetzung (2026-11-16): die Buendelung liegt in
 `text_delta`/`thinking_delta`; claude braucht dafuer `--include-partial-messages`
 (der Adapter haengt es nur an, wenn der Hub Frames empfangen kann) und
 `codex`/`opencode`/`acp` liefern ihre Texte weiterhin blockweise — dort erscheint
-der Block sofort, ohne dass getippt wird.
+der Block sofort, ohne dass getippt wird. Seit BUG-0492 (2026-12-28) speist `acp` das
+Denken als Frames; seine Antworten kommen weiter in Abschnitten (BUG-0471).
 
 **Status:** angenommen (Implementierung im Zweig `feat/echtes-livestreaming`, PR folgt)
 **Datum:** 2026-11-16 · **Bezug:** BUG-0178, K2 (Last), K5 (≤ 4 KB), K7 (Recovery), K8 (20 × 30 ev/s)

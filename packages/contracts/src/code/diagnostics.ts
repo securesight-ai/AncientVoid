@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FILE_EDIT_MAX_BYTES } from "./explorer.ts";
 
 /**
  * EPIC-P46 T46.7 (ADR-0058 §9): Diagnosen mit Ursprung. Syntaxfarben sind keine Fehlererkennung — „ok“ gibt es nur,
@@ -58,3 +59,36 @@ export type DiagnosticsResult = z.infer<typeof DiagnosticsResult>;
 
 export const ProjectTrust = z.object({ trusted: z.boolean(), project: z.string(), by: z.string().nullable(), at: z.string().nullable() });
 export type ProjectTrust = z.infer<typeof ProjectTrust>;
+
+/** EPIC-P128 T128.21: Text aus dem Editor prüfen und formatieren. Der Hub schreibt dabei nichts. */
+export const FormatRequest = z.object({
+  text: z.string().max(FILE_EDIT_MAX_BYTES),
+  /** Gespeicherter Stand; mit ihm sagt `baseClean`, ob die Datei schon vorher den Regeln folgte. */
+  base: z.string().max(FILE_EDIT_MAX_BYTES),
+});
+export type FormatRequest = z.infer<typeof FormatRequest>;
+
+export const FormatResult = z.object({
+  state: z.enum([
+    "ok",
+    /** Der Text ist kein gültiges JSON oder Python; `error` nennt die Stelle. */
+    "syntax",
+    /** Python ohne ruff oder black auf dem Hub und im Projekt. */
+    "no_tool",
+    /** Für diese Datei ist kein Formatter eingerichtet. */
+    "unsupported",
+    /** Der Formatter stammt aus dem Projekt, und das ist nicht freigegeben. Es lief nichts. */
+    "untrusted",
+    "failed",
+    "timeout",
+  ]),
+  /** Wer formatiert (hätte), z. B. „ruff“ oder „prettier (Projekt)“. */
+  tool: z.string().nullable(),
+  /** Formatierter Text, nur bei `ok`. */
+  text: z.string().nullable(),
+  baseClean: z.boolean(),
+  error: z.object({ line: z.number().int().positive(), column: z.number().int().positive(), message: z.string() }).nullable(),
+  /** Meldung des Werkzeugs, nur bei `failed`. */
+  detail: z.string().nullable(),
+});
+export type FormatResult = z.infer<typeof FormatResult>;

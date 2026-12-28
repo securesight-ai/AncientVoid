@@ -19,12 +19,14 @@ async function open(draft: { text: string; revision: string } | null = null) {
       if (revision !== disk.revision) throw Object.assign(new Error("geändert"), { status: 409 });
     }),
   };
+  const format = vi.fn(async (_t: string, _p: string, text: string, _base: string): Promise<Record<string, unknown>> => ({ state: "unsupported", text: null, baseClean: false, tool: null, error: null, sent: text }));
+  Object.assign(api, { formatText: format, diagnosticsSetTrust: vi.fn(async () => ({ trusted: true })) });
   const drafts = { read: () => store.draft, write: (_: string, next: typeof draft) => { store.draft = next; } };
   const onSaved = vi.fn();
   const view = renderHook(() => useFileEditor(api as never, drafts, "session=s", "a.txt", { revision: "r1", encoding: "utf-8" } as never, true, onSaved));
   await settle();
   view.rerender();
-  return { disk, store, api, onSaved, view };
+  return { disk, store, api, format, onSaved, view };
 }
 
 describe("useFileEditor", () => {
@@ -54,6 +56,52 @@ describe("useFileEditor", () => {
     await s.view.result.save();
     expect(s.api.saveText).toHaveBeenLastCalledWith("session=s", "a.txt", "r2", "meins");
     expect(s.onSaved).toHaveBeenCalled();
+  });
+
+  it("saubere Datei bleibt beim Speichern sauber, eine unsaubere wird nicht umgebaut (AC-P128-18)", async () => {
+    for (const [baseClean, saved] of [[true, "FORMATIERT\n"], [false, "getippt"]] as const) {
+      const s = await open();
+      s.format.mockResolvedValue({ state: "ok", text: "FORMATIERT\n", baseClean });
+      s.view.result.setText("getippt");
+      s.view.rerender();
+      await s.view.result.save();
+      expect(s.format).toHaveBeenCalledWith("session=s", "a.txt", "getippt", "a\nb\n");
+      expect(s.api.saveText).toHaveBeenCalledWith("session=s", "a.txt", "r1", saved);
+    }
+  });
+
+  it("Syntaxfehler hält das Speichern an, „Trotzdem speichern“ schreibt den getippten Text", async () => {
+    const s = await open();
+    s.format.mockResolvedValue({ state: "syntax", error: { line: 2, column: 1, message: "x" } });
+    s.view.result.setText("{");
+    s.view.rerender();
+    await s.view.result.save();
+    s.view.rerender();
+    expect(s.api.saveText).not.toHaveBeenCalled();
+    expect(s.view.result).toMatchObject({ busy: false, check: { state: "syntax" } });
+    await s.view.result.save(true);
+    expect(s.api.saveText).toHaveBeenCalledWith("session=s", "a.txt", "r1", "{");
+  });
+
+  it("fällt die Prüfung aus, wird trotzdem gespeichert", async () => {
+    const s = await open();
+    s.format.mockRejectedValue(new Error("404"));
+    s.view.result.setText("neu");
+    s.view.rerender();
+    await s.view.result.save();
+    expect(s.api.saveText).toHaveBeenCalledWith("session=s", "a.txt", "r1", "neu");
+  });
+
+  it("Formatieren ändert nur den Entwurf und lässt sich zurücknehmen", async () => {
+    const s = await open();
+    s.format.mockResolvedValue({ state: "ok", text: "schön\n", baseClean: false, tool: "JSON" });
+    await s.view.result.format();
+    s.view.rerender();
+    expect(s.view.result).toMatchObject({ text: "schön\n", dirty: true, check: { state: "ok" } });
+    expect(s.api.saveText).not.toHaveBeenCalled();
+    s.view.result.undoFormat!();
+    s.view.rerender();
+    expect(s.view.result).toMatchObject({ text: "a\nb\n", dirty: false, check: null, undoFormat: null });
   });
 
   it("andere Fassung übernehmen verwirft den Entwurf", async () => {

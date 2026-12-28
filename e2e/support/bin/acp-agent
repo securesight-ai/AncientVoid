@@ -14,6 +14,8 @@
 //             hang shape of BUG-0032 (opencode task tools never returning)
 //   STREAM    one chunk, 5 s of silence, then the rest — chunks must go
 //             out live (BUG-0033), not only at the turn's end
+//   DENKPAUSE one thought in three chunks with 2 s of silence between them —
+//             it must reach the history as one event (BUG-0492)
 //   MELDUNG   a message to the person, then one more step (a plan) and the
 //             short reply — what follows a final report when the harness
 //             nudges or a question follows (BUG-0474)
@@ -71,6 +73,12 @@ async function prompt(id, { sessionId, prompt: blocks }) {
   }
   update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Ich überlege" } });
   update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: " kurz." } });
+  if (text.includes("DENKPAUSE")) {
+    for (const part of [" Erst die Regeln,", " dann der Code."]) {
+      await sleep(2_000);
+      update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: part } });
+    }
+  }
   let tail = "";
   if (text.includes("NATIVER_KONTEXT")) update(sessionId, { sessionUpdate: "usage_update", used: 45, size: 180 });
   if (text.includes("OMP_KOMPAKT")) {

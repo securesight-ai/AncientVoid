@@ -92,6 +92,24 @@ test.describe("Eine Antwort aus Abschnitten ist eine Nachricht (BUG-0471)", () =
     await expect(rows.nth(0)).toContainText("Alles, was ohne dich erledigt werden kann");
   });
 
+  // BUG-0492: Der Stand-in denkt auf „DENKPAUSE“ einen Satz in drei Teilen mit je 2 s Stille dazwischen.
+  test("BUG-0492: ein Gedanke läuft live mit und ist im „Verlauf“ ein Eintrag", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "acp", prompt: "Bitte DENKPAUSE" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Chat");
+    const tail = app.locator(".tail-scroll").first();
+    await level(app, "all").click();
+    await expect(tail.getByText("Erst die Regeln,").first()).toBeVisible();
+    expect((await hub.events(id)).filter((e) => e.type === "thinking")).toHaveLength(0);
+    await shot(app, "7-gedanke-live");
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
+    const gedanken = (await hub.events(id)).filter((e) => e.type === "thinking");
+    expect(gedanken.map((e) => e.payload.text)).toEqual(["Ich überlege kurz. Erst die Regeln, dann der Code."]);
+    await expect(tail.locator(".event.thinking")).toHaveCount(1);
+    await expect(tail.locator(".event.thinking")).toContainText("Erst die Regeln, dann der Code.");
+    await shot(app, "8-gedanke-fertig");
+  });
+
   test("ein Link auf den letzten Abschnitt öffnet die ganze Nachricht und hält sie offen", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: `Bitte STREAM ${LANG}` });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
