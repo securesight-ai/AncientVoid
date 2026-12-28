@@ -44,13 +44,13 @@ const ENGINE_STALE_MS = 120_000;
 
 const isOld = (at: string, now: number, limit: number) => now - Date.parse(at) > limit;
 
-function programFact(version: string, inventory: Sourced<InventoryAnswer | null>): ProviderFact {
+function programFact(inventory: Sourced<InventoryAnswer | null>): ProviderFact {
   const base = { field: "reach", source: "status.source_probe", at: inventory.state === "ok" ? inventory.at : null } as const;
   if (inventory.state === "idle") return { ...base, state: "unknown", text: "status.verdict_unchecked" };
   if (inventory.state === "loading") return { ...base, state: "loading", text: "status.fact_loading" };
   if (inventory.state === "failed") return { ...base, state: "unknown", text: "status.reach_probe_failed" };
-  // Eingebaute Adapter ohne eigenes Programm stehen nicht im Inventar.
-  if (!inventory.value) return { ...base, state: "unknown", text: "status.reach_no_probe", params: { version }, at: null };
+  // Adapter ohne eigenes Programm (sie lesen nur vorhandene Sitzungen). Die Version des Adapter-Moduls ist keine Programmversion.
+  if (!inventory.value) return { ...base, state: "unknown", text: "status.reach_no_probe", at: null };
   return inventory.value.version
     ? { ...base, state: "ok", text: "status.reach_program", params: { version: inventory.value.version } }
     : { ...base, state: "bad", text: "status.reach_program_missing" };
@@ -98,9 +98,9 @@ function programAuthFact(catalog: Sourced<CatalogAnswer>, usage: UsageAnswer | u
   return { field: "auth", state: "unknown", text: "status.auth_not_reported", source: "status.source_none", at: null };
 }
 
-export function programFacts(input: { version: string; inventory: Sourced<InventoryAnswer | null>; catalog: Sourced<CatalogAnswer>; usage: UsageAnswer | undefined; now: number }): ProviderFact[] {
+export function programFacts(input: { inventory: Sourced<InventoryAnswer | null>; catalog: Sourced<CatalogAnswer>; usage: UsageAnswer | undefined; now: number }): ProviderFact[] {
   return [
-    programFact(input.version, input.inventory),
+    programFact(input.inventory),
     programAuthFact(input.catalog, input.usage, input.now),
     modelsFact(input.catalog),
     ...quotaFacts(input.usage, input.now),

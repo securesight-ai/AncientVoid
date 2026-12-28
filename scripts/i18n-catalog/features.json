@@ -19240,8 +19240,8 @@
     },
     {
       "key": "status.reach_no_probe",
-      "de": "Eingebaut (Adapter {version}), ohne eigene Prüfung",
-      "en": "Built in (adapter {version}), no check of its own"
+      "de": "Startet kein eigenes Programm, liest vorhandene Sitzungen",
+      "en": "Runs no program of its own, reads existing sessions"
     },
     {
       "key": "status.reach_program",

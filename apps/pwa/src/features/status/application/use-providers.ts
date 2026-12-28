@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { EndpointEntryView, HarnessInventoryEntry, InferenceSourceList } from "@ancientvoid/contracts";
+import type { EndpointEntryView, HarnessInventoryEntry, HarnessProgramEntry, InferenceSourceList } from "@ancientvoid/contracts";
 import { byUrgency, endpointFacts, engineFacts, programFacts, verdictOf, withoutHub, type CatalogAnswer, type ProviderEntry, type ProviderFact, type ProviderKind, type Sourced } from "./provider-facts.ts";
 import { useStatusFrame } from "./frame-context.ts";
 import type { StatusAdapterInfo, StatusAdapterUsage } from "./ports.ts";
 import { useEnginePower } from "./use-engine-power.ts";
+
+type InventoryList = { items: HarnessInventoryEntry[]; programs?: HarnessProgramEntry[] };
 
 type Entry = ProviderEntry<StatusAdapterInfo>;
 export type SourceName = "inventory" | "endpoints" | "engines";
@@ -19,7 +21,7 @@ const settle = <T,>(previous: Sourced<T>, answer: T | null): Sourced<T> =>
 /** Programme, Endpoints und lokale Engines dieses Hubs als eine Liste; jede Quelle darf einzeln ausfallen. */
 export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string, StatusAdapterUsage>, host: string, connected: boolean) {
   const { api } = useStatusFrame();
-  const [inventory, setInventory] = useState<Sourced<HarnessInventoryEntry[]>>({ state: "idle" });
+  const [inventoryList, setInventory] = useState<Sourced<InventoryList>>({ state: "idle" });
   const [endpoints, setEndpoints] = useState<Sourced<EndpointEntryView[]>>(LOADING);
   const [engines, setEngines] = useState<Sourced<InferenceSourceList>>(LOADING);
   const [catalogs, setCatalogs] = useState<Record<string, Sourced<CatalogAnswer>>>({});
@@ -46,7 +48,7 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
     };
     setBusy(true);
     void Promise.all([
-      round > 0 && load("inventory", api.inventory().then((r) => r.items), setInventory),
+      round > 0 && load("inventory", api.inventory(), setInventory),
       load("endpoints", api.endpoints(), setEndpoints),
       load("engines", api.engines(), setEngines),
     ]).then(() => { if (current) setBusy(false); });
@@ -78,10 +80,9 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
       return { key: `${host}/${kind}/${id}`, kind, id, name, facts, verdict: verdictOf(kind, facts) };
     };
     const programs = adapters.map((adapter): Entry => {
-      const found = inventory.state === "ok" ? inventoryOf(adapter, inventory.value) : null;
+      const found = inventoryList.state === "ok" ? programOf(adapter, inventoryList.value) : null;
       const facts = programFacts({
-        version: adapter.version,
-        inventory: inventory.state === "ok" ? { ...inventory, value: found } : inventory,
+        inventory: inventoryList.state === "ok" ? { ...inventoryList, value: found } : inventoryList,
         catalog: catalogs[adapter.id] ?? { state: "idle" },
         usage: usage[adapter.id],
         now,
@@ -91,13 +92,21 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
     const remote = endpoints.state === "ok" ? endpoints.value.map((e) => entry("endpoint", e.id, e.name, endpointFacts(e, now))) : [];
     const local = engines.state === "ok" ? engines.value.quellen.map((q) => entry("engine", q.id, q.label, engineFacts({ ok: q.status.ok, lastSampleAt: q.lastSampleAt }, now, power(q.id, now)))) : [];
     return byUrgency([...programs, ...remote, ...local]);
-  }, [adapters, usage, host, inventory, endpoints, engines, catalogs, now, connected, power]);
+  }, [adapters, usage, host, inventoryList, endpoints, engines, catalogs, now, connected, power]);
 
+  const inventory: Sourced<HarnessInventoryEntry[]> = inventoryList.state === "ok" ? { ...inventoryList, value: inventoryList.value.items } : inventoryList;
   /** Auf dem Rechner gefunden, aber nicht in der Hub-Konfiguration. */
-  const unused = inventory.state === "ok" ? inventory.value.filter((item) => item.version && !adapters.some((a) => inventoryOf(a, inventory.value)?.id === item.id)) : [];
+  const unused = inventoryList.state === "ok" ? inventoryList.value.items.filter((item) => item.version && !adapters.some((a) => programOf(a, inventoryList.value)?.id === item.id)) : [];
   return { providers, unused, inventory, failed, busy, refresh, checkModels, checking, now, loading: endpoints.state === "loading" || engines.state === "loading" };
 }
 
-function inventoryOf(adapter: StatusAdapterInfo, items: HarnessInventoryEntry[]): HarnessInventoryEntry | null {
+/**
+ * Das Programm hinter einer Registrierung. Neuere Hubs prüfen es je Registrierung (eigener Pfad, ACP-Preset);
+ * ältere liefern nur den Katalog, dann gilt der Eintrag mit derselben Id. `null`: ohne eigenes Programm.
+ */
+function programOf(adapter: StatusAdapterInfo, list: InventoryList): { id: string; version: string | null } | null {
+  const program = list.programs?.find((p) => p.adapterId === adapter.id);
+  if (program) return program.command === null ? null : { id: program.harness ?? adapter.id, version: program.version };
+  const { items } = list;
   return items.find((item) => item.id === adapter.id) ?? items.find((item) => item.id === adapter.harness) ?? null;
 }

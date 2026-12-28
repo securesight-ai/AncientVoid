@@ -62,4 +62,30 @@ describe("useProviders", () => {
     expect(result.providers.flatMap((p) => p.facts).filter((f) => f.state === "ok")).toEqual([]);
     view.unmount();
   });
+
+  it("nimmt die Version des Programms, das die Registrierung startet, nie die des Adapters (T128.7)", async () => {
+    const adapters = [adapter("hermes", "hermes"), adapter("zweites-konto", "opencode"), adapter("cursor-clip", "cursor-clip")];
+    const api = client({
+      inventory: vi.fn(async () => ({
+        items: [{ id: "hermes", version: "3.14" }, { id: "opencode", version: "2.6.6" }],
+        programs: [
+          { adapterId: "hermes", harness: "hermes", command: "/opt/venv/bin/hermes", version: "1.1.1", note: "Probe: 1.1.1." },
+          { adapterId: "zweites-konto", harness: "opencode", command: "opencode", version: "2.6.6", note: "Probe: 2.6.6." },
+          { adapterId: "cursor-clip", harness: null, command: null, version: null, note: "Probe: no binary for this target." },
+        ],
+      })),
+    });
+    const view = renderHook(() => useProviders(adapters, NO_USAGE, "hub", true), { api });
+    await load(view);
+    await view.result.refresh(); // die Versionsabfrage läuft erst auf „Neu prüfen“
+    view.rerender();
+    const result = await load(view);
+    const reach = (id: string) => result.providers.find((p) => p.id === id)?.facts.find((f) => f.field === "reach");
+    expect(reach("hermes")).toMatchObject({ state: "ok", params: { version: "1.1.1" } });
+    expect(reach("zweites-konto")).toMatchObject({ state: "ok", params: { version: "2.6.6" } });
+    expect(result.providers.find((p) => p.id === "zweites-konto")?.harness).toBe("opencode");
+    expect(reach("cursor-clip")).toMatchObject({ state: "unknown", text: "status.reach_no_probe" });
+    expect(reach("cursor-clip")?.params).toBeUndefined();
+    view.unmount();
+  });
 });

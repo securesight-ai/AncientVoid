@@ -1,4 +1,4 @@
-import type { DeploymentIdentity, EndpointEntryView, HarnessInventoryEntry, HostMetricsHistory, HostMetricsReport, InferenceSourceList } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, EndpointEntryView, HarnessInventoryEntry, HarnessProgramEntry, HostMetricsHistory, HostMetricsReport, InferenceSourceList } from "@ancientvoid/contracts";
 import type { StatusHarnessFeatures } from "../domain/harness-features.ts";
 import type { CatalogAnswer } from "./provider-facts.ts";
 
@@ -28,7 +28,8 @@ export interface StatusAdapterUsage {
 
 export interface StatusClient {
   health: () => Promise<{ deployment?: DeploymentIdentity }>;
-  inventory: () => Promise<{ items: HarnessInventoryEntry[] }>;
+  /** `programs`: das Programm jeder Registrierung (T128.7); fehlt bei älteren Hubs. */
+  inventory: () => Promise<{ items: HarnessInventoryEntry[]; programs?: HarnessProgramEntry[] }>;
   catalog: (adapterId: string) => Promise<CatalogAnswer>;
   endpoints: () => Promise<EndpointEntryView[]>;
   probeEndpoint: (id: string) => Promise<EndpointEntryView>;
