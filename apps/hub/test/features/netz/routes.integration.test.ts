@@ -83,10 +83,10 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
       // Kein Sammler in diesem Test: die Abzüge fehlen als Quelle.
       fehlendeQuellen: ["peers", "abzug"],
       hosts: [
-        { id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - STD) }], truncated: 0 },
-        { id: "hivemind", label: "hivemind", error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null, backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - STD) }], truncated: 0 },
-        { id: "evox2", label: "evox2", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT) }, { kind: "swap_used", level: "crit", subject: "swap", since: iso(JETZT - STD) }], truncated: 0 },
-        { id: "nas", label: "NAS", error: null, level: "ok", disks: [{ mount: "/volume1", usedPercent: 30 }], swapUsedPercent: null, backups: [], alarms: [], truncated: 0 },
+        { id: "omarchy", label: "omarchy", warumd: null, error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - STD) }], truncated: 0 },
+        { id: "hivemind", label: "hivemind", warumd: null, error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null, backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - STD) }], truncated: 0 },
+        { id: "evox2", label: "evox2", warumd: null, error: null, level: "crit", disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT) }, { kind: "swap_used", level: "crit", subject: "swap", since: iso(JETZT - STD) }], truncated: 0 },
+        { id: "nas", label: "NAS", warumd: null, error: null, level: "ok", disks: [{ mount: "/volume1", usedPercent: 30 }], swapUsedPercent: null, backups: [], alarms: [], truncated: 0 },
       ],
     });
     expect(Buffer.byteLength(res.body, "utf8")).toBeLessThanOrEqual(4096);

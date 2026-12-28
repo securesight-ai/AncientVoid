@@ -49,7 +49,7 @@ Prometheus und Grafana bleiben Zeitreihen-Archiv. Für jede Größe, die der Hub
 
 `GET /api/netz/state` liefert `NetzStateReport` (Policy `read`) mit `generatedAt` und `hosts[]` (höchstens 64, in der Reihenfolge der Soll-Liste, gemessene Hosts ohne Soll danach sortiert).
 
-Je Host: `id`, `label`, `error` (Meldung des Messdienstes oder „noch kein Messwert“; `null` heißt, der Host antwortet), `level` (Ampel: höchste Alarmstufe, sonst `ok`), `disks[]` mit `mount` und `usedPercent`, `swapUsedPercent` (`null`: kein Swap), `backups[]` mit `id` und `lastOk`, `alarms[]` mit `kind`, `level`, `subject` und `since`.
+Je Host: `id`, `label`, `error` (Meldung des Messdienstes oder „noch kein Messwert“; `null` heißt, der Host antwortet), `level` (Ampel: höchste Alarmstufe, sonst `ok`), `disks[]` mit `mount` und `usedPercent`, `swapUsedPercent` (`null`: kein Swap), `backups[]` mit `id` und `lastOk`, `alarms[]` mit `kind`, `level`, `subject` und `since`, `warumd` (additiv, T110.8: der Pfad der Vault-Notiz, die sagt, warum es diesen Host gibt — der „Warum“-Link der Seite; ohne Eintrag `null`).
 
 Die Listen sind begrenzt (`NETZ_GRENZEN`): `disks` und `backups` je 32, `alarms` 64 je Host, `hosts` 64 je Bericht. Was darüber hinausgeht, verschwindet nicht still: `truncated` zählt je Host die fehlenden Einträge und im Bericht die fehlenden Hosts. Die Ampel eines Hosts kennt auch seine abgeschnittenen Alarme.
 

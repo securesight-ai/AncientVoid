@@ -107,7 +107,7 @@ describe("Soll-Datei lesen und schreiben (EPIC-P110 T110.6)", () => {
     expect(soll).toEqual({
       stand: "2026-12-28",
       hosts: [
-        { id: "nas", label: "NAS" },
+        { id: "nas", label: "NAS", warumd: "30_hosts/nas.md" },
         { id: "omarchy", label: "omarchy" },
       ],
       backups: [{ id: "nas-nacht", host: "nas", taktSec: 86400 }],
