@@ -9,6 +9,10 @@ Dateinamen, Git-Wörter, Akten und Fehler-Nummern, mit Nachfragen statt eigener 
 Beweis: `apps/hub/test/features/sessions/chat-face.test.ts` (3 Fälle am Adapter-Prompt) und zwei
 frische Sitzungen am laufenden Hub; Antworten enthielten kein Technik-Wort. Arbeitssitzungen sind
 unverändert (`session-rules.test.ts` 11/11 grün).
+Nachbesserung im Selbstreview: die Weisung schreibt keine Antwortlänge mehr vor — die Oberfläche
+wählt sie — und die Chat-Erkennung vergleicht aufgelöste Ordnerpfade. Bewiesen an einer frischen
+Sitzung mit ausführlicher Antwortlänge: 4444 Zeichen, 16 Absätze, kein Technik-Wort.
+Nicht hochgeladen: main ist lokal drei Schritte voraus und vier zurück.
 
 ## Sessions-Modal: Karten (28.12.2026, `sim/P0032`, BUG-0510)
 

@@ -44,6 +44,27 @@ Freie Ausnahme ist bisher nur `session.technical`.
     `20261228-213143-df9cee/transcript.json` (Prompt und Antwort der beiden Sitzungen),
     Commit `518c2c6d4`.
 
+- V2 2026-12-28 (Selbstreview der Übernahme)
+  - **Context:** main `518c2c6d4`, Hub neu gestartet (ein Lauscher auf 7373, Gesundheit 200)
+  - **Change:** Die Alltagsweisung diktiert keine Antwortlänge mehr — sie überlässt sie der
+    gewählten Antwortlänge der Oberfläche; die Chat-Erkennung vergleicht aufgelöste Ordnerpfade.
+  - **Why:** Eigener Fund beim Review: der Text stand nach der Längenwahl und widersprach ihr bei
+    ausführlichen Antworten; der rohe Vergleich hätte denselben Ordner unter Verweis oder anderer
+    Schreibweise als Arbeitssitzung gezählt.
+  - **Hypothesis:** Wer ausführliche Antworten wählt, bekommt nach der Korrektur eine lange Antwort,
+    ohne dass Technik-Wörter zurückkehren.
+  - **Expected (before the test):** Eine frische Chat-Sitzung mit ausführlicher Antwortlänge antwortet
+    deutlich länger als die kurze Tomaten-Antwort und bleibt frei von Technik-Wörtern.
+  - **Result:** Sitzung `467f869e` (Basilikum, Stil ausfuehrlich): 4444 Zeichen, 16 Absätze,
+    Zwischenüberschriften; gegen git, commit, branch, worktree, PROGRESS, sim/, BUG-, hubctl,
+    Adapter, Datei und Pfad geprüft — keine Treffer. Prüflauf der Chat-Weisung erneut 3/3 grün,
+    Übersetzerprüfung und ESLint grün.
+  - **Decision:** Übernommen (main `0f06b95da`, Entscheidungsakte 0177). Die Längen-Regel in der
+    Weisung war ein Fehler, keine Verfeinerung.
+  - **Evidence:** `~/.freehand/sessions/20261228-215750-539b7a/transcript.json`
+
+**Offen:** Der Stand ist lokal: main drei Schritte voraus, vier zurück. Nicht hochgeladen, weil jeder Push die ganze Prüfkette neu anwirft.
+
 **Grenze:** freehand lädt eine projekt-eigene `AGENTS.md` nur in vertrauten Ordnern; jeder
 Chat-Arbeitsbaum ist eine eigene Git-Wurzel und damit unvetraut. Der Versuch, die Alltags-Regel
 zusätzlich ins Chat-Projekt zu legen, wirkte nicht (Probe: Projekttext im Prompt einer neuen
