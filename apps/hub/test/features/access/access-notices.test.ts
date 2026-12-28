@@ -70,7 +70,7 @@ it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen
   ]);
   expect((await notices())[1]!.payload).toMatchObject({ path, present: false, access: "sudo" });
   await expect.poll(() => sent.filter((n) => n.kind.startsWith("access.")).length).toBe(2);
-  expect(sent.find((n) => n.kind === "access.needed")).toMatchObject({ level: "warning", detail: `Trage SUDO_PASSWORD in ${path} ein.`, messageKey: "notification.access_needed" });
+  expect(sent.find((n) => n.kind === "access.needed")).toMatchObject({ level: "warning", detail: `Hinterlege SUDO_PASSWORD im sicheren Formular — am Rechner nur als Rückweg: sudo av-zugang-edit secrets (${path}).`, messageKey: "notification.access_needed" });
   expect(JSON.stringify(sent)).not.toContain(typed);
   expect(await readFile(join(dir, "sessions", record.id, "events.jsonl"), "utf8")).not.toContain(typed);
 

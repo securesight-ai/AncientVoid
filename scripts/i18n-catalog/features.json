@@ -57,6 +57,26 @@
       "en": "Suggested name: {name}. Check for an existing pending entry first. Choose new API targets and paths in the secure form."
     },
     {
+      "key": "access.setup_api_what",
+      "de": "Was ist das? Ein Agent hat den Namen {name} in einer Ausgabe gesehen — nur den Namen, nie den Wert. Hinterlegst du ihn, setzt der Vermittler den Wert bei Aufrufen an das Ziel ein, statt ihn im Chat zu zeigen.",
+      "en": "What is it? An agent saw the name {name} in some output — only the name, never the value. If you store it, the broker inserts the value on calls to the target instead of showing it in the chat."
+    },
+    {
+      "key": "access.setup_api_where",
+      "de": "Woher bekomme ich den Wert? Nur vom Dienst, der ihn ausgestellt hat — in dessen Einstellungen oder im Dashboard. AncientVoid kann ihn nicht abrufen; schicke ihn nie in den Chat.",
+      "en": "Where do I get the value? Only from the service that issued it — in its settings or dashboard. AncientVoid cannot fetch it; never send it into the chat."
+    },
+    {
+      "key": "access.setup_api_after",
+      "de": "Was passiert danach? Das Formular prüft Ziel und Pfade, dann speichert der Vermittler den Wert geschützt und meldet, ob die Probe am Ziel geklappt hat.",
+      "en": "What happens next? The form checks target and paths, then the broker stores the value protected and reports whether the probe at the target worked."
+    },
+    {
+      "key": "access.entry_cert_hint",
+      "de": "Das Formular verlangt das Gerätezertifikat dieses Geräts. Zeigt der Browser eine TLS-Meldung, fehlt das Zertifikat — dann am Rechner einrichten und erneut öffnen.",
+      "en": "The form requires this device's certificate. If the browser shows a TLS error, the certificate is missing — set it up on the machine and open it again."
+    },
+    {
       "key": "access.setup_waiting",
       "de": "Das sichere Formular ist geöffnet. Prüfe den Eintrag dort vor dem Speichern.",
       "en": "The secure form is open. Check the entry there before saving."
@@ -16427,12 +16447,6 @@
       "en": "http://100.64.0.10:8080/tts"
     },
     {
-      "key": "vault.back_to_list",
-      "match": "← Liste",
-      "de": "← Liste",
-      "en": "← List"
-    },
-    {
       "key": "vault.change_folder",
       "match": "Ordner wechseln",
       "de": "Ordner wechseln",
@@ -16568,9 +16582,9 @@
     },
     {
       "key": "vault.own_window",
-      "match": "⧉ Eigenes Fenster",
-      "de": "⧉ Eigenes Fenster",
-      "en": "⧉ Own window"
+      "match": "Eigenes Fenster",
+      "de": "Eigenes Fenster",
+      "en": "Own window"
     },
     {
       "key": "vault.parent_folder",
@@ -18352,6 +18366,61 @@
       "key": "settings.edge_hide_hint",
       "de": "Sidebar und eingeklappte Sessionliste erscheinen, sobald die Maus den linken Rand berührt. Nur mit Maus.",
       "en": "The sidebar and the collapsed session list appear when the mouse touches the left edge. Mouse only."
+    },
+    {
+      "key": "vault.collection",
+      "de": "Sammlung",
+      "en": "Collection"
+    },
+    {
+      "key": "vault.count_one",
+      "de": "1 Notiz",
+      "en": "1 note"
+    },
+    {
+      "key": "vault.count_many",
+      "de": "{count} Notizen",
+      "en": "{count} notes"
+    },
+    {
+      "key": "vault.count_pinned",
+      "de": "{count} angeheftet",
+      "en": "{count} pinned"
+    },
+    {
+      "key": "vault.group_pinned",
+      "de": "Angeheftet",
+      "en": "Pinned"
+    },
+    {
+      "key": "vault.group_all",
+      "de": "Alle Notizen",
+      "en": "All notes"
+    },
+    {
+      "key": "vault.group_more",
+      "de": "Weitere Notizen",
+      "en": "More notes"
+    },
+    {
+      "key": "vault.switch_note",
+      "de": "{folder} · Notizen wechseln",
+      "en": "{folder} · Switch notes"
+    },
+    {
+      "key": "vault.edited_at",
+      "de": "Zuletzt bearbeitet {time}",
+      "en": "Last edited {time}"
+    },
+    {
+      "key": "vault.nothing_open",
+      "de": "Wähle eine Notiz aus der Liste oder lege eine neue an.",
+      "en": "Pick a note from the list or create a new one."
+    },
+    {
+      "key": "vault.format_markdown",
+      "de": "Markdown",
+      "en": "Markdown"
     }
   ]
 }

@@ -103,7 +103,7 @@ test.describe("Obsidian als App (EPIC-P115)", () => {
     await expect(app.locator(".vault-file-name")).toHaveText("A & B.md");
     expect(app.url()).toBe(before);
 
-    await app.getByRole("button", { name: "← Liste" }).click();
+    await app.getByTestId("vault-back").click();
     await app.locator(".vault-row").filter({ hasText: "Überblick Ä.md" }).click();
     await expect(app.locator(".vault-file-name")).toHaveText("Überblick Ä.md");
     await app.getByTestId("vault-obsidian").click();

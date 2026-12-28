@@ -1,4 +1,5 @@
 import { playerTitle } from "../domain/player-title.ts";
+import { dbZuProzent, prozentZuDb } from "../domain/laerstaerke.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { PLAYER_STATIONS, type PlayerStateResponse } from "@ancientvoid/contracts";
 import { useMediaFrame } from "../application/frame-context.ts";
@@ -25,6 +26,11 @@ export function PlayerPanel({ status, snapshot, queue, onCall }: { snapshot?: Pl
   const title = playerTitle(snapshot ?? null);
   const running = status.status === "running";
   const allowed = (op: string) => running && status.capabilities.includes(op);
+  // BUG-0503: Der Regler zeigt die Lautstärke, die der Spieler meldet (dB → Prozent), und hält die Stellung,
+  // die die Hand gerade gewählt hat, bis er sie meldet — so springt er nicht zurück.
+  const gemeldet = dbZuProzent(snapshot?.volume);
+  const [gestellt, setStellt] = useState<number | null>(null);
+  useEffect(() => setStellt(null), [gemeldet]);
   return (
     <div class="media-player">
       <div class={`media-player-status status-${status.status}`}>
@@ -44,7 +50,7 @@ export function PlayerPanel({ status, snapshot, queue, onCall }: { snapshot?: Pl
         ))}
         <label class="media-volume">
           {tMedia("media.volume")}{" "}
-          <input type="range" min="0" max="100" disabled={!allowed("volume")} onChange={(e) => onCall("volume", { value: Number((e.target as HTMLInputElement).value) })} />
+          <input type="range" min="0" max="100" value={gestellt ?? gemeldet ?? undefined} disabled={!allowed("volume")} onChange={(e) => { const stelle = Number((e.target as HTMLInputElement).value); setStellt(stelle); onCall("volume", { value: prozentZuDb(stelle) }); }} />
         </label>
       </div>
       <Sources disabled={!allowed("play") || status.device === "none"} />

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Sheet } from "../shared/ui/index.ts";
 import { TabIcon } from "./TabIcon.tsx";
 import { openLayer } from "./layers.ts";
+import { WIDE, useWideStabil } from "./use-wide-stabil.ts";
 import { registerShortcut } from "./shortcut-registry.ts";
 export type { ListPage as Page } from "./route.ts";
 import type { ListPage as Page } from "./route.ts";
@@ -37,13 +38,9 @@ export function GlobalDock({ active, onNavigate, activeApp = null, onOpenApp }: 
   onOpenApp: (appId: string) => void;
 }) {
   const prefs = useSidebar();
-  const [desktop, setDesktop] = useState(() => matchMedia("(min-width: 700px)").matches);
-  useEffect(() => {
-    const mq = matchMedia("(min-width: 700px)");
-    const sync = () => setDesktop(mq.matches);
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
+  // BUG-0409: dieselbe Grenze wie der `.split-list`-Rahmen in main.tsx — allein nach der Breite gefragt,
+  // stand die Leiste links im Handy-Querformat (≤ 520 px hoch) fensterhoch über Glocke und Suche.
+  const desktop = useWideStabil(WIDE);
   const [more, setMore] = useState(false);
   useEffect(() => {
     if (!more) return;
