@@ -137,7 +137,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
   registerAutomationsRoutes(app, {
     io: defaultAutomationsIo(), automations: routeDeps.automations,
     externalJobs: routeDeps.externalJobs,
-    actions: routeDeps.actions,
+    actions: routeDeps.automationActions,
     projectRoots: projectRoots,
     sessions,
   });

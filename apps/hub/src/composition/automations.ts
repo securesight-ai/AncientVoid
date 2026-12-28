@@ -1,7 +1,7 @@
 /**
  * EPIC-P112 T112.22 — Composition verdrahtet die Automations-Tür (D4).
  */
-import type { LoopSpec } from "@ancientvoid/contracts";
+import type { ActionDefinition, LoopSpec } from "@ancientvoid/contracts";
 import {
   createAutomationsFeature,
   defaultAutomationsIo,
@@ -21,6 +21,7 @@ export interface AutomationsWiring {
   sessions: SessionManager;
   projectRoots: string[];
   log: (line: string) => void;
+  actions: ActionDefinition[];
   /** Tests können den Port überschreiben; Production: defaultAutomationsIo(). */
   io?: AutomationsIo;
 }
@@ -35,6 +36,7 @@ export function wireAutomations(deps: AutomationsWiring): AutomationService {
     sessions: deps.sessions,
     projectRoots: deps.projectRoots,
     log: deps.log,
+    actions: deps.actions,
     io: deps.io ?? defaultAutomationsIo(),
   });
 }

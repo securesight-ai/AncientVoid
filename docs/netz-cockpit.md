@@ -29,6 +29,14 @@ npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md
 npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md --check   # Exit 1 = veraltet
 ```
 
+**Private Pfade gehören nicht ins Repo** (es ist öffentlich). Dann die Datei außerhalb erzeugen und dem Hub nennen:
+
+```bash
+npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md --out ~/.config/ancientvoid/netz-soll.yaml
+```
+
+In der Hub-Konfiguration: `netz.sollDatei: "~/.config/ancientvoid/netz-soll.yaml"`, dann neu starten.
+
 Damit ein Backup einen letzten Erfolg zeigt, braucht der Host eine der beiden Quellen:
 
 - **Stempel:** in `~/.config/ancientvoid/netz-stempel` je Zeile `<Backup-Kennung im Soll> <Pfad der Stempel-Datei>`.
@@ -57,6 +65,10 @@ Freigeben unter `#/freigaben`: Die Karte nennt Befehl, Rückweg und Risiko. Ein 
 - Befunde und Protokoll: `GET /api/netz/traum` und `GET /api/netz/traeume` (nur Menschen).
 
 Eine Datei von Hand neu schreiben: `scripts/dream/ssd-refresh.sh <datei>`. Das Skript verweigert bei offener Datei, hartem Verweis oder zu wenig Platz und ersetzt das Original erst nach einem Byte-Vergleich.
+
+## Nächte beobachten
+
+Unter „Automationen“ liegt „Netz: Nachtlauf beobachten“, ab Werk pausiert — einmal aktivieren. Sie läuft täglich um 7 Uhr und schlägt fehl, wenn der Traumlauf fehlt, die nächtliche Reihe des Hosts alt ist oder ein Fix gescheitert ist. Die Gründe und die Zahl guter Nächte in Folge stehen in `netz-beobachtung.jsonl` im Datenordner des Hubs. Ob ein Fund ein Fehlalarm war, beurteilst du im Reiter „Träume“. Nach drei guten Nächten kannst du sie löschen; sie kommt nicht wieder.
 
 ## Rückbau
 

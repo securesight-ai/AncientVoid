@@ -5,6 +5,9 @@ import { wireTeam } from "./team.ts";
 import { wireTranscriptSearch } from "./search.ts";
 import { wireMedia } from "./media.ts";
 import { wireAccessWatch } from "./access.ts";
+import { hostname } from "node:os";
+import { toHostId } from "@ancientvoid/contracts";
+import { legeNetzBeobachtungAn, netzBeobachtungAktion } from "./netz-beobachtung.ts";
 import { wireAutomationStack } from "./automation-stack.ts";
 import { wireIntegrations } from "./integrations.ts";
 import { wireMainSyncScheduler } from "./main-sync.ts";
@@ -44,7 +47,11 @@ export async function bootServices(rt: Runtime, p: Platform, s: SessionStack) {
   // die Bindung liegt seit T106.23 in composition/team.ts.
   const team = await wireTeam(config.team.listen, { dataDir, logger });
 
-  const { swarm, automations, darkTriggers, startup: automationStart, shutdown: automationStop } = await wireAutomationStack({ config, dataDir, sessions, darkFactory, loops, logger });
+  const hostId = config.hostId ?? toHostId(hostname());
+  const netzTraum = config.netz.enabled && config.netz.traum.enabled;
+  const automationActions = netzTraum ? [...config.actions, netzBeobachtungAktion(dataDir, hostId)] : config.actions;
+  const { swarm, automations, darkTriggers, startup: automationStart, shutdown: automationStop } = await wireAutomationStack({ config, dataDir, sessions, darkFactory, loops, logger, actions: automationActions });
+  if (netzTraum) legeNetzBeobachtungAn({ automations, dataDir, hostId, projectRoots: config.projectRoots, logger });
 
   const { externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, startup: integrationStart, shutdown: integrationStop } = await wireIntegrations({ config, dataDir, sessions, approvals, operations, settings, db, logger });
 
@@ -52,5 +59,5 @@ export async function bootServices(rt: Runtime, p: Platform, s: SessionStack) {
   const transcriptSearch = wireTranscriptSearch({ db, dataDir, logger });
   const transcript = transcriptSearch.index;
   const mainSyncScheduler = wireMainSyncScheduler({ sessions, service: mainSyncService, logger });
-  return { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, automationStart, automationStop, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, integrationStart, integrationStop, netzSammler, transcriptSearch, transcript, mainSyncScheduler };
+  return { mc, media, accessWatch, player, browser, devices, team, swarm, automations, automationActions, darkTriggers, automationStart, automationStop, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, integrationStart, integrationStop, netzSammler, transcriptSearch, transcript, mainSyncScheduler };
 }

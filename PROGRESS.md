@@ -2,12 +2,12 @@
 
 ## Netz-Cockpit und Traumzyklus (28.12.2026, EPIC-P110)
 
-Umgesetzt: Peers, Seite „Netz“ mit Reiter „Träume“, Lesegeschwindigkeit mit Alarm `read_slow`, Prüfreihen samt Drift
-und Fehlkonfiguration, täglicher Traumlauf mit Freigaben (`netz.fix`), Push bei `crit`, Anleitung
-`docs/netz-cockpit.md`. Die Allowlist ist ab Werk aus (`netz.traum.autofix`).
-Offen: Datenbank-Sammler und Grafana (T110.5), vier weitere Seiten (T110.14, ohne Datenquelle), SMART und Hosts ohne
-Hub in den Prüfreihen, Roll-out mit drei Nächten (T110.19, Menschenarbeit) und damit das Abschluss-Gate (T110.20).
-An einer gealterten SSD ist nichts gemessen, und am laufenden Hub ist der Traumlauf noch nicht beobachtet.
+Umgesetzt: Peers, Seite „Netz“ mit Reiter „Träume“, Lesegeschwindigkeit, Prüfreihen, Traumlauf mit Freigaben, Push bei
+`crit`, Anleitung `docs/netz-cockpit.md`, Automation „Netz: Nachtlauf beobachten“ (pausiert angelegt), eigene
+Soll-Datei über `netz.sollDatei`. Automationen lassen sich löschen (BUG-0508).
+Nächstes, beim Menschen: live nehmen, Automation aktivieren, drei Nächte ansehen; Soll-Datei lokal erzeugen.
+Offen: Datenbank-Sammler und Grafana (T110.5), Seiten Agenten/Workflows/Datenbanken/Sicherheit (T110.14), SMART und
+Hosts ohne Hub, Abschluss-Gate (T110.20). An einer gealterten SSD ist nichts gemessen.
 
 ## Laufzeit und Last (28.12.2026)
 

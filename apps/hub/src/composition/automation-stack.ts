@@ -4,7 +4,7 @@
  */
 import { resolve } from "node:path";
 import { hostname } from "node:os";
-import { toHostId } from "@ancientvoid/contracts";
+import { toHostId, type ActionDefinition } from "@ancientvoid/contracts";
 import type { SessionsApi } from "../features/sessions/application/api.ts";
 import type { HubConfig } from "./config.ts";
 import { wireSwarm } from "./swarm.ts";
@@ -22,10 +22,12 @@ export interface AutomationStackInput {
   darkFactory: ReturnType<typeof wireDarkFactory>;
   loops: Awaited<ReturnType<typeof wireLoops>>;
   logger: Log;
+  /** Konfigurierte und vom Hub gestellte Aktionen — Route und Start sehen dieselben. */
+  actions: ActionDefinition[];
 }
 
 export async function wireAutomationStack(input: AutomationStackInput) {
-  const { config, dataDir, sessions, darkFactory, loops, logger } = input;
+  const { config, dataDir, sessions, darkFactory, loops, logger, actions } = input;
   const swarm = wireSwarm({ sessions, dataDir });
   await swarm.ready;
   const automations = wireAutomations({
@@ -37,6 +39,7 @@ export async function wireAutomationStack(input: AutomationStackInput) {
     sessions,
     projectRoots: config.projectRoots.map((root) => resolve(root)),
     log: (line) => logger.info(`automations: ${line}`),
+    actions,
   });
   // EPIC-P91 T91.4: „Bug angelegt“ und „Pflicht-Check rot auf main“.
   const darkTriggers = wireDarkTriggers({ dataDir, darkFactory, automations, logger });

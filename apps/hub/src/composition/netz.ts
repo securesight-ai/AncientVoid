@@ -3,6 +3,7 @@
  * den Messwert-Port, Soll aus der Datei im Paket, die Abzüge hinter Sammler und Abzug-Port, Restic hinter den
  * Stempel-Port.
  */
+import { readFileSync } from "node:fs";
 import type { NotificationDraft } from "@ancientvoid/contracts";
 import { createSqliteGemeldet } from "../features/netz/infrastructure/gemeldet-store.ts";
 import { fileURLToPath } from "node:url";
@@ -19,7 +20,7 @@ import type { NetzPeers, NetzResticPort, NetzSoll } from "../features/netz/appli
 import { createNetzFeature, type NetzFeature } from "../features/netz/index.ts";
 import { hostmetricsMesswertPort, type HostMetricsQuelle } from "../features/netz/infrastructure/hostmetrics-messwert.ts";
 import { createResticPort } from "../features/netz/infrastructure/restic.ts";
-import { packagedDatenorte, packagedSoll } from "../features/netz/infrastructure/datenorte.ts";
+import { liesDatenorte, packagedDatenorte, sollAusDatenorte } from "../features/netz/infrastructure/datenorte.ts";
 import { createNetzPeerAbzug } from "../features/netz/infrastructure/peer-abzug.ts";
 import { createSqliteTraumStore } from "../features/netz/infrastructure/traum-store.ts";
 import { createTraumAusfuehrer, createTraumNotiz } from "../features/netz/infrastructure/traum-fix.ts";
@@ -45,6 +46,11 @@ export interface NetzSammler {
 /** Für HubAppDeps: Feature-Typen holt die App nur über die Composition (D3). */
 export type { NetzFeature };
 
+/** Die Soll-Datei dieses Hubs: die eigene aus `netz.sollDatei`, sonst die mitgelieferte. Eine kaputte bricht laut. */
+export function netzSollDatei(sollDatei: string | undefined) {
+  return sollDatei ? liesDatenorte(readFileSync(resolve(sollDatei.replace(/^~(?=\/)/, homedir())), "utf8")) : packagedDatenorte();
+}
+
 /**
  * Der Sammler (ADR-0117 §7, ADR-0173): eigener Host plus Hosts ohne Hub, dazu Restic aus festen Kommandos.
  * Ohne `netz.enabled` sammelt niemand.
@@ -54,7 +60,7 @@ export function wireNetzSammler(config: HubConfig, io: { db: HubDatabase; keyFil
   return {
     abzug: createNetzAbzugSammler({
       store: createSqliteNetzStore(io.db),
-      soll: packagedSoll(),
+      soll: sollAusDatenorte(netzSollDatei(config.netz.sollDatei)),
       quellen: [
         lokaleNetzQuelle({ id: config.hostId ?? toHostId(hostname()), label: config.hostLabel ?? hostname(), skript: SONDE, intervalSec: config.netz.intervalSec }),
         ...config.netz.sshHosts.map((h) => sshNetzQuelle({ id: h.id, label: h.label ?? h.id, target: h.target, identityFile: io.keyFile(h.identityFile), intervalSec: h.intervalSec })),
@@ -87,13 +93,14 @@ export function wireNetz(input: {
   // Der Home-Hub liest den Abzug der Hosts mit eigenem Hub beim Lesen bei ihnen und bewertet ihn nach eigenem Soll.
   const peerWerk = input.peers && config.netz.mergePeers ? createNetzPeerAbzug(lokal, input.peers, { intervalSec: config.netz.peersIntervalSec }) : null;
   const abzug = peerWerk?.abzug ?? lokal;
+  const datei = input.datei ?? netzSollDatei(config.netz.sollDatei);
   return createNetzFeature({
     hostId: config.hostId ?? toHostId(hostname()),
     hostLabel: config.hostLabel ?? hostname(),
     peers: peerWerk,
     messwert: hostmetricsMesswertPort(input.hostMetrics),
-    soll: input.soll ?? packagedSoll(),
-    datei: input.datei ?? packagedDatenorte(),
+    soll: input.soll ?? sollAusDatenorte(datei),
+    datei,
     abzug,
     // Ohne Sammler gibt es auch keinen Restic-Leser; der Speicher hält, was der letzte Abzug an Stempeln sah.
     stempel: createNetzStempelPort({ abzug, restic: input.sammler?.restic ?? null }),
