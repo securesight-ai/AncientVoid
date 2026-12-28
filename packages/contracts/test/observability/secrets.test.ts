@@ -128,3 +128,28 @@ describe("SecretGuard: hinterlegte Werte (EPIC-P97)", () => {
     expect(guard.redact("elster elsternest ab1")).toBe(`${SECRET_MARK} elsternest ab1`);
   });
 });
+
+describe("SecretGuard: Wissensstand (ADR-0174)", () => {
+  it("wächst, wenn ein neuer Wert gelernt oder hinterlegt wird", () => {
+    const guard = new SecretGuard();
+    const start = guard.generation;
+    guard.redact(`echo ${PW} | sudo -S id`);
+    expect(guard.generation).toBe(start + 1);
+    guard.protect("kiwitz1a");
+    expect(guard.generation).toBe(start + 2);
+  });
+
+  it("bleibt bei einem bekannten, zu kurzen oder gewöhnlichen Wort", () => {
+    const guard = new SecretGuard();
+    guard.redact(`echo ${PW} | sudo -S id`);
+    const start = guard.generation;
+    guard.redact(`echo ${PW} | sudo -S id`);
+    guard.protect("kiwitz1a");
+    const hinterlegt = guard.generation;
+    guard.protect("kiwitz1a");
+    guard.protect("ab1");
+    guard.redact("Das Passwort ist falsch, bitte prüfen.", { fromUser: true });
+    expect(hinterlegt).toBe(start + 1);
+    expect(guard.generation).toBe(hinterlegt);
+  });
+});

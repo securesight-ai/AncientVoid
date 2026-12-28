@@ -145,10 +145,19 @@ export class SecretGuard {
   private readonly known = new Set<string>();
   private readonly stored = new Set<string>();
   private readonly filed = new Map<string, string>();
+  private stand = 0;
+
+  /** Grows whenever this guard learns a value it did not know (ADR-0174): text
+   * masked before that may hold the new secret and needs a second pass. */
+  get generation(): number {
+    return this.stand;
+  }
 
   private learn(value: string): void {
     // Short or ordinary words would blank out half of every later text.
-    if (value.length >= 4 && !ORDINARY.has(value.toLowerCase())) this.known.add(value);
+    if (value.length < 4 || ORDINARY.has(value.toLowerCase()) || this.known.has(value)) return;
+    this.known.add(value);
+    this.stand++;
   }
 
   /**
@@ -157,10 +166,12 @@ export class SecretGuard {
    */
   protect(value: string, name = "PASSWORT"): void {
     if (value.length < 4) return;
+    const before = this.known.size + this.stored.size;
     for (const form of [value, JSON.stringify(value).slice(1, -1), encodeURIComponent(value)]) {
       this.filed.set(form, name);
       (form.length >= 8 ? this.stored : this.known).add(form);
     }
+    if (this.known.size + this.stored.size !== before) this.stand++;
   }
 
   /**
