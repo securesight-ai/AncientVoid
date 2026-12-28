@@ -8,7 +8,11 @@ Journal mit Rückmeldung (`apps/hub/src/features/routing/`) und Router-Datensatz
 Der lokale Branch `feat/p102-routing-stufe-1` (ungepusht) ist nicht übernommen: Für T102.6 bis T102.9 enthält er nur
 Testdateien, die ihre Funktionen selbst definieren.
 T102.5 (Skill-Karten, Skill-Treue, S-Stichprobe als reine Regeln) ist darauf gestapelt; der Dispatch ruft sie erst mit
-T102.6. Nächstes: T102.6.
+T102.6.
+Von T102.6 ist nur das Plan-Lesen gebaut (PR #1968, AC-P102-17). Nächstes: Klasse, Risiko und Prüfbefehl im Plan,
+Policy-Datei und Verfügbarkeit verdrahten, Dispatch über `routeTask` samt Journal, 🧍-Gates.
+Nebenbei: PR #1964 (Bug-Akten), #1965 (BUG-0501), #1966 (BUG-0497/0498). Beim Menschen: BUG-0438 (darf der Hub den
+alten cliamp-Daemon beenden?).
 
 ## Sessions-Modal: Karten (28.12.2026, `sim/P0032`, BUG-0510)
 
