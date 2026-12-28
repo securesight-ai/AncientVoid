@@ -62,6 +62,14 @@
 .provider-fact:is([data-state="warn"], [data-state="stale"]) dd > span:first-child { color: var(--warn); }
 .provider-fact[data-state="bad"] dd > span:first-child { color: var(--err); }
 .provider-fact:is([data-state="unknown"], [data-state="unsupported"], [data-state="loading"]) dd > span:first-child { color: var(--fg-dim); }
+/* EPIC-P95 T95.3: Balken und Neustart je Kontingentfenster, über die ganze Breite der Angabe. */
+.quota-meter { flex-basis: 100%; display: grid; gap: 4px; }
+.quota-bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.quota-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ok); }
+.quota-meter[data-state="warn"] .quota-bar > span,
+.quota-meter[data-state="stale"] .quota-bar > span { background: var(--warn); }
+.quota-meter[data-state="bad"] .quota-bar > span { background: var(--err); }
+.quota-meter-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
 
 .provider-more summary,
 .provider-missing summary { min-height: var(--target); padding-block: 12px; box-sizing: border-box; cursor: pointer; font-size: var(--text-sm); }

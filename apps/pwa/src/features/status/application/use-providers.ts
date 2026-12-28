@@ -3,10 +3,12 @@ import type { EndpointEntryView, HarnessInventoryEntry, InferenceSourceList } fr
 import { byUrgency, endpointFacts, engineFacts, programFacts, verdictOf, withoutHub, type CatalogAnswer, type ProviderEntry, type ProviderFact, type ProviderKind, type Sourced } from "./provider-facts.ts";
 import { useStatusFrame } from "./frame-context.ts";
 import type { StatusAdapterInfo, StatusAdapterUsage } from "./ports.ts";
+import { useEnginePower } from "./use-engine-power.ts";
 
 type Entry = ProviderEntry<StatusAdapterInfo>;
 export type SourceName = "inventory" | "endpoints" | "engines";
 const LOADING = { state: "loading" } as const;
+const NO_ENGINES: InferenceSourceList["quellen"] = [];
 /** So oft rückt das Alter der Messungen auf der offenen Seite nach. */
 const CLOCK_MS = 30_000;
 
@@ -51,6 +53,7 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
     return () => { current = false; };
   }, [api, round]);
 
+  const power = useEnginePower(engines.state === "ok" ? engines.value.quellen : NO_ENGINES, round);
   const [checking, setChecking] = useState(false);
   const checkModels = async (id: string) => {
     if (checking || !connected) return;
@@ -86,9 +89,9 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
       return { ...entry("program", adapter.id, adapter.id, facts), adapter, ...(found && found.id !== adapter.id ? { harness: found.id } : {}) };
     });
     const remote = endpoints.state === "ok" ? endpoints.value.map((e) => entry("endpoint", e.id, e.name, endpointFacts(e, now))) : [];
-    const local = engines.state === "ok" ? engines.value.quellen.map((q) => entry("engine", q.id, q.label, engineFacts({ ok: q.status.ok, lastSampleAt: q.lastSampleAt }, now))) : [];
+    const local = engines.state === "ok" ? engines.value.quellen.map((q) => entry("engine", q.id, q.label, engineFacts({ ok: q.status.ok, lastSampleAt: q.lastSampleAt }, now, power(q.id, now)))) : [];
     return byUrgency([...programs, ...remote, ...local]);
-  }, [adapters, usage, host, inventory, endpoints, engines, catalogs, now, connected]);
+  }, [adapters, usage, host, inventory, endpoints, engines, catalogs, now, connected, power]);
 
   /** Auf dem Rechner gefunden, aber nicht in der Hub-Konfiguration. */
   const unused = inventory.state === "ok" ? inventory.value.filter((item) => item.version && !adapters.some((a) => inventoryOf(a, inventory.value)?.id === item.id)) : [];

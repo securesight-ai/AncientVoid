@@ -1,5 +1,16 @@
 # Stand
 
+## System-Seite, Provider-Status, EPIC-P95 (28.12.2026)
+
+Seitenleiste: ein Eintrag „System“ für Provider-Status, Netz, Statistik, Pentest, Release-Notes und PC (PR #1977).
+Terminal-Ladefehler nach Hub-Update behoben (`sim/P0036`, PR #1971, gemergt). Harness-Versionen je Adapter aus dem
+echten Programm (PR #1973). Netz zeigt Platten- und Swap-Werte der Peers aus deren Host-Metriken (PR #1974, gemergt);
+evox2 und silenttz-server laufen noch auf 58b43d75 ohne `/api/netz/abzug`, ihr Update steht aus.
+EPIC-P95 abgeschlossen für claude/codex und lokale Engines (`sim/P0040`, ADR-0178): Kontingentbalken mit Rest und
+Neustart, Stand überlebt Hub-Neustart (`<dataDir>/usage-snapshots.json`), Ø-Strom 5 h/7 d je Engine-Rechner.
+Offen: GLM und DeepSeek (`sim/P0041`) warten auf zwei Vermittler-Regeln vom Menschen; Netz-Umbau mit
+„Fehler analysieren“-Modal ist noch nicht begonnen.
+
 ## Live-Stand (28.12.2026, 21:21)
 
 Der Live-Hub läuft auf `07181401e`; alles unten zu Routing, Plan-Lesen, BUG-0501, Sessions-Modal und Neustart-Verhalten

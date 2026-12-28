@@ -19344,8 +19344,8 @@
     },
     {
       "key": "status.quota_unmeasured",
-      "de": "Noch keine Messung seit dem Hub-Start",
-      "en": "No measurement since the hub started"
+      "de": "Noch keine Kontingentmeldung",
+      "en": "No quota report yet"
     },
     {
       "key": "status.quota_expired",
@@ -19361,6 +19361,71 @@
       "key": "status.quota_used_up",
       "de": "{percent} % verbraucht, Kontingent leer",
       "en": "{percent}% used, quota exhausted"
+    },
+    {
+      "key": "status.field_power",
+      "de": "Strom",
+      "en": "Power"
+    },
+    {
+      "key": "status.power_avg",
+      "de": "Ø {watts} W, {kwh} kWh auf {host}",
+      "en": "avg {watts} W, {kwh} kWh on {host}"
+    },
+    {
+      "key": "status.power_avg_gaps",
+      "de": "Ø {watts} W, {kwh} kWh auf {host} ({covered} von {window} h gemessen)",
+      "en": "avg {watts} W, {kwh} kWh on {host} ({covered} of {window} h measured)"
+    },
+    {
+      "key": "status.power_unmeasured",
+      "de": "{host} hat in diesem Fenster nichts gemessen",
+      "en": "{host} measured nothing in this window"
+    },
+    {
+      "key": "status.power_unmatched",
+      "de": "Keinem gemessenen Rechner zugeordnet",
+      "en": "Not matched to a measured machine"
+    },
+    {
+      "key": "status.power_failed",
+      "de": "Messverlauf von {host} nicht lesbar",
+      "en": "Could not read the measurement history of {host}"
+    },
+    {
+      "key": "status.source_hostmetrics",
+      "de": "Messverlauf des Rechners",
+      "en": "Machine measurement history"
+    },
+    {
+      "key": "status.unit_power",
+      "de": "Watt im Mittel, Kilowattstunden",
+      "en": "Average watts, kilowatt hours"
+    },
+    {
+      "key": "status.quota_rest",
+      "de": "{percent} % übrig",
+      "en": "{percent}% left"
+    },
+    {
+      "key": "status.quota_reset",
+      "de": "neu ab {when}, {in}",
+      "en": "resets {when}, {in}"
+    },
+    {
+      "key": "status.reset_in_minutes",
+      "de": "in {n} min",
+      "en": "in {n} min"
+    },
+    {
+      "key": "status.reset_in_hours",
+      "de": "in {h} h {m} min",
+      "en": "in {h} h {m} min"
+    },
+    {
+      "key": "status.reset_in_days",
+      "de": "in {d} T {h} h",
+      "en": "in {d} d {h} h"
     },
     {
       "key": "status.quota_used_overage",

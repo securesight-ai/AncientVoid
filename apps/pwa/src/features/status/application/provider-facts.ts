@@ -4,7 +4,7 @@ import type { StatusI18nKey as StatusKey } from "../i18n.ts";
  * EPIC-P128 T128.7: Je Anbieter vier getrennte Angaben — Verbindung, Anmeldung, Modelle, Kontingent.
  * Jede trägt Quelle, Zeitpunkt und Gültigkeit. Was niemand gemessen hat, heißt „unbekannt“, nie Null (AC-P128-5).
  */
-export type FactField = "reach" | "auth" | "models" | "quota";
+export type FactField = "reach" | "auth" | "models" | "quota" | "power";
 /** `unsupported`: gibt es hier grundsätzlich nicht; `unknown`: gibt es, wurde aber nicht gemessen. */
 export type FactState = "ok" | "warn" | "bad" | "stale" | "unknown" | "unsupported" | "loading";
 
@@ -140,7 +140,7 @@ export function endpointFacts(endpoint: EndpointAnswer, now: number): ProviderFa
 }
 
 /** Lokale Engine aus dem Inferenz-Tracker. Den Zustand je Modell liefert erst EPIC-P118. */
-export function engineFacts(engine: { ok: boolean; lastSampleAt: string | null }, now: number): ProviderFact[] {
+export function engineFacts(engine: { ok: boolean; lastSampleAt: string | null }, now: number, power: ProviderFact[] = []): ProviderFact[] {
   const source = "status.source_engine" as const;
   const at = engine.lastSampleAt;
   const old = at !== null && isOld(at, now, ENGINE_STALE_MS);
@@ -151,7 +151,8 @@ export function engineFacts(engine: { ok: boolean; lastSampleAt: string | null }
     reach,
     { field: "auth", state: "unsupported", text: "status.auth_local", source: "status.source_none", at: null },
     { field: "models", state: "unknown", text: "status.models_see_inference", source: "status.source_none", at: null },
-    { field: "quota", state: "unsupported", text: "status.quota_local", source: "status.source_none", at: null },
+    // EPIC-P95 T95.5: lokal gibt es kein Kontingent, dafür den Strom des Rechners.
+    ...(power.length > 0 ? power : [{ field: "quota", state: "unsupported", text: "status.quota_local", source: "status.source_none", at: null } as const]),
   ];
 }
 

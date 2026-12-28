@@ -29,6 +29,12 @@ export interface AdapterUsageSnapshot {
   observedAt: string;
 }
 
+/** EPIC-P95 (AC-P95-10): der letzte Kontingentstand je Adapter über einen Hub-Neustart hinweg. */
+export interface UsageSnapshotStore {
+  load(): ReadonlyMap<string, AdapterUsageSnapshot>;
+  save(all: ReadonlyMap<string, AdapterUsageSnapshot>): void;
+}
+
 export interface SessionQueriesDeps {
   repo: SessionRepository;
   live: Map<string, LiveSession>;
