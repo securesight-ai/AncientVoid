@@ -60,7 +60,9 @@ describe("Peers (EPIC-P110 T110.7, ADR-0173 §4)", () => {
   it("GET /api/netz/abzug: der eigene Abzug — Ist ohne Bewertung, mit Stempel und Beginn der Soll-Abweichung; Agenten dürfen lesen", async () => {
     // Der eigene Abzug steht unter der Kennung dieses Hubs — auf einem CI-Laufnehmer nicht „omarchy“.
     const ich = configuredHostId();
-    const { netz, sammler } = await lager([quelle(ich, [{ text: abzugMitStempel }])], soll);
+    // Auch das Soll dieses Hosts muss unter ihr stehen, sonst gibt es keine Abweichung zu melden.
+    const eigenesSoll: NetzSoll = { ...soll, dienste: soll.dienste.map((d) => (d.host === "omarchy" ? { ...d, host: ich } : d)) };
+    const { netz, sammler } = await lager([quelle(ich, [{ text: abzugMitStempel }])], eigenesSoll);
     await sammler.tick(ich);
     const h = await hub({ netz });
     expect((await h.anonyms("/api/netz/abzug")).statusCode).toBe(401);
