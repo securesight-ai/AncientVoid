@@ -146,6 +146,10 @@ export interface UiShell {
   backdropOn(part: "cube" | "gradient"): boolean;
   applyBackdrop(part: "cube" | "gradient", on: boolean): void;
   subscribeBackdrop(fn: () => void): () => void;
+  /** EPIC-P128 T128.24: linker Rand blendet sich aus, bis die Maus ihn berührt. */
+  edgeHideOn(): boolean;
+  applyEdgeHide(on: boolean): void;
+  subscribeEdgeHide(fn: () => void): () => void;
   pinchZoomAllowed(): boolean;
   applyPinchZoom(allowed: boolean): void;
 }

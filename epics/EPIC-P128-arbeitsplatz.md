@@ -38,6 +38,8 @@ Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, List
 
 Stand 28.12.2026 (T128.23): Kopf der Übersicht (Ansichten, Archiv, Gefunden, Filter) und Kachelleiste sind ab Werk eingeklappt. Überfahren oder Tastaturfokus klappt sie schwebend auf, nichts verschiebt sich. Der Schalter hält sie offen, je Gerät gemerkt; am Handy ist er der Weg. Wer die Kachelleiste früher selbst ausgeklappt hat, behält sie offen.
 
+Entscheidung vom 28.12.2026 (T128.24): Seitenleiste und Sessionliste blenden sich ab Werk nicht von selbst aus, die Liste klappt der Knopf ein. Unter Einstellungen → Sidebar schaltet „Linken Rand automatisch ausblenden“ es ein: Dann kommen Leiste und eingeklappte Liste, sobald die Maus den linken Rand berührt oder die Tastatur hineinspringt. Eine offene Liste bleibt stehen. Ohne Maus wirkt der Schalter nicht.
+
 **Sessions ist ein Modal, keine Seite.** Es öffnet über ein eigenes Icon in der Seitenleiste oder per Kürzel und zeigt alle Karten in einem Raster. Der Knopf besteht schon, öffnet heute aber eine Textliste (`SessionPicker`). Diese wird ersetzt. Das Raster nutzt die Karte aus der Seitenliste (`SessionRow`) unverändert. Kein zweiter Einstieg in Kopfzeile oder Dock. Am Handy zeigt die Startseite bereits alle Karten.
 
 **Ziel ist das zuletzt gewählte Layout-Fenster** (`ws.focus`). Das Modal nennt es im Kopf und ändert den Fokus beim Öffnen nicht.
@@ -234,6 +236,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [x] T128.21 Text im Editor prüfen und mit den Regeln des Projekts formatieren, Projektwerkzeuge erst nach Freigabe (K7).
 - [x] T128.22 Formatter je Sprache mit Einstellung, fehlende Programme samt Befehl nennen (K7). Nach T128.21.
 - [x] T128.23 Kopf der Übersicht und Kachelleiste ab Werk einklappen, Aufklappen beim Überfahren, Schalter für Handy und PC (K7).
+- [x] T128.24 Linken Rand auf Wunsch ausblenden, ab Werk aus, Schalter unter Einstellungen → Sidebar (K7).
 
 ## 5. Acceptance Criteria
 
@@ -257,6 +260,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - **AC-P128-18:** Wenn eine Datei im Editor gespeichert wird, dann hält kaputtes JSON oder Python das Speichern an, eine vorher saubere Datei bleibt sauber, eine unsaubere ändert sich nur dort, wo getippt wurde, und kein Programm des Projekts läuft vor dessen Freigabe (← PM128-4). Beweis durch Unit-Tests, Vergleich über alle JSON-Dateien des Repos und E2E.
 - **AC-P128-19:** Wenn für eine Sprache ein Formatter gewählt oder abgeschaltet wird, dann gilt das sofort im Editor und nach Neuladen. „Automatisch“ nimmt zuerst den des Projekts, und ein fehlendes Programm wird mit Installationsbefehl genannt (← PM128-4). Beweis durch Unit-Tests, E2E und Probe jeder Sprache mit dem echten Programm.
 - **AC-P128-20:** Wenn ein frisches Profil die Übersicht öffnet, dann zeigt ihr Kopf ein Bedienelement und die Kachelleiste zwei. Überfahren oder Fokus zeigt den Rest, ohne Karten oder Kacheln zu verschieben, und der Schalter wirkt auch nach Neuladen, am Handy per Tipp (← PM128-1). Beweis durch E2E mobil und Desktop.
+- **AC-P128-21:** Wenn „Linken Rand automatisch ausblenden“ aus ist (Vorgabe), dann bleibt alles wie bisher. Ist es an, dann sind Seitenleiste und eingeklappte Liste verborgen und kommen beim Berühren des Rands, ohne Kacheln zu verschieben, auch nach Neuladen (← PM128-1). Beweis durch Unit-Tests und E2E.
 
 ## 6. Premortem
 
@@ -308,8 +312,9 @@ Je Paket gezielte Tests, Lint, Typecheck und passende E2E-Fälle. Abnahme bei 36
 | AC-P128-18 | 🟢 | `format.test.ts`, `use-file-editor.test.ts`, `file-viewers.spec.ts` | Nachtrag, dazu Probe mit echtem ruff, black, prettier und biome |
 | AC-P128-19 | 🟢 | `format.test.ts`, `diagnostics.routes.test.ts`, `formatter-settings.spec.ts` | Alle 11 Programme echt geprüft, JSON ist eingebaut |
 | AC-P128-20 | 🟢 | `uebersicht-einklappen.spec.ts`, `prefs.test.ts` | Nachtrag. Kachelleiste 2 statt 15, Kopf 1 statt 6 Bedienelemente |
+| AC-P128-21 | 🟢 | `edge-hide.test.ts`, `linker-rand.spec.ts` | Nachtrag |
 
-16 erfüllt, 4 teilweise, 0 offen.
+17 erfüllt, 4 teilweise, 0 offen.
 
 ### Premortem
 

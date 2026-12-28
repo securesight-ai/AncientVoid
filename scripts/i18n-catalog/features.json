@@ -18302,6 +18302,16 @@
       "key": "overview.head_hide",
       "de": "Ansichten und Filter einklappen",
       "en": "Collapse views and filters"
+    },
+    {
+      "key": "settings.edge_hide",
+      "de": "Linken Rand automatisch ausblenden",
+      "en": "Hide the left edge automatically"
+    },
+    {
+      "key": "settings.edge_hide_hint",
+      "de": "Sidebar und eingeklappte Sessionliste erscheinen, sobald die Maus den linken Rand berührt. Nur mit Maus.",
+      "en": "The sidebar and the collapsed session list appear when the mouse touches the left edge. Mouse only."
     }
   ]
 }
