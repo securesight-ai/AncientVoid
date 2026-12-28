@@ -37,3 +37,17 @@ test("Chatsteuerung am unteren Rand @desktop", async ({ app, hub }) => {
   await expect(field).toBeInViewport();
 });
 
+test.describe("Traumzyklus", () => {
+  test.use({ hubOptions: { netzTraum: true } });
+  test("Paketprüfung ist ab Werk an und bleibt nach Neuladen aus @desktop", async ({ app }) => {
+    await dockGo(app, "Einstellungen");
+    const toggle = app.getByRole("checkbox", { name: "Nächtliche Paketprüfung" });
+    await expect(toggle).toBeChecked();
+    const saved = app.waitForResponse(r => r.url().endsWith("/api/netz/traum/pakete") && r.request().method() === "PUT");
+    await toggle.uncheck();
+    expect((await saved).ok()).toBe(true);
+    await app.reload();
+    await expect(toggle).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+  });
+});

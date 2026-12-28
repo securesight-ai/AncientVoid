@@ -3,7 +3,7 @@
  * Freigabe an und führt selbst höchstens die Allowlist aus. Jeder Lauf hat seine eigene Kennung
  * `traum-<Datum>`, unter der seine Freigaben stehen; was lief, steht im Protokoll.
  */
-import type { NetzTraeumeReport } from "@ancientvoid/contracts";
+import type { PaketCheck, NetzTraeumeReport } from "@ancientvoid/contracts";
 import { berichtNotiz, freigabeKlasse, freigabePlan, laufFaellig, traumVorhaben, type TraumFix, type TraumVorhaben } from "../domain/traum-fix.ts";
 import type { NetzAbzugPort } from "./ports.ts";
 import type { NetzTraumReader } from "./traum.ts";
@@ -57,6 +57,7 @@ export interface TraumAusfuehrer {
 }
 
 export interface TraumLaufDeps {
+  pakete?: { run(): Promise<void>; read(): PaketCheck; save(enabled: boolean): PaketCheck } | undefined;
   hostId: string;
   reader: NetzTraumReader;
   abzug: NetzAbzugPort;
@@ -134,6 +135,11 @@ export function createTraumLauf(deps: TraumLaufDeps): TraumLauf {
       }
     }
     deps.store.laufEintragen(datum, jetztMs, bericht.befunde.length);
+    try {
+      await deps.pakete?.run();
+    } catch (error) {
+      deps.logger.warn("Paketprüfung fehlgeschlagen", { datum, error: meldung(error) });
+    }
     await deps.notiz?.(datum, berichtNotiz(datum, bericht.befunde, freigaben, ausgefuehrt, bericht.ohneNachtlauf));
   }
 

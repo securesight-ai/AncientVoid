@@ -15029,6 +15029,36 @@
       "en": "Version {version}"
     },
     {
+      "key": "settings.package_check",
+      "de": "Nächtliche Paketprüfung",
+      "en": "Nightly package check"
+    },
+    {
+      "key": "settings.package_hint",
+      "de": "Hubweit im Traumzyklus. Sendet öffentliche npm-Paketnamen und Versionen von AncientVoid an OSV. Prüft auch das Lockfile auf abgekündigte Pakete. Befunde bleiben lokal.",
+      "en": "Hub-wide during the dream cycle. Sends AncientVoid public npm package names and versions to OSV. Also checks the lockfile for deprecated packages. Issues stay local."
+    },
+    {
+      "key": "settings.package_error",
+      "de": "Paketprüfung konnte nicht geladen oder gespeichert werden.",
+      "en": "Could not load or save package check settings."
+    },
+    {
+      "key": "settings.package_failed",
+      "de": "Prüfung unvollständig. Frühere Befunde bleiben sichtbar.",
+      "en": "Incomplete check. Previous findings are retained."
+    },
+    {
+      "key": "settings.package_issues",
+      "de": "Offene Paketbefunde ({count})",
+      "en": "Open package issues ({count})"
+    },
+    {
+      "key": "settings.deprecated",
+      "de": "abgekündigt – Ersatz prüfen",
+      "en": "deprecated – review alternatives"
+    },
+    {
       "key": "settings.security_connection",
       "match": "Sicherheit & Verbindung",
       "de": "Sicherheit & Verbindung",

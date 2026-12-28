@@ -6,6 +6,23 @@ import { useSettingsFrame } from "./frame-context.ts";
 /** Sicherheit & Verbindung: Passkey-Status, Registrierung, Token-Anzeige, Projektzahl. */
 export function useSecuritySettings() {
   const settingsFrame = useSettingsFrame();
+  const [check, setCheck] = useState<import("@ancientvoid/contracts").PaketCheck | null>(null);
+  const [checkError, setCheckError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  async function toggleCheck(enabled: boolean) {
+    const previous = check;
+    if (check) setCheck({ ...check, enabled });
+    setSaving(true);
+    try {
+      setCheck(await settingsFrame.api.paketCheck(enabled));
+      setCheckError(false);
+    } catch {
+      setCheck(previous);
+      setCheckError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
   const [projectCount, setProjectCount] = useState<number | null>(null);
   // T2.5: null = unknown/loading, undefined = webauthn not configured on
   // this hub (501) — kept distinct from "false" (configured, not
@@ -16,6 +33,7 @@ export function useSecuritySettings() {
 
   useEffect(() => {
     let alive = true;
+    settingsFrame.api.paketCheck().then(value => alive && setCheck(value)).catch(() => alive && setCheckError(true));
     settingsFrame.api
       .projects()
       .then((res) => {
@@ -48,5 +66,5 @@ export function useSecuritySettings() {
     }
   };
 
-  return { projectCount, passkey, passkeyBusy, passkeyError, registerPasskey, hasToken: Boolean(settingsFrame.api.currentToken()) };
+  return { check, checkError, saving, toggleCheck, projectCount, passkey, passkeyBusy, passkeyError, registerPasskey, hasToken: Boolean(settingsFrame.api.currentToken()) };
 }

@@ -55,6 +55,7 @@ const de = {
   "settings.decrease_font": "Schriftgröße verringern",
   "settings.default_surface": "Standardfläche",
   "settings.density": "Dichte",
+  "settings.deprecated": "abgekündigt – Ersatz prüfen",
   "settings.depth3d": "3D-Tiefe",
   "settings.depth_hint": "Schatten, Lichtkanten und Hervorhebungen ohne Zoom",
   "settings.device_token": "Geräte-Token",
@@ -177,6 +178,12 @@ const de = {
   "settings.once_shown": "“ — einmalig sichtbar",
   "settings.only_waiting": "Nur bei wartenden Sessions",
   "settings.origin_head": "origin/HEAD",
+  "settings.package_check": "Nächtliche Paketprüfung",
+  "settings.package_error": "Paketprüfung konnte nicht geladen oder gespeichert werden.",
+  "settings.package_failed": "Prüfung unvollständig. Frühere Befunde bleiben sichtbar.",
+  "settings.package_hint":
+    "Hubweit im Traumzyklus. Sendet öffentliche npm-Paketnamen und Versionen von AncientVoid an OSV. Prüft auch das Lockfile auf abgekündigte Pakete. Befunde bleiben lokal.",
+  "settings.package_issues": "Offene Paketbefunde ({count})",
   "settings.passkey": "Passkey",
   "settings.pc_input": "PC-Eingabe",
   "settings.phone_preset":
@@ -362,6 +369,7 @@ const en: Record<keyof typeof de, string> = {
   "settings.decrease_font": "Decrease font size",
   "settings.default_surface": "Default surface",
   "settings.density": "Density",
+  "settings.deprecated": "deprecated – review alternatives",
   "settings.depth3d": "3D depth",
   "settings.depth_hint": "Shadows, highlights and glow without zoom",
   "settings.device_token": "Device token",
@@ -484,6 +492,12 @@ const en: Record<keyof typeof de, string> = {
   "settings.once_shown": "” — shown once",
   "settings.only_waiting": "Only for waiting sessions",
   "settings.origin_head": "origin/HEAD",
+  "settings.package_check": "Nightly package check",
+  "settings.package_error": "Could not load or save package check settings.",
+  "settings.package_failed": "Incomplete check. Previous findings are retained.",
+  "settings.package_hint":
+    "Hub-wide during the dream cycle. Sends AncientVoid public npm package names and versions to OSV. Also checks the lockfile for deprecated packages. Issues stay local.",
+  "settings.package_issues": "Open package issues ({count})",
   "settings.passkey": "Passkey",
   "settings.pc_input": "PC input",
   "settings.phone_preset":

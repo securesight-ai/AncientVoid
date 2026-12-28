@@ -51,3 +51,13 @@ export const NetzTraeumeReport = z.object({
     .max(100),
 });
 export type NetzTraeumeReport = z.infer<typeof NetzTraeumeReport>;
+
+export const paketCheckPath = "/api/netz/traum/pakete";
+export const PaketCheck = z.object({
+  enabled: z.boolean(),
+  checkedAt: z.string().nullable(),
+  failed: z.boolean(),
+  issues: z.array(z.object({ id: z.string(), paket: z.string(), hinweis: z.string(), seit: z.string() })),
+});
+export type PaketCheck = z.infer<typeof PaketCheck>;
+export const PaketCheckUpdate = z.object({ enabled: z.boolean() }).strict();
