@@ -95,6 +95,28 @@ createServer(async (req, res) => {
     return res.end();
   }
   if (mode === "parallel" && JSON.parse(body).stream) return res.end();
+  // Muse Glimmer schreibt den Empfänger mit Namensraum („bash.bash“); loom-serve gibt jeden Aufruf
+  // als ein Stück. Die erste Stromzeile bricht hier zusätzlich mitten im Namen.
+  if (real && mode === "namespace") {
+    const j = JSON.parse(body);
+    const call = (index, name) => ({ index, id: "call_1_" + index, type: "function", function: { name, arguments: "{}" } });
+    const line = (delta) => "data: " + JSON.stringify({ choices: [{ index: 0, delta, finish_reason: null }] }) + "\\n\\n";
+    if (!j.stream)
+      return res.end(
+        JSON.stringify({
+          choices: [{ message: { role: "assistant", tool_calls: [call(0, "bash.bash"), call(1, "foo.bar")] }, finish_reason: "tool_calls" }],
+        }),
+      );
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    const first = line({ tool_calls: [call(0, "bash.bash"), call(1, "read")] });
+    const at = first.indexOf("bash.bash") + 5;
+    res.write(first.slice(0, at));
+    res.write(first.slice(at));
+    res.write(line({ tool_calls: [call(2, "foo.bar"), call(3, "web.search")] }));
+    res.write(line({ content: "data: [DONE] steht im Text" }));
+    res.write("data: " + JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] }) + "\\n\\n");
+    return res.end("data: [DONE]\\n\\n");
+  }
   const ms = slow();
   if (ms) await new Promise((done) => setTimeout(done, ms));
   res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body), choices: [{ finish_reason: "stop" }] }));
@@ -490,6 +512,34 @@ test("Steht „data: [DONE]“ im Text des Modells, gilt das nicht als Schluss",
   await expect.poll(() => journal).toContain("evo abort gemma-4-12b");
   await expect.poll(() => journal).toContain("evo stop gemma-4-12b");
   expect(realChats()).toHaveLength(1);
+});
+
+test("Einen Werkzeugnamen mit Namensraum („bash.bash“) löst der Pool an der Werkzeugliste der Anfrage auf", async () => {
+  await start("namespace");
+  const model = "gemma-4-12b";
+  const tools = ["bash", "read", "web.search"].map((name) => ({
+    type: "function",
+    function: { name, parameters: { type: "object" } },
+  }));
+  const names = (text) => [...text.matchAll(/"function":\{"name":"([^"]+)"/g)].map((m) => m[1]);
+  const stream = await ask(model, "/", { stream: true, tools });
+  expect(stream.status).toBe(200);
+  // `bash.bash` wird `bash`. Was die Anfrage so führt (`read`, `web.search`) und was kein Ende in
+  // ihrer Liste hat (`foo.bar`), kommt unverändert an.
+  expect(names(stream.text)).toEqual(["bash", "read", "foo.bar", "web.search"]);
+  // „[DONE]“ im Text bleibt ein Stück wie jedes andere; der Schluss kommt ganz.
+  expect(stream.text).toContain('"content":"data: [DONE] steht im Text"');
+  expect(stream.text.trimEnd().endsWith("data: [DONE]")).toBe(true);
+  // Ein Körper ohne Strom endet ohne Zeilenende.
+  const whole = await ask(model, "/", { stream: false, tools });
+  expect(JSON.parse(whole.text).choices[0].message.tool_calls.map((c) => c.function.name)).toEqual(["bash", "foo.bar"]);
+  // Führt die Anfrage das Werkzeug nicht, bleibt der Name: der Harness meldet ihn weiter als unbekannt.
+  const stranger = await ask(model, "/", { stream: true, tools: [] });
+  expect(names(stranger.text)).toEqual(["bash.bash", "read", "foo.bar", "web.search"]);
+  expect(journal.match(/evo rename gemma-4-12b .+/g)).toEqual([
+    "evo rename gemma-4-12b bash.bash -> bash",
+    "evo rename gemma-4-12b bash.bash -> bash",
+  ]);
 });
 
 test("Die Ursache liest der Pool erst nach dem Stopp — loom-serve sagt sie mit seinem Ende", async () => {
