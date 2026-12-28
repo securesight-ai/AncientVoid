@@ -23,7 +23,7 @@ describe("Seitenleiste (EPIC-P128 T128.2, AC-P128-1)", () => {
     // Fassung 1 zeichnete in Bereichen: Terminal vorn in der Liste hieß vorn im Bereich „System“.
     const old = JSON.stringify({ order: ["terminal", ...V1_DEFAULT.filter((id) => id !== "terminal")], hidden: ["media", "fabric"], minimized: false });
     const first = parseSidebar(old);
-    expect(visible(first)).toEqual(["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "analyse", "vault", "mockups", "terminal", "statistics", "releasenotes", "pentest", "status", "pc"]);
+    expect(visible(first)).toEqual(["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "analyse", "vault", "mockups", "terminal", "statistics", "releasenotes", "pentest", "status", "pc", "netz"]);
     expect(first.hidden).toEqual(["media", "fabric"]);
     expect(parseSidebar(serializeSidebar(first))).toEqual(first);
   });

@@ -134,7 +134,7 @@ export async function dockGo(page: Page, name: string): Promise<void> {
 }
 
 /** EPIC-P128 T128.2: ab Werk nicht in der Leiste am PC — dort führt der Direktlink hin; die Schnellsuche prüft seitenmenue.spec.ts. */
-const HIDDEN_PAGES: Record<string, string> = { Swarms: "swarms", Fabric: "fabric", Medien: "medien", Analyse: "analyse", Statistik: "statistik", "Release-Notes": "releasenotes", Pentest: "pentest", "Am PC eintippen": "pc" };
+const HIDDEN_PAGES: Record<string, string> = { Swarms: "swarms", Fabric: "fabric", Medien: "medien", Analyse: "analyse", Statistik: "statistik", "Release-Notes": "releasenotes", Pentest: "pentest", "Am PC eintippen": "pc", Netz: "netz" };
 export async function openHiddenPage(page: Page, name: string): Promise<boolean> {
   const slug = HIDDEN_PAGES[name];
   if (!slug || !(await page.getByRole("navigation", { name: "Sidebar", exact: true }).isVisible())) return false;

@@ -2,6 +2,10 @@
 
 **Art:** referenz
 
+**Prüfung 2026-12-28:** EPIC-P110 T110.8 (Netz-Cockpit). Neu: G107. Die Seite steht am PC ab Werk nicht in
+der Leiste (wie die anderen Werkzeuge seit Paket 1): Weg über die Suche oder nach dem Einblenden unter
+Einstellungen → Sidebar; „Mehr → Netz“ meint am PC den eingeblendeten Eintrag.
+
 **Prüfung 2026-12-28:** EPIC-P128 Paket 1. Neu: G94 (Sessions-Modal, ersetzt die Textliste hinter demselben Knopf) und G95
 (Vorgabe der Seitenleiste). Swarms, Fabric, Medien, Analyse, Statistik, Release-Notes, Pentest und „Am PC eintippen“ stehen am
 PC ab Werk nicht mehr in der Leiste: Weg über die Suche oder nach dem Einblenden unter Einstellungen → Sidebar. „PC: Leiste“
@@ -182,6 +186,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G104 | Provider-Status je Anbieter, Konto und Rechner: Verbindung, Anmeldung, Modelle und Kontingent getrennt, mit Quelle, Alter und Gültigkeit | Mehr → Provider-Status | EPIC-P128 | spec:provider-status.spec.ts |
 | G105 | Automationen: Fehler oben, letzte sieben Läufe, zwei Termine vor dem Speichern, Wiederholen mit Rückfrage, Beispiel im Leerzustand | Mehr → Automationen | EPIC-P128 | spec:automations.spec.ts |
 | G106 | Formatter je Sprache: automatisch, fest gewählt oder aus; Formatieren beim Speichern abschaltbar; fehlende Programme mit Installationsbefehl | Einstellungen → Formatter | EPIC-P128 | spec:formatter-settings.spec.ts |
+| G107 | Netz-Cockpit: Ampel je Host mit „seit wann“ und den Quellen, die der Bericht nicht lesen konnte; Reiter Hardware (Platten, RAID), Dienste (Zustand, Art, Wortsuche), Backups (Zustand) und Datenorte (Soll × Ist, nur Menschen); Host-Filter bleibt über Reiter und Neuladen; „Warum“ öffnet die Vault-Notiz des Hosts | Mehr → Netz | EPIC-P110 / ADR-0154 | spec:netz-cockpit.spec.ts |
 
 ## Session
 
