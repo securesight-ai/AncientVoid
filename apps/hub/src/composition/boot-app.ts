@@ -18,6 +18,8 @@ import { wireForge } from "./forge.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { wireNetz } from "./netz.ts";
 import { wireFleet } from "./fleet.ts";
+import { homedir } from "node:os";
+import { createSshAusfuehren } from "./ssh-ausfuehren.ts";
 
 import type { Platform, Runtime } from "./boot-platform.ts";
 import type { SessionStack } from "./boot-sessions.ts";
@@ -33,6 +35,8 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   fabric.setRunProbe(wireFabricRunProbe({ darkFactory, sessions }));
   darkFactory.setContractSource((target) => fabric.contractFor(target));
   const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, transcript } = v;
+  // T110.7: keyFile-Funktion für SSH-Identitäten (wie in integrations.ts).
+  const keyFile = (file: string | undefined) => (file ? resolve(file.replace(/^~(?=\/)/, homedir())) : undefined);
   return await createHubApp({
     access,
     accessProposals,
@@ -104,7 +108,13 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     hostMetrics: hostMetrics ?? disabled("hostMetrics"),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
     // EPIC-P110 (ADR-0154): Netz-Zustand über dieselben Messwerte; ohne hostmetrics ohne Messwerte.
-    netz: wireNetz({ hostMetrics: hostMetrics ?? null }),
+    // T110.7: SSH-Ausführung für Dienste- und SSD-Sammler aus der Konfiguration.
+    netz: wireNetz({
+      hostMetrics: hostMetrics ?? null,
+      ...(config.hostMetrics.sshHosts.length > 0
+        ? { sshAusfuehren: createSshAusfuehren(config.hostMetrics.sshHosts, keyFile) }
+        : {}),
+    }),
     inference: inference ?? disabled("inference"),
     scan: scan ?? disabled("scan"),
     inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),

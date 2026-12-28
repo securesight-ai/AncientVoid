@@ -72,10 +72,13 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
           id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5,
           backups: [{ id: "heim-lokal", lastOk: iso(JETZT - STD) }, { id: "heim-vault", lastOk: null }],
           alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - 2 * TAG) }], truncated: 0,
+          dienste: [], ssdDateien: [],
         },
         {
           id: "hivemind", label: "hivemind", error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null,
-          backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - 5 * 60_000) }], truncated: 0,
+          backups: [],
+          alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - 5 * 60_000) }], truncated: 0,
+          dienste: [], ssdDateien: [],
         },
         {
           id: "evox2", label: "evox2", error: "keine Antwort seit 300 s", level: "crit", disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84, backups: [],
@@ -83,11 +86,13 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
             { kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - 300_000) },
             { kind: "swap_used", level: "crit", subject: "swap", since: iso(JETZT - TAG) },
           ], truncated: 0,
+          dienste: [], ssdDateien: [],
         },
         {
           id: "nas", label: "NAS", error: "noch kein Messwert", level: "crit", disks: [], swapUsedPercent: null,
           backups: [{ id: "nas-nacht", lastOk: iso(JETZT - 3 * TAG) }],
           alarms: [{ kind: "backup_stale", level: "crit", subject: "nas-nacht", since: iso(JETZT - TAG) }], truncated: 0,
+          dienste: [], ssdDateien: [],
         },
       ],
     });
@@ -95,7 +100,9 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
 
   it("der Bericht für die vier Hosts bleibt unter 4 KB (K5) und passt zum Vertrag", () => {
     const report = reader({}).report();
-    expect(NetzStateReport.parse(report)).toEqual(report);
+    // parse() ergänzt die neuen optionalen Felder (dienste, ssdDateien) mit Standardwerten
+    const parsed = NetzStateReport.parse(report);
+    expect(parsed).toMatchObject(report);
     expect(Buffer.byteLength(JSON.stringify(report), "utf8")).toBeLessThanOrEqual(4096);
   });
 

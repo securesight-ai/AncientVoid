@@ -31,6 +31,7 @@ import { TerminalPage } from "../features/terminal/presentation/TerminalEntry.ts
 import { ReleaseNotesPage } from "../features/release-notes/presentation/ReleaseNotesPage.tsx";
 import { PentestPage } from "../features/pentest/presentation/PentestPage.tsx";
 import { MockupsPage } from "../features/mockups/presentation/MockupsPage.tsx";
+import { NetzPage } from "../features/netz/presentation/netz-page.tsx";
 import { useHubStatus } from "./shell/hub-status.ts";
 import { OVERVIEW_INTEREST, refreshHub, useHubPoll } from "./hub-poll.ts";
 import { connDotClass, connectionLabel } from "./shell/ConnectionBadge.tsx";
@@ -188,6 +189,7 @@ export function App({
       {shown === "releasenotes" && <ReleaseNotesPage />}
       {shown === "pentest" && <PentestPage />}
       {shown === "mockups" && <MockupsPage />}
+      {shown === "netz" && <NetzPage />}
       {shown === "dashboard" && sessions?.length === 0 && <ProfilePicker />}
       {shown === "dashboard" &&
         (sessions === null ? (

@@ -20,6 +20,7 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "status", label: "Provider-Status", icon: "bericht", page: "status" },
   { id: "pc", label: "Am PC eintippen", icon: "browser", page: "pc" },
   { id: "mockups", label: "Entwürfe", icon: "entwuerfe", page: "mockups" },
+  { id: "netz", label: "Netz", icon: "bericht", page: "netz" },
 ];
 export interface SidebarPreferences { order: string[]; hidden: string[]; minimized: boolean }
 export const SIDEBAR_KEY = "ancientvoid.sidebar.v1";

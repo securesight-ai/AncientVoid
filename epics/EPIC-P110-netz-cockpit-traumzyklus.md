@@ -1,6 +1,6 @@
 # EPIC-P110 — Netz-Cockpit und Traumzyklus: eine Wahrheit für Zustand, Datenorte und nächtliche Pflege
 
-**Status:** Planungsentwurf vom Nutzer reviewt und **freigegeben am 09.12.2026** („P110 passt"); Umsetzung startet nach P106-Landung für `hostmetrics` · **Phase:** P110 · **Dauer:** M1 2–3 Agenten-Wochen, M2 3–4, M3 2–3 (grobe Schätzung) · **Abhängigkeit:** setzt [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (Feature-Schichten, Root/Feature-Wiring) und [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md) (`hostmetrics` zieht aus Core ins Feature-Backend — das neue Feature `netz` entsteht **nach** diesem Umzug, sonst doppelt verschoben); ergänzt [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md) (Leitstand = Hub-Zustand; „Netz“ ist ein Werkzeug daneben, kein zweiter Leitstand); baut auf abgeschlossenem Grund: **P81** (Host-Metriken, ADR-0117, SSH-Probe, Verlauf), P34 (`ToolPane`), P66 (Filter-/Klapp-Zustand), `approvals`, `automations`. P30/P31 bleiben On hold und unberührt. **Tracker:** [#970](https://github.com/securesight-ai/AncientVoid/issues/970) ([`docs/issues.md`](../docs/issues.md)). Quelle: Vault `20_systems/network/Inventur-2026-12-Uebersicht.md` (Inventur 08./09.12.2026), PRD-Entwurf `arbeitsbaeume/netz-cockpit/docs/PRD.md`.
+**Status:** Planungsentwurf vom Nutzer reviewt und **freigegeben am 09.12.2026** („P110 passt"); Umsetzung startet nach P106-Landung für `hostmetrics` · **Phase:** P110 · **Dauer:** M1 2–3 Agenten-Wochen, M2 3–4, M3 2–3 (grobe Schätzung) · **Abhängigkeit:** setzt [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (Feature-Schichten, Root/Feature-Wiring) und [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md) (`hostmetrics` zieht aus Core ins Feature-Backend — das neue Feature `netz` entsteht **nach** diesem Umzug, sonst doppelt verschoben); ergänzt [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md) (Leitstand = Hub-Zustand; „Netz" ist ein Werkzeug daneben, kein zweiter Leitstand); baut auf abgeschlossenem Grund: **P81** (Host-Metriken, ADR-0117, SSH-Probe, Verlauf), P34 (`ToolPane`), P66 (Filter-/Klapp-Zustand), `approvals`, `automations`. P30/P31 bleiben On hold und unberührt. **Tracker:** [#970](https://github.com/securesight-ai/AncientVoid/issues/970) ([`docs/issues.md`](../docs/issues.md)). Quelle: Vault `20_systems/network/Inventur-2026-12-Uebersicht.md` (Inventur 08./09.12.2026), PRD-Entwurf `arbeitsbaeume/netz-cockpit/docs/PRD.md`. **Ergänzung 27.12.2026:** Kais SSD-Fund (Read Disturb) → [`docs/2026-12-27_ssd-read-disturb-fund.md`](../docs/2026-12-27_ssd-read-disturb-fund.md)
 
 ## 1. Ziel
 
@@ -76,11 +76,54 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 | Konfig-Drift | Ports ↔ Soll, fstab ↔ findmnt, Unit-Pfade | Doku-Update (Vault `.md`, MR) | Config |
 | Sicherheit | `ss` Welt, Funnel/Serve, ufw | — | jedes Öffnen/Schließen |
 | Fehlkonfig | Unit → fehlender Pfad, Timer ohne Exec, Cron → totes Skript | — | Fix je Befund |
+| **SSD-Pflege** | **Lesemuster großer Dateien (> 10 GB), SMART-Werte, Lesegeschwindigkeit** | — | **Refresh (Neuschreiben) bei häufigem Lesen** |
 
 - **Ausgabe:** Vault `50_journal/traeume/<datum>.md` (3 Sätze + Tabelle; Commits nur vom Server — Regel Vault-AGENTS), `approvals`-Einträge je Freigabe mit Plan (Befehl, Rückweg, Risiko), Push an Jan nur bei `crit`.
 - **Fix-Ausführung:** Versionierte Skripte im Repo (`tools/dream/fixes/*.sh`), laufen mit `nice -n 19 ionice -c3`, Timeout, Protokoll im EventStore. Vor jedem Fix: Snapshot des Zustands. **Keine Shell auf Hosts außerhalb der Allowlist.**
 
-### 3.5 A2A und Agenten-Regeln
+### 3.5 SSD-Pflege und Read Disturb (Ergänzung 27.12.2026)
+
+**Hintergrund:** Kais Erfahrung ([`docs/2026-12-27_ssd-read-disturb-fund.md`](../docs/2026-12-27_ssd-read-disturb-fund.md)) zeigt, dass häufiges Lesen großer Dateien (z.B. Sprachmodelle) die Lesegeschwindigkeit deutlich reduzieren kann. Ein Modell (132 GB) wurde ~100 mal komplett gelesen → Lesegeschwindigkeit sank von 5,8 GB/s auf 2,3 GB/s. Nach dem Neuschreiben: wieder 5,8 GB/s.
+
+**Prüfreihe „SSD-Pflege":**
+
+| Kriterium | Messung | Schwelle | Aktion |
+|---|---|---|---|
+| **Lesemuster** | `atime`/`relatime` großer Dateien (> 10 GB) | > 50 vollständige Lesevorgänge/Woche | Alarm + Vorschlag Refresh |
+| **Lesegeschwindigkeit** | Regelmäßiger Test (`fio` oder `hdparm -t`) auf repräsentativer Datei | Dekgradation > 30% über 30 Tage | Alarm + Vorschlag Refresh |
+| **SMART-Werte** | `smartctl -a` (falls verfügbar) | `Wear_Leveling_Count` > 80%, `Media_Wearout_Indicator` < 10% | Alarm |
+| **Modell-Dateien** | Verzeichnis-Scan für `.gguf`, `.safetensors`, `.bin` > 10 GB | Letzter Refresh > 60 Tage + häufiges Lesen | Vorschlag Refresh |
+
+**Maßnahmen:**
+
+1. **Alarm:** „Datei X wird häufig gelesen (Y Mal/Woche), Lesegeschwindigkeit könnte sinken (aktuell Z GB/s, vor 30 Tagen W GB/s)"
+2. **Vorschlag:** „Datei neu schreiben (Refresh) für optimale Lesegeschwindigkeit"
+3. **Automatisierung (mit Freigabe):**
+   - Gelegentliches Neuschreiben großer, häufig gelesener Dateien
+   - Takt: alle 30-60 Tage (konfigurierbar)
+   - Ausführung: `cp <datei> <datei>.tmp && mv <datei>.tmp <datei>` (atomar)
+   - Zeitfenster: nachts (Traumzyklus), `nice -n 19 ionice -c3`
+   - Protokoll: EventStore-Eintrag mit Vorher/Nachher-Messung
+
+**Beobachtung:**
+
+- **Kais SSD:** Im Auge behalten, Daten sammeln (Lesegeschwindigkeit über Zeit)
+- **Andere Hosts:** SMART-Werte und Lesemuster beobachten
+- **Dokumentation:** Welche Dateien auf welcher SSD, Lesemuster, Wartungsintervall
+
+**Offene Fragen:**
+
+1. Wie stark belastet Read Disturb die SSD langfristig?
+2. Gibt es SSDs, die besser damit umgehen (Enterprise-SSDs mit besserem Wear-Leveling)?
+3. Wann wird eine SSD defekt durch Read Disturb (vermutlich sehr viel später als durch Write-Cycles)?
+
+**Umsetzung:**
+
+- **T110.21 (neu):** Sammler für SSD-Lesemuster und Lesegeschwindigkeit (nach T110.10)
+- **T110.22 (neu):** Prüfreihe „SSD-Pflege" im Traumzyklus (nach T110.10)
+- **T110.23 (neu):** Refresh-Automatisierung mit Freigabe (nach T110.11)
+
+### 3.6 A2A und Agenten-Regeln
 - Kommunikation der Agenten läuft über den **Agent-Bus** (`:18799`), nicht über gemeinsame Dateisysteme (Vault `Migrationsplan` §2). Zeratul (Hermes, omarchy) kennt alle Hosts; Kerrigan/Nemesis kennen omarchy nicht.
 - Vault `60_agents/NETZ-REGELN.md`: Tabelle Agent ↔ Host ↔ Arbeitsverzeichnis ↔ Schreibziel ↔ Verbote ↔ Backup. Das Feature liest sie für Seite „Agenten“ (nur Anzeige).
 - Kein Modell-Download durch Agenten ohne Freigabe: **keine technische Sperre** in diesem Epic (P97-adjacent), aber der Traumzyklus meldet HF-/Ollama-Wachstum > 10 GB/Woche als Alarm.
@@ -109,8 +152,11 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - [ ] **T110.11** Fix-Allowlist + Ausführungsrahmen (nice, Timeout, Protokoll, Snapshot); Fixes versioniert. **K11**
 - [ ] **T110.12** `approvals`-Freigaben mit Plan (Befehl, Rückweg, Risiko); Push nur bei `crit`. **K12**
 - [ ] **T110.13** Report → Vault `50_journal/traeume/` über den Server-Weg (Commit-Regel). **K13**
-- [ ] **T110.14** Seiten „Agenten“, „Workflows“, „Datenbanken“, „Sicherheit“, „Träume“. **K14**
+- [ ] **T110.14** Seiten „Agenten", „Workflows", „Datenbanken", „Sicherheit", „Träume". **K14**
 - [ ] **T110.15** Historien-Test: Inventur-Funde vom 01.12. zurückgerechnet (AC-P110-6). **K15**
+- [ ] **T110.21** Sammler für SSD-Lesemuster und Lesegeschwindigkeit (`atime`-Scan, `fio`/`hdparm`-Test, SMART-Werte). **K21** *(neu 27.12.2026, nach Kais SSD-Fund)*
+- [ ] **T110.22** Prüfreihe „SSD-Pflege" im Traumzyklus: Lesemuster großer Dateien, Lesegeschwindigkeits-Degradation, SMART-Werte. **K22** *(neu 27.12.2026)*
+- [ ] **T110.23** Refresh-Automatisierung mit Freigabe: Neuschreiben großer, häufig gelesener Dateien (`.gguf`, `.safetensors`, `.bin` > 10 GB). **K23** *(neu 27.12.2026)*
 
 **M3 — Drift und Robustheit (2–3 Wochen)**
 - [ ] **T110.16** Prüfreihe Konfig-Drift (Ports ↔ Soll, fstab, Unit-Pfade, Cron → Skript). **K16**
@@ -129,6 +175,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - **AC-P110-6:** Historien-Test: mit den Daten vom 01.12. meldet der Lauf leere tgz-Snapshots (128 B), rsync-23 (Snapshot-Stempel 02.09.), Root 96 %, `/srv/securesight.ai` ohne zweite Kopie.
 - **AC-P110-7:** Kein Sammler braucht root; wo SMART nicht lesbar ist, steht „keine Berechtigung“ statt 0. Keine Eingabe aus der PWA erreicht eine Shell.
 - **AC-P110-8:** Alertmanager und Hub alarmieren dieselbe Regel nicht doppelt (eine Quelle, in ADR-0150 festgehalten).
+- **AC-P110-9 (neu 27.12.2026):** Traumzyklus erkennt große Dateien (> 10 GB), die häufig gelesen werden (> 50 vollständige Lesevorgänge/Woche), und schlägt Refresh vor. Lesegeschwindigkeits-Degradation > 30% über 30 Tage ist ein Alarm. Ein Refresh (Neuschreiben) mit Freigabe stellt die Lesegeschwindigkeit wieder her (gemessen vor/nach).
 
 ## 6. Premortem
 

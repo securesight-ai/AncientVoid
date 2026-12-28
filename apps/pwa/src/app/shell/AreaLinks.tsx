@@ -33,6 +33,7 @@ export const pageLabels = {
   vault: tApp("dock.vault"), media: tApp("dock.media"), analyse: tApp("dock.analyse"), mockups: t("mockups.title"),
   statistics: t("dock.statistics"), terminal: tApp("dock.terminal"), pentest: tApp("dock.pentest"),
   releasenotes: tApp("dock.releasenotes"), status: tApp("dock.providerStatus"), pc: tApp("shell.area_pc"),
+  netz: "Netz",
 };
 
 export function areaEntries(area: Area, prefs: SidebarPreferences): string[] {
