@@ -1,5 +1,13 @@
 # Stand
 
+## Routing-Journal (28.12.2026, EPIC-P102 T102.4)
+
+Journal mit Rückmeldung (`apps/hub/src/features/routing/`) und Router-Datensatz mit Rechtefeld je Merkmal
+(`packages/contracts/src/routing/`, Nachtrag in ADR-0159). Noch ruft niemand das Journal auf: Das kommt mit T102.6
+(Swarm) und T102.8 (ralph); erst dann ist AC-P102-4 „jede Entscheidung“ erfüllt.
+Der lokale Branch `feat/p102-routing-stufe-1` (ungepusht) ist nicht übernommen: Für T102.6 bis T102.9 enthält er nur
+Testdateien, die ihre Funktionen selbst definieren. Nächstes: T102.5 (seine Skill-Karten als Entwurf prüfen), dann T102.6.
+
 ## Sessions-Modal: Karten (28.12.2026, `sim/P0032`, BUG-0510)
 
 Git-Kürzel stehen in einer Zeile, die überfahrene Karte hebt sich mit glühendem Rand ab. Anheften, Archivieren und Löschen
