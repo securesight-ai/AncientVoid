@@ -29,13 +29,13 @@ superseded_by:
 
 - V2 2026-12-28
   - **Context:** Branch fix/terminal-chunk-nach-update, E2E-Test-Hub (Playwright, desktop und mobile)
-  - **Change:** Hub 404 für fehlende /assets/*; SW ohne HTML unter Asset-Adressen, bei 404 die gecachte Fassung, Cache v7; Terminal im Leerlauf vorladen (requestIdleCallback, spätestens 3 s); bei Fehlschlag einmal selbst neu laden (Sperre 60 s)
+  - **Change:** Hub 404 für fehlende /assets/*; SW ohne HTML unter Asset-Adressen, bei 404 die gecachte Fassung, Cache v7; Terminal im Leerlauf vorladen (`app/preload-terminal.ts`, requestIdleCallback, spätestens 3 s). Ein erster Entwurf lud bei Fehlschlag einmal selbst neu (Sperre über sessionStorage); verworfen, weil `presentation/` laut check:architektur (N19, N25) kein sessionStorage und keine weiteren Promise-Ketten haben darf und der Fall ohnehin durch Vorladen, SW und 404 abgedeckt ist
   - **Why:** V1
   - **Hypothesis:** Ist das Terminal vor dem Update im Speicher, braucht ein alter Tab die gelöschte Datei nicht mehr
   - **Expected (before the test):** neuer E2E-Fall „Tab von vor dem Hub-Update“ rot ohne Vorladen, grün mit; 404-Unit-Test grün
   - **Result:** wie erwartet: ohne Vorladen 1 von 1 rot, mit Vorladen 4 von 4 grün (beide Fälle, beide Ansichten); app-compression.test.ts 4 von 4
   - **Decision:** adopted
-  - **Evidence:** e2e/specs/terminal.spec.ts, apps/hub/test/app-compression.test.ts, Commit 8843fc385
+  - **Evidence:** e2e/specs/terminal.spec.ts, apps/hub/test/app-compression.test.ts, Branch fix/terminal-chunk-nach-update (PR #1971)
 
 <!-- Next attempt; replace this comment with it:
 - V1 YYYY-MM-DD
