@@ -22,6 +22,7 @@ export function OverviewCard({ model, session: s }: { model: OverviewModel; sess
       moved={model.moved.current.has(`${s.hostId ?? ""}:${s.id}`)}
       inWindow={model.windowKeys.has(targetKey({ kind: "session", sessionId: s.id, ...(hostId ? { hostId } : {}) }))}
       tileNo={model.tileNos?.get(`${hostId ?? ""}:${s.id}`)}
+      deskNo={model.deskNos.get(`${hostId ?? ""}:${s.id}`)}
       onArchive={model.archive}
       onPin={model.pin}
       onDone={model.done}

@@ -12,6 +12,8 @@ import type { StatusNotesStore } from "../features/session/application/status-no
 import { remoteHost } from "../shared/session/host.ts";
 import { preselectProject } from "../features/new-session/infrastructure/prefill.ts";
 import { pageHash, sessionHash } from "./route.ts";
+import { openLayer } from "./layers.ts";
+import { canDetach } from "./windows/DetachButton.tsx";
 import { appHttp } from "../shared/session/http.ts";
 
 
@@ -58,6 +60,8 @@ export function wireCommandsFeature(opts: {
       openContent: opts.openContent,
       setOverviewFilter: opts.setOverviewFilter,
       requestCodeSearch: opts.requestCodeSearch,
+      openLayer,
+      canOpenDesk: canDetach,
     },
   });
 }

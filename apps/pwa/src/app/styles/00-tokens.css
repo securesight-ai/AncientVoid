@@ -202,6 +202,7 @@
   --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.1);
 
   /* ─── Ebenen-Leiter (z-index nur über diese Tokens, css-tokens.test.ts (d)) ─── */
+  --z-backdrop: -1; /* Hintergrund der App, hinter allem (67-backdrop.css) */
   --z-base: 1;
   --z-sticky: 10;
   --z-dock: 20;

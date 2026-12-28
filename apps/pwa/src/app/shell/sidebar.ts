@@ -1,4 +1,5 @@
 import type { ListPage } from "../route.ts";
+import { deskKey, deskNo } from "../desks/desks.ts";
 import type { TabIconName } from "../TabIcon.tsx";
 
 /** In der Vorgabereihenfolge (EPIC-P128 T128.2). Alles ab „swarms“ ist in der Leiste zunächst verborgen, siehe `DEFAULT_HIDDEN`. */
@@ -69,7 +70,13 @@ export function parseSidebar(raw: string | null, narrow = false): SidebarPrefere
 }
 
 const isNarrow = () => typeof matchMedia === "function" && matchMedia("(max-width: 699px)").matches;
-export const loadSidebar = () => parseSidebar(localStorage.getItem(SIDEBAR_KEY), isNarrow());
+/** EPIC-P128 T128.16: nur „eingeklappt“ gilt je Bildschirm; ein neuer übernimmt den Stand von Bildschirm 1. */
+const MINIMIZED_KEY = "ancientvoid.sidebarMinimized";
+export function loadSidebar(): SidebarPreferences {
+  const prefs = parseSidebar(localStorage.getItem(SIDEBAR_KEY), isNarrow());
+  const own = deskNo() > 1 ? localStorage.getItem(deskKey(MINIMIZED_KEY)) : null;
+  return own === null ? prefs : { ...prefs, minimized: own === "1" };
+}
 /** Die Vorgabe dieses Geräts; `minimized` bleibt, wie es war. */
 export const defaultSidebar = (minimized: boolean): SidebarPreferences => ({ ...parseSidebar(null, isNarrow()), minimized });
 
@@ -79,6 +86,8 @@ export function serializeSidebar({ order, hidden, minimized }: SidebarPreference
   return JSON.stringify({ v: 2, ...(untouched ? {} : { order, hidden }), minimized });
 }
 export function saveSidebar(value: SidebarPreferences): void {
-  localStorage.setItem(SIDEBAR_KEY, serializeSidebar(value, isNarrow()));
+  const shared = deskNo() > 1 ? { ...value, minimized: parseSidebar(localStorage.getItem(SIDEBAR_KEY)).minimized } : value;
+  if (deskNo() > 1) localStorage.setItem(deskKey(MINIMIZED_KEY), value.minimized ? "1" : "0");
+  localStorage.setItem(SIDEBAR_KEY, serializeSidebar(shared, isNarrow()));
   for (const fn of sidebarListeners) fn();
 }

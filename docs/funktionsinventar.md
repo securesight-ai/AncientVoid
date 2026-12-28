@@ -5,7 +5,8 @@
 **Prüfung 2026-12-28:** EPIC-P128 Paket 1. Neu: G94 (Sessions-Modal, ersetzt die Textliste hinter demselben Knopf) und G95
 (Vorgabe der Seitenleiste). Swarms, Fabric, Medien, Analyse, Statistik, Release-Notes, Pentest und „Am PC eintippen“ stehen am
 PC ab Werk nicht mehr in der Leiste: Weg über die Suche oder nach dem Einblenden unter Einstellungen → Sidebar. „PC: Leiste“
-meint bei ihnen den eingeblendeten Eintrag. Am Handy ändert sich nichts. Keine Funktion entfällt.
+meint bei ihnen den eingeblendeten Eintrag. Am Handy ändert sich nichts. Keine Funktion entfällt. Paket 2 und 3: G96 (weitere
+Bildschirme) und G97 (Hintergrund) sind neu.
 
 **Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
 läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
@@ -168,6 +169,8 @@ Werkzeugseiten füllen die Detailspalte.
 | G93 | Starter-Eintrag öffnen: ein Tipp unter „Apps“ startet die App am Rechner des Hubs mit dem Aufruf des Starters — einmal je Besuch; die Seite sagt es, nennt bei Scheitern den Grund und bietet „Erneut öffnen“; fehlt der Eintrag im Starter, „Eintrag entfernen“. Das Symbol ist das aus dem Starter, vom Hub als Datei geliefert; ohne bleibt das der Liste. Nur der Mensch: ein Agenten-Token liest und startet nicht (403) | Dock „Mehr“ → „Apps“; PC: Leiste „Apps“; Seite `#/apps/<uuid>` | EPIC-P125 / ADR-0167 | spec:apps-starter.spec.ts |
 | G94 | Sessions-Modal: alle Karten im Raster, Filter nach Titel, Projekt, PR und Agent, Zustände, Archiv; öffnet im zuletzt gewählten Fenster, eine offene Session tauscht den Platz | PC/Tablet: Leiste → „Sessions“ | EPIC-P128 | spec:sessions-modal.spec.ts |
 | G95 | Seitenleiste ordnen, ein- und ausblenden, zurücksetzen; angepasste ältere Stände bleiben | Einstellungen → Sidebar | EPIC-P128 | spec:seitenmenue.spec.ts |
+| G96 | Weiterer Bildschirm: volle App in einem weiteren Browserfenster, Sessions tauschen und verschieben, geschlossene wieder öffnen (ab 1280 px) | Leistenfuß „Weiterer Bildschirm“, Kachelleiste „Auf Bildschirm …“, Schnellsuche | EPIC-P128 | spec:bildschirme.spec.ts |
+| G97 | Würfel und Farbverlauf im Hintergrund einzeln ein- und ausschalten | Einstellungen → Darstellung | EPIC-P128 | spec:backdrop.spec.ts |
 
 ## Session
 

@@ -1,4 +1,5 @@
 import { WorkspaceTile } from "./WorkspaceTile.tsx";
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Page } from "../Dock.tsx";
 import type { DropPoint } from "../windows/drag.ts";
@@ -22,7 +23,10 @@ export function TileWorkspace({
   onToggleList,
   onPopout,
   onSwitchToken,
+  deskMenu,
 }: {
+  /** EPIC-P128 T128.18: „Auf Bildschirm …“ für die gewählte Kachel. */
+  deskMenu?: ComponentChildren;
   onSwitchToken: () => void;
   /** EPIC-P34 T34.10: die Session der Kachel in ein eigenes Fenster legen. */
   onPopout?: (index: number, drop?: DropPoint) => void;
@@ -181,6 +185,7 @@ export function TileWorkspace({
           <Chip title={`Nächstes Layout (${comboLabel("app.layout")})`} data-shortcut="app.layout" onClick={() => onChange(cycleLayout(ws, 1))}>
             {tApp("app.layout")}
           </Chip>
+          {deskMenu}
           <Chip title={`Fokussierte Kachel schließen (${comboLabel("workspace.tile-close")})`} data-shortcut="workspace.tile-close" onClick={() => onChange(closeTile(ws, ws.focus))}>
             {tApp("app.close_x")}
           </Chip>

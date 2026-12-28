@@ -60,11 +60,12 @@ import {
   subscribeSidebar,
 } from "./shell/sidebar.ts";
 import {
-  getOpenWindows,
+  getPanelWindows,
   openPopout,
   windowGeometry,
 } from "./windows/windows.ts";
-import { parseWorkspace, tileFractions } from "./workspace/tiles.ts";
+import { deskNo, readDesk } from "./desks/desks.ts";
+import { tileFractions } from "./workspace/tiles.ts";
 import type { WindowTarget } from "./windows/protocol.ts";
 import { appHttp } from "../shared/session/http.ts";
 
@@ -87,9 +88,9 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
   return createSettingsFeature({
     window: {
       openPopout: opts.openPopout,
-      getOpenWindows,
+      getOpenWindows: () => getPanelWindows(),
       windowGeometry,
-      parseWorkspace: (raw) => parseWorkspace(raw),
+      readWorkspace: () => readDesk(localStorage, deskNo()),
       tileFractions,
       loadSidebar,
       saveSidebar,

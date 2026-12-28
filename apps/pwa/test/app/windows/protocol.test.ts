@@ -174,3 +174,33 @@ describe("Projekt-Datei-Fenster (EPIC-P46 T46.8)", () => {
     expect(parseWindowMessage({ type: "hello", id: "w", target: { kind: "file", path: "x.md" } })).toBeNull();
   });
 });
+
+describe("Bildschirme im Fensterprotokoll (EPIC-P128 T128.16)", () => {
+  const good = [
+    { type: "hello", id: "w", target: { kind: "desk", desk: 2 } },
+    { type: "swap", id: "w", to: 2, want: { sessionId: "a" }, give: null },
+    { type: "swap", id: "w", to: 1, want: { sessionId: "a", hostId: "h" }, give: { sessionId: "b", content: { kind: "session", tab: "diff" } } },
+    { type: "put", id: "w", to: 3, ref: { sessionId: "a" } },
+  ];
+  it("gültige Nachrichten kommen unverändert an, die Adresse trägt nur die Nummer", () => {
+    for (const msg of good) expect(parseWindowMessage(msg)).toEqual(msg);
+    expect(popoutUrl({ kind: "desk", desk: 1 })).toBe("/");
+    expect(popoutUrl({ kind: "desk", desk: 3 })).toBe("/?desk=3");
+    expect(targetKey({ kind: "desk", desk: 3 })).toBe("desk:3");
+  });
+  it("falsche Nummern, fehlende Sessions und unbekannte Inhalte fallen weg", () => {
+    for (const bad of [
+      { ...good[0], target: { kind: "desk", desk: 0 } },
+      { ...good[0], target: { kind: "desk", desk: "2" } },
+      { ...good[1], to: 1.5 },
+      { ...good[1], want: { sessionId: "" } },
+      { ...good[1], give: undefined },
+      { ...good[1], give: { sessionId: 7 } },
+      { ...good[2], give: { sessionId: "b", content: { kind: "fremd" } } },
+      { ...good[3], ref: null },
+      { ...good[3], ref: { sessionId: "", content: { kind: "page", page: "vault" } } },
+    ]) expect(parseWindowMessage(bad), JSON.stringify(bad)).toBeNull();
+    // Unbekannte Felder wandern nicht mit.
+    expect(parseWindowMessage({ ...good[1], token: "x", want: { sessionId: "a", token: "x" } })).toEqual(good[1]);
+  });
+});

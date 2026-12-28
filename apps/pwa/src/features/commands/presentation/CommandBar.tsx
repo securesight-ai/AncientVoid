@@ -42,6 +42,7 @@ export function CommandBar({
       ? []
       : quickMatches(text, {
           ...sources,
+          desks: shell.canOpenDesk(),
           sourceRefs: shell.sourcesOf(here.sessionId ?? "new"),
           notes: sources.sessions.flatMap((s) => {
             const note = shell.readStatusNote(s.id);
@@ -71,7 +72,8 @@ export function CommandBar({
       setOpen(false);
       setText("");
     }
-    if (target.kind === "quelle") shell.jumpToSource(target);
+    if (target.kind === "ebene") shell.openLayer(target.layer);
+    else if (target.kind === "quelle") shell.jumpToSource(target);
     else if (target.kind === "statusnotiz") {
       deviceSession.set("ancientvoid.open-status-note", target.sessionId);
       runClientStep(shell, { op: "session.open", sessionId: target.sessionId, hostId: target.hostId });

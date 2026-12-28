@@ -5,7 +5,7 @@ import { displayLabel } from "../../features/session/domain/display-state.ts";
 import type { TileRef } from "../workspace/tiles.ts";
 import { useHubStatus } from "./hub-status.ts";
 import { connDotClass, connectionLabel, ReconnectButton } from "./ConnectionBadge.tsx";
-import { useOpenWindows } from "../windows/windows.ts";
+import { usePanelWindows } from "../windows/windows.ts";
 import { countSessions, fleetSummary } from "./status-summary.ts";
 import { projectName } from "../project-name.ts";
 import { tApp } from "../i18n.ts";
@@ -18,7 +18,7 @@ export function HubStatusDetails({ focused, onOpenApprovals, onOpenStatus }: {
   const hub = useHubStatus(100);
   const counts = countSessions(hub.sessions);
   // EPIC-P43 T43.7 (ADR-0068): wie viele eigene Fenster gerade leben.
-  const windows = Object.keys(useOpenWindows()).length;
+  const windows = Object.keys(usePanelWindows()).length;
   const fleet = fleetSummary(hub.hosts);
   const session = focused ? hub.sessions.find((s) => s.id === focused.sessionId && remoteHost(s.hostId) === (focused.hostId ?? null)) : undefined;
   // Voller Fokus-Text für den Tooltip — die Leiste selbst behält die Ellipsis aus Platzgründen.

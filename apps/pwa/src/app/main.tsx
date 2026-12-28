@@ -38,6 +38,7 @@ import {
   saveSoundSettings,
   soundPlayer,
 } from "./audio.ts";
+import { installSoundLeader, soundLeader } from "./sound-leader.ts";
 import { installLinkPolicy } from "./link-policy.ts";
 import { copyImageIntoSystem, copyIntoShelf, copyTextIntoSystem } from "./clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
@@ -47,7 +48,7 @@ const { Providers } = wirePwaFrame({
   clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem, copyTextIntoSystem } },
   settingsSound: {
     SOUND_OPTIONS, loadSoundSettings, saveSoundSettings,
-    preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundPlayer.playCategory(category),
+    preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundLeader() && soundPlayer.playCategory(category),
   },
   settingsPushDevice: { pushSupport, readPrefs, writePrefs, subscribeThisDevice, unsubscribeThisDevice },
   shortcutHintsOn, applyShortcutHints,
@@ -86,6 +87,10 @@ import { useRestoreLayout } from "./use-restore-layout.ts";
 import { useRouteTile } from "./use-route-tile.ts";
 import { SHELL_INTEREST, useHubPoll } from "./hub-poll.ts";
 import { ConnectionBadge } from "./shell/ConnectionBadge.tsx";
+import { isSessionTile } from "./desks/desks.ts";
+import { DeskMoveMenu } from "./desks/DeskMoveMenu.tsx";
+import { DeskRestore } from "./desks/DeskRestore.tsx";
+import { useDesks } from "./desks/use-desks.ts";
 import { useViewShortcuts } from "./use-view-shortcuts.ts";
 import { useWorkspace } from "./use-workspace.ts";
 bootPaint({
@@ -113,7 +118,8 @@ function Main() {
 
   const { ws, changeWorkspace, latest, listCollapsed, toggleListCollapsed } = useWorkspace({ letzterHash });
   useRestoreLayout(latest);
-  const { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice } = usePopoutWindows(latest);
+  const { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice, noteBlocked } = usePopoutWindows(latest);
+  const { openDesk, moveTile } = useDesks(latest, noteBlocked);
   const openFromList = useOpenFromList<SessionRecord>({ ws, changeWorkspace, setRoute });
   const openPhone = (session: SessionRecord, opts?: { seq?: number }) => {
     rememberSession(tileRefOf(session));
@@ -167,6 +173,7 @@ function Main() {
           onDiscard={(refs) => changeWorkspace(refs.reduce((acc, ref) => forgetDetached(acc, ref), ws))}
         />
       )}
+      {wide && <DeskRestore onBlocked={() => setPopoutNotice(blockedNotice)} />}
       {popoutNotice && (
         <div class="popout-notice" role="alert">
           {popoutNotice}{" "}
@@ -203,6 +210,7 @@ function Main() {
                 onToggleList={toggleListCollapsed}
               ws={ws}
               onChange={changeWorkspace}
+              deskMenu={<DeskMoveMenu disabled={!isSessionTile(visibleTiles(ws)[ws.focus] ?? null)} onMove={(desk) => moveTile(ws.focus, desk)} onNew={() => void openDesk(ws.focus)} />}
               onPopout={(index, drop) => void popoutTile(index, drop)}
               onNavigate={(page) => {
                 location.hash = pageHash(page);
@@ -278,6 +286,8 @@ if (shared) {
 
 // BUG-0445: Tastatur-Schutz vor dem ersten Render verdrahten (focusin + pointerdown).
 installiereTastaturSchutz();
+
+if (!isPopoutWindow()) installSoundLeader();
 
 // EPIC-P34 T34.10: `/?window=1` ist ein eigenes Fenster — nur die schlanke Hülle, nie das Hauptfenster.
 render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}</Providers>, document.getElementById("app")!);

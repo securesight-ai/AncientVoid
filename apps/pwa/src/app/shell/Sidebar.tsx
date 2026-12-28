@@ -33,6 +33,7 @@ export function Sidebar({ active, onNavigate, activeApp = null, onOpenApp }: { a
       <AppRailGroup active={activeApp} onOpen={onOpenApp} />
     </div>
     <div data-area="account" role="group" aria-label={areaLabels.account} hidden={prefs.minimized}>
+      <button type="button" class="dock-item desk-open" title={tApp("windows.desk_new")} aria-label={tApp("windows.desk_new")} onClick={() => openLayer("desk")}><TabIcon name="schirm" /></button>
       {!prefs.hidden.includes("settings") && (
         <button type="button" class={`dock-item${active === "settings" ? " active" : ""}`} title={tApp("dock.settings")} aria-label={tApp("dock.settings")} data-sidebar-id="settings" onClick={() => onNavigate("settings")}>
           <TabIcon name="einstellungen" />

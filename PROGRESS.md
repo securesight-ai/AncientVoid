@@ -27,7 +27,7 @@ Mehr E2E-Worker im Nightly ist nicht gemessen.
 
 ## Arbeitsplatz P128 (28.12.2026)
 
-In Umsetzung, sechs Pakete laut EPIC-P128. Fertig sind Paket 1 und 2: Öffnen im zuletzt gewählten Fenster mit Tausch, das
-Sessions-Modal, die Vorgabe der Seitenleiste, der Würfel überall und der Hintergrund mit Schaltern. Als Nächstes
-Paket 3 (mehrere Bildschirme).
+In Umsetzung, sechs Pakete laut EPIC-P128. Fertig sind Paket 1 bis 3: Öffnen im zuletzt gewählten Fenster mit Tausch, das
+Sessions-Modal, die Vorgabe der Seitenleiste, der Würfel überall, der Hintergrund mit Schaltern und
+weitere Bildschirme. Als Nächstes Paket 4 (Tasten und Sprache). Offen: Messung mit drei Bildschirmen auf ruhigem Rechner.
 Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`.

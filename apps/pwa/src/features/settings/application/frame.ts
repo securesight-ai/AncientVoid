@@ -32,7 +32,8 @@ export type SettingsWindowFrame = {
   openPopout: (target: SettingsWindowTarget, drop?: undefined, placement?: WindowGeometry) => Promise<PopoutResult>;
   getOpenWindows: () => Record<string, { id: string; target: SettingsWindowTarget; lastSeen: number }>;
   windowGeometry: (target: SettingsWindowTarget) => WindowGeometry;
-  parseWorkspace: (raw: string | null) => {
+  /** Layout dieses Bildschirms, wie es gespeichert ist. */
+  readWorkspace: () => {
     layout: Layout;
     sizes?: { col?: number; row?: number; col2?: number };
   };

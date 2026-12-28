@@ -7,6 +7,9 @@
   padding: 0;
   display: block;
   overflow: hidden;
+  /* Der Hintergrund liegt hier noch einmal (67-backdrop.css), die Seite darunter scheint nicht durch. */
+  background: var(--bg);
+  isolation: isolate;
   animation: sessions-modal-in var(--motion-base) var(--ease-out);
 }
 .sessions-modal:focus { outline: none; }
