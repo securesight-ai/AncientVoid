@@ -3,11 +3,13 @@
  * den Messwert-Port, Soll aus der Datei im Paket, die Abzüge hinter Sammler und Abzug-Port, Restic hinter den
  * Stempel-Port.
  */
+import type { NotificationDraft } from "@ancientvoid/contracts";
+import { createSqliteGemeldet } from "../features/netz/infrastructure/gemeldet-store.ts";
 import { fileURLToPath } from "node:url";
 import { homedir, hostname } from "node:os";
 import { resolve } from "node:path";
 import { toHostId, type NetzDatenorte } from "@ancientvoid/contracts";
-import type { createJsonLogger } from "../shared/logging/index.ts";
+import { createJsonLogger } from "../shared/logging/index.ts";
 import type { HubConfig } from "./config.ts";
 import type { HubDatabase } from "./db.ts";
 import { createNetzAbzugSammler, type NetzAbzugSammler } from "../features/netz/application/sammler.ts";
@@ -77,6 +79,8 @@ export function wireNetz(input: {
   datei?: NetzDatenorte | undefined;
   /** Die Freigabe-Warteschlange; ohne sie gibt es keinen Traumzyklus. */
   warteschlange?: (TraumWarteschlange & { logger: NetzLogger }) | undefined;
+  /** Legt eine Hub-Meldung an (Glocke und Push). */
+  melden?: (draft: NotificationDraft) => void;
 }): NetzFeature {
   const { config } = input;
   const lokal = createNetzAbzugSicht(createSqliteNetzStore(input.db), Date.now);
@@ -95,6 +99,10 @@ export function wireNetz(input: {
     stempel: createNetzStempelPort({ abzug, restic: input.sammler?.restic ?? null }),
     sammelt: input.sammler !== undefined,
     now: () => new Date(),
+    push:
+      input.sammler !== undefined && input.melden
+        ? { gemeldet: createSqliteGemeldet(input.db), melden: input.melden, logger: createJsonLogger({ fields: { service: "netz" } }) }
+        : null,
     traum:
       config.netz.traum.enabled && input.sammler !== undefined && input.warteschlange
         ? {

@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { NetzTraumReport } from "@ancientvoid/contracts";
 import { traumBefunde, type TraumHost } from "../../../src/features/netz/domain/traum.ts";
+import { fstabMounts, liesAbzug, mounts } from "../../../src/features/netz/infrastructure/abzug.ts";
 import { ABZUG, NACHT } from "../../support/netz-abzug.ts";
 import { configuredHostId, netzRoutenWerkzeug, quelle } from "../../support/netz-routes.ts";
 
@@ -12,8 +13,8 @@ afterEach(aufraeumen);
 
 const JETZT = Date.UTC(2026, 11, 28, 4, 0);
 const GIB = 1024 ** 3;
-const leer: TraumHost = { host: "h", alarme: [], dienste: [], nacht: null };
-const nacht = { ts: JETZT, tmp: [], bak: [], logs: [], journalBytes: null, meldungen: [] };
+const leer: TraumHost = { host: "h", alarme: [], dienste: [], nacht: null, ohneKopie: [] };
+const nacht = { ts: JETZT, tmp: [], bak: [], logs: [], journalBytes: null, fstab: [], mounts: [], fehlkonfig: [], meldungen: [] };
 
 describe("traumBefunde (T110.10)", () => {
   it("eine langsam lesende Datei bekommt das Refresh-Kommando, sicher als ein Argument", () => {
@@ -32,6 +33,25 @@ describe("traumBefunde (T110.10)", () => {
       ["logs", "info", "journalctl --vacuum-size=1G"],
       ["tote_dateien", "info", null],
     ]);
+  });
+});
+
+describe("Drift und Fehlkonfiguration (T110.16, T110.17)", () => {
+  it("ein fstab-Ziel ohne Mount und eine Unit ins Leere stehen im Bericht; ohne gelesene Mounts folgt nichts", () => {
+    const mit = { ...nacht, fstab: ["/", "/daten"], mounts: ["/"], fehlkonfig: [{ art: "unit", name: "a.service", fehlt: "/opt/a" }] as const };
+    expect(traumBefunde({ ...leer, nacht: mit }, JETZT).map((b) => [b.reihe, b.gegenstand])).toEqual([
+      ["drift", "/daten"],
+      ["fehlkonfig", "a.service → /opt/a"],
+    ]);
+    expect(traumBefunde({ ...leer, nacht: { ...mit, mounts: [], fehlkonfig: [] } }, JETZT)).toEqual([]);
+  });
+
+  it("liest fstab ohne Swap und noauto, mit maskierten Leerzeichen", () => {
+    const abzug = liesAbzug(
+      "@@ netz-probe\nversion=1\nmodus=nacht\n@@ dateisystem/fstab\nUUID=1 / btrfs rw 0 0\nUUID=2 none swap sw 0 0\n//nas/x /mnt/nas cifs noauto,rw 0 0\n/dev/sdb1 /mnt/mit\\040Platz ext4 rw 0 0\n@@ dateisystem/mounts\n/ /dev/x btrfs\n/mnt/mit\\x20Platz /dev/sdb1 ext4",
+    );
+    expect(fstabMounts(abzug)).toEqual(["/", "/mnt/mit Platz"]);
+    expect(mounts(abzug)).toEqual(["/", "/mnt/mit Platz"]);
   });
 });
 

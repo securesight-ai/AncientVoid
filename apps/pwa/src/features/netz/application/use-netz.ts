@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { NetzDatenorteReport, NetzDiensteReport, NetzKlasse, NetzStateReport } from "@ancientvoid/contracts";
+import type { NetzDatenorteReport, NetzDiensteReport, NetzKlasse, NetzStateReport, NetzTraeumeReport, NetzTraumReport } from "@ancientvoid/contracts";
 import { useNetzFrame } from "./frame-context.ts";
 import { parseNetzFilter, type NetzFilter } from "../domain/netz-model.ts";
 import type { NetzTab } from "../domain/netz-tabs.ts";
@@ -57,7 +57,7 @@ export function useNetzBericht<T>(laden: () => Promise<T>, aktiv: boolean, taktM
 
 const FILTER_KEY = "ancientvoid.netz.v1";
 /** Der Zustand ist der kleine Bericht (unter 4 KB) und wechselt langsam; die Listen holt nur der Reiter, der sie zeigt. */
-const TAKT = { zustand: 15_000, dienste: 30_000, datenorte: 60_000 } as const;
+const TAKT = { zustand: 15_000, dienste: 30_000, datenorte: 60_000, traeume: 60_000 } as const;
 
 /** Der Host-Filter, gerätelokal: beim ersten Rendern gelesen, bei jeder Wahl gespeichert. */
 export function useNetzFilter(): [NetzFilter, (next: NetzFilter) => void] {
@@ -76,6 +76,9 @@ export interface NetzSeite {
   dienste: NetzBericht<NetzDiensteReport>;
   /** Nur gelesen, solange der Reiter „Datenorte“ offen ist — die Klasse ist Teil der Abfrage. */
   datenorte: NetzBericht<NetzDatenorteReport>;
+  /** Nur gelesen, solange der Reiter „Träume“ offen ist. */
+  traum: NetzBericht<NetzTraumReport>;
+  traeume: NetzBericht<NetzTraeumeReport>;
   klasse: NetzKlasse | null;
   setKlasse: (next: NetzKlasse | null) => void;
 }
@@ -88,6 +91,8 @@ export function useNetzSeite(tab: NetzTab | null): NetzSeite {
     zustand: useNetzBericht(api.zustand, true, TAKT.zustand),
     dienste: useNetzBericht(api.dienste, tab === "hardware" || tab === "dienste", TAKT.dienste),
     datenorte: useNetzBericht(() => api.datenorte(klasse), tab === "datenorte", TAKT.datenorte, klasse ?? ""),
+    traum: useNetzBericht(api.traum, tab === "traeume", TAKT.traeume),
+    traeume: useNetzBericht(api.traeume, tab === "traeume", TAKT.traeume),
     klasse,
     setKlasse,
   };

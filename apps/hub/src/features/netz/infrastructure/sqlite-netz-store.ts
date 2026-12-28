@@ -7,7 +7,7 @@ import { NETZ_LESE, type LeseMessung } from "../domain/leserate.ts";
 import { meldungen } from "../domain/abzug.ts";
 import type { Abzug, NetzDienstStand, RaidFehler, Socket, StempelZeile } from "../domain/abzug.ts";
 import type { NetzStore } from "../application/ports.ts";
-import { container, dateien, einheiten, journalBytes, raid, sockets, stempel } from "./abzug.ts";
+import { container, dateien, einheiten, fehlkonfig, fstabMounts, journalBytes, mounts, raid, sockets, stempel } from "./abzug.ts";
 import { dienststaende } from "../domain/dienste.ts";
 
 interface NetzStatement {
@@ -141,6 +141,9 @@ export function createSqliteNetzStore(db: NetzDb): NetzStore {
         bak: dateien(abzug, "dateien/bak"),
         logs: dateien(abzug, "logs/dateien"),
         journalBytes: journalBytes(abzug),
+        fstab: fstabMounts(abzug),
+        mounts: mounts(abzug),
+        fehlkonfig: fehlkonfig(abzug),
         meldungen: [...meldungen(abzug, "logs/"), ...meldungen(abzug, "dateien/")],
       };
     },

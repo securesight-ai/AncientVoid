@@ -18,6 +18,7 @@ import {
   inodes,
   journalBytes,
   leseraten,
+  fehlkonfig,
   liesAbzug,
   raid,
   sockets,
@@ -342,6 +343,34 @@ describe.skipIf(!LINUX)("die Sonde gegen Attrappen (EPIC-P110 T110.3): Skript un
     expect(leseraten(liesAbzug(stdout))).toEqual([expect.objectContaining({ pfad: gewichte, bytes: 11 * 1024 ** 3, bytesProSek: 134217728, fehler: null })]);
     // Vier Stichproben über die Datei verteilt, nicht nur ihr Anfang.
     expect((await readFile(join(home, "versatz"), "utf8")).split("\n").filter(Boolean)).toEqual(["skip=0", "skip=176", "skip=352", "skip=528"]);
+  });
+
+  it("fehlkonfig: eine Cron-Zeile ins Leere und eine Unit ohne ihre Datei — was nur gesperrt ist, zählt nicht", async () => {
+    const { skript, home, orte } = await sonde();
+    const bin = join(skript, "..", "bin");
+    await writeFile(join(bin, "crontab"), `#!/bin/sh\nprintf '%s\\n' "# x" "MAILTO=a" "0 3 * * * ${home}/gibt-es-nicht --x" "@reboot /bin/sh"\n`);
+    await writeFile(
+      join(bin, "systemctl"),
+      `#!/bin/sh
+[ "$1" = "--user" ] && exit 1
+case "$1" in
+  list-unit-files) echo "a.service enabled"; echo "b.timer enabled" ;;
+  show) case "$2$4" in
+      a.serviceExecStart) echo "{ path=${home}/fort ; argv[]=x ; ignore_errors=no ; }" ;;
+      b.timerUnit) echo "b.service" ;;
+      b.serviceLoadState) echo "not-found" ;;
+    esac ;;
+  list-units) ;;
+esac
+`,
+    );
+    const { stdout, stderr } = await laufen(skript, { ...orte, NETZ_MODUS: "nacht", NETZ_SUCHE: home, NETZ_LOG: home, NETZ_MODELLE: home });
+    expect(stderr).toBe("");
+    expect(fehlkonfig(liesAbzug(stdout))).toEqual([
+      { art: "unit", name: "a.service", fehlt: `${home}/fort` },
+      { art: "timer", name: "b.timer", fehlt: "b.service" },
+      { art: "cron", name: `0 3 * * * ${home}/gibt-es-nicht --x`, fehlt: `${home}/gibt-es-nicht` },
+    ]);
   });
 
   it("eine unbekannte Reihe endet mit Exit 2 und einer Meldung — auf stderr, nicht als Abzug", async () => {

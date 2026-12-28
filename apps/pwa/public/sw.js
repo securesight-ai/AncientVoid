@@ -188,7 +188,7 @@ self.addEventListener("push", (event) => {
   const text = (data.title ? { title: data.title, body: data.body ?? "" } : null)
     ?? (data.test ? { title: "AncientVoid — Test", body: "Push kommt auf diesem Gerät an." } : PUSH_TEXT[data.category] ?? PUSH_TEXT.error);
   const host = data.hostId && data.hostId !== "local" ? `/hosts/${encodeURIComponent(data.hostId)}` : "";
-  const url = data.sessionId ? `/#${host}/sessions/${encodeURIComponent(data.sessionId)}` : data.view === "access" ? "/#/einstellungen/zugaenge" : "/#/";
+  const url = data.sessionId ? `/#${host}/sessions/${encodeURIComponent(data.sessionId)}` : data.view === "access" ? "/#/einstellungen/zugaenge" : data.view === "netz" ? "/#/netz" : "/#/";
   // BUG-0223: ist ein App-Fenster sichtbar, übernimmt der In-App-Toast —
   // die OS-Meldung käme auf demselben Gerät sonst doppelt. Verdeckte oder
   // geschlossene Fenster bekommen weiterhin Push (dort sieht niemand den

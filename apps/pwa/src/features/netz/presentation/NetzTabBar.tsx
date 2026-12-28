@@ -7,6 +7,7 @@ const LABEL: Record<NetzTab | "uebersicht", NetzI18nKey> = {
   dienste: "netz.tab_dienste",
   backups: "netz.tab_backups",
   datenorte: "netz.tab_datenorte",
+  traeume: "netz.tab_traeume",
 };
 
 /**

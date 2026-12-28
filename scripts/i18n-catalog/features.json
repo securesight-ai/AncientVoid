@@ -8301,6 +8301,16 @@
       "en": "Backups"
     },
     {
+      "key": "netz.befund",
+      "de": "Befund",
+      "en": "Finding"
+    },
+    {
+      "key": "netz.befunde",
+      "de": "Befunde von jetzt",
+      "en": "Current findings"
+    },
+    {
       "key": "netz.bericht_unvollstaendig",
       "de": "Der Bericht ist unvollständig, nicht beruhigend — diese Quellen fehlen: {quellen}",
       "en": "The report is incomplete, not reassuring — these sources are missing: {quellen}"
@@ -8314,6 +8324,36 @@
       "key": "netz.dienst",
       "de": "Dienst",
       "en": "Service"
+    },
+    {
+      "key": "netz.fix_journal",
+      "de": "Journal kürzen",
+      "en": "Trim journal"
+    },
+    {
+      "key": "netz.fix_loeschen",
+      "de": "Datei löschen",
+      "en": "Delete file"
+    },
+    {
+      "key": "netz.fix_neu_schreiben",
+      "de": "Datei neu schreiben",
+      "en": "Rewrite file"
+    },
+    {
+      "key": "netz.fix_neustart",
+      "de": "Unit neu starten",
+      "en": "Restart unit"
+    },
+    {
+      "key": "netz.fix_tmp",
+      "de": "Arbeitsordner aufräumen",
+      "en": "Clean work folder"
+    },
+    {
+      "key": "netz.gegenstand",
+      "de": "Gegenstand",
+      "en": "Subject"
     },
     {
       "key": "netz.gesammelt",
@@ -8336,6 +8376,11 @@
       "en": " · expected as {name}"
     },
     {
+      "key": "netz.kein_protokoll",
+      "de": "Noch kein Vorhaben.",
+      "en": "No action yet."
+    },
+    {
       "key": "netz.kein_raid",
       "de": "Kein RAID gemeldet.",
       "en": "No RAID reported."
@@ -8349,6 +8394,11 @@
       "key": "netz.keine_backups_kurz",
       "de": "keine im Soll",
       "en": "none expected"
+    },
+    {
+      "key": "netz.keine_befunde",
+      "de": "Keine Befunde.",
+      "en": "No findings."
     },
     {
       "key": "netz.keine_dienste",
@@ -8401,6 +8451,31 @@
       "en": "Loading network state…"
     },
     {
+      "key": "netz.lauf_abgelehnt",
+      "de": "abgelehnt",
+      "en": "rejected"
+    },
+    {
+      "key": "netz.lauf_erledigt",
+      "de": "erledigt",
+      "en": "done"
+    },
+    {
+      "key": "netz.lauf_laeuft",
+      "de": "läuft",
+      "en": "running"
+    },
+    {
+      "key": "netz.lauf_offen",
+      "de": "wartet auf Freigabe",
+      "en": "waiting for approval"
+    },
+    {
+      "key": "netz.lauf_verfallen",
+      "de": "verfallen",
+      "en": "expired"
+    },
+    {
       "key": "netz.letzter_erfolg",
       "de": "Letzter Erfolg",
       "en": "Last success"
@@ -8431,6 +8506,11 @@
       "en": "No alarms."
     },
     {
+      "key": "netz.ohne_nachtlauf",
+      "de": "Ohne nächtliche Prüfung, also ungeprüft statt sauber: {hosts}",
+      "en": "No nightly check, so unchecked rather than clean: {hosts}"
+    },
+    {
       "key": "netz.pfad",
       "de": "Pfad",
       "en": "Path"
@@ -8444,6 +8524,11 @@
       "key": "netz.platten",
       "de": "Platten",
       "en": "Disks"
+    },
+    {
+      "key": "netz.protokoll",
+      "de": "Vorhaben der Traumläufe",
+      "en": "Actions of the dream runs"
     },
     {
       "key": "netz.quelle_abzug",
@@ -8489,6 +8574,41 @@
       "key": "netz.ram",
       "de": "RAM",
       "en": "RAM"
+    },
+    {
+      "key": "netz.reihe",
+      "de": "Prüfreihe",
+      "en": "Check"
+    },
+    {
+      "key": "netz.reihe_disk",
+      "de": "Platten",
+      "en": "Disks"
+    },
+    {
+      "key": "netz.reihe_drift",
+      "de": "Konfig-Drift",
+      "en": "Config drift"
+    },
+    {
+      "key": "netz.reihe_fehlkonfig",
+      "de": "Fehlkonfiguration",
+      "en": "Misconfiguration"
+    },
+    {
+      "key": "netz.reihe_logs",
+      "de": "Logs",
+      "en": "Logs"
+    },
+    {
+      "key": "netz.reihe_ssd",
+      "de": "SSD-Pflege",
+      "en": "SSD care"
+    },
+    {
+      "key": "netz.reihe_tote_dateien",
+      "de": "Tote Dateien",
+      "en": "Dead files"
     },
     {
       "key": "netz.reiter",
@@ -8556,6 +8676,11 @@
       "en": "no marker reported"
     },
     {
+      "key": "netz.stufe_info",
+      "de": "Hinweis",
+      "en": "Note"
+    },
+    {
       "key": "netz.suche",
       "de": "Dienst suchen",
       "en": "Search service"
@@ -8591,6 +8716,11 @@
       "en": "Hardware"
     },
     {
+      "key": "netz.tab_traeume",
+      "de": "Träume",
+      "en": "Dreams"
+    },
+    {
       "key": "netz.title",
       "de": "Netz",
       "en": "Network"
@@ -8616,9 +8746,19 @@
       "en": "{n} d ago"
     },
     {
+      "key": "netz.vorhaben",
+      "de": "Vorhaben",
+      "en": "Action"
+    },
+    {
       "key": "netz.warum",
       "de": "Warum",
       "en": "Why"
+    },
+    {
+      "key": "netz.zeit",
+      "de": "Zeit",
+      "en": "Time"
     },
     {
       "key": "netz.zugriff",

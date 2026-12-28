@@ -237,6 +237,31 @@ test.describe("Netz-Cockpit (EPIC-P110) @desktop", () => {
     await expect(orte.nth(0).getByTestId("netz-warum")).toHaveAttribute("href", "#/notizen/datei/30_hosts/omarchy.md");
   });
 
+  test("Träume: Befunde und Protokoll; ein wartendes Vorhaben führt zu den Freigaben, ungeprüfte Hosts stehen da", async ({ app }) => {
+    await stellBereit(app, { zustand: ZUSTAND });
+    await app.route("**/api/netz/traum", (route) =>
+      route.fulfill({
+        json: {
+          generatedAt: vor(0),
+          befunde: [{ reihe: "drift", host: "omarchy", stufe: "warn", gegenstand: "/daten", befund: "steht in /etc/fstab, ist aber nicht eingehängt", vorschlag: null }],
+          truncated: 0,
+          ohneNachtlauf: ["nas"],
+          meldungen: [],
+        },
+      }),
+    );
+    await app.route("**/api/netz/traeume", (route) =>
+      route.fulfill({ json: { laeufe: [], aktionen: [{ datum: "2026-12-28", zeit: vor(2), art: "datei-loeschen", ziel: "/mnt/a.tgz", ausloeser: "freigabe", zustand: "pending", ausgabe: "" }] } }),
+    );
+    await dockGo(app, "Netz");
+    await reiter(app, "Träume").click();
+    await expect(app).toHaveURL(/#\/netz\/traeume$/);
+    await expect(app.getByTestId("netz-befund")).toContainText("Konfig-Drift");
+    await expect(app.getByText("Ohne nächtliche Prüfung, also ungeprüft statt sauber: nas")).toBeVisible();
+    await expect(app.getByTestId("netz-aktion")).toContainText("Datei löschen");
+    await expect(app.getByTestId("netz-aktion").getByRole("link", { name: "wartet auf Freigabe" })).toHaveAttribute("href", "#/freigaben");
+  });
+
   test("ohne Netz-Dienst sagt die Seite den Grund des Hubs statt einer leeren Liste", async ({ app }) => {
     await app.route("**/api/netz/state", (route) => route.fulfill({ status: 501, json: { error: "Netz-Cockpit ist nicht eingerichtet" } }));
     await dockGo(app, "Netz");

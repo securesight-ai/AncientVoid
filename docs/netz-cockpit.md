@@ -1,0 +1,67 @@
+# Netz-Cockpit und Traumzyklus
+
+**Art:** how-to
+
+**Stand:** 2026-12-28 (EPIC-P110 T110.18). Entscheidungen: [ADR-0154](adr/0154-netz-zustand-schwellen-soll-ist-ruhe.md) (Schwellen, Soll/Ist), [ADR-0173](adr/0173-abzug-der-hosts-eine-sonde-feste-reihen-kein-eingang.md) (Sonde), [ADR-0175](adr/0175-traumzyklus-freigaben-je-lauf-allowlist-ab-werk-aus.md) (Traumzyklus). Alle Schalter: [referenz-config.md](referenz-config.md), Abschnitt `netz`.
+
+Die Seite `#/netz` zeigt je Host Ampel, Platten, Dienste, Backups und Datenorte. Der Host, auf dem der Hub läuft, erscheint ohne Einrichtung. Weitere Hosts nimmst du auf zwei Wegen auf.
+
+## Host aufnehmen
+
+**Mit eigenem Hub:** Als Fleet-Peer eintragen wie für die übrige Fleet. Der Hub liest dessen Abzug über `GET /api/netz/abzug` (`netz.mergePeers`, ab Werk an). Bedingung: Der Peer läuft auf einem Stand mit Netz-Cockpit.
+
+**Ohne Hub (nur SSH):**
+
+1. `scripts/netz-probe.sh` als `~/ancientvoid-netz.sh` auf den Host kopieren.
+2. Einen eigenen Schlüssel nur für die Sonde erzeugen und in `authorized_keys` des Hosts fest an sie binden:
+   `command="NETZ_MODUS=abzug /bin/sh ~/ancientvoid-netz.sh",restrict ssh-ed25519 …`
+3. In der Hub-Konfiguration unter `netz.sshHosts` eintragen: `id`, `target` (`user@host`), `identityFile`, auf Wunsch `label` und `intervalSec`.
+4. Hub neu starten. Solange der Abzug scheitert, steht der Host mit der Meldung in der Liste.
+
+Root braucht die Sonde nicht. Was ohne root nicht lesbar ist (SMART, Firewall, Journal), steht als Meldung da, nicht als 0.
+
+## Soll pflegen
+
+Die Soll-Datei ist `apps/hub/src/features/netz/infrastructure/datenorte.yaml`: Hosts, Dienste, Backups mit Takt, Datenorte mit ihrer Sicherung. Gepflegt wird sie im Vault; die Datei im Repo entsteht daraus und geht per PR ein:
+
+```bash
+npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md
+npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md --check   # Exit 1 = veraltet
+```
+
+Damit ein Backup einen letzten Erfolg zeigt, braucht der Host eine der beiden Quellen:
+
+- **Stempel:** in `~/.config/ancientvoid/netz-stempel` je Zeile `<Backup-Kennung im Soll> <Pfad der Stempel-Datei>`.
+- **Restic:** unter `netz.restic[]` je Backup ein festes Kommando ohne Shell, das `restic snapshots --json` liefert. Das Repo-Passwort bleibt in einem Skript oder einer Vermittler-Regel, nie in der Hub-Konfiguration.
+
+Wo die nächtlichen Reihen suchen, überschreibt `~/.config/ancientvoid/netz-orte` mit Zeilen `suche=…`, `log=…`, `modelle=…`. Ab Werk prüft die Lesegeschwindigkeit nur die Ablagen von Hugging Face und Ollama; liegen Modelle anderswo, gehört der Ordner unter `modelle=`.
+
+## Meldungen
+
+Push kommt nur bei kritischen Befunden, je Befund einmal. Erst wenn er behoben war, meldet er sich wieder. Alles andere steht auf der Seite.
+
+## Traumzyklus und Freigaben
+
+Einmal am Tag ab `netz.traum.stunde` (ab Werk 4 Uhr) prüft der Hub. Für Befunde mit ausführbarem Fix legt er Freigaben an (höchstens zehn je Lauf, 24 Stunden gültig):
+
+| Fix | Freigabe |
+|---|---|
+| Langsam gewordene Datei neu schreiben (`ssd-refresh.sh`) | normal |
+| Ausgefallene Benutzer-Unit neu starten | normal |
+| Alte Sicherungskopie oder leeres Archiv löschen | mit Passkey |
+
+Freigeben unter `#/freigaben`: Die Karte nennt Befehl, Rückweg und Risiko. Ein Nein gilt sieben Tage, dann fragt der Lauf wieder. Fixes laufen nur auf dem Host des Hubs; Befunde anderer Hosts stehen im Bericht.
+
+- `netz.traum.autofix: true` erlaubt zusätzlich ohne Rückfrage: Journal auf 1 GB kürzen und zwei Tage unberührte Arbeitsordner `agent-*` und `*-wt` direkt unter `/tmp` löschen. Ab Werk aus.
+- `netz.traum.berichtOrdner` schreibt je Lauf `<Datum>.md` in diesen Ordner. Der Hub committet nicht.
+- Befunde und Protokoll: `GET /api/netz/traum` und `GET /api/netz/traeume` (nur Menschen).
+
+Eine Datei von Hand neu schreiben: `scripts/dream/ssd-refresh.sh <datei>`. Das Skript verweigert bei offener Datei, hartem Verweis oder zu wenig Platz und ersetzt das Original erst nach einem Byte-Vergleich.
+
+## Rückbau
+
+1. Nur die nächtlichen Läufe aus: `netz.traum.enabled: false`.
+2. Alles aus: `netz.enabled: false`, Hub neu starten.
+3. Auf Hosts ohne Hub: die Zeile in `authorized_keys`, `~/ancientvoid-netz.sh` und `~/.config/ancientvoid/netz-*` entfernen.
+
+Die Verläufe liegen in den `netz_*`-Tabellen der Hub-Datenbank und stören abgeschaltet nicht.

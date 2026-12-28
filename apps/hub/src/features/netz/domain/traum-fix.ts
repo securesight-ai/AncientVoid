@@ -26,7 +26,7 @@ const JOURNAL_GRENZE = 1024 ** 3;
 const UNIT = /^[A-Za-z0-9_][A-Za-z0-9_.@:-]{0,200}\.service$/;
 
 /** Die Vorhaben für den eigenen Host: Fixes laufen nur dort, wo der Hub selbst läuft. */
-export function traumVorhaben(h: TraumHost): TraumVorhaben[] {
+export function traumVorhaben(h: Omit<TraumHost, "ohneKopie">): TraumVorhaben[] {
   const vorhaben: TraumVorhaben[] = [];
   for (const a of h.alarme) {
     // Ein gekürzter Pfad („…“) benennt keine Datei.

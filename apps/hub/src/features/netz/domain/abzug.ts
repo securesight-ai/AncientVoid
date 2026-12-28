@@ -73,7 +73,19 @@ export interface Nachtlauf {
   readonly bak: readonly DateiZeile[];
   readonly logs: readonly DateiZeile[];
   readonly journalBytes: number | null;
+  /** Einhängepunkte, die `/etc/fstab` beim Start verlangt. */
+  readonly fstab: readonly string[];
+  /** Was eingehängt ist; leer = nicht gelesen, dann folgt daraus nichts. */
+  readonly mounts: readonly string[];
+  readonly fehlkonfig: readonly Fehlkonfig[];
   readonly meldungen: readonly string[];
+}
+
+/** Eine Unit, ein Timer oder eine Cron-Zeile, die auf etwas zeigt, das es nicht gibt. */
+export interface Fehlkonfig {
+  readonly art: "unit" | "timer" | "cron";
+  readonly name: string;
+  readonly fehlt: string;
 }
 
 /** Ein Stempel eines Backups (ADR-0173): die Zeit der Datei ist der letzte Erfolg, ihre Größe der Stand eines Dumps. */

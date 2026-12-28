@@ -41,7 +41,7 @@ function aufbau(opts: { autofix?: boolean } = {}) {
       host: () => ({ gesammeltUm: null, fehler: null, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] }),
       sollFehltSeit: () => null,
       leseBefunde: () => [],
-      nacht: () => ({ ts: 0, tmp: [{ pfad: "/tmp/agent-1", bytes: 1, zeitMs: 0 }], bak: [{ pfad: "/home/x/a.bak-1", bytes: 7, zeitMs: 5000 }], logs: [], journalBytes: null, meldungen: [] }),
+      nacht: () => ({ ts: 0, tmp: [{ pfad: "/tmp/agent-1", bytes: 1, zeitMs: 0 }], bak: [{ pfad: "/home/x/a.bak-1", bytes: 7, zeitMs: 5000 }], logs: [], journalBytes: null, fstab: [], mounts: [], fehlkonfig: [], meldungen: [] }),
     },
     store: createSqliteTraumStore(db),
     freigaben: port,

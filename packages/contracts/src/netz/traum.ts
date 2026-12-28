@@ -5,7 +5,7 @@ import { z } from "zod";
  * sicheres Kommando gibt mit Vorschlag. Ausgeführt wird nichts — Fixes und Freigaben sind T110.11/T110.12.
  */
 
-export const NETZ_TRAUM_REIHEN = ["disk", "tote_dateien", "dienste", "logs", "backups", "ssd"] as const;
+export const NETZ_TRAUM_REIHEN = ["disk", "tote_dateien", "dienste", "logs", "backups", "ssd", "drift", "fehlkonfig"] as const;
 export type NetzTraumReihe = (typeof NETZ_TRAUM_REIHEN)[number];
 
 export const NetzTraumBefund = z.object({

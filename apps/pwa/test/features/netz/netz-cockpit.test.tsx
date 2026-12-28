@@ -151,7 +151,7 @@ describe("Filter und Ableitungen des Netz-Cockpits (EPIC-P110 T110.8)", () => {
 });
 
 describe("Bausteine des Netz-Cockpits", () => {
-  it("die Reiterleiste zeigt fünf Reiter, die Übersicht als gewählten Stand, und meldet die Wahl mit null für die Übersicht", () => {
+  it("die Reiterleiste zeigt sechs Reiter, die Übersicht als gewählten Stand, und meldet die Wahl mit null für die Übersicht", () => {
     const wahl: (string | null)[] = [];
     const bar = NetzTabBar({ active: null, onSelect: (t) => wahl.push(t) });
     const knoepfe = walk(bar).filter((n) => (n as Node).props?.role === "tab") as { props: Record<string, unknown> }[];
@@ -161,9 +161,10 @@ describe("Bausteine des Netz-Cockpits", () => {
       ["netz-tab-dienste", false],
       ["netz-tab-backups", false],
       ["netz-tab-datenorte", false],
+      ["netz-tab-traeume", false],
     ]);
     for (const k of knoepfe) (k.props.onClick as () => void)();
-    expect(wahl).toEqual([null, "hardware", "dienste", "backups", "datenorte"]);
+    expect(wahl).toEqual([null, "hardware", "dienste", "backups", "datenorte", "traeume"]);
     expect(byTestid(NetzTabBar({ active: "backups", onSelect: () => undefined }), "netz-tab-backups")[0]?.props["aria-selected"]).toBe(true);
   });
 

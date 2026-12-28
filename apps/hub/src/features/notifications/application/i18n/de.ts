@@ -6,6 +6,8 @@ export const de = {
   "notification.access_needed": "{project} · Zugang fehlt",
   "notification.access_secret_seen": "{project} · neues Geheimnis gesehen",
   "notification.access_baseline": "Zugänge erfasst: {files} Dateien, {hosts} SSH-Hosts, {keys} Schlüssel",
+  "notification.netz_crit": "Netz: {count} kritische Befunde",
+  "push.netz.body": "Der Netz-Zustand braucht dich.",
   "notification.access_found": "Neuer Zugang: {what}",
   "notification.access_found_many": "{count} neue Zugänge auf dem Rechner",
   "notification.adapter_down": "{project} · {adapter} antwortet nicht",

@@ -112,4 +112,15 @@ export const netzMigrations: ReadonlyArray<{ readonly id: number; readonly name:
       );
     `,
   },
+  {
+    id: 53,
+    name: "netz-gemeldet",
+    sql: `
+      CREATE TABLE IF NOT EXISTS netz_gemeldet (
+        key TEXT PRIMARY KEY,
+        host TEXT NOT NULL,
+        ts INTEGER NOT NULL
+      );
+    `,
+  },
 ];

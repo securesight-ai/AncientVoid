@@ -288,6 +288,54 @@ echo "@@ dateisystem/mounts"
 if ! command -v findmnt >/dev/null 2>&1; then meldung "kein findmnt"
 else quelle findmnt -rn -o TARGET,SOURCE,FSTYPE; fi
 
+# Fehlt die Datei wirklich? Was hinter einem Verzeichnis ohne Zugriff liegt, ist unbekannt, nicht fehlend.
+fehlt() {
+  [ ! -e "$1" ] || return 1
+  _d=$(dirname -- "$1")
+  while [ ! -e "$_d" ] && [ "$_d" != / ]; do _d=$(dirname -- "$_d"); done
+  [ -x "$_d" ]
+}
+
+# Eingeschaltete Units und Timer eines Managements, die ins Leere zeigen: „art|name|was fehlt“.
+fehlkonfig_units() {
+  _ctl=$1
+  _units=$($_ctl list-unit-files --type=service --type=timer --state=enabled --no-legend --no-pager 2>/dev/null) || return
+  for _u in $(printf '%s\n' "$_units" | awk '$1 !~ /@\./ { print $1 }' | head -n "$NETZ_MAX_UNITS"); do
+    case "$_u" in
+      *.timer)
+        _ziel=$($_ctl show "$_u" -p Unit --value 2>/dev/null)
+        [ -n "$_ziel" ] || continue
+        [ "$($_ctl show "$_ziel" -p LoadState --value 2>/dev/null)" != not-found ] || printf 'timer|%s|%s\n' "$_u" "$_ziel" ;;
+      *)
+        # „{ path=/usr/bin/x ; argv[]=… ; ignore_errors=no ; … }“ je ExecStart; geduldete Fehler zählen nicht.
+        $_ctl show "$_u" -p ExecStart --value 2>/dev/null | sed -n 's/^{ path=\([^;]*[^; ]\) ;.*ignore_errors=no .*/\1/p' | while IFS= read -r _p; do
+          case "$_p" in /*) ! fehlt "$_p" || printf 'unit|%s|%s\n' "$_u" "$(feld "$_p")" ;; esac
+        done ;;
+    esac
+  done
+}
+
+# Cron-Zeilen, deren Kommando mit einem Pfad beginnt, den es nicht gibt.
+fehlkonfig_cron() {
+  crontab -l 2>/dev/null | while IFS= read -r _z; do
+    case "$_z" in
+      ''|'#'*) continue ;;
+      '@'*) _felder=1 ;;
+      [0-9*]*) _felder=5 ;;
+      *) continue ;;
+    esac
+    _p=$(printf '%s\n' "$_z" | awk -v n="$_felder" '{ print $(n + 1) }')
+    case "$_p" in /*) ! fehlt "$_p" || printf 'cron|%s|%s\n' "$(feld "$_z")" "$(feld "$_p")" ;; esac
+  done
+}
+
+echo "@@ fehlkonfig"
+if command -v systemctl >/dev/null 2>&1; then
+  fehlkonfig_units systemctl
+  fehlkonfig_units "systemctl --user"
+fi
+! command -v crontab >/dev/null 2>&1 || fehlkonfig_cron
+
 echo "@@ cron/user"
 if ! command -v crontab >/dev/null 2>&1; then meldung "kein crontab"
 else quelle crontab -l; fi

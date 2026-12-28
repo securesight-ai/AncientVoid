@@ -211,12 +211,13 @@ Spec: [mockups-seite.spec.ts](../../e2e/specs/mockups-seite.spec.ts)
 
 ### page:netz — Netz
 
-`#/netz`. The network cockpit (EPIC-P110, ADR-0154): a card per host — traffic light, highest disk
+`#/netz`. The network cockpit (EPIC-P110, ADR-0154; setup: [netz-cockpit.md](../netz-cockpit.md), German): a card per host — traffic light, highest disk
 usage, swap, backups, every alarm with "since when" — and the sources the report could not read
 (incomplete is not reassuring). Tabs in the address (ADR-0147): `/hardware` (disks per mount with the
 hub's thresholds, RAID), `/dienste` (units and containers with state, "since when", RAM, CPU and the
 expected name; filters by state, kind and word), `/backups` (last success, age, state), `/datenorte`
-(target × actual; people only — an agent token gets 403 and the page says so). The host filter stays
+(target × actual; people only — an agent token gets 403 and the page says so), `/traeume` (current
+findings and actions of the nightly runs; people only, decided under approvals). The host filter stays
 across tabs and reloads; "Warum" opens the vault note of the host wherever the target file names one.
 
 Spec: [netz-cockpit.spec.ts](../../e2e/specs/netz-cockpit.spec.ts)
