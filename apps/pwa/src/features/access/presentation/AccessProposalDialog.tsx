@@ -73,7 +73,15 @@ function ProposalDialog({ target }: { target: AccessProposalTarget }) {
       {entry.kind === "unknown" && <p class="dim">{tAccess("access.entry_unknown")}</p>}
       {record && <ProposalFacts record={record} />}
       {proposalId !== null && !record && entry.kind !== "unknown" && <p class="push-status warn">{tAccess("access.proposal_not_found")}</p>}
-      {secretName && <p class="ui-modal-text access-wrap">{tAccess("access.setup_api", { name: secretName })}</p>}
+      {secretName && (
+        <>
+          <p class="ui-modal-text access-wrap">{tAccess("access.setup_api", { name: secretName })}</p>
+          <p class="ui-modal-text access-wrap">{tAccess("access.setup_api_what", { name: secretName })}</p>
+          <p class="ui-modal-text access-wrap">{tAccess("access.setup_api_where")}</p>
+          <p class="ui-modal-text access-wrap">{tAccess("access.setup_api_after")}</p>
+        </>
+      )}
+      {entry.kind === "ready" && <p class="dim access-wrap">{tAccess("access.entry_cert_hint")}</p>}
       {proposalId === null && !secretName && <p class="ui-modal-text">{tAccess("access.proposal_blank_hint")}</p>}
       {outcome.kind === "open" && <p class="dim access-wrap">{tAccess("access.proposal_check_hint")}</p>}
       {outcome.kind === "rejected" && (
