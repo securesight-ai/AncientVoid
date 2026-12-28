@@ -128,7 +128,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - Vault `60_agents/NETZ-REGELN.md`: Tabelle Agent ↔ Host ↔ Arbeitsverzeichnis ↔ Schreibziel ↔ Verbote ↔ Backup. Das Feature liest sie für Seite „Agenten“ (nur Anzeige).
 - Kein Modell-Download durch Agenten ohne Freigabe: **keine technische Sperre** in diesem Epic (P97-adjacent), aber der Traumzyklus meldet HF-/Ollama-Wachstum > 10 GB/Woche als Alarm.
 
-### 3.6 Sicherheit
+### 3.7 Sicherheit
 - Cockpit nur im Tailnet (Hub-Auth vorhanden), kein Funnel.
 - Sammler ohne root; SMART: `smartd`-Export oder eine sudo-Regel nur `smartctl -a` (Jan entscheidet; bis dahin „keine Berechtigung“ als Wert).
 - Agenten-Zugriff aufs NAS nur via Vermittler-Regeln; Repo-Passwörter nie im Hub-Prozess.

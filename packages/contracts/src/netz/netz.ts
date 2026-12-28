@@ -15,7 +15,7 @@ export const NETZ_LEVELS = ["ok", "warn", "crit"] as const;
 export type NetzLevel = (typeof NETZ_LEVELS)[number];
 
 /** Die Regeln aus ADR-0154, die einen Alarm auslösen können. */
-export const NETZ_ALARM_KINDS = ["disk_used", "swap_used", "backup_stale", "service_failed", "ssd_read_disturb"] as const;
+export const NETZ_ALARM_KINDS = ["disk_used", "swap_used", "backup_stale"] as const;
 export type NetzAlarmKind = (typeof NETZ_ALARM_KINDS)[number];
 
 /**
@@ -45,51 +45,16 @@ export const NetzTruncated = z.number().int().nonnegative().default(0);
 /** Grenzen des Berichts (ADR-0154): Hosts je Bericht, Einträge je Liste, Alarme je Host. Was darüber hinausgeht, zählt `truncated`. */
 export const NETZ_GRENZEN = { hosts: 64, liste: 32, alarme: 64 } as const;
 
-/** Dienst laut Soll-Liste oder Ist-Zustand; `status` ist der Zustand der Unit/des Containers. */
-export const NetzDienst = z.object({
-  id: z.string().min(1).max(200),
-  name: z.string().min(1).max(200),
-  status: z.enum(["running", "failed", "stopped", "unknown"]),
-  /** ISO 8601: Seit wann der Zustand anhält; null = unbekannt. */
-  seit: z.string().nullable(),
-  /** RAM in MB; null = nicht gemeldet. */
-  ramMb: z.number().nullable(),
-  /** CPU in Prozent; null = nicht gemeldet. */
-  cpuPercent: z.number().nullable(),
-});
-export type NetzDienst = z.infer<typeof NetzDienst>;
-
-/** SSD-Datei mit Lesemuster und Geschwindigkeit (EPIC-P110 T110.21). */
-export const NetzSSDDatei = z.object({
-  pfad: z.string().min(1).max(500),
-  groesseBytes: z.number().int().nonnegative(),
-  /** Geschätzte vollständige Lesevorgänge pro Woche. */
-  lesungenProWoche: z.number().int().nonnegative(),
-  /** Aktuelle Lesegeschwindigkeit in MB/s. */
-  lesegeschwindigkeitMBs: z.number().nonnegative(),
-  /** Lesegeschwindigkeit vor 30 Tagen in MB/s; null = nicht gemessen. */
-  lesegeschwindigkeitVor30TagenMBs: z.number().nonnegative().nullable(),
-  /** Degradation in Prozent; null = nicht berechenbar. */
-  degradationProzent: z.number().min(0).max(100).nullable(),
-  /** ISO 8601: Letzter Refresh (Neuschreiben); null = nie. */
-  letzterRefresh: z.string().nullable(),
-});
-export type NetzSSDDatei = z.infer<typeof NetzSSDDatei>;
-
 export const NetzStateHost = z.object({
   id: z.string().min(1),
   label: z.string(),
-  /** Meldung des Messdienstes („keine Antwort seit …") oder „noch kein Messwert"; null = der Host antwortet. */
+  /** Meldung des Messdienstes („keine Antwort seit …“) oder „noch kein Messwert“; null = der Host antwortet. */
   error: z.string().max(200).nullable(),
   level: z.enum(NETZ_LEVELS),
   disks: z.array(NetzDisk).max(NETZ_GRENZEN.liste),
   /** null = kein Swap oder nicht gemeldet. */
   swapUsedPercent: z.number().min(0).max(100).nullable(),
   backups: z.array(NetzBackup).max(NETZ_GRENZEN.liste),
-  /** Dienste (Units/Container) des Hosts; leer, wenn nicht gesammelt. */
-  dienste: z.array(NetzDienst).max(NETZ_GRENZEN.liste).default([]),
-  /** Große Dateien mit SSD-Lesemuster; leer, wenn nicht gesammelt. */
-  ssdDateien: z.array(NetzSSDDatei).max(NETZ_GRENZEN.liste).default([]),
   alarms: z.array(NetzAlarm).max(NETZ_GRENZEN.alarme),
   /** Zahl der Einträge dieses Hosts (Platten, Backups, Alarme), die wegen der Listengrenzen fehlen. */
   truncated: NetzTruncated,

@@ -25,7 +25,7 @@ export type OpenContentRef = {
 };
 
 // Kopie aus app/route.ts (EPIC-P112 T112.146): die Seiten, die ein Werkzeug-Fenster zeigen kann.
-type SessionToolPageId = "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" | "netz";
+type SessionToolPageId = "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups";
 // Kopie aus app/windows/protocol.ts (EPIC-P112 T112.146): Fensterziel, wie die Fensterliste es führt.
 // Die Session reicht die Liste zwischen `useOpenWindows` und `windowFor` durch — beide Seiten müssen dieselbe Union sehen.
 export type PopoutTarget =

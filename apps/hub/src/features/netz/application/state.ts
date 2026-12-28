@@ -1,18 +1,7 @@
-import { NETZ_GRENZEN, type NetzAlarm, type NetzDienst, type NetzSSDDatei, type NetzStateHost, type NetzStateReport } from "@ancientvoid/contracts";
+import { NETZ_GRENZEN, type NetzAlarm, type NetzStateHost, type NetzStateReport } from "@ancientvoid/contracts";
 import { ampel, backupAlarm, NETZ_SCHWELLEN, schwellenAlarm } from "../domain/alarme.ts";
 import type { Punkt } from "../domain/reihe.ts";
 import type { NetzFenster, NetzMesswertPort, NetzSoll, NetzStempelPort } from "./ports.ts";
-
-// EPIC-P110: Dienste- und SSD-Sammler sind Infrastructure, aber state.ts braucht ihre Typen.
-// Wir definieren sie hier strukturell, um die Schichtgrenze nicht zu verletzen.
-interface DiensteSammler {
-  dienste(host: string): Promise<readonly unknown[]> | readonly unknown[];
-  sammleSync?(host: string): readonly unknown[];
-}
-interface SsdSammler {
-  ssdDateien(host: string): Promise<readonly unknown[]> | readonly unknown[];
-  sammleSync?(host: string): readonly unknown[];
-}
 
 /**
  * Wie lange ein berechneter Bericht gilt (Ruhe, ADR-0154): Auswerten liest Verläufe, ein Pollen
@@ -24,10 +13,6 @@ export interface NetzReaderDeps {
   messwert: NetzMesswertPort;
   /** null = keine Stempel-Quelle; dann bleibt `lastOk` unbekannt und ohne Alarm, und der Bericht nennt die Quelle. */
   stempel: NetzStempelPort | null;
-  /** Sammler für Dienste (optional). */
-  dienste?: DiensteSammler | undefined;
-  /** Sammler für SSD-Dateien (optional). */
-  ssd?: SsdSammler | undefined;
   soll: NetzSoll;
   now(): Date;
 }
@@ -76,17 +61,11 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
       const backups = deps.soll.backups
         .filter((b) => b.host === id)
         .map((b) => ({ id: b.id, taktMs: b.taktSec * 1000, lastOkMs: deps.stempel?.lastOk(id, b.id) ?? null }));
-      
-      // Dienste und SSD-Dateien (synchron, da sie bereits gesammelt wurden)
-      const dienste = (deps.dienste?.sammleSync?.(id) ?? []) as readonly NetzDienst[];
-      const ssdDateien = (deps.ssd?.sammleSync?.(id) ?? []) as readonly NetzSSDDatei[];
-      
       const alarms = [
         ...disks.map((d) => schwellenAlarm("disk_used", d.mount, ist(d.usedPercent), fenster((f) => deps.messwert.belegung(id, d.mount, f)), NETZ_SCHWELLEN.platte)),
         schwellenAlarm("swap_used", "swap", ist(m?.swapUsedPercent ?? null), fenster((f) => deps.messwert.swap(id, f)), NETZ_SCHWELLEN.swap),
         ...backups.map((b) => backupAlarm(b.id, b.lastOkMs, b.taktMs, jetztMs)),
       ].filter((a): a is NetzAlarm => a !== null);
-      
       return {
         id,
         label,
@@ -95,8 +74,6 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
         disks: disks.slice(0, NETZ_GRENZEN.liste),
         swapUsedPercent: m?.swapUsedPercent ?? null,
         backups: backups.map((b) => ({ id: b.id, lastOk: b.lastOkMs === null ? null : new Date(b.lastOkMs).toISOString() })).slice(0, NETZ_GRENZEN.liste),
-        dienste: dienste.slice(0, NETZ_GRENZEN.liste),
-        ssdDateien: ssdDateien.slice(0, NETZ_GRENZEN.liste),
         alarms: alarms.slice(0, NETZ_GRENZEN.alarme),
         truncated: abgeschnitten(disks.length, NETZ_GRENZEN.liste) + abgeschnitten(backups.length, NETZ_GRENZEN.liste) + abgeschnitten(alarms.length, NETZ_GRENZEN.alarme),
       };

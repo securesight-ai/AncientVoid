@@ -23,8 +23,6 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "releasenotes", label: "Release-Notes", icon: "verlauf", page: "releasenotes" },
   { id: "pentest", label: "Pentest", icon: "scan", page: "pentest" },
   { id: "pc", label: "Am PC eintippen", icon: "browser", page: "pc" },
-  { id: "mockups", label: "Entwürfe", icon: "entwuerfe", page: "mockups" },
-  { id: "netz", label: "Netz", icon: "bericht", page: "netz" },
 ];
 const DEFAULT_ORDER = SIDEBAR_ENTRIES.map((e) => e.id);
 /** Selten Gebrauchtes steht erst nach dem Einblenden in der Leiste; Schnellsuche und das Blatt „Mehr“ am Handy kennen es immer. */
