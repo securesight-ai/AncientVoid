@@ -16,6 +16,10 @@ export const netzConfig = {
     .object({
       enabled: z.boolean().default(true),
       intervalSec: z.number().int().min(15).max(3600).default(60),
+      /** false hieße: nur eigene und SSH-Hosts; Hosts mit eigenem Hub blieben „noch kein Abzug“. */
+      mergePeers: z.boolean().default(true),
+      /** Höchstes Alter des Abzugs eines Peers, bevor das nächste Lesen ihn neu holt. */
+      peersIntervalSec: z.number().int().min(15).max(3600).default(60),
       sshHosts: z
         .array(
           z.object({

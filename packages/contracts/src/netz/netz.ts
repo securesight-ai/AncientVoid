@@ -108,6 +108,42 @@ export const NetzDiensteReport = z.object({
 });
 export type NetzDiensteReport = z.infer<typeof NetzDiensteReport>;
 
+const isoOderNull = z.string().nullable();
+
+/**
+ * `GET /api/netz/abzug` — der eigene Abzug eines Hubs, für den Home-Hub (ADR-0173 §4): Ist ohne Bewertung.
+ * Ein Peer liest ihn über sein Fleet-Token (ADR-0017, `FLEET_ROUTABLE`); bewertet wird am Home-Hub, nach
+ * dessen Regeln und Soll — eine Regelquelle (ADR-0154).
+ */
+export const NetzHostAbzug = z.object({
+  id: z.string().min(1),
+  label: z.string(),
+  /** ISO 8601 des letzten gelungenen Abzugs; null = noch keiner. */
+  gesammeltUm: isoOderNull,
+  /** Meldung, warum der Abzug nicht aktuell ist; null = aktuell. */
+  fehler: z.string().max(200).nullable(),
+  dienste: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(200),
+        art: z.enum(NETZ_DIENST_ARTEN),
+        status: z.enum(NETZ_DIENST_STATUS),
+        seit: isoOderNull,
+        exitCode: z.number().int().nullable(),
+        beendet: isoOderNull,
+      }),
+    )
+    .max(NETZ_GRENZEN.dienste),
+  /** Nur die Arrays ohne Redundanz. */
+  raid: z.array(z.object({ name: z.string().min(1).max(120), ebene: z.string().nullable(), aktive: z.number().int().nullable(), mitglieder: z.number().int().nullable(), seit: isoOderNull })).max(16),
+  stempel: z
+    .array(z.object({ kennung: z.string().min(1).max(120), zeit: isoOderNull, bytes: z.number().int().nonnegative().nullable(), inhalt: z.string().nullable(), fehler: z.string().nullable() }))
+    .max(64),
+  /** Beginn jeder Soll-Abweichung der Dienste dieses Hosts (ISO 8601). */
+  sollFehltSeit: z.array(z.object({ dienst: z.string().min(1).max(120), seit: z.string().min(1) })).max(64),
+});
+export type NetzHostAbzug = z.infer<typeof NetzHostAbzug>;
+
 export const NetzStateHost = z.object({
   id: z.string().min(1),
   label: z.string(),

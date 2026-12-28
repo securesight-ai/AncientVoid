@@ -7,6 +7,7 @@ describe("policy: Netz-Cockpit", () => {
   it("Zustand und Dienste laufen über `read`; die Datenorte sind Menschenfläche wie der Vault", () => {
     expect(operationOf("GET", "/api/netz/state", undefined)).toBe("read");
     expect(operationOf("GET", "/api/netz/dienste", undefined)).toBe("read");
+    expect(operationOf("GET", "/api/netz/abzug", undefined)).toBe("read");
     expect(operationOf("GET", "/api/netz/datenorte?klasse=kalt", undefined)).toBe("settings.manage");
   });
 
