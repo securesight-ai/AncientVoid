@@ -10,8 +10,8 @@ const SUGGESTION_ICONS: Record<(typeof START_SUGGESTION_KEYS)[number], ChatIconN
 };
 
 /**
- * The empty start: brand orb, kicker, headline with one gradient word, three suggestions.
- * The copy comes unchanged from the catalogue; only the last word gets its own span.
+ * The empty start: layered brand cube in a glowing orb, kicker, headline with one gradient word,
+ * three suggestions. The copy comes unchanged from the catalogue; only the last word gets its own span.
  */
 export function ChatEmpty({ onPick }: { onPick(prompt: string): void }) {
   const headline = tChat("chat.headline");
@@ -22,12 +22,9 @@ export function ChatEmpty({ onPick }: { onPick(prompt: string): void }) {
     <div class="chat-empty">
       <div class="chat-hero" aria-hidden="true">
         <span class="chat-orb">
-          <span class="chat-bubble-mark">
-            <span class="chat-bubble-dots">
-              <span class="chat-bubble-dot" />
-              <span class="chat-bubble-dot" />
-              <span class="chat-bubble-dot" />
-            </span>
+          <span class="chat-sigil">
+            <span class="chat-sigil-extrude" />
+            <span class="chat-sigil-face" />
           </span>
         </span>
       </div>

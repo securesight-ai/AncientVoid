@@ -254,62 +254,77 @@ html:has(.chat-shell) body {
 
 .chat-orb {
   position: relative;
-  width: 70px;
-  height: 70px;
+  width: 78px;
+  height: 78px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
-  box-shadow: inset 0 0 26px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 46px -10px var(--chat-glow);
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 68%),
+    radial-gradient(circle at 62% 68%, color-mix(in srgb, var(--call) 10%, transparent), transparent 72%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent),
+    inset 0 0 28px color-mix(in srgb, var(--accent) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--paper) 10%, transparent),
+    0 0 42px -12px var(--chat-glow);
 }
 
-.chat-bubble-mark {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 62px;
-  height: 48px;
-  border-radius: 20px 20px 20px 8px;
-  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 68%, var(--call)) 58%, var(--call) 100%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 48%, transparent), 0 12px 28px -12px color-mix(in srgb, var(--accent) 60%, transparent);
-  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--accent) 45%, transparent));
-  animation: chat-breathe 4.5s ease-in-out infinite;
-}
-
-.chat-bubble-mark::before {
+/* Der Glow sitzt hinter dem Würfel; der Puls hält den Schein lebendig, ohne die Signatur zu verwaschen. */
+.chat-orb::before {
   content: "";
   position: absolute;
-  left: 11px;
-  bottom: -8px;
-  width: 17px;
-  height: 17px;
-  background: var(--call);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-
-.chat-bubble-dots {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding-left: 2px;
-}
-
-.chat-bubble-dot {
-  width: 6px;
-  height: 6px;
+  inset: -8px;
+  z-index: 0;
   border-radius: 50%;
-  background: var(--fg-on-accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--fg-on-accent) 45%, transparent);
-  animation: chat-bubble-pulse 1.8s ease-in-out infinite;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent) 0%, color-mix(in srgb, var(--call) 8%, transparent) 46%, transparent 70%);
+  filter: blur(7px);
+  animation: chat-halo 5.6s ease-in-out infinite;
 }
 
-.chat-bubble-dot:nth-child(2) {
-  animation-delay: 0.2s;
+/* Zwei Masken übereinander: dunkle Extrusionskante (3D-Tiefe) und helle Hauptfläche mit Glanz. */
+.chat-sigil {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 56px;
+  height: 56px;
+  transform: perspective(520px) rotateX(12deg) rotateY(-14deg);
+  transform-style: preserve-3d;
+  animation: chat-sigil-float 6s ease-in-out infinite;
 }
 
-.chat-bubble-dot:nth-child(3) {
-  animation-delay: 0.4s;
+.chat-sigil-extrude,
+.chat-sigil-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  -webkit-mask: var(--brand-logo-mask);
+  mask: var(--brand-logo-mask);
+}
+
+.chat-sigil-extrude {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--call) 58%, var(--gray-950)) 0%, color-mix(in srgb, var(--accent) 72%, var(--gray-950)) 60%, color-mix(in srgb, var(--accent) 86%, var(--gray-950)) 100%);
+  transform: translate3d(4px, 5px, -5px);
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+
+.chat-sigil-face {
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--paper) 22%, transparent) 0%, color-mix(in srgb, var(--paper) 6%, transparent) 24%, transparent 38%),
+    linear-gradient(145deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 65%, var(--call)) 60%, var(--call) 100%);
+  filter:
+    drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 65%, transparent))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--call) 35%, transparent));
+}
+
+.chat-sigil-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 38%, color-mix(in srgb, var(--paper) 45%, transparent) 48%, transparent 58%);
+  opacity: 0.28;
 }
 
 .chat-kicker {
@@ -569,7 +584,30 @@ html:has(.chat-shell) body {
 /* Der Umschalter in der klassischen Oberfläche (Topbar) — weit oben, weil der
  * Wechsel zwischen den Flächen kein Umweg sein darf. */
 .chat-entry {
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target);
+  padding: 0 9px;
+  border-radius: 12px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.chat-entry:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.chat-entry-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 45%, transparent));
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.chat-entry:hover .chat-entry-icon {
+  transform: translateY(-1px) scale(1.06);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 65%, transparent));
 }
 
 @media (max-height: 520px) {
@@ -630,26 +668,18 @@ html:has(.chat-shell) body {
   }
 
   .chat-hero {
-    width: 82px;
-    height: 82px;
+    width: 86px;
+    height: 86px;
   }
 
   .chat-orb {
-    width: 60px;
-    height: 60px;
+    width: 64px;
+    height: 64px;
   }
 
-  .chat-bubble-mark {
-    width: 54px;
-    height: 42px;
-    border-radius: 18px 18px 18px 7px;
-  }
-
-  .chat-bubble-mark::before {
-    left: 9px;
-    bottom: -7px;
-    width: 14px;
-    height: 14px;
+  .chat-sigil {
+    width: 46px;
+    height: 46px;
   }
 
   .chat-headline {
@@ -1682,27 +1712,27 @@ html:has(.chat-shell) body {
   }
 }
 
-@keyframes chat-breathe {
+@keyframes chat-sigil-float {
   0%,
   100% {
-    transform: scale(1);
+    transform: perspective(520px) rotateX(12deg) rotateY(-14deg) translateY(0) scale(1);
   }
 
   50% {
-    transform: scale(1.05);
+    transform: perspective(520px) rotateX(8deg) rotateY(-8deg) translateY(-2px) scale(1.035);
   }
 }
 
-@keyframes chat-bubble-pulse {
+@keyframes chat-halo {
   0%,
   100% {
-    opacity: 0.72;
-    transform: translateY(0);
+    opacity: 0.5;
+    transform: scale(0.95);
   }
 
   50% {
-    opacity: 1;
-    transform: translateY(-2px);
+    opacity: 0.9;
+    transform: scale(1.06);
   }
 }
 
@@ -1734,8 +1764,8 @@ html:has(.chat-shell) body {
 @media (prefers-reduced-motion: reduce) {
   .chat-hero::before,
   .chat-hero::after,
-  .chat-bubble-mark,
-  .chat-bubble-dot,
+  .chat-orb::before,
+  .chat-sigil,
   .chat-attach-menu,
   .chat-status-dot {
     animation: none;
