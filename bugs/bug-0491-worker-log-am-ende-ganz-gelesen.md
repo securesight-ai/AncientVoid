@@ -121,3 +121,10 @@ Neues gelernt hat, wäre der nächste Schritt — er braucht einen Wissensstand 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [1885](https://github.com/securesight-ai/AncientVoid/issues/1885)
 - [x] `bugfix` für Teil 1 — das Issue bleibt offen für das, was oben steht
+
+## Teil 2 (28.12.2026)
+
+[#1939](https://github.com/securesight-ai/AncientVoid/pull/1939): Der Wächter nennt seinen Wissensstand (ADR-0174).
+Hat er seit Beginn des Workers nichts Neues gelernt, beginnt die Nacharbeit hinter der letzten maskierten Zeile. Ein
+übernommener Worker und ein neu gelernter Wert lesen weiter das ganze Log; die Garantie aus BUG-0320 bleibt. Wartet
+auf die Kreuzfreigabe.
