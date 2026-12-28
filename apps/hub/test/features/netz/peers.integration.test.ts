@@ -58,14 +58,16 @@ function peerStellen(antwort: () => Response) {
 
 describe("Peers (EPIC-P110 T110.7, ADR-0173 §4)", () => {
   it("GET /api/netz/abzug: der eigene Abzug — Ist ohne Bewertung, mit Stempel und Beginn der Soll-Abweichung; Agenten dürfen lesen", async () => {
-    const { netz, sammler } = await lager([quelle("omarchy", [{ text: abzugMitStempel }])], soll);
-    await sammler.tick("omarchy");
+    // Der eigene Abzug steht unter der Kennung dieses Hubs — auf einem CI-Laufnehmer nicht „omarchy“.
+    const ich = configuredHostId();
+    const { netz, sammler } = await lager([quelle(ich, [{ text: abzugMitStempel }])], soll);
+    await sammler.tick(ich);
     const h = await hub({ netz });
     expect((await h.anonyms("/api/netz/abzug")).statusCode).toBe(401);
     const res = await h.anonyms("/api/netz/abzug", "agent:leser");
     expect(res.statusCode).toBe(200);
     const abzug = NetzHostAbzug.parse(res.json());
-    expect(abzug.id).toBe(configuredHostId());
+    expect(abzug.id).toBe(ich);
     expect(abzug).toMatchObject({
       fehler: null,
       dienste: expect.arrayContaining([{ id: "bad.service", art: "unit", status: "failed", seit: "2026-12-28T10:13:53.000Z", exitCode: null, beendet: null }]),
