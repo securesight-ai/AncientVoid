@@ -6,7 +6,7 @@ const { renderHook, settle } = await import("../../support/hook-runtime.ts");
 const { useAutomationsWorkspace } = await import("../../../src/features/automations/application/use-automations-workspace.ts");
 const { useExternalJobs } = await import("../../../src/features/automations/application/use-external-jobs.ts");
 const { useTempSession } = await import("../../../src/features/automations/application/use-temp-session.ts");
-const { useAutomationSave, useProjectActions } = await import("../../../src/features/automations/application/use-automation-form.ts");
+const { scheduleOf, useAutomationSave, useProjectActions, useSchedulePreview } = await import("../../../src/features/automations/application/use-automation-form.ts");
 const { useAutomationDetail } = await import("../../../src/features/automations/application/use-automation-detail.ts");
 
 /** Der Test-Kontext liefert für Frame und Client denselben Wert; er trägt deshalb beides. */
@@ -262,5 +262,41 @@ describe("useAutomationDetail", () => {
     view.rerender();
     expect(view.result.resolveError).toBe("nope");
     view.unmount();
+  });
+});
+
+describe("useSchedulePreview (AC-P128-6)", () => {
+  const draft = { scheduleKind: "preset", preset: "daily", localTime: "08:00", weekdays: [1], cron: "", timezone: "Europe/Berlin" } as const;
+  const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 330));
+
+  it("fragt den Hub und verwirft die Antwort, sobald sich die Eingabe ändert", async () => {
+    const automationPreview = vi.fn(async (schedule: { timezone: string }) => ({ occurrences: [{ utc: schedule.timezone, local: "" }] }));
+    const s = setup({ automationPreview });
+    let timezone: string = draft.timezone;
+    const view = renderHook(() => useSchedulePreview(scheduleOf({ ...draft, weekdays: [1], timezone }), false), s.frame);
+    await wait();
+    expect(view.rerender().occurrences).toEqual([{ utc: "Europe/Berlin", local: "" }]);
+    // Halb getippte Zone: Die alten Termine dürfen nicht mit ihr gezeichnet werden.
+    timezone = "Europe/Lon";
+    expect(view.rerender().occurrences).toBeNull();
+    timezone = "Europe/London";
+    view.rerender();
+    await wait();
+    expect(view.rerender().occurrences).toEqual([{ utc: "Europe/London", local: "" }]);
+    expect(automationPreview).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
+  it("zeigt die Ablehnung des Hubs und fragt offline gar nicht", async () => {
+    const automationPreview = vi.fn(async () => { throw new Error("IANA-Zeitzone erforderlich"); });
+    const s = setup({ automationPreview });
+    const view = renderHook(() => useSchedulePreview(scheduleOf({ ...draft, weekdays: [1] }), false), s.frame);
+    await wait();
+    expect(view.rerender()).toEqual({ occurrences: null, error: "IANA-Zeitzone erforderlich" });
+    view.unmount();
+    const offline = renderHook(() => useSchedulePreview(scheduleOf({ ...draft, weekdays: [1] }), true), s.frame);
+    await wait();
+    expect(automationPreview).toHaveBeenCalledTimes(1);
+    offline.unmount();
   });
 });

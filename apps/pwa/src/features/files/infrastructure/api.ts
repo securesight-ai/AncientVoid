@@ -1,4 +1,4 @@
-import type { CodeFile, DiagnosticsResult, FileMeta, FileRange, FileTextUpdate, ProjectTrust, TreeListing } from "@ancientvoid/contracts";
+import type { CodeFile, DiagnosticsResult, FileMeta, FileRange, FileTextUpdate, FormatRequest, FormatResult, ProjectTrust, TreeListing } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { FilesApi } from "../application/ports.ts";
@@ -41,6 +41,10 @@ function createClient({ api, apiResponse }: Http, P: (path: string) => string): 
     saveText: async (target, path, revision, text) => {
       const update: FileTextUpdate = { revision, text };
       await api<void>(P(`/api/code/file?${target}&${at(path)}`), { method: "PUT", body: JSON.stringify(update) });
+    },
+    formatText: (target, path, text, base) => {
+      const draft: FormatRequest = { text, base };
+      return api<FormatResult>(P(`/api/code/format?${target}&${at(path)}`), { method: "POST", body: JSON.stringify(draft) });
     },
     diagnosticsRun: (target, path) => api<DiagnosticsResult>(P(`/api/diagnostics/run?${target}&${at(path)}`), { method: "POST", body: "{}" }),
     diagnosticsTrust: (target) => api<ProjectTrust>(P(`/api/diagnostics/trust?${target}`)),

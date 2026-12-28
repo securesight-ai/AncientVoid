@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTile, compactTiles, detachTile, focusOpenSession, isDetached, isLayoutFixed, openAdditionalTile, reattach, restoreTile, cycleLayout, emptyWorkspace, focusTile, openInNewTile, openSession, parseWorkspace, serializeWorkspace, setLayout, setLayoutFixed, swapWith, tileCount, visibleTiles } from "../../../src/app/workspace/tiles.ts";
+import { closeTile, compactTiles, detachTile, focusOpenSession, isDetached, isLayoutFixed, openAdditionalTile, reattach, restoreTile, cycleLayout, emptyWorkspace, focusTile, openContentTile, openInFocusedTile, openInNewTile, openSession, parseWorkspace, serializeWorkspace, setLayout, setLayoutFixed, swapWith, tileCount, visibleTiles } from "../../../src/app/workspace/tiles.ts";
 
 const a = { sessionId: "a" };
 const b = { sessionId: "b" };
@@ -280,5 +280,80 @@ describe("BUG-0268: Strg/⌘-Klick öffnet auch im fixierten Raster eine eigene 
     const ws = openAdditionalTile(setLayoutFixed(openSession(emptyWorkspace(), a), false), b);
     expect(ws.layout).toBe("2v");
     expect(visibleTiles(ws).map((t) => t?.sessionId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("openInFocusedTile (EPIC-P128 T128.9): Liste und Modal öffnen im zuletzt gewählten Fenster", () => {
+  const ref = (sessionId: string) => ({ sessionId });
+  const four = (...ids: (string | null)[]) => ({ ...setLayout(emptyWorkspace(), "2x2"), slots: ids.map((id) => (id ? ref(id) : null)) });
+  const ids = (ws: ReturnType<typeof emptyWorkspace>) => ws.slots.map((t) => t?.sessionId ?? null);
+
+  it("nimmt das gewählte Fenster, auch wenn ein anderes leer ist", () => {
+    const ws = openInFocusedTile({ ...four("a", "b", null, null), focus: 1 }, ref("c"));
+    expect(ids(ws)).toEqual(["a", "c", null, null]);
+    expect(ws.focus).toBe(1);
+  });
+
+  it("tauscht mit dem Fenster, in dem die Session schon offen ist", () => {
+    const ws = openInFocusedTile({ ...four("a", "b", "c", "d"), focus: 1 }, ref("d"));
+    expect(ids(ws)).toEqual(["a", "d", "c", "b"]);
+    expect(ws.focus).toBe(1);
+  });
+
+  it("tauscht auch mit einem leeren gewählten Fenster, ohne Doppel", () => {
+    const ws = openInFocusedTile({ ...four("a", null, null, null), focus: 2 }, ref("a"));
+    expect(ids(ws)).toEqual([null, null, "a", null]);
+  });
+
+  it("behält beim Tausch Reiter und Inhalt der offenen Karte", () => {
+    const graph = { sessionId: "a", content: { kind: "session" as const, tab: "graph" as const } };
+    const ws = openInFocusedTile({ ...four("x", "b", null, null), slots: [graph, ref("b"), null, null], focus: 1 }, ref("a"));
+    expect(ws.slots).toEqual([ref("b"), graph, null, null]);
+  });
+
+  it("ändert nichts, wenn die Session schon im gewählten Fenster liegt", () => {
+    const start = { ...four("a", "b", null, null), focus: 1 };
+    expect(openInFocusedTile(start, ref("b"))).toEqual(start);
+  });
+
+  it("holt eine vom kleineren Layout verdeckte Session ins gewählte Fenster", () => {
+    const ws = openInFocusedTile({ ...four("a", "b", "c", null), layout: "2v", focus: 0 }, ref("c"));
+    expect(ids(ws)).toEqual(["c", "b", "a", null]);
+    expect(ws.layout).toBe("2v");
+  });
+
+  it("unterscheidet gleiche Kennungen auf verschiedenen Rechnern", () => {
+    const ws = openInFocusedTile({ ...four("a", "b", null, null), focus: 1 }, { sessionId: "a", hostId: "remote" });
+    expect(ws.slots[0]).toEqual(ref("a"));
+    expect(ws.slots[1]).toEqual({ sessionId: "a", hostId: "remote" });
+  });
+
+  it("lässt das gelöste Raster weiter wachsen, tauscht aber offene Sessions", () => {
+    const loose = setLayoutFixed({ ...four("a", "b", null, null), layout: "2v", focus: 0 }, false);
+    expect(ids(openInFocusedTile(loose, ref("c")))).toEqual(["a", "b", "c", null]);
+    expect(ids(openInFocusedTile(loose, ref("b")))).toEqual(["b", "a", null, null]);
+  });
+});
+
+describe("openContentTile (EPIC-P128 T128.4): Dateien öffnen neben dem Terminal", () => {
+  const terminal = { sessionId: "", content: { kind: "page" as const, page: "terminal" as const } };
+  const file = (path: string) => ({ sessionId: "", content: { kind: "file" as const, target: "project=p", path } });
+  const names = (ws: ReturnType<typeof emptyWorkspace>) => visibleTiles(ws).map((t) => (t?.content?.kind === "file" ? t.content.path : t?.content?.kind === "page" ? t.content.page : (t?.sessionId ?? null)));
+
+  it("das Raster wächst, das Terminal bleibt; die nächste Datei ersetzt die erste", () => {
+    const one = openContentTile(openInNewTile(emptyWorkspace(), terminal), file("a"));
+    expect(names(one)).toEqual(["terminal", "a"]);
+    const two = openContentTile({ ...one, focus: 0 }, file("b"));
+    expect(names(two)).toEqual(["terminal", "b"]);
+    expect(names(openContentTile({ ...two, focus: 0 }, file("b")))).toEqual(["terminal", "b"]);
+  });
+
+  it("vier belegte Fenster: eine andere Kachel weicht", () => {
+    const full = { ...setLayout(emptyWorkspace(), "2x2"), slots: [a, b, c, terminal], focus: 3 };
+    expect(names(openContentTile(full, file("a")))).toEqual(["a", "b", "a", "terminal"]);
+  });
+
+  it("ohne Terminal im Fokus gilt die bisherige Regel", () => {
+    expect(names(openContentTile(openSession(emptyWorkspace(), b), file("a")))).toEqual(["a"]);
   });
 });

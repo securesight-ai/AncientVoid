@@ -19,7 +19,7 @@ describe("diagnostics (ADR-0058 §9)", () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
     const feature = (name: string) => createDiagnosticsFeature({
-      code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never,
+      code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never, settings: { get: () => null, set: () => undefined },
       env,
       io: { ...io, realpath: async (path) => path, exists: async () => true,
         execFile: async () => {
@@ -42,7 +42,7 @@ describe("diagnostics (ADR-0058 §9)", () => {
 
   it("zwei Instanzen lesen über ihr eigenes I/O", async () => {
     const withText = (text: string) =>
-      createDiagnosticsFeature({ code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never, env, io: { ...io, readFileUtf8: async () => text } });
+      createDiagnosticsFeature({ code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never, settings: { get: () => null, set: () => undefined }, env, io: { ...io, readFileUtf8: async () => text } });
     const d = dir();
     writeFileSync(join(d, "a.json"), "{}");
     const good = withText("{}");

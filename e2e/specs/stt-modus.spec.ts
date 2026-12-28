@@ -76,8 +76,12 @@ async function langeDruecken(page: Page, app: Page) {
   }
   if (!knopf) throw new Error("Mikro-Knopf nicht gefunden");
   await page.mouse.move(knopf.x + knopf.width / 2, knopf.y + knopf.height / 2);
+  const menue = app.getByTestId("stt-modus-menu");
+  await expect(menue).toHaveCount(0); // sonst zaehlte das alte Menue als Antwort auf diesen Druck
   await page.mouse.down();
-  await page.waitForTimeout(1900); // ueber der Halte-Schwelle von 1500 ms
+  // BUG-0441: halten, bis das Menue steht, statt eine feste Zeit ueber der Schwelle (1500 ms) — stockt die
+  // Seite, kam das Loslassen sonst vor dem Menue.
+  await expect(menue).toBeVisible();
   await page.mouse.up();
 }
 

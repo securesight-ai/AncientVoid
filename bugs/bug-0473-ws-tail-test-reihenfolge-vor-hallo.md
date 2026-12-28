@@ -1,11 +1,11 @@
 ---
 id: BUG-0473
 slug: ws-tail-test-reihenfolge-vor-hallo
-status: open
+status: done
 severity: S3
 area: server
 instance: ci
-commit: "0960dbe63f"
+commit: "3f4236b32"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1770"
 epic: ""
 created: 2026-12-25
@@ -64,9 +64,10 @@ AssertionError: expected 4 to be 1
 
 | Ring | Befehl / Datei | Stand |
 |---|---|
-| Unit | `apps/hub/test/server-ws.test.ts`, „gapless seq deltas“ | grün, solange kein Live-Ereignis vor der Bearbeitung des Hallo ankommt |
+| Unit | `apps/hub/test/server-ws.test.ts`, „gapless seq deltas“ | grün; zehnmal hintereinander am 28.12. bei Last 12 bis 18 |
 
-Der Test nimmt an, der erste `events`-Stapel beginne bei Seq 1.
+Der Test nahm an, der erste `events`-Stapel beginne bei Seq 1 — und ließ die Session während des
+Verbindens weiter melden. Jetzt steht sie dabei still.
 
 ## Eingrenzung
 
@@ -82,11 +83,19 @@ Ankunftsreihenfolge `seq === prev + 1` und scheitert dann am ersten Stapel.
 PR #1763 berührt diese Dateien nicht (`git diff --stat origin/main...HEAD`
 für `ws.ts`, Infrastruktur, Präsentation und Composition der Sessions: leer).
 
-## Offen
+## Entscheidung und Behebung
 
-Ob der Server bis zum Hallo keine Live-Ereignisse schicken soll (ein
-Verhalten) oder der Test nur die Reihenfolge nach der Grundlinie misst (nur
-der Test), ist die Entscheidung der Behebung.
+**Nur der Test.** Der Server bleibt, wie er ist: Ein Tail ohne Hallo bekommt Live-Ereignisse —
+das ist seit vor BUG-0026 so, und die beiden BUG-0007-Tests in
+`apps/hub/test/features/sessions/ws.test.ts` verlangen es: Sie verbinden ohne Hallo und warten auf
+Stapel. Ein Halten bis zum Hallo änderte ein Verhalten, das kein Client als Fehler meldet. Der Test
+misst stattdessen nur, was der Server zusichert: die Reihenfolge ab der Grundlinie, die das Hallo
+setzt.
+
+**Änderung.** Der Test hält die Session vor dem Verbinden an (`sessions.stop`), merkt sich ihren
+Stand und schickt das Hallo. Erst wenn die Nachhol-Seite an diesem Stand angekommen ist, beginnt
+die Arbeit (`sessions.steer`). Zwischen Verbindung und Hallo kann so kein Live-Ereignis fallen;
+gemessen wird lückenlos von Seq 1 bis hinter den Stand.
 
 Betroffen ist ein Client, der mit `lastSeq: 0` an einer Session connected, die
 schon Ereignisse hat und weiter meldet — der Fall des Tests. Der Client der
@@ -102,4 +111,4 @@ verwirft.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — nur der Test, siehe „Entscheidung und Behebung“

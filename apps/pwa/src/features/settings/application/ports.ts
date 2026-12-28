@@ -2,6 +2,8 @@ import type {
   CompactionSettings,
   EndpointEntryView,
   EndpointKind,
+  FormatterSettings,
+  FormatterView,
   InferenceModelStatus,
   InferenceModelView,
   MainSyncSettings,
@@ -45,6 +47,8 @@ export interface SettingsClient extends ConnectionsClient {
   projects(): Promise<{ projects: { name: string; path: string; isGit?: boolean }[] }>;
   compactionSettings(): Promise<CompactionSettings>;
   setCompactionSettings(settings: CompactionSettings): Promise<CompactionSettings>;
+  formatters(): Promise<FormatterView>;
+  saveFormatters(body: FormatterSettings): Promise<FormatterView>;
   sessionRules(): Promise<SessionRulesView>;
   saveSessionRules(body: SessionRulesUpdate): Promise<SessionRulesView>;
   ttsSettings(): Promise<{ tts: TtsSettingsView }>;
@@ -138,10 +142,31 @@ export interface UiShell {
   depth3dOn(): boolean;
   applyDepth3d(on: boolean): void;
   subscribeDepth3d(fn: (on: boolean) => void): () => void;
-  shortcutHintsOn(): boolean;
-  applyShortcutHints(on: boolean): void;
+  /** EPIC-P128 T128.15: Würfel und Farbverlauf hinter der App. */
+  backdropOn(part: "cube" | "gradient"): boolean;
+  applyBackdrop(part: "cube" | "gradient", on: boolean): void;
+  subscribeBackdrop(fn: () => void): () => void;
+  /** EPIC-P128 T128.24: linker Rand blendet sich aus, bis die Maus ihn berührt. */
+  edgeHideOn(): boolean;
+  applyEdgeHide(on: boolean): void;
+  subscribeEdgeHide(fn: () => void): () => void;
   pinchZoomAllowed(): boolean;
   applyPinchZoom(allowed: boolean): void;
+}
+
+/** EPIC-P128 T128.13: Kürzel lernen. */
+export interface SettingsKeys {
+  hintsOn(): boolean;
+  applyHints(on: boolean): void;
+  speechOn(): boolean;
+  applySpeech(on: boolean): void;
+  /** Hat dieses Gerät eine Tastatur? Ohne sie entfällt „Kürzel an Knöpfen“. */
+  usable(): boolean;
+  badges(): "off" | "alt" | "always";
+  applyBadges(next: "off" | "alt" | "always"): void;
+  /** Der Hinweis, wie er auf diesem Gerät aussähe. */
+  example(): { name: string; key: string | null; say: string | null } | null;
+  reset(): void;
 }
 
 /** Der Anzeigezustand einer Session, wie die Vorschau ihn zeigt — die Regel besitzt session. */
@@ -252,7 +277,7 @@ export type SettingsWindowTarget =
   | { kind: "changes" | "files" | "report" | "forge" | "search" | "environment"; sessionId: string; hostId?: string }
   | { kind: "queue" }
   | { kind: "nyx" }
-  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" }
+  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" | "netz" }
   | { kind: "graph"; sessionId: string; hostId?: string }
   | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
   | { kind: "vault"; path?: string }

@@ -28,7 +28,10 @@ class FakeDesktop implements FocusBackend, InputBackend {
   /** Like wtype -d: one key after another, killable at any point. */
   keyDelayMs = 0;
   onChunk: ((typed: string) => void) | null = null;
+  /** Zeichenstand, als der Companion den Fokus zuletzt erfragt hat — je Fenster-ID. */
+  askedAt: Record<string, number> = {};
   async focus() {
+    this.askedAt[this.current?.id ?? ""] = this.typed.length;
     return this.current;
   }
   async locked() {
@@ -151,8 +154,14 @@ describe("desktop companion against a real hub (T11.2/T11.3/T11.5)", () => {
     expect(out.status).toBe("failed");
     expect(out.detail).toMatch(/Fokus hat sich beim Tippen geändert/);
     // Leak bound: watch interval ÷ key delay (+ a poll) — a few keys at most.
-    expect(desk.typed.length - 16).toBeLessThanOrEqual(8);
-    expect(Math.abs(out.typedChars - desk.typed.length)).toBeLessThanOrEqual(8);
+    const seen = desk.askedAt["w2"]!;
+    expect(seen - 16).toBeLessThanOrEqual(8);
+    // Ohne Uhr: nachdem der Companion das neue Fenster erfragt hat, folgt keine Taste mehr.
+    expect(desk.typed.length).toBe(seen);
+    // Die Meldung schätzt aus Zeit und Tastverzögerung — nie weniger als getippt wurde, nie mehr als der Text
+    // lang ist. Wie knapp, hängt an der Uhr des Rechners (BUG-0441); „± 8“ riss unter Last.
+    expect(out.typedChars).toBeGreaterThanOrEqual(desk.typed.length - 1);
+    expect(out.typedChars).toBeLessThanOrEqual(80);
   });
 
   it("emergency stop at the PC ends typing within 500 ms and blocks new requests until resumed (AC-P11-3)", async () => {

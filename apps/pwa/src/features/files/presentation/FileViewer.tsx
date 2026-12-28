@@ -127,6 +127,12 @@ export function FileViewer({
           {!online && "offline — nur bereits geladene Abschnitte, weitere Bereiche folgen nach Reconnect"}
         </div>
       )}
+      {canEdit && filesFrame.drafts.read(`${target}:${path}`) && (
+        <div class="files-stale" role="status">
+          {tFiles("files.edit_draft_found")}{" "}
+          <Button onClick={() => setEditing(true)}>{tFiles("files.edit_draft_resume")}</Button>
+        </div>
+      )}
       {stale && (
         <div class="files-stale" role="alert">
           {tFiles("files.file_changed")}{" "}

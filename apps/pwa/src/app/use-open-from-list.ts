@@ -4,10 +4,12 @@ import { remoteHost } from "../shared/session/host.ts";
 import { sessionHash } from "./route.ts";
 import { tileRefOf } from "./tile-ref.ts";
 import type { RouteState } from "./use-hash-route.ts";
-import { focusOpenSession, forgetDetached, openAdditionalTile, openInNewTile, type Workspace } from "./workspace/tiles.ts";
+import { deskNo, isSessionTile, readDesk, sessionKey } from "./desks/desks.ts";
+import { deskOf } from "./desks/live.ts";
+import { forgetDetached, openAdditionalTile, openInFocusedTile, type Workspace } from "./workspace/tiles.ts";
 import { focusWindowFor } from "./windows/windows.ts";
 
-/** Opening a session adds a card; already detached sessions retain their explicit window.
+/** Opening a session fills the last selected tile; already detached sessions retain their explicit window.
  * `S` ist der Sitzungstyp der Route — main.tsx gibt ihn vor (`SessionRecord` steht nur
  * dort in der Baseline, neue Dateien unter app/ importieren shared/api.ts nicht). */
 export function useOpenFromList<S extends { id: string; hostId?: string }>(deps: {
@@ -25,16 +27,18 @@ export function useOpenFromList<S extends { id: string; hostId?: string }>(deps:
       location.hash = sessionHash(session.id, remoteHost(session.hostId), opts.seq);
       return;
     }
-    const ref = tileRefOf(session);
+    const plain = tileRefOf(session);
+    // EPIC-P128 T128.18: liegt sie auf einem anderen Bildschirm, kommt sie mit ihrem Reiter; den Tausch löst use-desks.ts aus.
+    const desk = deskOf(plain);
+    const ref = desk === null || desk === deskNo() ? plain : readDesk(localStorage, desk).slots.find((t) => isSessionTile(t) && sessionKey(t) === sessionKey(plain)) ?? plain;
     // EPIC-P34 T34.10: läuft die Session in einem eigenen Fenster, kommt dieses nach vorn — kein zweiter Composer.
     if (focusWindowFor({ kind: "session", sessionId: ref.sessionId, ...(ref.hostId ? { hostId: ref.hostId } : {}) })) return;
     setRoute({ view: "tail", session });
     // Kein Fenster mehr da (geschlossen, abgestürzt): die Session gehört wieder in eine Kachel.
     const base = forgetDetached(ws, ref);
-    // Schon offen in einer Kachel → nur hinspringen, keine zweite Karte.
-    const focused = focusOpenSession(base, ref);
+    // EPIC-P128 T128.9: das zuletzt gewählte Fenster ist das Ziel; eine schon offene Session tauscht den Platz.
     // BUG-0268: Strg/⌘-Klick (newTile) erzwingt die eigene Kachel — im
     // fixierten Raster wächst das Layout, statt die fokussierte Kachel zu ersetzen.
-    changeWorkspace(focused ?? (opts?.newTile ? openAdditionalTile(base, ref) : openInNewTile(base, ref)));
+    changeWorkspace(opts?.newTile ? openAdditionalTile(base, ref) : openInFocusedTile(base, ref));
   };
 }

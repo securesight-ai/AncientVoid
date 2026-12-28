@@ -7,7 +7,9 @@ import { InferenceSettings } from "./InferenceSettings.tsx";
 import { PromptEnhancerSettings } from "./PromptEnhancerSettings.tsx";
 import { DevicesSettings } from "./DevicesSettings.tsx";
 import { FontSettings } from "./FontSettings.tsx";
+import { FormatterSettings } from "./FormatterSettings.tsx";
 import { GeminiSettings } from "./GeminiSettings.tsx";
+import { KeyboardSettings } from "./KeyboardSettings.tsx";
 import { MainSyncSettings } from "./MainSyncSettings.tsx";
 import { SessionRulesSettings } from "./SessionRulesSettings.tsx";
 import { PreviewSettings } from "./PreviewSettings.tsx";
@@ -59,6 +61,7 @@ export function SettingsPage({
           <PreviewSettings />
           <PushSettings />
           <SoundSettings />
+          <KeyboardSettings />
           <VoiceSettings />
         </div>
         <div class="settings-col">
@@ -69,6 +72,7 @@ export function SettingsPage({
           <ConnectionsSettings />
           {knowledge}
           <MainSyncSettings />
+          <FormatterSettings />
           <SessionRulesSettings />
           <GeminiSettings />
           <InferenceSettings />

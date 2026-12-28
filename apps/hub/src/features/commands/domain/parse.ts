@@ -6,10 +6,8 @@
  * answered "nicht verstanden").
  */
 
-export interface Intent {
-  op: string;
-  slots: Partial<Record<"session" | "project" | "host" | "adapter" | "text" | "amount" | "page" | "filter" | "field" | "transform" | "action" | "on", string>>;
-}
+import { parseAppPhrase } from "./app-phrases.ts";
+import type { Intent } from "./intent.ts";
 
 export type ParseResult = { kind: "intent"; intent: Intent } | { kind: "refusal"; reason: string } | { kind: "none" };
 
@@ -90,6 +88,9 @@ export function parseCommand(raw: string): ParseResult {
   if (/\b(token|passkey|schluessel|api-?key|passwort|password|einladungscode)\b/.test(t) && !/\bcode\b.*\bsuch/.test(t)) {
     return { kind: "refusal", reason: "Zugangsdaten und Schlüssel gehen nie durch das Modell — bitte in den Einstellungen selbst eintragen." };
   }
+
+  const phrase = parseAppPhrase(t);
+  if (phrase) return { kind: "intent", intent: phrase };
 
   // --- Field edits before commands: "schreibe 'stopp' in die Nachricht" -------
   const intoField = /\b(in|ins|into|to)\s+(die\s+|das\s+|den\s+|the\s+)?(nachricht|antwort\w*|feld|eingabe\w*|textfeld|message|field|box|prompt)\b/.test(t) || /\b(trag|trage)\b.*\bein\b/.test(t);

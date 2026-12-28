@@ -21,6 +21,7 @@ const pages = {
   releasenotes: "system",
   status: "system",
   pc: "system",
+  netz: "system",
   settings: "account",
 } satisfies Record<Destination, Area>;
 

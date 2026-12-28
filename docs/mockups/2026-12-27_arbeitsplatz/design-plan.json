@@ -1,0 +1,422 @@
+{
+  "schema": 1,
+  "id": "2026-12-27_arbeitsplatz",
+  "title": "Arbeitsplatz · Übersicht, Sessions-Modal, Tasten, Sprache und Hintergrund",
+  "created": "2026-12-27T20:54:03.152Z",
+  "brief": {
+    "goal": "In einer Bewegung die richtige Session und ihre Werkzeuge finden.",
+    "constraints": [
+      "360 bis 1440 px",
+      "Tastatur und Touch",
+      "Bewegung reduzierbar",
+      "Beispieldaten, keine Hub-Aktionen"
+    ],
+    "audience": "Menschen mit parallelen Coding-Sessions am Handy und PC",
+    "job": "Wechseln, entscheiden und weiterarbeiten, ohne den Kontext zu verlieren."
+  },
+  "screens": [
+    {
+      "id": "start",
+      "title": "Übersicht",
+      "primaryAction": "Offene Frage beantworten",
+      "anatomy": [
+        "Seitenleiste",
+        "Sessionliste",
+        "Zwei Layout-Fenster",
+        "Einklappen und Anheften"
+      ],
+      "files": [
+        {
+          "path": "screens/start.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/start.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "title": "Sessions-Modal",
+      "primaryAction": "Session im gewählten Fenster öffnen",
+      "anatomy": [
+        "Zielfenster",
+        "Suche und Filter",
+        "Raster der Karten"
+      ],
+      "files": [
+        {
+          "path": "screens/sessions.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/sessions.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "desk",
+      "title": "Weiterer Bildschirm",
+      "primaryAction": "Mehr Sessions auf einem zweiten Bildschirm zeigen",
+      "anatomy": [
+        "Seitenleiste",
+        "Sessionliste",
+        "Eigenes Layout",
+        "Bildschirmnummer"
+      ],
+      "files": [
+        {
+          "path": "screens/desk.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "learn",
+      "title": "Tasten und Sprache lernen",
+      "primaryAction": "Schnelleren Weg sehen",
+      "anatomy": [
+        "Kurzer Hinweis von unten",
+        "Übungsblatt",
+        "Lernstand"
+      ],
+      "files": [
+        {
+          "path": "screens/learn.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/learn.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "Einstellungen",
+      "primaryAction": "Hintergrund und Hinweise schalten",
+      "anatomy": [
+        "Würfel",
+        "Farbverlauf",
+        "Kürzel lernen",
+        "Kürzel an Knöpfen"
+      ],
+      "files": [
+        {
+          "path": "screens/settings.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "terminal",
+      "title": "Terminal",
+      "primaryAction": "Datei bearbeiten",
+      "anatomy": [
+        "Host und Pfad",
+        "Ausgabe",
+        "Eingabe und Sondertasten",
+        "Dateivergleich"
+      ],
+      "files": [
+        {
+          "path": "screens/terminal.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/terminal.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "Notizen",
+      "primaryAction": "Notiz verfassen",
+      "anatomy": [
+        "Ordner",
+        "Angeheftet",
+        "Markdown",
+        "Vorschau"
+      ],
+      "files": [
+        {
+          "path": "screens/notes.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/notes.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "title": "Provider-Status",
+      "primaryAction": "Ursache prüfen",
+      "anatomy": [
+        "Warnungen",
+        "Quelle und Alter",
+        "Diagnose",
+        "Katalog"
+      ],
+      "files": [
+        {
+          "path": "screens/providers.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/providers.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "auto",
+      "title": "Automationen",
+      "primaryAction": "Neue Automation",
+      "anatomy": [
+        "Zeitzone",
+        "Störung oder Agenda",
+        "Laufverlauf",
+        "Pausierte Zeitpläne"
+      ],
+      "files": [
+        {
+          "path": "screens/auto.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/auto.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    }
+  ],
+  "interactive": true,
+  "flow": [
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "start"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "start"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "start"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "start"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "terminal"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "notes"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "providers"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "auto"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "sessions"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "sessions"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "sessions"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "sessions"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "sessions"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "learn"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "learn"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "learn"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "learn"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "learn"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "start"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "sessions"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "learn"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "settings"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "settings"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "settings"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "settings"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "settings"
+    },
+    {
+      "trigger": "learn",
+      "to": "learn",
+      "from": "settings"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "start"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "sessions"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "learn"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "settings"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "desk"
+    },
+    {
+      "trigger": "sessions",
+      "to": "sessions",
+      "from": "desk"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "desk"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "desk"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "desk"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "desk"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "desk"
+    }
+  ],
+  "gates": {
+    "overrides": [
+      {
+        "rule": "render.overlap",
+        "screen": "sessions",
+        "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+      }
+    ]
+  },
+  "components": [],
+  "direction": {
+    "ref": "DIRECTION.md · A Kern / B Orbit",
+    "tokens": {}
+  },
+  "session": "4e092f0b-a3aa-4d66-83a0-ad088ed3576c"
+}

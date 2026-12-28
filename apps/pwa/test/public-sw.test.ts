@@ -51,6 +51,50 @@ describe("Service Worker: Entwürfe offline (EPIC-P99 T99.9, K10)", () => {
   });
 });
 
+describe("Service Worker: Stand der Zweitmeinung ohne Verbindung (BUG-0446, K10)", () => {
+  /**
+   * Lädt den echten Worker mit einem Cache, der nur zurückgibt, was der Worker vorher selbst eingelagert hat —
+   * so entscheidet allein die Liste `CACHEABLE_API_PATTERNS` darüber, was ein Kaltstart ohne Verbindung findet.
+   */
+  function worker() {
+    const handlers = new Map<string, (event: unknown) => void>();
+    const stored = new Map<string, Response>();
+    const caches = {
+      open: async () => ({
+        put: async (req: { url: string }, res: Response) => void stored.set(new URL(req.url).pathname, res),
+        match: async (req: { url: string }) => stored.get(new URL(req.url).pathname),
+      }),
+    };
+    let network: () => Promise<Response> = () => Promise.resolve(new Response("{}", { status: 200 }));
+    new Function("self", "caches", "fetch", sw)(
+      { addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn), location: { origin: "http://hub" } },
+      caches,
+      () => network(),
+    );
+    return {
+      ask(path: string, net: () => Promise<Response>): Promise<Response> {
+        network = net;
+        let answer!: Promise<Response>;
+        handlers.get("fetch")!({ request: { method: "GET", url: `http://hub${path}`, signal: new AbortController().signal }, respondWith: (r: Promise<Response>) => (answer = r) });
+        return answer;
+      },
+    };
+  }
+
+  it("ein unter dem Worker gelesener Stand kommt ohne Verbindung zurück — mit der Zeit seiner Speicherung, nicht als 503", async () => {
+    const w = worker();
+    const weg = "/api/sessions/quelle-1/second-opinion";
+    const gescannt = JSON.stringify({ requests: [], unknown: 0, unreadable: 0 });
+    expect((await w.ask(weg, async () => new Response(gescannt, { status: 200 }))).status).toBe(200);
+    const offline = await w.ask(weg, async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    expect(offline.status).toBe(200);
+    expect(offline.headers.get("X-AncientVoid-Cached-At")).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+    expect(await offline.json()).toEqual(JSON.parse(gescannt));
+  });
+});
+
 describe("Service Worker: Push nicht doppelt zur offenen App (BUG-0223)", () => {
   it("der push-Handler prüft sichtbare Fenster, bevor er eine OS-Meldung zeigt", () => {
     // Ist ein App-Fenster sichtbar, übernimmt der In-App-Toast — die OS-Meldung
@@ -89,5 +133,24 @@ describe("Service Worker: verworfener Abruf ist kein Ausfall", () => {
   it("fehlt das Netz, kommt der letzte Stand mit seiner Zeit (K10)", async () => {
     const res = await ask(new TypeError("Failed to fetch"), false);
     expect(res.headers.get("X-AncientVoid-Cached-At")).toBe("2026-12-20T08:00:00.000Z");
+  });
+});
+
+describe("Service Worker: Tipp auf eine Meldung trifft die richtige App (EPIC-P128 T128.19)", () => {
+  async function click(open: { url: string; focused?: boolean }[]) {
+    const handlers = new Map<string, (event: unknown) => void>();
+    const went: string[] = [];
+    const wins = open.map((w) => ({ ...w, focus: async () => undefined, postMessage: () => undefined, navigate: async (to: string) => void went.push(`${w.url} -> ${to}`) }));
+    const clients = { matchAll: async () => wins, openWindow: async (to: string) => void went.push(`neu -> ${to}`) };
+    new Function("self", sw)({ addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn), location: { origin: "http://hub" }, clients });
+    let done!: Promise<unknown>;
+    handlers.get("notificationclick")!({ notification: { close: () => undefined, data: { url: "/#/sessions/a" } }, waitUntil: (p: Promise<unknown>) => (done = p) });
+    await done;
+    return went;
+  }
+  it("ein weiterer Bildschirm behält seine Nummer, ein eigenes Fenster bleibt, was es ist", async () => {
+    expect(await click([{ url: "http://hub/?window=1#/x" }, { url: "http://hub/?desk=2#/" }, { url: "http://hub/#/" }])).toEqual(["http://hub/#/ -> /#/sessions/a"]);
+    expect(await click([{ url: "http://hub/#/" }, { url: "http://hub/?desk=2#/", focused: true }])).toEqual(["http://hub/?desk=2#/ -> /?desk=2#/sessions/a"]);
+    expect(await click([{ url: "http://hub/?window=1#/x" }])).toEqual(["neu -> /#/sessions/a"]);
   });
 });

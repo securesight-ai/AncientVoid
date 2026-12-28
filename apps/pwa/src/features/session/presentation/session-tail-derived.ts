@@ -57,10 +57,11 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     record.openActivities?.filter(({ id }: { id: string }) => !id.startsWith("tool:")) ??
     backgroundActivities(events);
   const providerFailure = observerOnly ? null : currentProviderFailure(events);
-  // EPIC-P117 T117.15: die Führung aus dem Verlauf (führt, wechselt, abgegeben, gesperrt).
-  const lead = leadOf(events, record);
+  // EPIC-P117 T117.15: die Führung aus dem gezeigten Verlauf (führt, wechselt, abgegeben, gesperrt) — ohne Verbindung
+  // ist das der gespeicherte des Geräts, nicht die leeren Live-Ereignisse (BUG-0486).
+  const lead = leadOf(shownEvents, record);
   // EPIC-P117 T117.21: die Zeit des jüngsten bekannten Ereignisses — offline der Zeitstempel des gezeigten Stands.
-  const standVon = lastKnownAt(events);
+  const standVon = lastKnownAt(shownEvents);
   let factoryLink: { role?: string; partner?: string } | null = null;
   for (const e of events) {
     const p = e.payload as {

@@ -29,6 +29,7 @@ import { FileViewer } from "../features/files/presentation/FileViewer.tsx";
 import { wireKnowledgeFeature } from "./wire-knowledge.ts";
 import { createVaultFeature } from "../features/vault/index.ts";
 import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
+import { vaultDeviceStore } from "../features/vault/infrastructure/device-store.ts";
 import { createStatusFeature } from "../features/status/index.ts";
 import { createStatusHttpClient } from "../features/status/infrastructure/api.ts";
 import { createFabricFeature } from "../features/fabric/index.ts";
@@ -42,6 +43,7 @@ import { Markdown } from "../shared/ui/index.ts";
 import { createFleetFeature } from "../features/fleet/index.ts";
 import { createFleetHttpClient } from "../features/fleet/infrastructure/api.ts";
 import { createPentestFeature } from "../features/pentest/index.ts";
+import { createNetzFeature } from "../features/netz/index.ts";
 import { createPentestHttpClient } from "../features/pentest/infrastructure/api.ts";
 import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
@@ -63,7 +65,7 @@ import { jumpToSource, removeSource, sourcesBlock, useSources } from "./sources.
 import { registerField, touchField } from "./command-context.ts";
 import { Button } from "../shared/ui/index.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
-import { fileHash, forgeHash, gitHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
+import { fileHash, forgeHash, gitHash, netzTabHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
 import { pointerOutside } from "./windows/drag.ts";
@@ -79,7 +81,7 @@ import {
   openPopout,
   postWindowMessage,
   subscribeWindows,
-  useOpenWindows,
+  usePanelWindows,
   windowGeometry,
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
@@ -118,8 +120,6 @@ export type WirePwaFrameOptions = {
   /** Settings-Ports: shared-Technik bleibt in main (Allowlist-Grenze, T112.72). */
   settingsSound: SoundPort & { playCategory: (category: "error" | "action" | "done" | "info") => unknown };
   settingsPushDevice: PushDevicePort;
-  shortcutHintsOn: () => boolean;
-  applyShortcutHints: (on: boolean) => void;
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
@@ -214,7 +214,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     openContent,
     openPopout: popout,
     postWindowMessage,
-    useOpenWindows,
+    useOpenWindows: usePanelWindows,
     windowFor: (registry, target) =>
       windowFor(registry, target) ?? undefined,
     viewKindOfTab,
@@ -255,6 +255,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
 
   use(createVaultFeature({
     api: createVaultHttpClient(appHttp),
+    device: vaultDeviceStore,
     openContent,
     openPopout: popout,
     hashes: {
@@ -280,6 +281,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
   use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
+  // EPIC-P110 T110.8: das Netz-Cockpit; die Adressen seiner Reiter gehören dem Router.
+  use(createNetzFeature({
+    http: appHttp,
+    hashes: { netz: pageHash("netz"), tab: netzTabHash, vaultDatei: vaultFileHash },
+  }));
   use(createTeamFeature({ api: createTeamHttpClient(appHttp) }));
   use(createDesktopFeature({ api: createDesktopHttpClient(appHttp) }));
   const vcs = use(createVcsFeature({
@@ -307,6 +313,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     setOverviewFilter: (filter) => overview.setFilter(filter),
     requestCodeSearch: session.requestCodeSearch,
     statusNotes: session.statusNotes,
+    listen: stt.listenOnce,
   }));
   wirePageFeatures(use);
   use(wireAppsFeature({ openPopout: popout, postWindowMessage, subscribeWindows }));
@@ -337,8 +344,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     copyText: opts.copyText,
     settingsSound: opts.settingsSound,
     settingsPushDevice: opts.settingsPushDevice,
-    shortcutHintsOn: opts.shortcutHintsOn,
-    applyShortcutHints: opts.applyShortcutHints,
   }));
   return (wired = { Providers: compose() });
 }

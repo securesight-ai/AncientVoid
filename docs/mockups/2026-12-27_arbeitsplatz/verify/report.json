@@ -1,0 +1,1570 @@
+{
+  "schema": 1,
+  "catalog": 1,
+  "id": "2026-12-27_arbeitsplatz",
+  "generatedAt": "2026-12-27T23:59:11.119Z",
+  "floorFindings": 0,
+  "floorBase": 0,
+  "reflexFindings": 0,
+  "finishFindings": 20,
+  "render": {
+    "requested": true,
+    "ran": true,
+    "widths": [
+      360,
+      390,
+      820,
+      1180,
+      1440
+    ],
+    "durationMs": 7199
+  },
+  "screens": [
+    {
+      "key": "start/lo/a",
+      "path": "screens/start.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 3,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "23 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "start/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "start/lo/a"
+        },
+        {
+          "rule": "finish.shadow-heavy",
+          "tier": "finish",
+          "title": "Schatten überall",
+          "message": "Mehr als vier box-shadow.",
+          "screen": "start/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "start/lo/b",
+      "path": "screens/start.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 3,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "22 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "start/lo/b"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "start/lo/b"
+        },
+        {
+          "rule": "finish.shadow-heavy",
+          "tier": "finish",
+          "title": "Schatten überall",
+          "message": "Mehr als vier box-shadow.",
+          "screen": "start/lo/b"
+        }
+      ]
+    },
+    {
+      "key": "sessions/lo/a",
+      "path": "screens/sessions.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 97,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "22 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "sessions/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "sessions/lo/a"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "button ← svg",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820 px)",
+          "at": "button „2“ ← input#s0 „Sessions schließen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820 px)",
+          "at": "button „Sessions“ ← input „Sessions filtern“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820 px)",
+          "at": "button „Projekte“ ← input „Sessions filtern“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820 px)",
+          "at": "button „Hosts“ ← input „Sessions filtern“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „Archiv“ ← div „Alle 9Du bist dran 2Arbeitet 3“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 820 px)",
+          "at": "button „Gefunden“ ← input#fr „Ruhig zeigen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „Erlauben“ ← button „gh“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „Ablehnen“ ← div „gitghAnheftenArchivierenLösche“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „git“ ← div „Login-Ablauf umbauen und teste“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „gh“ ← div „Login-Ablauf umbauen und teste“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "button „CSV“ ← article „Exportformat für Berichte fest“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "button „JSON“ ← article „Exportformat für Berichte fest“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 360, 390, 390 px)",
+          "at": "button „git“ ← article „Exportformat für Berichte fest“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "button „gh“ ← article „Exportformat für Berichte fest“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "button „git“ ← button „CSV“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 820 px)",
+          "at": "button „git“ ← input#p2 „Abhängigkeiten auf Lücken prüf“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820 px)",
+          "at": "button „gh“ ← input#p2 „Abhängigkeiten auf Lücken prüf“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „Start“ ← strong „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „Dateien“ ← strong „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "button „Neu“ ← input#p3 „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „Terminal“ ← span „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360 px)",
+          "at": "button „Mehr“ ← span „arbeitet“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390 px)",
+          "at": "button „Archiv“ ← input „Sessions filtern“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390 px)",
+          "at": "button „Gefunden“ ← input#fa „Alle zeigen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390, 820, 1180, 1440 px)",
+          "at": "button „Erlauben“ ← button „Erlauben“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390, 820, 1180, 1440 px)",
+          "at": "button „Ablehnen“ ← button „Ablehnen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390, 1180, 1440 px)",
+          "at": "button „git“ ← button „git“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390, 1180, 1440 px)",
+          "at": "button „gh“ ← button „gh“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390 px)",
+          "at": "button „Start“ ← small „laptop · docs · codex · Standa“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390 px)",
+          "at": "button „Dateien“ ← input#p3 „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390 px)",
+          "at": "button „Terminal“ ← input#p3 „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 390 px)",
+          "at": "button „Mehr“ ← small „laptop · docs · codex · Standa“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button ← button „Neue Session“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „Archiv“ ← label „Arbeitet 3“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „git“ ← span „git“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „gh“ ← span „gh“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „CSV“ ← input#p2 „Abhängigkeiten auf Lücken prüf“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „JSON“ ← input#p2 „Abhängigkeiten auf Lücken prüf“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „git“ ← small „laptop · pwa · claude · Standa“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „git“ ← input#p6 „Neue Symbole für die Seitenlei“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „gh“ ← input#p6 „Neue Symbole für die Seitenlei“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „Start“ ← strong „Farbkontrast im hellen Thema“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „Dateien“ ← input#p8 „Farbkontrast im hellen Thema i“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „Neu“ ← div „Login-Ablauf umbauen und teste“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „Terminal“ ← div „Login-Ablauf umbauen und teste“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „Mehr“ ← div „Login-Ablauf umbauen und teste“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "input#railpin „Seitenleiste ausgeklappt lasse“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „ÜbersichtAlt+Pos1“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "input#m „Sessions als Raster öffnen“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „Neue SessionAlt+⇧+N“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „SuchenStrg+K“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „ProjektbaumStrg+⇧+E“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „TerminalAlt+T“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „NotizenAlt+O“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „Entwürfe“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „Provider-Status“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „Automationen“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „Weiterer BildschirmAlt+⇧+B“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „Einstellungen“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1180, 1440, 1440 px)",
+          "at": "button ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „2“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Sessions“ ← i",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Projekte“ ← span „Öffnet in Fenster 2 ·“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Hosts“ ← span „Öffnet in Fenster 2 ·“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „CSV“ ← article „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „JSON“ ← article „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1180 px)",
+          "at": "button „git“ ← article „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „gh“ ← article „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „git“ ← strong „Neue Symbole für die Seitenlei“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „git“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „gh“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "input#fold „Sessionliste einklappen“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1180, 1440, 1440 px)",
+          "at": "button „Chat“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Erlauben“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Ablehnen“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "input „Antwort in Fenster 1“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1180, 1440, 1440 px)",
+          "at": "button „Senden“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "input „Antwort in Fenster 2“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "input#railpin „Seitenleiste ausgeklappt lasse“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „ÜbersichtAlt+Pos1“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „Neue SessionAlt+⇧+N“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „SuchenStrg+K“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „ProjektbaumStrg+⇧+E“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „TerminalAlt+T“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „NotizenAlt+O“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „Entwürfe“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „Provider-Status“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „Automationen“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „Weiterer BildschirmAlt+⇧+B“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „Einstellungen“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „CSV“ ← input#p3 „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „JSON“ ← input#p3 „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „git“ ← input#p3 „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „git“ ← label „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „gh“ ← input#p3 „Beispiele für die API ergänzen“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „git“ ← span „Auswahl liegt unter Entwürfe.“",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        }
+      ]
+    },
+    {
+      "key": "sessions/lo/b",
+      "path": "screens/sessions.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 3,
+      "overridden": 17,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "21 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "sessions/lo/b"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "sessions/lo/b"
+        },
+        {
+          "rule": "finish.shadow-heavy",
+          "tier": "finish",
+          "title": "Schatten überall",
+          "message": "Mehr als vier box-shadow.",
+          "screen": "sessions/lo/b"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "input#pin „Übersicht einblenden und anhef“ ← input#p2 „Abhängigkeiten auf Lücken prüf“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "button „Chat“ ← svg",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820 px)",
+          "at": "button ← input#s0 „Sessions schließen“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "input „Antwort in Fenster 2“ ← input#p2 „Abhängigkeiten auf Lücken prüf“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390 px)",
+          "at": "button „Senden“ ← input#p2 „Abhängigkeiten auf Lücken prüf“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "input#pin „Übersicht einblenden und anhef“ ← div „Logs nach 14 Tagen kürzen12ruh“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „Chat“ ← button „Neue Session“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "input „Antwort in Fenster 2“ ← div „Du bist dran 2 Login-Ablauf um“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 820 px)",
+          "at": "button „Senden“ ← div „Du bist dran 2 Login-Ablauf um“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "input#pin „Übersicht einblenden und anhef“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1180, 1440, 1440 px)",
+          "at": "button „Chat“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Erlauben“ ← div „Du bist dran 2 Login-Ablauf um“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Ablehnen“ ← div „Du bist dran 2 Login-Ablauf um“",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "input „Antwort in Fenster 1“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1180, 1440, 1440 px)",
+          "at": "button „Senden“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "input „Antwort in Fenster 2“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/b",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        }
+      ]
+    },
+    {
+      "key": "desk/lo/a",
+      "path": "screens/desk.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "19 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "desk/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "desk/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "learn/lo/a",
+      "path": "screens/learn.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 3,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "23 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "learn/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "learn/lo/a"
+        },
+        {
+          "rule": "finish.shadow-heavy",
+          "tier": "finish",
+          "title": "Schatten überall",
+          "message": "Mehr als vier box-shadow.",
+          "screen": "learn/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "learn/lo/b",
+      "path": "screens/learn.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "15 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "learn/lo/b"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "learn/lo/b"
+        }
+      ]
+    },
+    {
+      "key": "settings/lo/a",
+      "path": "screens/settings.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "18 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "settings/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "settings/lo/a"
+        }
+      ]
+    },
+    {
+      "key": "terminal/lo/a",
+      "path": "screens/terminal.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "terminal/lo/b",
+      "path": "screens/terminal.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "notes/lo/a",
+      "path": "screens/notes.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "notes/lo/b",
+      "path": "screens/notes.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "providers/lo/a",
+      "path": "screens/providers.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "providers/lo/b",
+      "path": "screens/providers.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "auto/lo/a",
+      "path": "screens/auto.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "auto/lo/b",
+      "path": "screens/auto.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    }
+  ]
+}

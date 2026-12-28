@@ -4,6 +4,7 @@
 // Typgeprüft gegen de —Keys dieses Bereichs; tsc gleicht Vollständige ab.
 export const en = {
   "app.data_from": "Data from",
+  "app.netz": "Network",
   "app.popup_blocked":
     "The window was not opened. The browser blocks pop-ups for this page — please allow it and try again.",
   "app.swarms": "Swarms",
@@ -98,6 +99,7 @@ export const en = {
   "common.notes": "Notes",
   "common.nothing_yet": "nothing yet",
   "common.ok": "OK",
+  "common.on_desk": "Open on screen {n}, selecting it swaps it here",
   "common.one_session": "1 session",
   "common.only_active": "only active",
   "common.only_waiting": "only waiting",
@@ -230,8 +232,16 @@ export const en = {
   "quick.cmd_correct_text": "Correct the text",
   "quick.cmd_show_waiting": "Show waiting sessions",
   "quick.cmd_start_codex": "Start Codex in project …: …",
+  "quick.tool_analyse": "Analysis",
+  "quick.tool_desk": "Another screen",
   "quick.tool_discovered": "Discovered",
+  "quick.tool_fabric": "Fabric",
+  "quick.tool_netz": "Network",
+  "quick.tool_pentest": "Pentest",
+  "quick.tool_releasenotes": "Release notes",
+  "quick.tool_sessions": "All sessions",
   "quick.tool_start": "Home",
+  "quick.tool_statistics": "Statistics",
   "session.browser": "Browser",
   "session.commands": "Commands",
   "session.copied": "Copied",

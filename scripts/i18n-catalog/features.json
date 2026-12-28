@@ -1245,28 +1245,33 @@
       "en": "Tile layout"
     },
     {
+      "key": "app.token_scope",
+      "de": "Kopple diesen Browser einmal pro Hub-Adresse. NetBird und Tailscale haben getrennte Anmeldungen.",
+      "en": "Pair this browser once per hub address. NetBird and Tailscale have separate sign-ins."
+    },
+    {
       "key": "app.token_intro_1",
-      "match": "Device-Token eingeben. Es kommt vom Setup-Wizard oder wird mit",
-      "de": "Device-Token eingeben. Es kommt vom Setup-Wizard oder wird mit",
-      "en": "Enter the device token. It comes from the setup wizard or is issued with"
+      "match": "Wo finde ich meinen Token?",
+      "de": "Wo finde ich meinen Token?",
+      "en": "Where can I find my token?"
     },
     {
       "key": "app.token_intro_2",
-      "match": "auf dem Rechner mit dem Hub\n        ausgestellt — nie in eine Adresse kopieren.",
-      "de": "auf dem Rechner mit dem Hub\n        ausgestellt — nie in eine Adresse kopieren.",
-      "en": "on the machine running the hub\n        — never copy it into an address."
+      "match": "Nutze den Token aus dem Setup oder erstelle ihn am Hub-Rechner mit einem eigenen Gerätenamen. Teile ihn nie im Chat oder per Link.",
+      "de": "Nutze den Token aus dem Setup oder erstelle ihn am Hub-Rechner mit einem eigenen Gerätenamen. Teile ihn nie im Chat oder per Link.",
+      "en": "Use the token from setup or create one on the hub computer with a unique device name. Never share it in chat or in a link."
     },
     {
       "key": "app.token_issue",
-      "match": "hubctl token issue &lt;label&gt;",
-      "de": "hubctl token issue &lt;label&gt;",
-      "en": "hubctl token issue <label>"
+      "match": "hubctl token issue mein-telefon",
+      "de": "hubctl token issue mein-telefon",
+      "en": "hubctl token issue my-phone"
     },
     {
       "key": "app.token_placeholder",
-      "match": "z. B. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s",
-      "de": "z. B. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s",
-      "en": "e.g. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s"
+      "match": "Token einfügen",
+      "de": "Token einfügen",
+      "en": "Paste token"
     },
     {
       "key": "approvals.allow",
@@ -1866,8 +1871,8 @@
     {
       "key": "automations.new_disabled",
       "match": "Neue und geänderte Automationen beginnen deaktiviert — die Aktivierung ist die Freigabe.",
-      "de": "Neue und geänderte Automationen beginnen deaktiviert — die Aktivierung ist die Freigabe.",
-      "en": "New and changed automations start disabled — enabling is the approval."
+      "de": "Neue und geänderte Automationen beginnen pausiert. Erst das Aktivieren gibt sie frei.",
+      "en": "New and changed automations start paused. Only enabling releases them."
     },
     {
       "key": "automations.next_occurrence",
@@ -7471,6 +7476,466 @@
       "en": "Width in pixels"
     },
     {
+      "key": "netz.abgeschnitten",
+      "de": "{n} weitere Einträge stehen nicht im Bericht.",
+      "en": "{n} more entries are not in the report."
+    },
+    {
+      "key": "netz.abzug_nicht_aktuell",
+      "de": "Der Abzug ist nicht aktuell: {grund}",
+      "en": "The inventory is not current: {reason}"
+    },
+    {
+      "key": "netz.alarm_backup_stale",
+      "de": "Backup veraltet",
+      "en": "Backup stale"
+    },
+    {
+      "key": "netz.alarm_disk_used",
+      "de": "Platte voll",
+      "en": "Disk full"
+    },
+    {
+      "key": "netz.alarm_raid_degraded",
+      "de": "RAID ohne Redundanz",
+      "en": "RAID without redundancy"
+    },
+    {
+      "key": "netz.alarm_service_drift",
+      "de": "Dienst des Solls fehlt",
+      "en": "Expected service missing"
+    },
+    {
+      "key": "netz.alarm_service_failed",
+      "de": "Dienst fehlgeschlagen",
+      "en": "Service failed"
+    },
+    {
+      "key": "netz.alarm_swap_used",
+      "de": "Swap voll",
+      "en": "Swap full"
+    },
+    {
+      "key": "netz.alle",
+      "de": "alle",
+      "en": "all"
+    },
+    {
+      "key": "netz.alle_hosts",
+      "de": "Alle Hosts",
+      "en": "All hosts"
+    },
+    {
+      "key": "netz.alter",
+      "de": "Alter",
+      "en": "Age"
+    },
+    {
+      "key": "netz.ampel_crit",
+      "de": "kritisch",
+      "en": "Critical"
+    },
+    {
+      "key": "netz.ampel_ok",
+      "de": "in Ordnung",
+      "en": "OK"
+    },
+    {
+      "key": "netz.ampel_warn",
+      "de": "Warnung",
+      "en": "Warning"
+    },
+    {
+      "key": "netz.art",
+      "de": "Art",
+      "en": "Kind"
+    },
+    {
+      "key": "netz.art_alle",
+      "de": "alle Arten",
+      "en": "all kinds"
+    },
+    {
+      "key": "netz.art_container",
+      "de": "Container",
+      "en": "container"
+    },
+    {
+      "key": "netz.art_unit",
+      "de": "Unit",
+      "en": "unit"
+    },
+    {
+      "key": "netz.art_user_unit",
+      "de": "Unit (Benutzer)",
+      "en": "user unit"
+    },
+    {
+      "key": "netz.backup",
+      "de": "Backup",
+      "en": "Backup"
+    },
+    {
+      "key": "netz.backup_keins",
+      "de": "kein Backup genannt",
+      "en": "no backup named"
+    },
+    {
+      "key": "netz.backup_stand",
+      "de": "{n} im Soll, {veraltet} veraltet",
+      "en": "{n} expected, {veraltet} stale"
+    },
+    {
+      "key": "netz.backups",
+      "de": "Backups",
+      "en": "Backups"
+    },
+    {
+      "key": "netz.bericht_unvollstaendig",
+      "de": "Der Bericht ist unvollständig, nicht beruhigend — diese Quellen fehlen: {quellen}",
+      "en": "The report is incomplete, not reassuring — these sources are missing: {quellen}"
+    },
+    {
+      "key": "netz.cpu",
+      "de": "CPU",
+      "en": "CPU"
+    },
+    {
+      "key": "netz.dienst",
+      "de": "Dienst",
+      "en": "Service"
+    },
+    {
+      "key": "netz.gesammelt",
+      "de": "Abzug vom {zeit}",
+      "en": "Inventory from {time}"
+    },
+    {
+      "key": "netz.groesse",
+      "de": "Größe",
+      "en": "Size"
+    },
+    {
+      "key": "netz.host",
+      "de": "Host",
+      "en": "Host"
+    },
+    {
+      "key": "netz.im_soll",
+      "de": " · im Soll: {name}",
+      "en": " · expected as {name}"
+    },
+    {
+      "key": "netz.kein_raid",
+      "de": "Kein RAID gemeldet.",
+      "en": "No RAID reported."
+    },
+    {
+      "key": "netz.keine_backups",
+      "de": "Kein Backup entspricht dem Filter — oder die Soll-Liste nennt keins.",
+      "en": "No backup matches the filter — or the target list names none."
+    },
+    {
+      "key": "netz.keine_backups_kurz",
+      "de": "keine im Soll",
+      "en": "none expected"
+    },
+    {
+      "key": "netz.keine_dienste",
+      "de": "Kein Dienst entspricht dem Filter.",
+      "en": "No service matches the filter."
+    },
+    {
+      "key": "netz.keine_dienste_host",
+      "de": "Kein Dienst gemeldet.",
+      "en": "No service reported."
+    },
+    {
+      "key": "netz.keine_hosts",
+      "de": "Der Bericht kennt keinen Host.",
+      "en": "The report knows no host."
+    },
+    {
+      "key": "netz.keine_orte",
+      "de": "Kein Datenort entspricht dem Filter.",
+      "en": "No data location matches the filter."
+    },
+    {
+      "key": "netz.klasse",
+      "de": "Klasse",
+      "en": "Class"
+    },
+    {
+      "key": "netz.klasse_alle",
+      "de": "alle Klassen",
+      "en": "all classes"
+    },
+    {
+      "key": "netz.klasse_heiss",
+      "de": "heiß",
+      "en": "hot"
+    },
+    {
+      "key": "netz.klasse_kalt",
+      "de": "kalt",
+      "en": "cold"
+    },
+    {
+      "key": "netz.klasse_warm",
+      "de": "warm",
+      "en": "warm"
+    },
+    {
+      "key": "netz.laedt",
+      "de": "Netz-Zustand wird geladen…",
+      "en": "Loading network state…"
+    },
+    {
+      "key": "netz.letzter_erfolg",
+      "de": "Letzter Erfolg",
+      "en": "Last success"
+    },
+    {
+      "key": "netz.nicht_gemeldet",
+      "de": "nicht gemeldet",
+      "en": "not reported"
+    },
+    {
+      "key": "netz.nicht_gemessen",
+      "de": "nicht gemessen",
+      "en": "not measured"
+    },
+    {
+      "key": "netz.nicht_lesbar",
+      "de": "Netz nicht lesbar: {grund}",
+      "en": "Network not readable: {reason}"
+    },
+    {
+      "key": "netz.nie",
+      "de": "nie",
+      "en": "never"
+    },
+    {
+      "key": "netz.ohne_alarm",
+      "de": "Kein Alarm.",
+      "en": "No alarms."
+    },
+    {
+      "key": "netz.pfad",
+      "de": "Pfad",
+      "en": "Path"
+    },
+    {
+      "key": "netz.platte_max",
+      "de": "Platte, höchste Belegung",
+      "en": "Disk, highest usage"
+    },
+    {
+      "key": "netz.platten",
+      "de": "Platten",
+      "en": "Disks"
+    },
+    {
+      "key": "netz.quelle_abzug",
+      "de": "Abzug der Hosts",
+      "en": "host inventory"
+    },
+    {
+      "key": "netz.quelle_messwerte",
+      "de": "Messdienst",
+      "en": "metrics service"
+    },
+    {
+      "key": "netz.quelle_peers",
+      "de": "Hosts mit eigenem Hub",
+      "en": "hosts with their own hub"
+    },
+    {
+      "key": "netz.quelle_restic",
+      "de": "Restic-Repos",
+      "en": "restic repositories"
+    },
+    {
+      "key": "netz.quelle_stempel",
+      "de": "Backup-Stempel",
+      "en": "backup markers"
+    },
+    {
+      "key": "netz.raid",
+      "de": "RAID",
+      "en": "RAID"
+    },
+    {
+      "key": "netz.raid_unbekannt",
+      "de": "Zustand nicht bekannt",
+      "en": "state unknown"
+    },
+    {
+      "key": "netz.raid_zaehlung",
+      "de": "{aktiv} von {mitglieder} Platten aktiv",
+      "en": "{aktiv} of {mitglieder} disks active"
+    },
+    {
+      "key": "netz.ram",
+      "de": "RAM",
+      "en": "RAM"
+    },
+    {
+      "key": "netz.reiter",
+      "de": "Reiter des Netz-Cockpits",
+      "en": "Network cockpit tabs"
+    },
+    {
+      "key": "netz.seit_minuten",
+      "de": "seit {n} min",
+      "en": "since {n} min"
+    },
+    {
+      "key": "netz.seit_spalte",
+      "de": "Seit",
+      "en": "Since"
+    },
+    {
+      "key": "netz.seit_stunden",
+      "de": "seit {n} h",
+      "en": "since {n} h"
+    },
+    {
+      "key": "netz.seit_tage",
+      "de": "seit {n} d",
+      "en": "since {n} d"
+    },
+    {
+      "key": "netz.smart_hinweis",
+      "de": "SMART-Werte der Platten erhebt der Hub noch nicht.",
+      "en": "The hub does not collect disk SMART values yet."
+    },
+    {
+      "key": "netz.soll_stand",
+      "de": "Soll vom {stand} · Herkunft: {quelle}",
+      "en": "Target from {stand} · source: {quelle}"
+    },
+    {
+      "key": "netz.status",
+      "de": "Status",
+      "en": "Status"
+    },
+    {
+      "key": "netz.status_failed",
+      "de": "fehlgeschlagen",
+      "en": "failed"
+    },
+    {
+      "key": "netz.status_running",
+      "de": "läuft",
+      "en": "running"
+    },
+    {
+      "key": "netz.status_stopped",
+      "de": "gestoppen",
+      "en": "stopped"
+    },
+    {
+      "key": "netz.status_unknown",
+      "de": "unbekannt",
+      "en": "unknown"
+    },
+    {
+      "key": "netz.stempel_fehlt",
+      "de": "kein Stempel gemeldet",
+      "en": "no marker reported"
+    },
+    {
+      "key": "netz.suche",
+      "de": "Dienst suchen",
+      "en": "Search service"
+    },
+    {
+      "key": "netz.suche_platzhalter",
+      "de": "Kennung, Name oder Soll-Dienst",
+      "en": "ID, name or expected service"
+    },
+    {
+      "key": "netz.swap",
+      "de": "Swap",
+      "en": "Swap"
+    },
+    {
+      "key": "netz.tab_backups",
+      "de": "Backups",
+      "en": "Backups"
+    },
+    {
+      "key": "netz.tab_datenorte",
+      "de": "Datenorte",
+      "en": "Data locations"
+    },
+    {
+      "key": "netz.tab_dienste",
+      "de": "Dienste",
+      "en": "Services"
+    },
+    {
+      "key": "netz.tab_hardware",
+      "de": "Hardware",
+      "en": "Hardware"
+    },
+    {
+      "key": "netz.title",
+      "de": "Netz",
+      "en": "Network"
+    },
+    {
+      "key": "netz.uebersicht",
+      "de": "Übersicht",
+      "en": "Overview"
+    },
+    {
+      "key": "netz.vor_minuten",
+      "de": "vor {n} min",
+      "en": "{n} min ago"
+    },
+    {
+      "key": "netz.vor_stunden",
+      "de": "vor {n} h",
+      "en": "{n} h ago"
+    },
+    {
+      "key": "netz.vor_tagen",
+      "de": "vor {n} d",
+      "en": "{n} d ago"
+    },
+    {
+      "key": "netz.warum",
+      "de": "Warum",
+      "en": "Why"
+    },
+    {
+      "key": "netz.zugriff",
+      "de": "Zugriff",
+      "en": "Access"
+    },
+    {
+      "key": "netz.zustand",
+      "de": "Zustand",
+      "en": "State"
+    },
+    {
+      "key": "netz.zustand_ohne",
+      "de": "kein Stempel",
+      "en": "no marker"
+    },
+    {
+      "key": "netz.zustand_ok",
+      "de": "aktuell",
+      "en": "current"
+    },
+    {
+      "key": "netz.zustand_veraltet",
+      "de": "veraltet",
+      "en": "stale"
+    },
+    {
       "key": "new-session.anthropic_model",
       "match": "anthropic/claude-opus-5-5",
       "de": "anthropic/claude-opus-5-5",
@@ -12633,6 +13098,26 @@
       "en": "Density"
     },
     {
+      "key": "settings.bg_cube",
+      "de": "Würfel im Hintergrund",
+      "en": "Cube in the background"
+    },
+    {
+      "key": "settings.bg_cube_hint",
+      "de": "Der Runenwürfel liegt sehr schwach hinter der ganzen App",
+      "en": "The rune cube sits very faintly behind the whole app"
+    },
+    {
+      "key": "settings.bg_gradient",
+      "de": "Farbverlauf im Hintergrund",
+      "en": "Gradient in the background"
+    },
+    {
+      "key": "settings.bg_gradient_hint",
+      "de": "Ein leichter Schein in der Akzentfarbe an zwei Ecken",
+      "en": "A light glow in the accent colour in two corners"
+    },
+    {
       "key": "settings.depth3d",
       "de": "3D-Tiefe",
       "en": "3D depth"
@@ -13481,12 +13966,6 @@
       "match": "Einstellungen nicht erreichbar.",
       "de": "Einstellungen nicht erreichbar.",
       "en": "Settings unreachable."
-    },
-    {
-      "key": "settings.shortcut_hints",
-      "match": "Shortcut-Hinweise",
-      "de": "Shortcut-Hinweise",
-      "en": "Shortcut hints"
     },
     {
       "key": "settings.sidebar_order",
@@ -15357,18 +15836,6 @@
       "en": "missing"
     },
     {
-      "key": "status.no_credit",
-      "match": "kein Guthaben",
-      "de": "kein Guthaben",
-      "en": "no credit"
-    },
-    {
-      "key": "status.no_quota_signal",
-      "match": "Kein Kontingent-Signal",
-      "de": "Kein Kontingent-Signal",
-      "en": "No quota signal"
-    },
-    {
       "key": "status.not_installed",
       "match": "nicht installiert",
       "de": "nicht installiert",
@@ -15385,18 +15852,6 @@
       "match": "· PWA:",
       "de": "· PWA:",
       "en": "· PWA:"
-    },
-    {
-      "key": "status.quota_no_report",
-      "match": "Kontingent: noch keine Meldung",
-      "de": "Kontingent: noch keine Meldung",
-      "en": "Quota: no report yet"
-    },
-    {
-      "key": "status.quota_prefix",
-      "match": "Kontingent:",
-      "de": "Kontingent:",
-      "en": "Quota:"
     },
     {
       "key": "status.reasoning",
@@ -16412,12 +16867,6 @@
       "en": "http://100.64.0.10:8080/tts"
     },
     {
-      "key": "vault.back_to_list",
-      "match": "← Liste",
-      "de": "← Liste",
-      "en": "← List"
-    },
-    {
       "key": "vault.change_folder",
       "match": "Ordner wechseln",
       "de": "Ordner wechseln",
@@ -16515,9 +16964,8 @@
     },
     {
       "key": "vault.note_changed",
-      "match": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
-      "de": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
-      "en": "The note changed in the meantime — reload and try again (no silent loss)."
+      "de": "Die Notiz hat sich unterdessen geändert. Beide Fassungen sind noch da, gespeichert wird erst nach deiner Wahl.",
+      "en": "The note changed in the meantime. Both versions are still here, nothing is saved until you choose."
     },
     {
       "key": "vault.notes",
@@ -16538,9 +16986,8 @@
     },
     {
       "key": "vault.offline_locked",
-      "match": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
-      "de": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
-      "en": "Offline — saving locked, the text stays in the window."
+      "de": "Offline. Speichern gesperrt, dein Text bleibt auf diesem Gerät und geht danach von selbst hinaus.",
+      "en": "Offline. Saving is locked, your text stays on this device and is sent once you are back."
     },
     {
       "key": "vault.open_in_obsidian",
@@ -16555,9 +17002,9 @@
     },
     {
       "key": "vault.own_window",
-      "match": "⧉ Eigenes Fenster",
-      "de": "⧉ Eigenes Fenster",
-      "en": "⧉ Own window"
+      "match": "Eigenes Fenster",
+      "de": "Eigenes Fenster",
+      "en": "Own window"
     },
     {
       "key": "vault.parent_folder",
@@ -16891,6 +17338,46 @@
       "en": "working"
     },
     {
+      "key": "overview.modal_target",
+      "de": "Öffnet in Fenster {n}",
+      "en": "Opens in window {n}"
+    },
+    {
+      "key": "overview.modal_waiting",
+      "de": "{n} warten auf dich",
+      "en": "{n} are waiting for you"
+    },
+    {
+      "key": "overview.modal_waiting_one",
+      "de": "1 wartet auf dich",
+      "en": "1 is waiting for you"
+    },
+    {
+      "key": "overview.modal_filter",
+      "de": "Titel, Projekt oder Agent",
+      "en": "Title, project or agent"
+    },
+    {
+      "key": "overview.modal_group",
+      "de": "Nach Zustand filtern",
+      "en": "Filter by state"
+    },
+    {
+      "key": "overview.modal_archive",
+      "de": "Archiv einschließen",
+      "en": "Include archive"
+    },
+    {
+      "key": "overview.modal_no_match",
+      "de": "Keine Session passt zum Filter.",
+      "en": "No session matches the filter."
+    },
+    {
+      "key": "overview.modal_all",
+      "de": "Alle {n} zeigen",
+      "en": "Show all {n}"
+    },
+    {
       "key": "session.side_background",
       "de": "Background Task",
       "en": "Background task"
@@ -17034,6 +17521,1326 @@
       "key": "session.shell_unknown_host",
       "de": "Dieser Rechner kennt den Weg nicht (älterer Stand) — den Hub dort aktualisieren.",
       "en": "This machine does not know the way (older version) — update the hub there."
+    },
+    {
+      "key": "windows.desk_name",
+      "de": "Bildschirm {n}",
+      "en": "Screen {n}"
+    },
+    {
+      "key": "windows.desk_new",
+      "de": "Weiterer Bildschirm",
+      "en": "Another screen"
+    },
+    {
+      "key": "windows.desk_move",
+      "de": "Auf Bildschirm …",
+      "en": "To screen …"
+    },
+    {
+      "key": "windows.desk_move_title",
+      "de": "Gewählte Kachel auf einen anderen Bildschirm verschieben",
+      "en": "Move the selected tile to another screen"
+    },
+    {
+      "key": "windows.desk_move_to",
+      "de": "Auf Bildschirm {n} verschieben",
+      "en": "Move to screen {n}"
+    },
+    {
+      "key": "windows.desk_move_new",
+      "de": "Neuer Bildschirm",
+      "en": "New screen"
+    },
+    {
+      "key": "windows.desk_closed",
+      "de": "Geschlossene Bildschirme lassen sich wieder öffnen.",
+      "en": "Closed screens can be opened again."
+    },
+    {
+      "key": "windows.desk_reopen",
+      "de": "Bildschirm {n} öffnen",
+      "en": "Open screen {n}"
+    },
+    {
+      "key": "windows.desk_discard",
+      "de": "Bildschirm {n} verwerfen",
+      "en": "Discard screen {n}"
+    },
+    {
+      "key": "app.key_sessions",
+      "de": "Sessions öffnen",
+      "en": "Open sessions"
+    },
+    {
+      "key": "app.key_sessions_say",
+      "de": "zeig alle Sessions",
+      "en": "show all sessions"
+    },
+    {
+      "key": "app.key_question",
+      "de": "Nächste offene Frage",
+      "en": "Next open question"
+    },
+    {
+      "key": "app.key_question_say",
+      "de": "nächste Frage",
+      "en": "next question"
+    },
+    {
+      "key": "app.key_answer",
+      "de": "Antwortfeld",
+      "en": "Reply field"
+    },
+    {
+      "key": "app.key_answer_say",
+      "de": "antworte: weiter so",
+      "en": "answer: keep going"
+    },
+    {
+      "key": "app.key_new",
+      "de": "Neue Session",
+      "en": "New session"
+    },
+    {
+      "key": "app.key_new_say",
+      "de": "neue Session",
+      "en": "new session"
+    },
+    {
+      "key": "app.key_speak",
+      "de": "Befehl sprechen",
+      "en": "Speak a command"
+    },
+    {
+      "key": "app.key_terminal",
+      "de": "Terminal öffnen",
+      "en": "Open terminal"
+    },
+    {
+      "key": "app.key_terminal_say",
+      "de": "öffne Terminal",
+      "en": "open terminal"
+    },
+    {
+      "key": "app.key_notes",
+      "de": "Notizen öffnen",
+      "en": "Open notes"
+    },
+    {
+      "key": "app.key_notes_say",
+      "de": "öffne Notizen",
+      "en": "open notes"
+    },
+    {
+      "key": "app.key_list",
+      "de": "Liste ein- oder ausklappen",
+      "en": "Show or hide the list"
+    },
+    {
+      "key": "app.key_list_say",
+      "de": "Liste ausblenden",
+      "en": "hide the list"
+    },
+    {
+      "key": "app.key_desk",
+      "de": "Weiterer Bildschirm",
+      "en": "Another screen"
+    },
+    {
+      "key": "app.key_desk_say",
+      "de": "öffne weiteren Bildschirm",
+      "en": "open another screen"
+    },
+    {
+      "key": "app.key_tile",
+      "de": "Fenster wählen",
+      "en": "Select a window"
+    },
+    {
+      "key": "app.key_tile_say",
+      "de": "Fenster zwei",
+      "en": "window two"
+    },
+    {
+      "key": "app.key_layout",
+      "de": "Nächstes Layout",
+      "en": "Next layout"
+    },
+    {
+      "key": "app.key_layout_say",
+      "de": "nächstes Layout",
+      "en": "next layout"
+    },
+    {
+      "key": "app.key_search",
+      "de": "Suchen und Befehle",
+      "en": "Search and commands"
+    },
+    {
+      "key": "app.key_files",
+      "de": "Projektbaum",
+      "en": "Project tree"
+    },
+    {
+      "key": "app.key_home",
+      "de": "Zur Übersicht",
+      "en": "Go to overview"
+    },
+    {
+      "key": "app.key_home_say",
+      "de": "zeig die Übersicht",
+      "en": "show the overview"
+    },
+    {
+      "key": "app.key_dictate",
+      "de": "Text diktieren",
+      "en": "Dictate text"
+    },
+    {
+      "key": "app.key_swap",
+      "de": "Fenster tauschen",
+      "en": "Swap windows"
+    },
+    {
+      "key": "app.key_close_tile",
+      "de": "Fenster schließen",
+      "en": "Close window"
+    },
+    {
+      "key": "app.key_phrase_or",
+      "de": "oder „{text}“",
+      "en": "or “{text}”"
+    },
+    {
+      "key": "app.key_phrase",
+      "de": "sag „{text}“",
+      "en": "say “{text}”"
+    },
+    {
+      "key": "app.key_no_question",
+      "de": "Keine offene Frage",
+      "en": "No open question"
+    },
+    {
+      "key": "app.key_suggest",
+      "de": "Als Nächstes lernen",
+      "en": "Learn next"
+    },
+    {
+      "key": "app.key_filter",
+      "de": "Kürzel suchen",
+      "en": "Search shortcuts"
+    },
+    {
+      "key": "app.key_stand_neu",
+      "de": "neu",
+      "en": "new"
+    },
+    {
+      "key": "app.key_stand_uebt",
+      "de": "übt",
+      "en": "practising"
+    },
+    {
+      "key": "app.key_stand_sitzt",
+      "de": "sitzt",
+      "en": "learned"
+    },
+    {
+      "key": "app.key_none_found",
+      "de": "Kein Kürzel gefunden",
+      "en": "No shortcut found"
+    },
+    {
+      "key": "settings.keys_title",
+      "de": "Tastatur und Sprache",
+      "en": "Keyboard and voice"
+    },
+    {
+      "key": "settings.keys_learn",
+      "de": "Kürzel lernen",
+      "en": "Learn shortcuts"
+    },
+    {
+      "key": "settings.keys_learn_hint",
+      "de": "Wer klickt, sieht ab und zu kurz das passende Kürzel. Aus heißt: keine Hinweise, alle Kürzel wirken weiter.",
+      "en": "Clicking now and then briefly shows the matching shortcut. Off means no hints; all shortcuts keep working."
+    },
+    {
+      "key": "settings.keys_example",
+      "de": "So sieht der Hinweis aus",
+      "en": "What the hint looks like"
+    },
+    {
+      "key": "settings.keys_speech",
+      "de": "Sprachvorschläge",
+      "en": "Voice suggestions"
+    },
+    {
+      "key": "settings.keys_speech_hint",
+      "de": "Der Hinweis nennt auch den Satz zum Sprechen",
+      "en": "The hint also names the phrase to say"
+    },
+    {
+      "key": "settings.keys_badges",
+      "de": "Kürzel an Knöpfen",
+      "en": "Shortcuts on buttons"
+    },
+    {
+      "key": "settings.keys_badges_hint",
+      "de": "Zeigt die Tasten direkt am Knopf",
+      "en": "Shows the keys right on the button"
+    },
+    {
+      "key": "settings.keys_badges_off",
+      "de": "Aus",
+      "en": "Off"
+    },
+    {
+      "key": "settings.keys_badges_alt",
+      "de": "Alt halten",
+      "en": "Hold Alt"
+    },
+    {
+      "key": "settings.keys_badges_always",
+      "de": "Immer",
+      "en": "Always"
+    },
+    {
+      "key": "settings.keys_progress",
+      "de": "Lernstand",
+      "en": "Learning progress"
+    },
+    {
+      "key": "settings.keys_progress_hint",
+      "de": "Zähler je Kürzel, nur auf diesem Gerät",
+      "en": "Counters per shortcut, on this device only"
+    },
+    {
+      "key": "settings.keys_reset",
+      "de": "Lernstand zurücksetzen",
+      "en": "Reset progress"
+    },
+    {
+      "key": "settings.keys_reset_done",
+      "de": "Zurückgesetzt",
+      "en": "Reset"
+    },
+    {
+      "key": "commands.not_here",
+      "de": "Das geht hier gerade nicht. Fenster, Liste und Layout gibt es ab Tabletbreite, weitere Bildschirme ab 1280 px.",
+      "en": "Not available here. Windows, list and layout need tablet width, further screens 1280 px."
+    },
+    {
+      "key": "commands.listening",
+      "de": "Ich höre zu. Sag einen Befehl. Esc bricht ab.",
+      "en": "Listening. Say a command. Esc cancels."
+    },
+    {
+      "key": "commands.recognizing",
+      "de": "Ich erkenne den Satz …",
+      "en": "Recognising …"
+    },
+    {
+      "key": "commands.speak",
+      "de": "Befehl sprechen",
+      "en": "Speak a command"
+    },
+    {
+      "key": "commands.speak_stop",
+      "de": "Fertig gesprochen",
+      "en": "Done speaking"
+    },
+    {
+      "key": "commands.enter_runs",
+      "de": "Enter führt aus, Esc verwirft.",
+      "en": "Enter runs it, Esc discards it."
+    },
+    {
+      "key": "terminal.as_text",
+      "de": "Als Text",
+      "en": "As text"
+    },
+    {
+      "key": "terminal.as_text_empty",
+      "de": "Noch keine Ausgabe.",
+      "en": "No output yet."
+    },
+    {
+      "key": "terminal.as_text_hint",
+      "de": "Verlauf als markierbaren Text öffnen",
+      "en": "Open the history as selectable text"
+    },
+    {
+      "key": "terminal.as_text_title",
+      "de": "Ausgabe als Text",
+      "en": "Output as text"
+    },
+    {
+      "key": "terminal.copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "terminal.copy_all",
+      "de": "Alles kopieren",
+      "en": "Copy all"
+    },
+    {
+      "key": "terminal.copy_failed",
+      "de": "Nicht kopiert, der Browser hat es abgelehnt. Der Text liegt in der Ablage der App.",
+      "en": "Not copied, the browser refused. The text is in the app's clipboard shelf."
+    },
+    {
+      "key": "terminal.open_files",
+      "de": "Dateien",
+      "en": "Files"
+    },
+    {
+      "key": "terminal.open_files_hint",
+      "de": "Projektbaum neben dem Terminal öffnen",
+      "en": "Open the project tree next to the terminal"
+    },
+    {
+      "key": "terminal.paste_line",
+      "de": "1 Zeile",
+      "en": "1 line"
+    },
+    {
+      "key": "terminal.paste_lines",
+      "de": "{n} Zeilen",
+      "en": "{n} lines"
+    },
+    {
+      "key": "terminal.paste_no_enter",
+      "de": "Der Text landet in der Eingabe. Ausgeführt wird er erst mit deiner Eingabetaste.",
+      "en": "The text lands in the prompt. It only runs when you press Enter."
+    },
+    {
+      "key": "terminal.paste_offline",
+      "de": "Keine Verbindung. Dein Text bleibt hier, gesendet wurde nichts.",
+      "en": "Not connected. Your text stays here, nothing was sent."
+    },
+    {
+      "key": "terminal.paste_retarget",
+      "de": "Für {target} übernehmen",
+      "en": "Use for {target}"
+    },
+    {
+      "key": "terminal.paste_target",
+      "de": "Ziel: {target}",
+      "en": "Target: {target}"
+    },
+    {
+      "key": "terminal.paste_target_changed",
+      "de": "Die Verbindung hat gewechselt. Dein Text bleibt hier, gesendet wurde nichts.",
+      "en": "The connection changed. Your text stays here, nothing was sent."
+    },
+    {
+      "key": "terminal.paste_text",
+      "de": "Einzufügender Text",
+      "en": "Text to paste"
+    },
+    {
+      "key": "terminal.paste_title",
+      "de": "Mehrere Zeilen einfügen?",
+      "en": "Paste several lines?"
+    },
+    {
+      "key": "terminal.paste_too_long",
+      "de": "Zu viel Text zum Einfügen (höchstens {max} Zeichen). Lege ihn als Datei ab.",
+      "en": "Too much text to paste ({max} characters at most). Save it as a file instead."
+    },
+    {
+      "key": "terminal.paste_unsafe",
+      "de": "Dieses Programm nimmt mehrere Zeilen nicht gesammelt an und würde jede sofort ausführen. Kürze auf eine Zeile.",
+      "en": "This program cannot take several lines at once and would run each one immediately. Reduce it to one line."
+    },
+    {
+      "key": "files.edit_changes",
+      "de": "Änderungen",
+      "en": "Changes"
+    },
+    {
+      "key": "files.edit_no_changes",
+      "de": "Keine Unterschiede.",
+      "en": "No differences."
+    },
+    {
+      "key": "files.edit_dirty",
+      "de": "nicht gespeichert",
+      "en": "not saved"
+    },
+    {
+      "key": "files.edit_conflict",
+      "de": "Die Datei wurde anderswo geändert. Beide Fassungen sind noch da, unten siehst du den Unterschied zu deiner.",
+      "en": "The file was changed elsewhere. Both versions are still here, the difference to yours is shown below."
+    },
+    {
+      "key": "files.edit_keep_mine",
+      "de": "Meine behalten",
+      "en": "Keep mine"
+    },
+    {
+      "key": "files.edit_take_theirs",
+      "de": "Andere übernehmen",
+      "en": "Take theirs"
+    },
+    {
+      "key": "files.indent_tabs",
+      "de": "Einrückung: Tabs",
+      "en": "Indent: tabs"
+    },
+    {
+      "key": "files.indent_spaces",
+      "de": "Einrückung: {n} Leerzeichen",
+      "en": "Indent: {n} spaces"
+    },
+    {
+      "key": "vault.status_conflict",
+      "de": "Konflikt, nicht gespeichert",
+      "en": "Conflict, not saved"
+    },
+    {
+      "key": "vault.status_saving",
+      "de": "speichere …",
+      "en": "saving …"
+    },
+    {
+      "key": "vault.status_saved",
+      "de": "gespeichert",
+      "en": "saved"
+    },
+    {
+      "key": "vault.status_draft",
+      "de": "ungespeichert, Entwurf auf diesem Gerät",
+      "en": "unsaved, draft on this device"
+    },
+    {
+      "key": "vault.status_dirty",
+      "de": "ungespeichert",
+      "en": "unsaved"
+    },
+    {
+      "key": "vault.conflict_show",
+      "de": "Andere Fassung ansehen",
+      "en": "View the other version"
+    },
+    {
+      "key": "vault.keep_both",
+      "de": "Beide behalten",
+      "en": "Keep both"
+    },
+    {
+      "key": "vault.keep_mine",
+      "de": "Meine speichern",
+      "en": "Save mine"
+    },
+    {
+      "key": "vault.take_theirs",
+      "de": "Andere übernehmen",
+      "en": "Take theirs"
+    },
+    {
+      "key": "vault.copy_suffix",
+      "de": "Kopie",
+      "en": "Copy"
+    },
+    {
+      "key": "vault.copy_failed",
+      "de": "Kopie konnte nicht angelegt werden. Dein Text steht weiter im Editor.",
+      "en": "Could not create the copy. Your text is still in the editor."
+    },
+    {
+      "key": "vault.copy_kept",
+      "de": "Deine Fassung liegt jetzt in „{name}“.",
+      "en": "Your version is now in “{name}”."
+    },
+    {
+      "key": "vault.editor_view",
+      "de": "Ansicht im Editor",
+      "en": "Editor view"
+    },
+    {
+      "key": "vault.pane_text",
+      "de": "Text",
+      "en": "Text"
+    },
+    {
+      "key": "vault.pane_preview",
+      "de": "Vorschau",
+      "en": "Preview"
+    },
+    {
+      "key": "vault.pin",
+      "de": "Anheften",
+      "en": "Pin"
+    },
+    {
+      "key": "vault.unpin",
+      "de": "Nicht mehr anheften",
+      "en": "Unpin"
+    },
+    {
+      "key": "vault.pinned",
+      "de": "Angeheftet",
+      "en": "Pinned"
+    },
+    {
+      "key": "vault.recent_folders",
+      "de": "Zuletzt genutzt",
+      "en": "Recently used"
+    },
+    {
+      "key": "vault.draft_found",
+      "de": "Auf diesem Gerät liegt ungespeicherter Text zu dieser Notiz.",
+      "en": "This device holds unsaved text for this note."
+    },
+    {
+      "key": "vault.draft_resume",
+      "de": "Weiterschreiben",
+      "en": "Continue writing"
+    },
+    {
+      "key": "files.edit_draft_found",
+      "de": "In diesem Tab liegt ungespeicherter Text zu dieser Datei.",
+      "en": "This tab holds unsaved text for this file."
+    },
+    {
+      "key": "files.edit_draft_resume",
+      "de": "Weiterschreiben",
+      "en": "Continue writing"
+    },
+    {
+      "key": "status.fact_loading",
+      "de": "wird abgefragt …",
+      "en": "checking …"
+    },
+    {
+      "key": "status.source_failed",
+      "de": "Quelle antwortet nicht, Wert unbekannt",
+      "en": "Source is not answering, value unknown"
+    },
+    {
+      "key": "status.reach_probe_failed",
+      "de": "Prüfung ausgefallen, Zustand unbekannt",
+      "en": "Check failed, state unknown"
+    },
+    {
+      "key": "status.reach_no_probe",
+      "de": "Eingebaut (Adapter {version}), ohne eigene Prüfung",
+      "en": "Built in (adapter {version}), no check of its own"
+    },
+    {
+      "key": "status.reach_program",
+      "de": "Programm {version} installiert",
+      "en": "Program {version} installed"
+    },
+    {
+      "key": "status.reach_program_missing",
+      "de": "Programm auf dem Hub nicht gefunden",
+      "en": "Program not found on the hub"
+    },
+    {
+      "key": "status.reach_unprobed",
+      "de": "Noch nie geprüft",
+      "en": "Never checked"
+    },
+    {
+      "key": "status.reach_http",
+      "de": "Antwortet (HTTP {code})",
+      "en": "Answers (HTTP {code})"
+    },
+    {
+      "key": "status.reach_down",
+      "de": "Antwortet nicht ({reason})",
+      "en": "Not answering ({reason})"
+    },
+    {
+      "key": "status.reach_engine",
+      "de": "Engine antwortet",
+      "en": "Engine answers"
+    },
+    {
+      "key": "status.reach_engine_down",
+      "de": "Engine antwortet nicht",
+      "en": "Engine is not answering"
+    },
+    {
+      "key": "status.auth_failed",
+      "de": "Anmeldung fehlgeschlagen. Am PC neu anmelden",
+      "en": "Sign-in failed. Sign in again on the PC"
+    },
+    {
+      "key": "status.auth_seen",
+      "de": "Angemeldet, zuletzt belegt durch eine Kontingentmeldung",
+      "en": "Signed in, last proven by a quota report"
+    },
+    {
+      "key": "status.auth_not_reported",
+      "de": "Unbekannt, das Programm meldet es nicht",
+      "en": "Unknown, the program does not report it"
+    },
+    {
+      "key": "status.auth_key_untested",
+      "de": "Schlüssel hinterlegt, nicht geprüft",
+      "en": "Key stored, not tested"
+    },
+    {
+      "key": "status.auth_key_missing",
+      "de": "Verlangt eine Anmeldung, kein Schlüssel hinterlegt",
+      "en": "Requires sign-in, no key stored"
+    },
+    {
+      "key": "status.auth_no_key",
+      "de": "Kein Schlüssel hinterlegt",
+      "en": "No key stored"
+    },
+    {
+      "key": "status.auth_local",
+      "de": "Lokal, ohne Anmeldung",
+      "en": "Local, no sign-in"
+    },
+    {
+      "key": "status.models_error",
+      "de": "Katalog nicht lesbar: {reason}",
+      "en": "Catalog not readable: {reason}"
+    },
+    {
+      "key": "status.models_no_catalog",
+      "de": "Meldet keinen Katalog",
+      "en": "Reports no catalog"
+    },
+    {
+      "key": "status.models_count",
+      "de": "{n} im Katalog",
+      "en": "{n} in the catalog"
+    },
+    {
+      "key": "status.models_configured",
+      "de": "{n} eingetragen, Verfügbarkeit nicht geprüft",
+      "en": "{n} entered, availability not tested"
+    },
+    {
+      "key": "status.models_none_configured",
+      "de": "Keine eingetragen",
+      "en": "None entered"
+    },
+    {
+      "key": "status.models_see_inference",
+      "de": "Unbekannt, Details unter Statistik, Inferenz",
+      "en": "Unknown, details under Statistics, Inference"
+    },
+    {
+      "key": "status.quota_unsupported",
+      "de": "Meldet kein Kontingent",
+      "en": "Reports no quota"
+    },
+    {
+      "key": "status.quota_unmeasured",
+      "de": "Noch keine Messung seit dem Hub-Start",
+      "en": "No measurement since the hub started"
+    },
+    {
+      "key": "status.quota_expired",
+      "de": "Fenster abgelaufen, aktueller Verbrauch unbekannt (zuletzt {percent} %)",
+      "en": "Window has ended, current use unknown (last {percent}%)"
+    },
+    {
+      "key": "status.quota_used",
+      "de": "{percent} % verbraucht",
+      "en": "{percent}% used"
+    },
+    {
+      "key": "status.quota_used_up",
+      "de": "{percent} % verbraucht, Kontingent leer",
+      "en": "{percent}% used, quota exhausted"
+    },
+    {
+      "key": "status.quota_used_overage",
+      "de": "{percent} % verbraucht, läuft über Zusatzguthaben",
+      "en": "{percent}% used, running on extra credit"
+    },
+    {
+      "key": "status.quota_local",
+      "de": "Lokal, ohne Kontingent",
+      "en": "Local, no quota"
+    },
+    {
+      "key": "status.field_reach",
+      "de": "Verbindung",
+      "en": "Connection"
+    },
+    {
+      "key": "status.field_auth",
+      "de": "Anmeldung",
+      "en": "Sign-in"
+    },
+    {
+      "key": "status.field_models",
+      "de": "Modelle",
+      "en": "Models"
+    },
+    {
+      "key": "status.field_quota",
+      "de": "Kontingent",
+      "en": "Quota"
+    },
+    {
+      "key": "status.state_ok",
+      "de": "aktuell",
+      "en": "current"
+    },
+    {
+      "key": "status.state_warn",
+      "de": "beachten",
+      "en": "attention"
+    },
+    {
+      "key": "status.state_bad",
+      "de": "gestört",
+      "en": "failing"
+    },
+    {
+      "key": "status.state_stale",
+      "de": "veraltet",
+      "en": "outdated"
+    },
+    {
+      "key": "status.state_unknown",
+      "de": "unbekannt",
+      "en": "unknown"
+    },
+    {
+      "key": "status.state_unsupported",
+      "de": "gibt es hier nicht",
+      "en": "not available here"
+    },
+    {
+      "key": "status.state_loading",
+      "de": "wird geprüft",
+      "en": "checking"
+    },
+    {
+      "key": "status.kind_program",
+      "de": "Programm auf dem Hub",
+      "en": "Program on the hub"
+    },
+    {
+      "key": "status.kind_account",
+      "de": "Konto für {harness}",
+      "en": "Account for {harness}"
+    },
+    {
+      "key": "status.kind_endpoint",
+      "de": "Endpoint aus den Einstellungen",
+      "en": "Endpoint from settings"
+    },
+    {
+      "key": "status.kind_engine",
+      "de": "Lokale Engine",
+      "en": "Local engine"
+    },
+    {
+      "key": "status.verdict_ready",
+      "de": "Bereit",
+      "en": "Ready"
+    },
+    {
+      "key": "status.verdict_reachable",
+      "de": "Erreichbar",
+      "en": "Reachable"
+    },
+    {
+      "key": "status.verdict_auth",
+      "de": "Zugang prüfen",
+      "en": "Check access"
+    },
+    {
+      "key": "status.verdict_down",
+      "de": "Nicht erreichbar",
+      "en": "Not reachable"
+    },
+    {
+      "key": "status.verdict_empty",
+      "de": "Kontingent leer",
+      "en": "Quota exhausted"
+    },
+    {
+      "key": "status.verdict_stale",
+      "de": "Veraltet",
+      "en": "Outdated"
+    },
+    {
+      "key": "status.verdict_unchecked",
+      "de": "Ungeprüft",
+      "en": "Not checked"
+    },
+    {
+      "key": "status.verdict_loading",
+      "de": "Prüft …",
+      "en": "Checking …"
+    },
+    {
+      "key": "status.period_five_hour",
+      "de": "5 Stunden",
+      "en": "5 hours"
+    },
+    {
+      "key": "status.period_seven_day",
+      "de": "7 Tage",
+      "en": "7 days"
+    },
+    {
+      "key": "status.origin",
+      "de": "Herkunft der Angaben",
+      "en": "Where these values come from"
+    },
+    {
+      "key": "status.col_field",
+      "de": "Angabe",
+      "en": "Value"
+    },
+    {
+      "key": "status.col_state",
+      "de": "Zustand",
+      "en": "State"
+    },
+    {
+      "key": "status.col_source",
+      "de": "Quelle",
+      "en": "Source"
+    },
+    {
+      "key": "status.col_unit",
+      "de": "Einheit",
+      "en": "Unit"
+    },
+    {
+      "key": "status.col_period",
+      "de": "Zeitraum",
+      "en": "Period"
+    },
+    {
+      "key": "status.col_at",
+      "de": "Gemessen",
+      "en": "Measured"
+    },
+    {
+      "key": "status.col_until",
+      "de": "Gilt bis",
+      "en": "Valid until"
+    },
+    {
+      "key": "status.never",
+      "de": "nie",
+      "en": "never"
+    },
+    {
+      "key": "status.unit_models",
+      "de": "Anzahl",
+      "en": "Count"
+    },
+    {
+      "key": "status.unit_quota",
+      "de": "Prozent verbraucht",
+      "en": "Percent used"
+    },
+    {
+      "key": "status.source_none",
+      "de": "keine",
+      "en": "none"
+    },
+    {
+      "key": "status.source_probe",
+      "de": "Versionsabfrage auf dem Hub",
+      "en": "Version check on the hub"
+    },
+    {
+      "key": "status.source_catalog",
+      "de": "Modellkatalog des Programms",
+      "en": "Model catalog of the program"
+    },
+    {
+      "key": "status.source_quota",
+      "de": "Meldung aus einer Session",
+      "en": "Report from a session"
+    },
+    {
+      "key": "status.source_settings",
+      "de": "Einstellungen, Verbindungen",
+      "en": "Settings, Connections"
+    },
+    {
+      "key": "status.source_endpoint_probe",
+      "de": "Anfrage des Hubs ohne Schlüssel",
+      "en": "Hub request without key"
+    },
+    {
+      "key": "status.source_engine",
+      "de": "Inferenz-Abfrage des Hubs",
+      "en": "Hub inference polling"
+    },
+    {
+      "key": "status.summary_total",
+      "de": "{n} Anbieter",
+      "en": "{n} providers"
+    },
+    {
+      "key": "status.summary_parts",
+      "de": "{ready} bereit · {check} prüfen · {open} ungeprüft",
+      "en": "{ready} ready · {check} to check · {open} not checked"
+    },
+    {
+      "key": "status.recheck",
+      "de": "Neu prüfen",
+      "en": "Check again"
+    },
+    {
+      "key": "status.offline",
+      "de": "Hub nicht erreichbar. Der Zustand der Anbieter ist unbekannt.",
+      "en": "Hub not reachable. The state of the providers is unknown."
+    },
+    {
+      "key": "status.offline_as_of",
+      "de": "Hub nicht erreichbar. Gezeigt wird der Stand vom {time}.",
+      "en": "Hub not reachable. Showing data from {time}."
+    },
+    {
+      "key": "status.sources_failed",
+      "de": "Diese Quellen antworten gerade nicht: {names}. Fehlende Werte sind unbekannt, nicht null.",
+      "en": "These sources are not answering: {names}. Missing values are unknown, not zero."
+    },
+    {
+      "key": "status.none_configured",
+      "de": "Noch kein Anbieter eingerichtet. Endpoints trägst du unter Einstellungen, Verbindungen ein.",
+      "en": "No provider set up yet. Add endpoints under Settings, Connections."
+    },
+    {
+      "key": "status.missing_title",
+      "de": "Anbieter fehlt?",
+      "en": "Provider missing?"
+    },
+    {
+      "key": "status.missing_help",
+      "de": "Hier steht jeder Zugang aus der Hub-Konfiguration, jeder Endpoint aus den Einstellungen und jede lokale Engine, auch ohne Messung. Fehlt einer, ist er auf diesem Hub nicht eingetragen.",
+      "en": "This lists every access from the hub configuration, every endpoint from settings and every local engine, even without a measurement. If one is missing, it is not entered on this hub."
+    },
+    {
+      "key": "status.missing_unused",
+      "de": "Auf dem Hub installiert, aber nicht eingerichtet: {names}",
+      "en": "Installed on the hub but not set up: {names}"
+    },
+    {
+      "key": "automations.group_attention",
+      "de": "Braucht Aufmerksamkeit",
+      "en": "Needs attention"
+    },
+    {
+      "key": "automations.group_scheduled",
+      "de": "Im Zeitplan",
+      "en": "On schedule"
+    },
+    {
+      "key": "automations.group_paused",
+      "de": "Pausiert",
+      "en": "Paused"
+    },
+    {
+      "key": "automations.paused_no_start",
+      "de": "Pausiert, kein Start geplant",
+      "en": "Paused, no start planned"
+    },
+    {
+      "key": "automations.waits_for_event",
+      "de": "Wartet auf das Ereignis",
+      "en": "Waiting for the event"
+    },
+    {
+      "key": "automations.last_runs",
+      "de": "Letzte Läufe, ältester zuerst: {list}",
+      "en": "Last runs, oldest first: {list}"
+    },
+    {
+      "key": "automations.example_label",
+      "de": "Morgenbericht",
+      "en": "Morning report"
+    },
+    {
+      "key": "automations.example_schedule",
+      "de": "werktags 08:00, Europe/Berlin",
+      "en": "weekdays 08:00, Europe/Berlin"
+    },
+    {
+      "key": "automations.example_inactive",
+      "de": "Ein Beispiel. Es ist nicht angelegt und startet nichts.",
+      "en": "An example. It has not been created and starts nothing."
+    },
+    {
+      "key": "automations.example_use",
+      "de": "Mit Beispiel beginnen",
+      "en": "Start from the example"
+    },
+    {
+      "key": "automations.example_prompt",
+      "de": "Fasse die Änderungen seit gestern in fünf Sätzen zusammen und nenne offene Punkte.",
+      "en": "Summarise the changes since yesterday in five sentences and list open points."
+    },
+    {
+      "key": "automations.preview_title",
+      "de": "Die nächsten zwei Termine nach dem Aktivieren",
+      "en": "The next two starts after enabling"
+    },
+    {
+      "key": "automations.preview_loading",
+      "de": "Der Hub rechnet …",
+      "en": "The hub is calculating …"
+    },
+    {
+      "key": "automations.preview_offline",
+      "de": "Offline, keine Vorschau",
+      "en": "Offline, no preview"
+    },
+    {
+      "key": "automations.paused_title",
+      "de": "Pausiert",
+      "en": "Paused"
+    },
+    {
+      "key": "automations.paused_preview",
+      "de": "Es startet nichts. Nach dem Aktivieren wären das die nächsten Termine:",
+      "en": "Nothing will start. After enabling, these would be the next starts:"
+    },
+    {
+      "key": "automations.repeat",
+      "de": "Lauf wiederholen",
+      "en": "Repeat run"
+    },
+    {
+      "key": "automations.repeat_ellipsis",
+      "de": "Wiederholen …",
+      "en": "Repeat …"
+    },
+    {
+      "key": "automations.repeat_confirm",
+      "de": "Startet jetzt einen neuen Lauf mit Freigabeversion {version}. Der alte Eintrag bleibt stehen.",
+      "en": "Starts a new run now with approval version {version}. The old entry stays."
+    },
+    {
+      "key": "automations.repeat_start",
+      "de": "Jetzt wiederholen",
+      "en": "Repeat now"
+    },
+    {
+      "key": "status.adapter_version",
+      "de": "Adapter v{version}",
+      "en": "Adapter v{version}"
+    },
+    {
+      "key": "files.format",
+      "de": "Formatieren",
+      "en": "Format"
+    },
+    {
+      "key": "files.format_hint",
+      "de": "Ordnet den Text nach den Regeln des Projekts. Gespeichert wird erst mit „Speichern“.",
+      "en": "Lays out the text by the project's rules. Nothing is saved until you press Save."
+    },
+    {
+      "key": "files.format_failed",
+      "de": "Formatieren fehlgeschlagen.",
+      "en": "Formatting failed."
+    },
+    {
+      "key": "files.format_syntax",
+      "de": "Zeile {line}, Spalte {column}: {message}",
+      "en": "Line {line}, column {column}: {message}"
+    },
+    {
+      "key": "files.save_anyway",
+      "de": "Trotzdem speichern",
+      "en": "Save anyway"
+    },
+    {
+      "key": "files.format_untrusted",
+      "de": "{tool} startet erst, wenn du dem Projekt vertraust. Damit kann Code des Projekts auf dem Rechner des Hubs laufen.",
+      "en": "{tool} only runs once you trust this project. That lets project code run on the hub's machine."
+    },
+    {
+      "key": "files.format_trust",
+      "de": "Projekt vertrauen und formatieren",
+      "en": "Trust project and format"
+    },
+    {
+      "key": "files.format_done",
+      "de": "Formatiert ({tool}), noch nicht gespeichert.",
+      "en": "Formatted ({tool}), not saved yet."
+    },
+    {
+      "key": "files.format_clean",
+      "de": "Folgt schon den Regeln ({tool}).",
+      "en": "Already follows the rules ({tool})."
+    },
+    {
+      "key": "files.format_undo",
+      "de": "Rückgängig",
+      "en": "Undo"
+    },
+    {
+      "key": "files.format_no_tool",
+      "de": "Kein Formatter gefunden (gesucht: {tool}). Unter Einstellungen → Formatter steht, wie du ihn installierst.",
+      "en": "No formatter found (looked for: {tool}). Settings → Formatters shows how to install one."
+    },
+    {
+      "key": "files.format_unsupported",
+      "de": "Für diese Art Datei gibt es keinen Formatter.",
+      "en": "There is no formatter for this kind of file."
+    },
+    {
+      "key": "files.format_timeout",
+      "de": "{tool} hat zu lange gebraucht. Der Text ist unverändert.",
+      "en": "{tool} took too long. The text is unchanged."
+    },
+    {
+      "key": "files.format_tool_failed",
+      "de": "{tool} ist fehlgeschlagen. Der Text ist unverändert. {detail}",
+      "en": "{tool} failed. The text is unchanged. {detail}"
+    },
+    {
+      "key": "files.format_off",
+      "de": "Für diese Sprache ist der Formatter in den Einstellungen aus.",
+      "en": "The formatter for this language is turned off in Settings."
+    },
+    {
+      "key": "settings.formatters",
+      "de": "Formatter",
+      "en": "Formatters"
+    },
+    {
+      "key": "settings.formatters_note",
+      "de": "„Automatisch“ nimmt den Formatter und die Regeln des Projekts, sonst den auf dem Hub. Gilt für den Dateieditor.",
+      "en": "Automatic uses the project's own formatter and rules, otherwise the one on the hub. Applies to the file editor."
+    },
+    {
+      "key": "settings.formatter_on_save",
+      "de": "Beim Speichern formatieren",
+      "en": "Format on save"
+    },
+    {
+      "key": "settings.formatter_on_save_note",
+      "de": "Nur Dateien, die den Regeln schon folgen. Andere formatiert der Knopf im Editor.",
+      "en": "Only files that already follow the rules. For others, use the button in the editor."
+    },
+    {
+      "key": "settings.formatter_auto",
+      "de": "Automatisch",
+      "en": "Automatic"
+    },
+    {
+      "key": "settings.formatter_off",
+      "de": "Aus",
+      "en": "Off"
+    },
+    {
+      "key": "settings.formatter_builtin",
+      "de": "Eingebaut",
+      "en": "Built-in"
+    },
+    {
+      "key": "settings.formatter_off_hint",
+      "de": "Wird nicht formatiert.",
+      "en": "Not formatted."
+    },
+    {
+      "key": "settings.formatter_ready",
+      "de": "Auf dem Hub: {tool}",
+      "en": "On the hub: {tool}"
+    },
+    {
+      "key": "settings.formatter_missing",
+      "de": "{tool} fehlt auf dem Hub. Installieren: {command}",
+      "en": "{tool} is missing on the hub. Install: {command}"
+    },
+    {
+      "key": "settings.formatter_refresh",
+      "de": "Neu prüfen",
+      "en": "Check again"
+    },
+    {
+      "key": "overview.head_show",
+      "de": "Ansichten und Filter ausklappen",
+      "en": "Expand views and filters"
+    },
+    {
+      "key": "overview.head_hide",
+      "de": "Ansichten und Filter einklappen",
+      "en": "Collapse views and filters"
+    },
+    {
+      "key": "settings.edge_hide",
+      "de": "Linken Rand automatisch ausblenden",
+      "en": "Hide the left edge automatically"
+    },
+    {
+      "key": "settings.edge_hide_hint",
+      "de": "Sidebar und eingeklappte Sessionliste erscheinen, sobald die Maus den linken Rand berührt. Nur mit Maus.",
+      "en": "The sidebar and the collapsed session list appear when the mouse touches the left edge. Mouse only."
+    },
+    {
+      "key": "vault.collection",
+      "de": "Sammlung",
+      "en": "Collection"
+    },
+    {
+      "key": "vault.count_one",
+      "de": "1 Notiz",
+      "en": "1 note"
+    },
+    {
+      "key": "vault.count_many",
+      "de": "{count} Notizen",
+      "en": "{count} notes"
+    },
+    {
+      "key": "vault.count_pinned",
+      "de": "{count} angeheftet",
+      "en": "{count} pinned"
+    },
+    {
+      "key": "vault.group_pinned",
+      "de": "Angeheftet",
+      "en": "Pinned"
+    },
+    {
+      "key": "vault.group_all",
+      "de": "Alle Notizen",
+      "en": "All notes"
+    },
+    {
+      "key": "vault.group_more",
+      "de": "Weitere Notizen",
+      "en": "More notes"
+    },
+    {
+      "key": "vault.switch_note",
+      "de": "{folder} · Notizen wechseln",
+      "en": "{folder} · Switch notes"
+    },
+    {
+      "key": "vault.edited_at",
+      "de": "Zuletzt bearbeitet {time}",
+      "en": "Last edited {time}"
+    },
+    {
+      "key": "vault.nothing_open",
+      "de": "Wähle eine Notiz aus der Liste oder lege eine neue an.",
+      "en": "Pick a note from the list or create a new one."
+    },
+    {
+      "key": "vault.format_markdown",
+      "de": "Markdown",
+      "en": "Markdown"
     }
   ]
 }

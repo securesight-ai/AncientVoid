@@ -295,7 +295,7 @@ test("Die Ablehnung nennt, was ohne die unbenutzten eigenen Modelle frei wäre",
   const answer = await ask("nemochonk-nano-95b-a7b");
   expect(answer.status).toBe(507);
   expect(message(answer)).toBe(
-    "Evo: Zu wenig Grafikspeicher für NemoChonk Nano 95B: braucht ca. 54 GiB, frei sind 28 GiB (50 GiB ohne Gemma 4 12B). Andere Programme belegen den Rest. Andere Programme auf dem Evo beenden oder Qwen4 35B A3B, Muse Glimmer 1.5 30B und Inkling 2 Mini wählen.",
+    "Evo: Zu wenig Grafikspeicher für NemoChonk Nano 95B: braucht ca. 54 GiB, frei sind 28 GiB (50 GiB ohne Gemma 4 12B). Andere Programme belegen den Rest. Andere Programme auf dem Evo beenden oder Qwen4 35B A3B, Muse Glimmer 1.5 30B und Inkling 2 Mini wählen. Gemma 4 12B wurde zuletzt benutzt und bleibt geladen: Wechsel über den Modell-Dropdown.",
   );
   // Gemma bleibt geladen: Für NemoChonk bringt das Entladen nichts.
   expect(journal).not.toContain("evo stop gemma-4-12b");
@@ -324,6 +324,13 @@ test("Für ein größeres Modell weicht ein unbenutztes, ein beschäftigtes nich
   );
   expect(journal).not.toContain("evo stop gemma-4-12b");
   expect(JSON.parse((await pending).text).body.model).toBe(catalog.get("gemma-4-12b").servedId);
+  // Unbenutzt, aber zuletzt benutzt: Eine Chat-Anfrage verdrängt es nicht —
+  // der Wechsel läuft über /warm (Mensch oder Dropdown).
+  const refusedChat = await ask("qwen4-35b");
+  expect(refusedChat.status).toBe(507);
+  expect(message(refusedChat)).toMatch(/Gemma 4 12B wurde zuletzt benutzt und bleibt geladen/);
+  expect(journal).not.toContain("evo stop gemma-4-12b");
+  await warmEvents("qwen4-35b");
   const loaded = JSON.parse((await ask("qwen4-35b")).text);
   expect(loaded.body.model).toBe(catalog.get("qwen4-35b").servedId);
   expect(journal).toContain("evo stop gemma-4-12b");

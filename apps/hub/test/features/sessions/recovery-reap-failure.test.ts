@@ -31,7 +31,7 @@ describe("recoverAll meldet einen fehlgeschlagenen Waisen-Räumlauf (BUG-0400)",
     try {
       const result = await sessions.recoverAll();
       expect(reapOrphans).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({ recovered: 0, failed: 0, reaped: [], uncontrolled: 0 });
+      expect(result).toEqual({ recovered: 0, failed: 0, reaped: [], uncontrolled: 0, pending: 0 });
       expect(lines).toContainEqual({ level: "warn", msg: "orphan reap failed", fields: { err: "reap: operation not permitted" } });
     } finally {
       await sessions.shutdown();

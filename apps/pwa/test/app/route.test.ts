@@ -213,3 +213,7 @@ describe("Fehlschlag einer Session-Adresse (BUG-0426)", () => {
     expect(sessionLoadFailure(undefined)).toBe("unreachable");
   });
 });
+
+it("Entwurfslinks mit Session und Satz öffnen die Werkstatt", () => {
+  expect(parseAppHash("#/entwuerfe?session=s1&set=demo")).toEqual({ view: "list", page: "mockups" });
+});

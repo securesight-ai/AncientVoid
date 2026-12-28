@@ -5,7 +5,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
+import { PlayerStateResponseSchema } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
+import type { SessionsService } from "../../../src/features/sessions/application/sessions-service.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -18,8 +20,12 @@ import { hubAppDeps } from "../../support/hub-app-deps.ts";
 class FakeTransport implements CliampTransport {
   readonly sent: string[][] = [];
   capabilities = [{ name: "play", description: "", async: true, parameters: [] }, { name: "device", description: "", async: true, parameters: ["name"] }];
+  // BUG-0438: der Daemon antwortet nicht (altes Protokoll), und der Start endet sofort mit dieser Meldung.
+  alive = true;
+  startMeldung: string | null = null;
   async json(args: string[]): Promise<unknown> {
     this.sent.push(args);
+    if (!this.alive) throw new Error("the server speaks protocol version 2, this client speaks version 3");
     if (args[1] === "capabilities") return { version: 2, ok: true, result: this.capabilities };
     if (args[1] === "state") return { version: 2, ok: true, snapshot: { state: "stopped", queue: [{ title: "attrappe" }] } };
     if (args[1] === "call") return { version: 2, ok: true, job: { state: "succeeded", operation: args[2], result: { ok: true } } };
@@ -33,8 +39,9 @@ class FakeTransport implements CliampTransport {
     if (args[0] === "device" && args[1] === "list") return "* attrappe\n";
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
   }
-  startDaemon(): void {
-    throw new Error("startDaemon ist aus (startDaemon: false) — die Brücke darf den Daemon nicht starten.");
+  startDaemon(onExit: (code: number | null, ausgabe: string) => void): void {
+    if (this.startMeldung === null) throw new Error("startDaemon ist aus (startDaemon: false) — die Brücke darf den Daemon nicht starten.");
+    onExit(1, this.startMeldung);
   }
   readonly okSent: string[][] = [];
   private lineCb: ((line: string) => void) | null = null;
@@ -52,18 +59,37 @@ describe("player routes (T104.7)", () => {
   let app: FastifyInstance;
   let token: string;
   let transport: FakeTransport;
+  let db: HubDatabase;
+  let store: EventStore;
+  let tokens: TokenService;
+  let registry: AdapterRegistry;
+  let sessions: SessionsService;
+
+  /** Ein zweiter Hub mit eigener Brücke — für einen Fall, der seinen eigenen Daemon-Störfall braucht. */
+  async function listenMit(bridge: PlayerBridge): Promise<FastifyInstance> {
+    const second = await createHubApp(hubAppDeps({
+      session: sessions,
+      db, tokens,
+      registry,
+      auth: { tokens, enforceTailnetIdentity: false },
+      store,
+      player: { bridge },
+    }));
+    await second.listen({ port: 0, host: "127.0.0.1" });
+    return second;
+  }
 
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-p104-hub-"));
-    const db = new HubDatabase(":memory:");
-    const store = new EventStore(dir);
-    const tokens = new TokenService(db);
+    db = new HubDatabase(":memory:");
+    store = new EventStore(dir);
+    tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    const registry = new AdapterRegistry();
+    registry = new AdapterRegistry();
     transport = new FakeTransport();
     const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport, dataDir: dir, startDaemon: false });
     await bridge.start();
-    const sessions = createSessionManager({ db, events: store, adapters: registry, workers: new ProcessRunner() });
+    sessions = createSessionManager({ db, events: store, adapters: registry, workers: new ProcessRunner() });
     app = await createHubApp(hubAppDeps({
       session: sessions,
       db, tokens,
@@ -98,6 +124,27 @@ describe("player routes (T104.7)", () => {
     const status = (await (await api("/api/player")).json()) as { status: { status: string; capabilities: string[] } };
     expect(status.status.status).toBe("running");
     expect(status.status.capabilities).toContain("play");
+  });
+
+  // BUG-0438 (Issue #1595): Nach einem cliamp-Update antwortet `--daemon` „cliamp is already running (socket …)“,
+  // Exit 1. GET /api/player ist das, was das Handy zeigt — der Grund und der Ausweg stehen in der Antwort.
+  it("BUG-0438: GET /api/player nennt den Grund, wenn der Daemon-Start sofort mit einer Meldung endet", async () => {
+    const meldung = "cliamp is already running (socket /home/attrappe/.config/cliamp/cliamp.sock)";
+    const stale = new FakeTransport();
+    stale.alive = false;
+    stale.startMeldung = meldung;
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: stale, dataDir: dir, restartDelayMs: 10 });
+    await bridge.start();
+    const second = await listenMit(bridge);
+    try {
+      const res = await fetch(`http://127.0.0.1:${(second.server.address() as { port: number }).port}/api/player`, { headers: { authorization: `Bearer ${token}` } });
+      const body = PlayerStateResponseSchema.parse(await res.json());
+      expect(body.status.status).toBe("unavailable");
+      expect(body.status.detail).toContain(meldung);
+      expect(body.status.detail).toContain("Hub neu starten");
+    } finally {
+      await second.close();
+    }
   });
 
   it("gateet Befehle: nicht gemeldete Operationen werden abgewiesen, gemeldete durchgereicht", async () => {

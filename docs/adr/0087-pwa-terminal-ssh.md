@@ -203,3 +203,17 @@ und überlappen, und ich kann nichts kopieren." Drei Ursachen, drei Fixes:
   `--repeat-each=3` grün — je rot gegen den Stand ohne Fix. Der
   herdr-Stand-in schaltet Alternativ-Bildschirm und Maus-Tracking wie der
   echte Client.
+
+## Nachtrag 28.12.2026: Einfügen, Kopieren, Bildschirmtastatur (EPIC-P128 T128.4)
+
+- **Einfügen wird vor der Shell geprüft.** Alle Wege laufen durch dieselbe Prüfung, auch das Einfügen des Browsers und der
+  Tastatur-Zwischenablage. Steuerzeichen fallen weg. Mehrere Zeilen zeigen erst Ziel und Zeilenumbrüche in einem
+  editierbaren Dialog. Die App schickt nie Enter mit.
+- **Ohne Einfügemodus der Shell** (bracketed paste) geht nur eine einzelne Zeile hinaus, denn jeder Umbruch wäre dort ein
+  Start. Über 100 000 Zeichen lehnt das Terminal ab.
+- **Kopieren meldet Erfolg erst nach Bestätigung** des Browsers. „Als Text“ zeigt den Verlauf als normalen, markierbaren Text.
+- **Bei offener Bildschirmtastatur** weichen Dock und Bereichsleiste. Eingabe und Sondertasten bleiben sichtbar, Fokus und
+  Terminalinstanz bleiben dieselben.
+- **Dateien schreibt nie das Terminal.** Der Editor speichert über den autorisierten Dateizugriff mit Versionsprüfung, nicht
+  durch simulierte Tasten, und nur auf dem Rechner des Hubs.
+- Tests: `apps/pwa/test/features/terminal/paste.test.ts`, `e2e/specs/terminal-eingabe.spec.ts`.

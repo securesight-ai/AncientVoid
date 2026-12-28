@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { ActionDefinition, AutomationInfo, AutomationSchedule, AutomationTarget } from "@ancientvoid/contracts";
+import type { ActionDefinition, AutomationInfo, AutomationPreview, AutomationSchedule, AutomationTarget } from "@ancientvoid/contracts";
 import { useClient } from "./frame-context.ts";
 import { sha256Hex } from "./sha256.ts";
 
@@ -22,6 +22,38 @@ export interface AutomationDraft {
   maxParallel: number;
   missedGraceMinutes: number;
   promptText: string;
+}
+
+type ScheduleDraft = Pick<AutomationDraft, "scheduleKind" | "preset" | "localTime" | "weekdays" | "cron" | "timezone">;
+
+/** Ein Weg vom Formular zum Zeitplan: Vorschau und Speichern können nicht auseinanderlaufen. */
+export function scheduleOf(d: ScheduleDraft): AutomationSchedule {
+  return d.scheduleKind === "cron"
+    ? { kind: "cron", cron: d.cron.trim(), timezone: d.timezone.trim() }
+    : { kind: "preset", preset: d.preset, ...(d.preset === "hourly" ? {} : { localTime: d.localTime }), ...(d.preset === "weekly" ? { weekdays: d.weekdays } : {}), timezone: d.timezone.trim() };
+}
+
+/** So lange muss die Eingabe ruhen, bevor der Hub rechnet. */
+const PREVIEW_DELAY_MS = 300;
+
+/** Die nächsten zwei Termine vor dem Speichern (AC-P128-6); eine spätere Antwort ersetzt nie eine neuere Eingabe. */
+export function useSchedulePreview(schedule: AutomationSchedule, disabled: boolean) {
+  const client = useClient();
+  const [answer, setAnswer] = useState<{ for: string; occurrences: AutomationPreview["occurrences"] | null; error: string } | null>(null);
+  const wanted = JSON.stringify(schedule);
+  useEffect(() => {
+    if (disabled) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      client.automationPreview(JSON.parse(wanted) as AutomationSchedule)
+        .then(({ occurrences }) => { if (current) setAnswer({ for: wanted, occurrences, error: "" }); })
+        .catch((err: unknown) => { if (current) setAnswer({ for: wanted, occurrences: null, error: err instanceof Error ? err.message : String(err) }); });
+    }, PREVIEW_DELAY_MS);
+    return () => { current = false; clearTimeout(timer); };
+  }, [client, wanted, disabled]);
+  // Nur die Antwort auf genau diese Eingabe zählt: Alte Termine mit neuer Zeitzone wären falsch.
+  const fresh = !disabled && answer?.for === wanted ? answer : null;
+  return { occurrences: fresh?.occurrences ?? null, error: fresh?.error ?? "" };
 }
 
 /** Registrierte Aktionen eines Projekts (ADR-0080) — lazily, sobald ein Skript-Ziel und ein Projekt stehen; spätere Antworten ersetzen frühere nie. */
@@ -83,9 +115,7 @@ export function useAutomationSave(editing: AutomationInfo | null, disabled: bool
     setBusy(true);
     try {
       const promptBlobSha256 = d.promptText.trim() ? await sha256Hex(d.promptText) : target?.kind === "session" ? target.promptBlobSha256 : "";
-      const schedule: AutomationSchedule = d.scheduleKind === "cron"
-        ? { kind: "cron", cron: d.cron.trim(), timezone: d.timezone }
-        : { kind: "preset", preset: d.preset, ...(d.preset === "hourly" ? {} : { localTime: d.localTime }), ...(d.preset === "weekly" ? { weekdays: d.weekdays } : {}), timezone: d.timezone };
+      const schedule = scheduleOf(d);
       const definition = {
         id: existing?.id ?? crypto.randomUUID(),
         label: d.label.trim(),

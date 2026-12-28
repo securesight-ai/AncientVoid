@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 
-type ToolPageId = "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups";
+type ToolPageId = "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" | "netz";
 import type {
   OverviewClient,
   OverviewDisplay,
@@ -35,6 +35,8 @@ type OverviewVcsRailProps = {
 
 export type OverviewFrame = {
   useOpenWindows: () => Record<string, { id: string; target: PopoutTarget; lastSeen: number }>;
+  /** EPIC-P128 T128.18: Nummer des anderen Bildschirms, auf dem eine Session zu sehen ist; Schlüssel `<host>:<id>`. */
+  useSessionsElsewhere: () => ReadonlyMap<string, number>;
   targetKey: (target: PopoutTarget) => string;
   openFilesRoot: (detail: FilesOpenRoot) => void;
   renderVcsRail: (props: OverviewVcsRailProps) => ComponentChildren;

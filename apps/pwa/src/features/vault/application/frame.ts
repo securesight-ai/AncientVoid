@@ -1,9 +1,9 @@
 import type { ComponentChild } from "preact";
-import type { VaultClient } from "./ports.ts";
+import type { VaultClient, VaultDeviceStore } from "./ports.ts";
 
 /** Kopie aus app/workspace/content.ts (EPIC-P112 T112.146): Kachelinhalt, wie das Raster ihn oeffnet. */
 type OpenContent =
-  | { kind: "page"; page: "new" | "approvals" | "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
+  | { kind: "page"; page: "new" | "approvals" | "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" | "netz"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
   | { kind: "session"; tab: "chat" | "verlauf" | "bericht" | "diff" | "graph" | "git" | "datei" | "forge" | "suche" | "code" | "umgebung"; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
   | { kind: "file"; target: string; path: string; sha?: string }
   | { kind: "search" }
@@ -22,7 +22,7 @@ export type PopoutTarget =
   | { kind: "changes" | "files" | "report" | "forge" | "search" | "environment"; sessionId: string; hostId?: string }
   | { kind: "queue" }
   | { kind: "nyx" }
-  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" }
+  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" | "netz" }
   | { kind: "graph"; sessionId: string; hostId?: string }
   | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
   | { kind: "vault"; path?: string }
@@ -45,6 +45,7 @@ export type VaultFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget) => Promise<PopoutResult>;
   api: VaultClient;
+  device: VaultDeviceStore;
   hashes: VaultHashes;
   renderFileViewer: (props: { path: string }) => ComponentChild;
   renderKnowledge: () => ComponentChild;

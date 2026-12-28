@@ -25,6 +25,7 @@ export function SessionRow({
   isLast,
   inWindow,
   tileNo,
+  deskNo,
   approval,
   onDecided,
   moved,
@@ -38,6 +39,8 @@ export function SessionRow({
 }: {
   inWindow: boolean;
   tileNo: number | undefined;
+  /** EPIC-P128 T128.18: liegt auf einem anderen Bildschirm; Wählen tauscht sie hierher. */
+  deskNo?: number | undefined;
   approval: OverviewApproval | null;
   onDecided: (approvalId: string) => void;
   moved: boolean;
@@ -112,6 +115,13 @@ export function SessionRow({
       aria-current={isLast ? "true" : undefined}
       tabIndex={-1}
       onKeyDown={(e) => {
+        // Erst das Menü der Karte: im Sessions-Modal schlösse dasselbe Escape sonst gleich das Blatt (EPIC-P128 T128.3).
+        if (e.key === "Escape" && (menuOpen || actionsOpen)) {
+          e.preventDefault();
+          setMenuOpen(false);
+          setActionsOpen(false);
+          return;
+        }
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
         const cards = [...document.querySelectorAll<HTMLElement>(".session-card")];
         const idx = cards.findIndex((c) => c === cardRef.current || c.contains(document.activeElement));
@@ -148,6 +158,11 @@ export function SessionRow({
           {tileNo !== undefined && (
             <span class="card-tile-no" title={t("common.tile_no", { n: tileNo })} data-testid="card-tile-no">
               {tileNo}
+            </span>
+          )}
+          {deskNo !== undefined && (
+            <span class="card-tile-no card-desk-no" title={t("common.on_desk", { n: deskNo })} aria-label={t("common.on_desk", { n: deskNo })} data-testid="card-desk-no">
+              ⧉{deskNo}
             </span>
           )}
           <StatusDot status={session.status} question={question} unseen={unseen} />

@@ -41,6 +41,20 @@ test("Gemessene Belegung vom 23.12.2026: Qwen4 und Muse passen nebeneinander", (
   expect(plan(60, 25, [{ ...qwen4, busy: 1 }], 24, calm)).toBeNull();
 });
 
+test("Chat schützt das zuletzt benutzte Modell, explizite Starts weichen ältestes zuerst", () => {
+  const old = { ...idle(24, 24), last: 100 };
+  const recent = { ...idle(24, 24), last: 200 };
+  // Budget reicht nur, wenn eines der beiden weicht: Chat darf nur das ältere nehmen.
+  expect(plan(60, 30, [recent, old], 24, calm, { protectRecent: true })).toEqual([old]);
+  // Reicht es nur mit dem zuletzt benutzten, verweigert der Chat statt zu verdrängen.
+  expect(plan(40, 10, [recent, old], 24, calm, { protectRecent: true })).toBeNull();
+  // Explizit (/warm): ältestes zuerst, das zuletzt benutzte als letztes.
+  expect(plan(40, 10, [recent, old], 24, calm)).toEqual([old, recent]);
+  // Nur das zuletzt benutzte unbenutzt: Chat verweigert, explizit weicht es.
+  expect(plan(60, 30, [recent], 24, calm, { protectRecent: true })).toBeNull();
+  expect(plan(60, 30, [recent], 24, calm)).toEqual([recent]);
+});
+
 test("Was andere Programme am Grafikspeicher halten, steht nur in der Kernel-Zahl (25.12.2026)", () => {
   // Halogen: 87 GiB Arbeitsspeicher frei, aber nur 30 GiB Grafikspeicher.
   expect(plan(30, 87, [], 46, calm)).toBeNull();

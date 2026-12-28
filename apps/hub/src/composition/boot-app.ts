@@ -27,12 +27,14 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   const { config, dataDir, metrics, startedAt } = rt;
   const { sttConfig, discovery, access, accessProposals, db, store, identity, runner, registry, fabric, approvals, operations, settings, vault, mainSyncService, inferenzPforte, assistantModel, push, attachments } = p;
   const { sessions, darkFactory, loops } = s;
+  // EPIC-P110 (ADR-0173 §4): dasselbe Fleet-API versorgt die Route und den Abzug der Peers.
+  const fleetApi = wireFleet({ db, tokens: identity.tokens }).api;
   // T96.14 S2: Not-Aus/Allowlist/Basis des Anlegens kommen aus der Dark Factory (entsteht nach dem Fabric-Dienst).
   fabric.setCreateGate(wireFabricCreateGate({ darkFactory }));
   fabric.setDispatcher(wireFabricDispatcher({ darkFactory, sessions }));
   fabric.setRunProbe(wireFabricRunProbe({ darkFactory, sessions }));
   darkFactory.setContractSource((target) => fabric.contractFor(target));
-  const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, transcript } = v;
+  const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, transcript } = v;
   return await createHubApp({
     access,
     accessProposals,
@@ -88,7 +90,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     claudeLive: discovery.claudeLive,
     hostId: config.hostId ?? toHostId(hostname()),
     hostLabel: config.hostLabel ?? hostname(),
-    fleet: wireFleet({ db, tokens: identity.tokens }).api,
+    fleet: fleetApi,
     automations,
     darkFactory,
     darkTriggers,
@@ -103,8 +105,8 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     ...(aimetrics ? { aimetricsMergePeers: config.aiMetrics?.mergePeers !== false } : {}),
     hostMetrics: hostMetrics ?? disabled("hostMetrics"),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
-    // EPIC-P110 (ADR-0154): Netz-Zustand über dieselben Messwerte; ohne hostmetrics ohne Messwerte.
-    netz: wireNetz({ hostMetrics: hostMetrics ?? null }),
+    // EPIC-P110 (ADR-0154, ADR-0173): Netz-Zustand über dieselben Messwerte und die Abzüge der Hosts.
+    netz: wireNetz({ config, hostMetrics: hostMetrics ?? null, db, sammler: netzSammler, peers: fleetApi }),
     inference: inference ?? disabled("inference"),
     scan: scan ?? disabled("scan"),
     inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -26,18 +26,30 @@ describe("Kopfzeilen-Logo folgt der Akzentfarbe", () => {
   });
 
   it("die Fläche unter der Maske ist --accent; hell trägt die Maske doppelt", () => {
-    const paint = declarations(read("src/app/styles/21-icon-rail.css"), ".brand-logo");
+    const paint = declarations(read("src/app/styles/ui/brand-cube.css"), ".brand-cube::before");
     expect(paint).toContain("background: var(--accent)");
-    expect(paint).toMatch(/mask:\s*var\(--brand-logo-mask\)/);
+    expect(paint).toMatch(/mask:\s*var\(--brand-logo-mask-small\)/);
     const tokens = read("src/app/styles/00-tokens.css");
     const layers = (block: string) => block.match(/--brand-logo-mask:([^;]*);/)?.[1]?.match(/url\("\/assets\/logo-mask\.webp"\)/g) ?? [];
     expect(layers(declarations(tokens, ":root")), "dunkel: der Glow steht frei").toHaveLength(1);
     expect(layers(declarations(tokens, '[data-theme="light"]')), "hell: die Runen tragen auf heller Fläche").toHaveLength(2);
   });
 
-  it("App.tsx zeichnet das Logo als Maskenelement, nicht als fest eingefärbte Bilddatei", () => {
-    const app = read("src/app/App.tsx");
-    expect(app).toContain('class="brand-logo"');
-    expect(app).not.toContain('src="/assets/logo.webp"');
+  it("klein liegt die Maske dreifach, das Leuchten gibt es nur im dunklen Thema", () => {
+    const tokens = read("src/app/styles/00-tokens.css");
+    expect(declarations(tokens, ":root").match(/--brand-logo-mask-small:([^;]*);/)?.[1]?.match(/logo-mask\.webp/g)).toHaveLength(3);
+    expect(declarations(tokens, ":root")).toMatch(/--brand-logo-glow: drop-shadow/);
+    expect(declarations(tokens, '[data-theme="light"]')).toContain("--brand-logo-glow: none");
+  });
+
+  it("jede Logo-Stelle nutzt den gemeinsamen Baustein (AC-P128-17)", () => {
+    const uses = globSync("src/**/*.tsx", { cwd: PWA });
+    expect(uses.filter((file) => /brand-logo|logo-mask/.test(read(file))), "die Maske zeichnet nur das Stylesheet").toEqual([]);
+    const styles = globSync("src/**/*.css", { cwd: PWA }).filter((file) => /url\([^)]*logo-mask/.test(read(file)));
+    expect(styles.sort(), "Tokens und Hintergrundebene, sonst niemand").toEqual(["src/app/styles/00-tokens.css", "src/app/styles/67-backdrop.css"]);
+    const images = uses.filter((file) => /assets\/logo\.webp/.test(read(file)));
+    expect(images, "nur die Kopplungsseite zeigt die animierte Fassung").toEqual(["src/app/PairingLogo.tsx"]);
+    for (const file of ["src/app/App.tsx", "src/features/overview/presentation/SessionsModal.tsx", "src/app/workspace/WorkspaceTile.tsx", "src/features/automations/presentation/AutomationsPane.tsx", "src/features/terminal/presentation/TerminalPage.tsx"])
+      expect(read(file), file).toMatch(/<span class="brand-cube[ "]/);
   });
 });

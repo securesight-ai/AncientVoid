@@ -24,9 +24,10 @@ export function AppearanceSettings() {
   // EPIC-P20: the scale changes from the keyboard and wheel too — follow it.
   const [scale, setScaleState] = useState<number>(ui.getScale());
   const [motion, setMotion] = useState<boolean>(ui.ctxMotionOn());
-  const [hints, setHints] = useState<boolean>(ui.shortcutHintsOn());
   // EPIC-P86 T86.1: Tiefenebene (Fensterflug), eigener Schalter.
   const [depth3d, setDepth3d] = useState<boolean>(ui.depth3dOn());
+  const [, repaint] = useState(0);
+  useEffect(() => ui.subscribeBackdrop(() => repaint((n) => n + 1)), []);
   useEffect(() => ui.subscribeScale((next) => setScaleState(next)), []);
   useEffect(() => ui.subscribeDepth3d((on) => setDepth3d(on)), []);
 
@@ -85,16 +86,12 @@ export function AppearanceSettings() {
           }}
         />
       </SettingRow>
-      {/* EPIC-P51 T51.8: Klick-Hinweise auf vorhandene Kürzel — Standard an (Lernphase). */}
-      <SettingRow label={tSettings("settings.shortcut_hints")} hint="Klick auf eine Aktion mit Kürzel zeigt kurz die Kombination unten an">
-        <Switch
-          label={tSettings("settings.shortcut_hints")}
-          checked={hints}
-          onChange={(next) => {
-            ui.applyShortcutHints(next);
-            setHints(next);
-          }}
-        />
+      {/* EPIC-P128 T128.15: beide Ebenen hinter der App, einzeln abschaltbar. */}
+      <SettingRow label={tSettings("settings.bg_cube")} hint={tSettings("settings.bg_cube_hint")}>
+        <Switch label={tSettings("settings.bg_cube")} checked={ui.backdropOn("cube")} onChange={(next) => ui.applyBackdrop("cube", next)} />
+      </SettingRow>
+      <SettingRow label={tSettings("settings.bg_gradient")} hint={tSettings("settings.bg_gradient_hint")}>
+        <Switch label={tSettings("settings.bg_gradient")} checked={ui.backdropOn("gradient")} onChange={(next) => ui.applyBackdrop("gradient", next)} />
       </SettingRow>
       <LanguageSettingRow />
     </SettingsSection>

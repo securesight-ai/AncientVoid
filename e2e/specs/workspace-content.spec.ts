@@ -1,4 +1,4 @@
-import { test, expect, enableAutoTiling } from "../support/fixtures.ts";
+import { test, expect, dockGo, enableAutoTiling } from "../support/fixtures.ts";
 
 const gridTags = "@desktop @tablet";
 test(`Inhalte bleiben als eigene Karten erhalten, auch nach Reload ${gridTags}`, async ({ app, hub }, info) => {
@@ -11,7 +11,7 @@ test(`Inhalte bleiben als eigene Karten erhalten, auch nach Reload ${gridTags}`,
   await first.getByPlaceholder("Antworten…").fill("Entwurf bleibt erhalten");
   const sidebar = app.getByRole("navigation", { name: "Sidebar", exact: true });
   for (const [i, label] of ["Einstellungen", "Medien", "Statistik", "Terminal"].entries()) {
-    await sidebar.getByRole("button", { name: label, exact: true }).click();
+    await dockGo(app, label);
     await expect(app.locator(".tile")).toHaveCount(i + 2);
     await expect(first.locator(".session-top-title")).toHaveText("Karte bleibt");
     if (await first.getByRole("button", { name: "Steuerung einblenden" }).isVisible()) await first.getByRole("button", { name: "Steuerung einblenden" }).click();
@@ -51,7 +51,7 @@ test(`Session, Graph und Datei öffnen eigene Karten ${gridTags}`, async ({ app,
 test(`Projektansicht bleibt außerhalb, Sidebar-Einstellungen bleiben gespeichert ${gridTags}`, async ({ app }, info) => {
   test.skip(info.project.name === "mobile", "PC-/Tablet-Sidebar");
   const sidebar = app.getByRole("navigation", { name: "Sidebar", exact: true });
-  await expect(sidebar.locator("[data-sidebar-id]").evaluateAll((buttons) => buttons.slice(0, 4).map((b) => b.getAttribute("data-sidebar-id")))).resolves.toEqual(["dashboard", "search", "projects", "new"]);
+  await expect(sidebar.locator("[data-sidebar-id]").evaluateAll((buttons) => buttons.slice(0, 4).map((b) => b.getAttribute("data-sidebar-id")))).resolves.toEqual(["dashboard", "sessions", "new", "search"]);
   await sidebar.getByRole("button", { name: "Projektansicht", exact: true }).click();
   await expect(app.getByTestId("files-sidebar")).toBeVisible();
   expect(await app.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -65,11 +65,11 @@ test(`Projektansicht bleibt außerhalb, Sidebar-Einstellungen bleiben gespeicher
   await sidebar.getByRole("button", { name: "Einstellungen", exact: true }).click();
   const options = app.getByTestId("sidebar-settings");
   await options.getByRole("button", { name: "Projektansicht nach oben", exact: true }).click();
-  await options.getByRole("switch", { name: "Medien anzeigen", exact: true }).click();
-  await expect(sidebar.getByRole("button", { name: "Medien", exact: true })).toHaveCount(0);
+  await options.getByRole("switch", { name: "Entwürfe anzeigen", exact: true }).click();
+  await expect(sidebar.getByRole("button", { name: "Entwürfe", exact: true })).toHaveCount(0);
   await app.reload();
-  await expect(sidebar.locator("[data-sidebar-id]").evaluateAll((buttons) => buttons.slice(0, 4).map((b) => b.getAttribute("data-sidebar-id")))).resolves.toEqual(["dashboard", "projects", "search", "new"]);
-  await expect(sidebar.getByRole("button", { name: "Medien", exact: true })).toHaveCount(0);
+  await expect(sidebar.locator("[data-sidebar-id]").evaluateAll((buttons) => buttons.slice(0, 4).map((b) => b.getAttribute("data-sidebar-id")))).resolves.toEqual(["dashboard", "sessions", "new", "projects"]);
+  await expect(sidebar.getByRole("button", { name: "Entwürfe", exact: true })).toHaveCount(0);
   await sidebar.getByRole("button", { name: "Sidebar minimieren", exact: true }).click();
   await app.reload();
   await expect(sidebar.getByRole("button", { name: "Sidebar ausklappen", exact: true })).toBeVisible();

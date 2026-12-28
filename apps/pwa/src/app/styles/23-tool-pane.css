@@ -125,7 +125,7 @@
   padding-bottom: 0;
 }
 
-.sidebar-entries [data-area] + [data-area] { border-top: 1px solid var(--bg-chip); }
+.sidebar-entries [data-area="apps"] { border-top: 1px solid var(--bg-chip); }
 .sidebar [data-area="account"] { margin-top: auto; width: 100%; }
 .area-links { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0; }
 .area-links a {

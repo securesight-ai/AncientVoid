@@ -119,7 +119,7 @@ existiert.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen — offen. Der Fix gehört in den Integrationsbranch.
+- [x] `bugfix` — der Fix gehört in den Integrationsbranch, siehe „Behoben“
 
 ## Behoben
 

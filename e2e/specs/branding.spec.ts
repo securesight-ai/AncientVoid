@@ -42,9 +42,16 @@ test.describe("Branding (ADR-0046)", () => {
     const brand = app.getByRole("button", { name: "AncientVoid", exact: true });
     await expect(brand).toBeVisible();
     // Das Logo ist eine Maskenfläche in Akzentfarbe: lädt die Maske nicht, bleibt die Kopfzeile ohne Marke.
-    const logo = brand.locator(".brand-logo");
+    const logo = brand.locator(".brand-cube");
     await expect(logo).toBeVisible();
-    expect(await logo.evaluate((el) => getComputedStyle(el).maskImage)).toContain("/assets/logo-mask.webp");
+    expect(await logo.evaluate((el) => getComputedStyle(el, "::before").maskImage)).toContain("/assets/logo-mask.webp");
+    // EPIC-P128 T128.20 (AC-P128-17): mindestens 40 px, ohne dass die Kopfzeile bei 360 px überläuft.
+    for (const width of [360, 720, 1440]) {
+      await app.setViewportSize({ width, height: 800 });
+      const box = (await logo.boundingBox())!;
+      expect(Math.min(box.width, box.height), `${width} px`).toBeGreaterThanOrEqual(40);
+      expect(await app.locator(".topbar").evaluate((el) => el.scrollWidth - el.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
+    }
     const mask = await app.request.get(`${hub.origin}/assets/logo-mask.webp`);
     expect(mask.ok()).toBeTruthy();
     expect(mask.headers()["content-type"]).toContain("image/webp");

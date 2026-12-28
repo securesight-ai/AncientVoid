@@ -26,6 +26,7 @@ const { PlayerPanel } = await import("../../../src/features/media/presentation/P
 const { PasteHistory } = await import("../../../src/features/media/presentation/YoutubeTab.tsx");
 const { MiniPlayerBar } = await import("../../../src/features/media/presentation/MiniPlayer.tsx");
 const { tMedia } = await import("../../../src/features/media/i18n.ts");
+const { prozentZuDb, dbZuProzent } = await import("../../../src/features/media/domain/laerstaerke.ts");
 
 type Node = { type?: unknown; props?: Record<string, unknown> } | null | undefined;
 
@@ -171,6 +172,38 @@ describe("Medien-Hub: Reiter und Karten (P104)", () => {
     expect(gated.every((b) => b.props["disabled"] === true)).toBe(true);
     expect(texts(panel).join(" ")).toContain(tMedia("media.no_audio_out"));
     expect(texts(panel).join(" ")).toContain("Nova — Orbit");
+  });
+
+  it("BUG-0503: der Regler spricht die Sprache des Spielers — Prozent in seinem Bereich (−50 bis +6 dB), und er zeigt die eingestellte Lautstärke", () => {
+    setLanguageSetting("de");
+    const rufe: unknown[] = [];
+    const reglerVon = (snapshot: Record<string, unknown>) =>
+      walk(PlayerPanel({ status: { status: "running", capabilities: ["volume"], device: "ok" }, snapshot, queue: [], onCall: (op: string, params?: Record<string, unknown>) => rufe.push([op, params]) })).find(
+        (n) => (n as Node).props?.type === "range",
+      ) as unknown as { props: { min: string; max: string; value: unknown; onChange: (e: { target: HTMLInputElement }) => void } };
+    const regler = reglerVon({ volume: -22 });
+    for (const stelle of ["0", "50", "100"]) regler.props.onChange({ target: { value: stelle } as HTMLInputElement });
+    expect(rufe).toEqual([
+      ["volume", { value: -50 }],
+      ["volume", { value: -22 }],
+      ["volume", { value: 6 }],
+    ]);
+    expect(regler.props).toMatchObject({ min: "0", max: "100", value: 50 }); // −22 dB ist die Mitte
+    // Meldet der Spieler keine Lautstärke, springt der Regler nirgendwohin.
+    expect(reglerVon({}).props.value).toBeUndefined();
+  });
+
+  it("BUG-0503: die Rechung zwischen Regler und Spieler — ganzzahlig hin, auf ein Zehntel dB zurück, außerhalb wird begrenzt", () => {
+    expect([0, 25, 50, 75, 100].map(prozentZuDb)).toEqual([-50, -36, -22, -8, 6]);
+    expect(prozentZuDb(130)).toBe(6);
+    expect(prozentZuDb(-5)).toBe(-50);
+    expect(dbZuProzent(6)).toBe(100);
+    expect(dbZuProzent(-50)).toBe(0);
+    expect(dbZuProzent(12)).toBe(100);
+    expect(dbZuProzent(undefined)).toBeNull();
+    expect(dbZuProzent("laut")).toBeNull();
+    // Was der Regler hinschickt, kommt als dieselbe Stellung zurück.
+    for (const stelle of [0, 1, 37, 50, 99, 100]) expect(dbZuProzent(prozentZuDb(stelle)), `Stelle ${stelle}`).toBe(stelle);
   });
 
   it("Paste-Historie: Einträge bleiben sichtbar (K7), Fehler mit Grund", () => {

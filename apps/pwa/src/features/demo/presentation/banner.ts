@@ -27,7 +27,10 @@ export function mountDemoBanner(version: string): void {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.textContent = "Quellcode (AGPL-3.0)";
-  bar.append(label, detail, ver, link);
+  const drafts = document.createElement("a");
+  drafts.href = "#/entwuerfe?session=demo&set=2026-12-27_arbeitsplatz";
+  drafts.textContent = "Entwürfe";
+  bar.append(label, drafts, detail, ver, link);
   document.body.append(bar);
   if (readDemoScenario(location.search)) mountDemoApprovalRules();
 }

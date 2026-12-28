@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import { test, expect, openLayer } from "../support/fixtures.ts";
@@ -101,6 +101,84 @@ test.describe("Datei-Ansichten (EPIC-P46)", () => {
     await expect(app.getByRole("alert").filter({ hasText: "geändert" })).toBeVisible();
     await expect(editor).toHaveValue("# Mein Entwurf\n");
     expect(readFileSync(file, "utf8")).toBe("# Anderswo geändert\n");
+    // EPIC-P128 T128.5: beide Fassungen im Vergleich, geschrieben wird erst nach der Wahl.
+    const diff = app.getByTestId("file-edit-diff");
+    await expect(diff).toContainText("- # Anderswo geändert");
+    await expect(diff).toContainText("+ # Mein Entwurf");
+    await expect(app.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
+    await app.getByRole("button", { name: "Meine behalten" }).click();
+    expect(readFileSync(file, "utf8")).toBe("# Anderswo geändert\n");
+    await app.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(app.getByTestId("md-view").locator("h2")).toHaveText("Mein Entwurf");
+    expect(readFileSync(file, "utf8")).toBe("# Mein Entwurf\n");
+  });
+
+  test("Editor nennt Pfad, Kodierung, Zeilenenden und Einrückung; der Entwurf übersteht ein Neuladen", async ({ app, hub }) => {
+    writeFileSync(join(hub.alpha, "fakten.ts"), "if (a) {\r\n  b();\r\n}\r\n");
+    await openFile(app, hub, "fakten.ts");
+    await view(app, "Bearbeiten").click();
+    const facts = app.getByTestId("file-editor-facts");
+    for (const fact of ["fakten.ts", "utf-8", "CRLF", "2 Leerzeichen"]) await expect(facts).toContainText(fact);
+    const editor = app.getByRole("textbox", { name: "Dateiinhalt" });
+    await editor.fill("if (a) {\n  c();\n}\n");
+    await app.getByRole("button", { name: "Änderungen" }).click();
+    await expect(app.getByTestId("file-edit-diff")).toContainText("+   c();");
+    app.on("dialog", (dialog) => void dialog.accept());
+    await app.reload();
+    // Die Datei ist nach dem Neuladen noch offen und nennt den Entwurf; am Handy steht auch der Dateibaum schon wieder da.
+    const resume = app.getByRole("button", { name: "Weiterschreiben" });
+    await expect(async () => {
+      if (!(await app.getByTestId("files-sidebar").isVisible())) await openLayer(app, "Dateibaum");
+      await expect(resume).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await resume.click();
+    await expect(editor).toHaveValue("if (a) {\n  c();\n}\n");
+    expect(readFileSync(join(hub.alpha, "fakten.ts"), "utf8")).toContain("b();");
+  });
+
+  test("Formatieren zeigt erst die Änderungen; Speichern prüft JSON und hält Sauberes sauber (AC-P128-18) @desktop", async ({ app, hub }) => {
+    const file = join(hub.alpha, "regeln.json");
+    writeFileSync(file, '{"b":1.0,\n"a":[1,2]}\n');
+    await openFile(app, hub, "regeln.json");
+    await view(app, "Bearbeiten").click();
+    const editor = app.getByRole("textbox", { name: "Dateiinhalt" });
+    const save = app.getByRole("button", { name: "Speichern", exact: true });
+    await app.getByRole("button", { name: "Formatieren", exact: true }).click();
+    await expect(editor).toHaveValue('{\n  "b": 1.0,\n  "a": [1, 2]\n}\n');
+    await expect(app.getByTestId("file-edit-diff")).toContainText('+   "a": [1, 2]');
+    expect(readFileSync(file, "utf8")).toBe('{"b":1.0,\n"a":[1,2]}\n');
+    await app.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(editor).toHaveValue('{"b":1.0,\n"a":[1,2]}\n');
+    await app.getByRole("button", { name: "Formatieren", exact: true }).click();
+    await save.click();
+    await expect.poll(() => readFileSync(file, "utf8")).toBe('{\n  "b": 1.0,\n  "a": [1, 2]\n}\n');
+
+    await view(app, "Bearbeiten").click();
+    await editor.fill('{\n"b": 2,\n}\n');
+    await save.click();
+    await expect(app.getByTestId("file-check")).toContainText("Zeile 3, Spalte 1");
+    // Die Meldung steht bei den Knöpfen, nicht oben außerhalb des Bildes.
+    await expect(app.getByTestId("file-check")).toBeInViewport();
+    expect(readFileSync(file, "utf8")).toContain("1.0");
+    await editor.fill('{\n"b": 2\n}\n');
+    await expect(app.getByTestId("file-check")).toHaveCount(0);
+    await save.click();
+    await expect.poll(() => readFileSync(file, "utf8")).toBe('{\n  "b": 2\n}\n');
+  });
+
+  test("Formatter aus dem Projekt läuft erst nach der Freigabe (AC-P128-18)", async ({ app, hub }) => {
+    mkdirSync(join(hub.alpha, ".venv/bin"), { recursive: true });
+    writeFileSync(join(hub.alpha, ".venv/bin/ruff"), "#!/bin/sh\ntouch gelaufen\ncat | sed 's/ *= */ = /'\n", { mode: 0o755 });
+    writeFileSync(join(hub.alpha, "regeln.py"), "x=1\n");
+    await openFile(app, hub, "regeln.py");
+    await view(app, "Bearbeiten").click();
+    await app.getByRole("button", { name: "Formatieren", exact: true }).click();
+    await expect(app.getByTestId("file-check")).toHaveAttribute("data-state", "untrusted");
+    expect(existsSync(join(hub.alpha, "gelaufen"))).toBe(false);
+    await app.getByRole("button", { name: "Projekt vertrauen und formatieren" }).click();
+    await expect(app.getByRole("textbox", { name: "Dateiinhalt" })).toHaveValue("x = 1\n");
+    expect(readFileSync(join(hub.alpha, "regeln.py"), "utf8")).toBe("x=1\n");
+    expect(await app.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   });
 
   test("JSON-Struktur, CSV-Tabelle und Notebook (ohne Ausführung)", async ({ app, hub }) => {

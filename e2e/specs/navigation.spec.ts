@@ -25,15 +25,18 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
     await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
     const opencode = app.locator(".provider-card").filter({ hasText: "opencode" });
     const dummy = app.locator(".provider-card").filter({ hasText: "dummy" });
+    // EPIC-P128 T128.7: Version und Fähigkeiten stehen unter „Herkunft der Angaben“.
+    await opencode.getByText("Herkunft der Angaben").click();
+    await dummy.getByText("Herkunft der Angaben").click();
     await expect(opencode).toContainText("v0.1.0");
     await expect(opencode.getByText("Kosten")).toBeVisible();
     // ADR-0018: functions one by one, and how tools are released.
     await expect(opencode.getByText("Folgeprompt")).toBeVisible();
     await expect(opencode.getByText("Modellwahl")).toBeVisible();
-    await expect(opencode.locator(".tool-gate")).toHaveText("feste Tool-Liste, ohne Nachfrage");
-    await expect(dummy.locator(".tool-gate")).toHaveText("keine Tools");
+    await expect(opencode.getByText("feste Tool-Liste, ohne Nachfrage")).toBeVisible();
+    await expect(dummy.getByText("keine Tools")).toBeVisible();
     await expect(dummy.getByText("Kosten")).toHaveCount(0);
-    await expect(dummy).toContainText("Kein Kontingent-Signal");
+    await expect(dummy).toContainText("Meldet kein Kontingent");
   });
 
   test("das helle Design bleibt nach einem Reload", async ({ app }) => {
@@ -60,7 +63,7 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   test("AC-P34-1: das Dock führt Medien statt Voice, die Kopfzeile nur Befehl und Status @desktop", async ({ app, isMobile }) => {
     const labels = isMobile
       ? ["Start", "Dateibaum", "Terminal", "Mehr"]
-      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", "Fabric", "Automationen", "Medien", "Analyse", "Notizen", "Entwürfe", "Statistik", "Terminal", "Release-Notes", "Pentest", "Provider-Status", "Am PC eintippen"];
+      : ["Start", "Sessions", "Neue Session", "Suchen", "Projektansicht", "Terminal", "Notizen", "Entwürfe", "Provider-Status", "Automationen"];
     await expect(app.locator(".dock .lb")).toHaveText(labels);
     await expect(app.locator(".dock").getByRole("button", { name: "Voice" })).toHaveCount(0);
     const head = app.locator(".topbar").first();
@@ -89,6 +92,8 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   // und nach einem Klick auf einen Eintrag stand „Sidebar minimieren“ außerhalb des Bilds.
   test("BUG-0359: die Sidebar bleibt bei vielen Einträgen und 800 px Höhe eine Spalte @desktop", async ({ app }) => {
     await app.setViewportSize({ width: 1280, height: 800 });
+    // Alle Einträge eingeblendet: die Vorgabe allein füllt die Leiste nicht (EPIC-P128 T128.2).
+    await app.evaluate(() => localStorage.setItem("ancientvoid.sidebar.v1", JSON.stringify({ v: 2, order: ["dashboard"], hidden: [] })));
     await app.reload();
     const rail = (await app.locator(".split-list .dock-stack").boundingBox())!;
     const outside = await app.locator(".sidebar button.dock-item").evaluateAll((buttons, bar) =>

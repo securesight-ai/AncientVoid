@@ -1,0 +1,78 @@
+/**
+ * EPIC-P110 T110.3 — die Migrationen der Tabellen von `netz` (ADR-0173). Die Ids sind global und gehören zur
+ * Tabelle `_migrations` bestehender Datenbanken; `composition/migrations.ts` setzt sie in Id-Reihenfolge zusammen.
+ */
+export const netzMigrations: ReadonlyArray<{ readonly id: number; readonly name: string; readonly sql: string }> = [
+  {
+    id: 50,
+    name: "netz-abzug",
+    sql: `
+      CREATE TABLE IF NOT EXISTS netz_host (
+        host TEXT PRIMARY KEY,
+        erst INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS netz_abzug (
+        host TEXT NOT NULL,
+        modus TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        interval_sec INTEGER NOT NULL,
+        abzug TEXT NOT NULL,
+        PRIMARY KEY (host, modus)
+      );
+      CREATE TABLE IF NOT EXISTS netz_ausfall (
+        host TEXT PRIMARY KEY,
+        ts INTEGER NOT NULL,
+        fehler TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS netz_dienst (
+        host TEXT NOT NULL,
+        id TEXT NOT NULL,
+        art TEXT NOT NULL,
+        name TEXT NOT NULL,
+        status TEXT NOT NULL,
+        seit_ms INTEGER,
+        ram_bytes INTEGER,
+        cpu_percent REAL,
+        exit_code INTEGER,
+        beendet_ms INTEGER,
+        cpu_ns INTEGER,
+        cpu_ts INTEGER,
+        PRIMARY KEY (host, id)
+      );
+      CREATE TABLE IF NOT EXISTS netz_socket (
+        host TEXT NOT NULL,
+        protokoll TEXT NOT NULL,
+        adresse TEXT NOT NULL,
+        port INTEGER NOT NULL,
+        welt INTEGER NOT NULL,
+        prozess TEXT,
+        pid INTEGER,
+        PRIMARY KEY (host, protokoll, adresse, port)
+      );
+      CREATE TABLE IF NOT EXISTS netz_stempel (
+        host TEXT NOT NULL,
+        kennung TEXT NOT NULL,
+        zeit_ms INTEGER,
+        bytes INTEGER,
+        inhalt TEXT,
+        fehler TEXT,
+        PRIMARY KEY (host, kennung)
+      );
+      CREATE TABLE IF NOT EXISTS netz_raid_fehler (
+        host TEXT NOT NULL,
+        name TEXT NOT NULL,
+        ebene TEXT,
+        aktive INTEGER,
+        mitglieder INTEGER,
+        seit_ms INTEGER NOT NULL,
+        PRIMARY KEY (host, name)
+      );
+      CREATE TABLE IF NOT EXISTS netz_soll_abweichung (
+        host TEXT NOT NULL,
+        dienst TEXT NOT NULL,
+        seit_ms INTEGER NOT NULL,
+        PRIMARY KEY (host, dienst)
+      );
+    `,
+  },
+];

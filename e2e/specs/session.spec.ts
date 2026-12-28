@@ -33,6 +33,8 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await expect(app.locator(".session-topbar")).toContainText(selfLabel ?? "dieser Rechner");
     await sessionTab(app, "Details");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Fasse die README zusammen · Session ses_e2e_/)).toBeVisible();
+    // Zwischentexte zeigt nur die Stufe „Verlauf“ verlässlich: „Details“ klappt sie weg, sobald der Zug beendet ist.
+    await sessionTab(app, "Verlauf");
     await expect(app.getByText("Ich lese zuerst die README.")).toBeVisible();
 
     const [record] = await hub.sessions();
@@ -153,6 +155,37 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await app.locator(".section-zuletzt .session-card").filter({ hasText: "alpha" }).locator(".session-open").click();
     await expect(app.locator(".session-topbar")).toContainText("alpha");
     await expect(app.locator(".session-topbar")).toContainText("dummy");
+  });
+
+  // BUG-0489: Der Router lädt die Session unter ihrer Adresse. Ging es währenddessen zurück,
+  // zog die verspätete Antwort in die Session zurück — die Adresszeile blieb bei der Übersicht.
+  test("BUG-0489: Zurück, während die Session noch lädt, bleibt in der Übersicht", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "dummy" });
+    // Executor-Form: das e2e-tsconfig zielt unter es2024, Promise.withResolvers ist dort nicht in der lib.
+    let freigeben!: () => void;
+    const gehalten = new Promise<void>((lösen) => { freigeben = lösen; });
+    let angekommen = false;
+    await app.route(`**/api/sessions/${id}`, async (route) => {
+      angekommen = true;
+      await gehalten;
+      await route.continue();
+    });
+    await app.locator(".session-open").click();
+    await expect.poll(() => angekommen).toBe(true);
+    const antwort = app.waitForResponse((res) => new URL(res.url()).pathname === `/api/sessions/${id}`);
+    await app.goBack();
+    const übersicht = app.getByRole("heading", { name: "AncientVoid", exact: true });
+    await expect(übersicht).toBeVisible();
+    try {
+      freigeben();
+      await (await antwort).finished();
+      // Die Antwort ist im Browser angekommen — ein Bild kann die Ansicht noch zeichnen, danach nicht mehr.
+      await app.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+      await expect(übersicht).toBeVisible();
+      await expect(app.locator(".session-live")).toHaveCount(0);
+    } finally {
+      freigeben();
+    }
   });
 
   test("T8.1: jede Seite hat eine Adresse — Zurück im Browser geht zurück", async ({ app, hub }) => {

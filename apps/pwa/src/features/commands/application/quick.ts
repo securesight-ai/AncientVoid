@@ -13,6 +13,8 @@ import { tCommands, type CommandsI18nKey } from "../i18n.ts";
  */
 export type QuickKind = "session" | "projekt" | "datei" | "werkzeug" | "befehl" | "quelle" | "statusnotiz";
 
+type QuickLayer = "sessions" | "desk";
+
 export type QuickTarget =
   | { kind: "quelle"; hash: string; view?: "forge" }
   | { kind: "statusnotiz"; sessionId: string; hostId: string | null }
@@ -21,6 +23,8 @@ export type QuickTarget =
   | { kind: "datei"; sessionId: string; hostId: string | null; text: string }
   /** `hash` setzt den Ziel-Hash direkt — für Aliase wie `#/gefunden` (EPIC-P47 §3.4). */
   | { kind: "werkzeug"; page: CommandsListPage; hash?: string }
+  /** Öffnet etwas über oder neben dem Arbeitsplatz statt einer Seite. */
+  | { kind: "ebene"; layer: QuickLayer }
   | { kind: "befehl"; text: string };
 
 export interface QuickItem {
@@ -35,6 +39,8 @@ export interface QuickSources {
   sourceRefs?: readonly { label: string; excerpt: string | null; hash: string | null; view?: "forge" }[];
   notes?: readonly { sessionId: string; hostId: string | null; text: string }[];
   projects: readonly { path: string; name: string }[];
+  /** Ab 1280 px: nur dort gibt es weitere Bildschirme. */
+  desks?: boolean;
   /** Die gerade offene Session — nur dann gibt es den Sprung in ihre Dateien. */
   here: { sessionId: string; hostId: string | null } | null;
 }
@@ -51,7 +57,7 @@ export const QUICK_KIND_LABEL: Record<QuickKind, CommandsI18nKey> = {
 };
 
 // EPIC-P61 T61.9: Label-Katalogschlüssel — Anzeige über t(), Match über beide Sprachen.
-const TOOLS: readonly { page: CommandsListPage; key: I18nKey; hash?: string }[] = [
+const TOOLS: readonly ({ key: I18nKey } & ({ page: CommandsListPage; hash?: string } | { layer: QuickLayer }))[] = [
   { page: "dashboard", key: "quick.tool_start" },
   { page: "new", key: "common.new_session" },
   { page: "approvals", key: "common.approvals" },
@@ -66,6 +72,18 @@ const TOOLS: readonly { page: CommandsListPage; key: I18nKey; hash?: string }[] 
   { page: "pc", key: "desktop.pc" },
   { page: "statistics", key: "common.metrics" },
   { page: "terminal", key: "common.terminal" },
+  // EPIC-P128 T128.2: in der Seitenleiste ab Werk verborgen — die Suche bleibt der Weg dorthin.
+  { page: "fabric", key: "quick.tool_fabric" },
+  { page: "analyse", key: "quick.tool_analyse" },
+  { page: "releasenotes", key: "quick.tool_releasenotes" },
+  { page: "pentest", key: "quick.tool_pentest" },
+  // Die Leiste nennt die Seite „Statistik“, die Suche bisher nur „Metriken“ — beide Wörter finden sie.
+  { page: "statistics", key: "quick.tool_statistics" },
+  { page: "mockups", key: "mockups.title" },
+  // EPIC-P110: das Netz-Cockpit — wie die anderen Werkzeuge ab Werk nur über die Suche oder nach dem Einblenden.
+  { page: "netz", key: "quick.tool_netz" },
+  { layer: "sessions", key: "quick.tool_sessions" },
+  { layer: "desk", key: "quick.tool_desk" },
 ];
 
 export const COMMANDS: readonly I18nKey[] = [
@@ -150,13 +168,13 @@ export function quickMatches(query: string, src: QuickSources): QuickItem[] {
         ]
       : [];
   const tools = pick(
-    TOOLS,
+    src.desks ? TOOLS : TOOLS.filter((x) => !("layer" in x && x.layer === "desk")),
     (x) => t(x.key),
     (x) => ({
       kind: "werkzeug" as const,
       label: t(x.key),
       detail: tCommands("commands.open"),
-      target: { kind: "werkzeug" as const, page: x.page, ...(x.hash ? { hash: x.hash } : {}) },
+      target: "layer" in x ? { kind: "ebene" as const, layer: x.layer } : { kind: "werkzeug" as const, page: x.page, ...(x.hash ? { hash: x.hash } : {}) },
     }),
     (x) => rankForms(x.key, q),
   );

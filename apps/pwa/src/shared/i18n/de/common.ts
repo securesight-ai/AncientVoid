@@ -3,6 +3,7 @@
 // Gemeinsame Texte und Hub-Vertrag (EPIC-P112 T112.104); Feature-Texte liegen in features/<f>/i18n.ts.
 export const de = {
   "app.data_from": "Daten vom",
+  "app.netz": "Netz",
   "app.popup_blocked":
     "Das Fenster wurde nicht geöffnet. Der Browser blockiert Pop-ups für diese Seite — bitte erlauben und noch einmal versuchen.",
   "app.swarms": "Swarms",
@@ -96,6 +97,7 @@ export const de = {
   "common.notes": "Notizen",
   "common.nothing_yet": "noch nichts passiert",
   "common.ok": "OK",
+  "common.on_desk": "Offen auf Bildschirm {n}, Auswählen tauscht sie hierher",
   "common.one_session": "1 Session",
   "common.only_active": "nur aktive",
   "common.only_waiting": "nur wartende",
@@ -229,8 +231,16 @@ export const de = {
   "quick.cmd_correct_text": "Korrigiere den Text",
   "quick.cmd_show_waiting": "Zeig wartende Sessions",
   "quick.cmd_start_codex": "Starte Codex in Projekt …: …",
+  "quick.tool_analyse": "Analyse",
+  "quick.tool_desk": "Weiterer Bildschirm",
   "quick.tool_discovered": "Entdeckt",
+  "quick.tool_fabric": "Fabric",
+  "quick.tool_netz": "Netz",
+  "quick.tool_pentest": "Pentest",
+  "quick.tool_releasenotes": "Release-Notes",
+  "quick.tool_sessions": "Alle Sessions",
   "quick.tool_start": "Start",
+  "quick.tool_statistics": "Statistik",
   "session.browser": "Browser",
   "session.commands": "Befehle",
   "session.copied": "Kopiert",

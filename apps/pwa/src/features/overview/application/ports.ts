@@ -103,6 +103,8 @@ export interface OverviewPrefs {
   setView: (view: string) => void;
   quietChoice: () => boolean | null;
   setQuietChoice: (open: boolean) => void;
+  headOpen: () => boolean;
+  setHeadOpen: (open: boolean) => void;
 }
 
 interface OverviewSeen {

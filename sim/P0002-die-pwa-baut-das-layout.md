@@ -4,7 +4,7 @@ title: Die PWA baut das Layout nach Tastaturhoehe um und reissd dabei den Fokus 
 status: open
 area: pwa
 opened: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-28
 models: []
 adr: []
 skills: []
@@ -87,3 +87,13 @@ das Terminal darf es.
   - **Result:** offen.
   - **Decision:** offen.
   - **Evidence:** —
+
+- V5 2026-12-28
+  - **Context:** E2E-Hub, Handy-Projekt (Pixel 7), Terminal-Seite, Viewport 412×850 ↔ 412×420 als Tastatur-Ersatz (EPIC-P128 T128.4).
+  - **Change:** Tasten mindestens 44×44 px, Leiste bis an den Bildschirmrand; bei offener Tastatur weichen Dock und Bereichsleiste; Kopfleiste auf dem Handy einzeilig.
+  - **Why:** Ausgangsmessung: Tasten 28 px hoch und bei 360/390 px Breite nur 37,8/41,6 px breit. Bei offener Tastatur liegt das Dock ab 372 px über der Tastenleiste (321,7–390,2 px), die untere Reihe ist nicht erreichbar, das Terminal zeigt 4 Zeilen. Terminalinstanz und Fokus blieben schon bei 5× auf/zu erhalten.
+  - **Hypothesis:** Nicht der Fokus geht verloren, sondern das fest stehende Dock verdeckt die Tasten.
+  - **Expected (before the test):** Bei 5× auf/zu liegen alle 16 Tasten mit ≥ 44×44 px im Bild und treffen per `elementFromPoint`, Fokus und Terminalinstanz bleiben, mindestens 6 Zeilen sichtbar.
+  - **Result:** Bestätigt. Bei 360 px Breite 5× 800 ↔ 420 px: alle 16 Tasten mindestens 44×44 px, im Bild und per `elementFromPoint` getroffen, Fokus und Terminalinstanz bleiben, mindestens 6 Zeilen sichtbar.
+  - **Decision:** übernommen. Offen bleibt das echte Gerät (T000.85).
+  - **Evidence:** `e2e/specs/terminal-eingabe.spec.ts`, `apps/pwa/test/features/terminal/paste.test.ts`

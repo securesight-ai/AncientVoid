@@ -4,6 +4,8 @@ import type {
   AutomationDefinition,
   AutomationHistoryEntry,
   AutomationInfo,
+  AutomationPreview,
+  AutomationSchedule,
   ExternalJobsResponse,
   Swarm,
   SwarmStart,
@@ -26,6 +28,8 @@ export interface AutomationProject {
 export interface AutomationsClient {
   automationsScope: string;
   automations(): Promise<AutomationInfo[]>;
+  /** Folgetermine eines ungespeicherten Zeitplans, vom Scheduler des Ausführungsrechners gerechnet. */
+  automationPreview(schedule: AutomationSchedule): Promise<AutomationPreview>;
   automationActions(project: string): Promise<{ actions: ActionDefinition[] }>;
   automationCreate(definition: AutomationDefinition, promptText?: string): Promise<unknown>;
   automationUpdate(id: string, definition: AutomationDefinition, promptText?: string): Promise<unknown>;

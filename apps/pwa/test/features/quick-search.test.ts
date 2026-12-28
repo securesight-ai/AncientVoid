@@ -49,7 +49,7 @@ describe("quickMatches (EPIC-P43 T43.6)", () => {
 
   it("Wortanfang vor Teilstring, Groß/klein egal", () => {
     expect(quickMatches("EIN", src).filter((m) => m.kind === "werkzeug").map((m) => m.label)).toEqual(["Einstellungen"]);
-    expect(quickMatches("sess", src).filter((m) => m.kind === "werkzeug").map((m) => m.label)).toEqual(["Neue Session"]);
+    expect(quickMatches("sess", src).filter((m) => m.kind === "werkzeug").map((m) => m.label)).toEqual(["Neue Session", "Alle Sessions"]);
   });
 
   it("„Entdeckt“ bleibt im Befehlsfeld und springt auf den Übersichtszustand (EPIC-P47 §3.4)", () => {

@@ -43,7 +43,7 @@ export function PresetSettings() {
   const change = (patch: Partial<DevicePreset>) => attempt(() => setPreset({ ...p, ...patch }));
   const store = (next: Record<string, DevicePreset>) => { deviceLocal.set(SAVED, JSON.stringify(next)); setSaved(next); };
   const capture = (): DevicePreset => {
-    const ws = settingsFrame.window.parseWorkspace(deviceLocal.get("ancientvoid.workspace"));
+    const ws = settingsFrame.window.readWorkspace();
     return { ...p, windows: Object.values(settingsFrame.window.getOpenWindows()).slice(0, 12).map(w => ({ target: w.target, geometry: settingsFrame.window.windowGeometry(w.target) })), layout: { ...p.layout, kind: ws.layout, ...settingsFrame.window.tileFractions(ws) } };
   };
   const restoreLayout = (next: DevicePreset) => {

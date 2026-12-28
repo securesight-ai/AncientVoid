@@ -29,6 +29,9 @@ describe("Übersicht: Gerätezustand hinter dem Port (T112.121)", () => {
     expect(prefs.quietChoice()).toBe(true);
     prefs.setQuietChoice(false);
     expect(local.getItem("ancientvoid.overview.quietOpen")).toBe("0");
+    expect(prefs.headOpen()).toBe(false);
+    prefs.setHeadOpen(true);
+    expect(prefs.headOpen()).toBe(true);
     session.setItem("ancientvoid.overviewFilter", "recent");
     expect(prefs.statusFilter()).toBe("recent");
   });

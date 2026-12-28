@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PlayerStateResponseSchema } from "@ancientvoid/contracts";
 import { PlayerBridge, type CliampTransport, defaultPlayerIo } from "../../../src/features/player/index.ts";
 
 type Json = Record<string, unknown>;
@@ -20,6 +21,11 @@ class FakeTransport implements CliampTransport {
   emptyState = false;
   // BUG-0351: >0 means „gemeldet geladen erst nach N Blicken auf den Zustand nach open“.
   loadAfterPolls = 0;
+  // BUG-0438: was `remote state` sagt, wenn es scheitert — etwa die Protokoll-Abweisung eines alten Daemons —
+  // und ab dem wievielten Ruf es wieder antwortet (unendlich: immer).
+  stateFehler: string | null = null;
+  stateHeiltNach = Number.POSITIVE_INFINITY;
+  private stateRufe = 0;
   private lineCb: ((line: string) => void) | null = null;
   private streamExit: (() => void) | null = null;
   private opened = false;
@@ -31,6 +37,8 @@ class FakeTransport implements CliampTransport {
     if (!this.alive) throw new Error("connect:ENOENT");
     if (args[1] === "capabilities") return { version: 2, ok: true, result: this.capabilities };
     if (args[1] === "state") {
+      this.stateRufe += 1;
+      if (this.stateFehler && this.stateRufe <= this.stateHeiltNach) throw new Error(this.stateFehler);
       if (this.emptyState) throw new Error("Unexpected end of JSON input");
       if (this.opened && this.loadAfterPolls > 0) this.stateAfterOpen += 1;
       const loaded = !this.opened || this.loadAfterPolls <= 0 || this.stateAfterOpen >= this.loadAfterPolls;
@@ -60,10 +68,14 @@ class FakeTransport implements CliampTransport {
   daemonStarts = 0;
   /** BUG-0429: der Start wird nicht abgewartet — ein Daemon, der nicht antwortet, endet hier mit Exit 1. */
   startError: Error | null = null;
-  startDaemon(onExit: (code: number | null) => void): void {
+  /** BUG-0438: der Start endet sofort — mit diesem Exit und dem, was der Daemon auf stderr sagte. */
+  startExit: number | null = null;
+  startMeldung: string | null = null;
+  startDaemon(onExit: (code: number | null, ausgabe: string) => void): void {
     this.daemonStarts += 1;
     if (this.startError) throw this.startError;
-    if (!this.alive) onExit(1);
+    if (this.startExit === null && this.alive) return;
+    onExit(this.startExit ?? 1, this.startMeldung ?? "");
   }
 
   async stream(_args: string[], onLine: (line: string) => void): Promise<void> {
@@ -138,6 +150,66 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     expect(bridge.status().detail).toContain("Neustart");
     expect(t.daemonStarts).toBe(2);
   }, 10_000);
+
+  // BUG-0438 (Issue #1595): Nach einem cliamp-Update läuft der alte Daemon weiter; `cliamp --daemon` antwortet
+  // „cliamp is already running (socket …)“, Exit 1, und `remote state` scheitert am Protokoll. Der Hub sagte nur
+  // „Prozess endete mit Exit 1“ — im Journal wie im Status, den das Handy zeigt.
+  it("BUG-0438: der Start endet sofort mit einer Meldung — Warnung und Status nennen sie und die Antwort des laufenden Daemons", async () => {
+    const t = new FakeTransport();
+    const meldung = "cliamp is already running (socket /home/attrappe/.config/cliamp/cliamp.sock)";
+    t.startExit = 1;
+    t.startMeldung = meldung;
+    t.stateFehler = "the server speaks protocol version 2, this client speaks version 3";
+    const warnings: string[] = [];
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir(), restartDelayMs: 10, log: (level, msg) => warnings.push(msg) });
+    await bridge.start();
+    expect(warnings[0]).toBe(
+      `cliamp-Neustart (Daemon) fehlgeschlagen (Erstzustand): Prozess endete mit Exit 1 — ${meldung}; remote state: the server speaks protocol version 2, this client speaks version 3`,
+    );
+    // Der Status ist das, was GET /api/player zeigt: der Ausweg und die Meldung des Daemons stehen vorweg
+    // und vollständig; die Antwort von `remote state` steht im Status so weit, wie der Contract (300 Zeichen)
+    // hergibt — vollständig im Journal.
+    const detail = bridge.status().detail ?? "";
+    expect(bridge.status().status).toBe("unavailable");
+    expect(detail).toContain(meldung);
+    expect(detail).toContain("Hub neu starten");
+    expect(PlayerStateResponseSchema.safeParse({ status: bridge.status(), snapshot: null }).success).toBe(true);
+    bridge.stop();
+  });
+
+  it("BUG-0438: sagt der Daemon viel, bleibt der Status im Contract (detail höchstens 300 Zeichen) und endet mit „…“", async () => {
+    const t = new FakeTransport();
+    t.startExit = 1;
+    t.startMeldung = `${"Zeile einer langen Ausgabe. ".repeat(60)}\ncliamp is already running (socket /home/attrappe/.config/cliamp/cliamp.sock)`;
+    t.stateFehler = "x".repeat(1000);
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir(), restartDelayMs: 10 });
+    await bridge.start();
+    const { detail } = bridge.status();
+    expect(detail).toBeDefined();
+    expect(detail!.length).toBeLessThanOrEqual(300);
+    expect(detail!.endsWith("…")).toBe(true);
+    expect(PlayerStateResponseSchema.safeParse({ status: bridge.status(), snapshot: null }).success).toBe(true);
+    // Die letzte Zeile ist die Meldung — nicht der Anfang eines langen Sturzes —, und sie steht vor der Kürzung.
+    expect(detail).toContain("cliamp is already running (socket /home/attrappe/.config/cliamp/cliamp.sock)");
+    bridge.stop();
+  });
+
+  // Antwortet ein Daemon, obwohl der eigene Start endete („already running“, gleiche Version — etwa vom Nutzer
+  // gestartet), arbeitet die Brücke mit ihm: „gestartet“ heißt seit BUG-0429 „er antwortet auf remote state“.
+  // Der erste Ruf scheitert (kein Daemon), der zweite in der Wartezeit auch — der dritte, nach dem Ende des
+  // Starts, antwortet: erst dann ist der Daemon da.
+  it("BUG-0438: antwortet ein Daemon, obwohl der eigene Start endete, läuft die Brücke mit ihm — kein falsches „unavailable“", async () => {
+    const t = new FakeTransport();
+    t.startExit = 1;
+    t.startMeldung = "cliamp is already running (socket /home/attrappe/.config/cliamp/cliamp.sock)";
+    t.stateFehler = "connect:ENOENT";
+    t.stateHeiltNach = 2;
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir(), restartDelayMs: 10 });
+    await bridge.start();
+    expect(bridge.status().status).toBe("running");
+    expect(t.daemonStarts).toBe(1);
+    bridge.stop();
+  });
 
   it("BUG-0429: wirft der Daemon-Start selbst, bleibt das sichtbar — auch aus der Pumpe, ohne unbehandelte Ablehnung", async () => {
     const t = new FakeTransport();

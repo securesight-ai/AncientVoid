@@ -8,6 +8,7 @@ import {
   type CompactionSettings,
   type EndpointEntryView,
   type EndpointKind,
+  type FormatterView,
   type InferenceModelStatus,
   type InferenceModelView,
   type MainSyncSettings,
@@ -101,6 +102,8 @@ export function createSettingsHttpClient({ api, token }: Http): SettingsClient {
     compactionSettings: () => api<CompactionSettings>(compactionSettingsPath),
     setCompactionSettings: (settings) =>
       api<CompactionSettings>(compactionSettingsPath, { method: "PUT", body: JSON.stringify(settings) }),
+    formatters: () => api<FormatterView>("/api/settings/formatters"),
+    saveFormatters: (body) => api<FormatterView>("/api/settings/formatters", { method: "PUT", body: JSON.stringify(body) }),
     sessionRules: () => api<SessionRulesView>(sessionRulesSettingsPath),
     saveSessionRules: (body) =>
       api<SessionRulesView>(sessionRulesSettingsPath, { method: "PUT", body: JSON.stringify(body) }),

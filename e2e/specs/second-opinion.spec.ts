@@ -153,6 +153,15 @@ test.describe("Zweitmeinung @tablet @desktop", () => {
     /** Die Karte der Quelle in der Übersicht — nicht die des technischen Ziels, die einen Rückverweis trägt. */
     const quelle = (app: Page) => app.locator(".session-card").filter({ hasText: "Prüfe die Suche" }).filter({ hasNot: app.locator(".session-handover-mark") });
 
+    /** Die Zeit gehört zum Stand, nicht zur Uhr des Geräts: die Uhrzeit im Text ist nicht später als der Offline-Gang. */
+    async function zeitDesStands(text: string, vorOffline: number): Promise<void> {
+      const hhmmss = /(\d{2}):(\d{2}):(\d{2})/.exec(text);
+      expect(hhmmss).not.toBeNull();
+      const als = new Date(vorOffline);
+      als.setHours(Number(hhmmss![1]), Number(hhmmss![2]), Number(hhmmss![3]), 0);
+      expect(als.getTime()).toBeLessThanOrEqual(vorOffline + 1000);
+    }
+
     test("offline geöffnet: die Übersicht kommt aus dem Cache, die Session zeigt den letzten Stand mit Zeitstempel und sperrt den Abbruch, der offline geöffnete Dialog sperrt Vorschau und Senden — online ist der Auftrag abbrechbar (ADR-0155 §5, AC-P117-3)", async ({ app, hub }) => {
       const id = await laufenderAuftrag(app, hub);
       const auftraege = async () => (await hub.events(id)).filter((e) => e.payload.kind === "session.second_opinion").length;
@@ -174,11 +183,7 @@ test.describe("Zweitmeinung @tablet @desktop", () => {
       await expect(karte).toHaveAttribute("data-state", "gestartet");
       // Die Zeit gehört zum Stand, nicht zur Uhr des Geräts: nicht später als der Offline-Gang.
       await expect(stand).toContainText("Zuletzt gespeicherter Stand von");
-      const hhmmss = /(\d{2}):(\d{2}):(\d{2})/.exec((await stand.textContent()) ?? "");
-      expect(hhmmss).not.toBeNull();
-      const als = new Date(vorOffline);
-      als.setHours(Number(hhmmss![1]), Number(hhmmss![2]), Number(hhmmss![3]), 0);
-      expect(als.getTime()).toBeLessThanOrEqual(vorOffline + 1000);
+      await zeitDesStands((await stand.textContent()) ?? "", vorOffline);
       await expect(karte.getByRole("button", { name: "Auftrag abbrechen" })).toBeDisabled();
 
       // Der Dialog wird offline geöffnet: er sperrt Vorschau und Senden und sagt es — nichts wirkt auf ein Ziel.
@@ -196,16 +201,21 @@ test.describe("Zweitmeinung @tablet @desktop", () => {
     });
 
     test("offline neu geladen: die Session zeigt die Karte mit letztem Stand und Zeitstempel, Abbruch und Dialog sind gesperrt (ADR-0155 §5, AC-P117-3)", async ({ app, hub }) => {
-      test.fixme("BUG-0446: nach dem Neuladen ohne Verbindung fehlt die Karte der Zweitmeinung — der Stand lebt nur im Speicher der Seite");
-      await laufenderAuftrag(app, hub);
+      const id = await laufenderAuftrag(app, hub);
+      // Der Stand der Projektion im Worker-Cache ist es, den der Kaltstart ohne Verbindung vorfindet.
+      await apiCached(app, [`/api/sessions/${id}/second-opinion`]);
+      const vorOffline = Date.now();
       await app.context().setOffline(true);
       // Kaltstart ohne Verbindung (Muster `workspace.spec.ts`): Hülle und Verlauf kommen aus dem Cache.
       await app.reload();
       const zeile = app.locator(".event.assistant").first();
       await expect(zeile).toBeVisible();
       const karte = zeile.getByTestId("second-opinion-card");
+      const stand = karte.getByTestId("second-opinion-offline");
       await expect(karte).toHaveAttribute("data-state", "gestartet");
-      await expect(karte.getByTestId("second-opinion-offline")).toContainText("Zuletzt gespeicherter Stand von");
+      await expect(stand).toContainText("Zuletzt gespeicherter Stand von");
+      // Auch aus dem Cache: die Zeit der Speicherung, nicht die des Lesens nach dem Neuladen.
+      await zeitDesStands((await stand.textContent()) ?? "", vorOffline);
       await expect(karte.getByRole("button", { name: "Auftrag abbrechen" })).toBeDisabled();
       await zeile.getByRole("button", { name: AKTION }).click();
       const modal = app.getByTestId("second-opinion-modal");

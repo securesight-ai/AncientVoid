@@ -4,7 +4,7 @@ import type { CommandsListPage } from "../domain/list-page.ts";
 
 /** Kopie aus app/workspace/content.ts (EPIC-P112 T112.146): Kachelinhalt, wie das Raster ihn oeffnet. */
 type OpenContent =
-  | { kind: "page"; page: "new" | "approvals" | "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
+  | { kind: "page"; page: "new" | "approvals" | "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" | "netz"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
   | { kind: "session"; tab: "chat" | "verlauf" | "bericht" | "diff" | "graph" | "git" | "datei" | "forge" | "suche" | "code" | "umgebung"; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
   | { kind: "file"; target: string; path: string; sha?: string }
   | { kind: "search" }
@@ -112,4 +112,16 @@ export interface CommandsShell {
   openContent(ref: OpenContentRef): boolean;
   setOverviewFilter(filter: string): void;
   requestCodeSearch(): void;
+  /** EPIC-P128: Sessions-Modal oder weiterer Bildschirm. */
+  openLayer(layer: "sessions" | "desk"): void;
+  canOpenDesk(): boolean;
+  /** Führt die Aktion eines Kürzels aus; falsch, wenn es sie hier gerade nicht gibt (etwa Fenster am Handy). */
+  runAction(id: string): boolean;
+  showList(on: boolean): boolean;
+  /** Einen gesprochenen Satz hören (stt). */
+  listen(cb: { onPartial(text: string): void; onHeard(): void; onText(text: string): void; onError(message: string): void }): { stop(): void; cancel(): void };
+  /** Ein gesprochener Befehl lief: zählt für den Lernstand der Kürzel. */
+  noteSpoken(step: { op: string; args: Record<string, unknown> }): void;
+  /** Sprachbeispiele zu Aktionen, die noch nicht sitzen. */
+  phrases(): string[];
 }

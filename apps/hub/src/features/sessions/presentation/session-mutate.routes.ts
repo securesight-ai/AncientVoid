@@ -63,7 +63,10 @@ export function registerSessionMutateRoutes(
     const body = z.object({ archived: z.boolean() }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "archived boolean required" });
     try {
-      return { ...(await api.archive(id, body.data.archived, callerLabel(req) ?? undefined)), hostId };
+      const record = await api.archive(id, body.data.archived, callerLabel(req) ?? undefined);
+      // BUG-0494: Befehle einer archivierten Session erreicht kein „Stoppen“ mehr.
+      if (body.data.archived) await app.stopActions?.(id);
+      return { ...record, hostId };
     } catch (err) {
       const message = err instanceof Error ? err.message : "archive failed";
       if (message.startsWith("unknown session")) return reply.code(404).send({ error: message });
@@ -90,6 +93,7 @@ export function registerSessionMutateRoutes(
     const { id } = req.params as { id: string };
     const ack = await api.delete(id, callerLabel(req) ?? undefined);
     if (!ack.ok) return reply.code(409).send({ error: ack.detail ?? "delete refused" });
+    await app.stopActions?.(id);
     return reply.code(204).send();
   });
 

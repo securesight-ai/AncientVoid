@@ -12,7 +12,7 @@ export type CommandRisk = "read" | "write" | "destructive";
 /** Where a step runs: navigation and field edits in the PWA, the rest on the hub. */
 export type CommandRunner = "client" | "hub";
 
-export type ParamKind = "session" | "project" | "host" | "adapter" | "page" | "text" | "amount" | "action" | "field" | "filter" | "transform" | "bool";
+export type ParamKind = "session" | "project" | "host" | "adapter" | "page" | "text" | "amount" | "action" | "field" | "filter" | "transform" | "bool" | "tile";
 
 export interface CommandParam {
   kind: ParamKind;
@@ -44,6 +44,12 @@ export const COMMANDS = {
   "code.search": { id: "code.search", label: "Im Code suchen", risk: "read", runner: "client", params: { session: { kind: "session", fromContext: true }, text: { kind: "text" } }, policy: null },
   "field.fill": { id: "field.fill", label: "Feld ausfüllen", risk: "read", runner: "client", params: { field: { kind: "field", fromContext: true }, text: { kind: "text" } }, policy: null },
   "field.transform": { id: "field.transform", label: "Text bearbeiten", risk: "read", runner: "client", params: { field: { kind: "field", fromContext: true }, transform: { kind: "transform" } }, policy: null },
+  /** EPIC-P128 T128.14: was die App selbst zeigt. „Nächste Frage“ springt nur hin; entschieden wird mit Taste oder Tipp. */
+  "tile.focus": { id: "tile.focus", label: "Fenster wählen", risk: "read", runner: "client", params: { tile: { kind: "tile" } }, policy: null },
+  "layout.next": { id: "layout.next", label: "Nächstes Layout", risk: "read", runner: "client", params: {}, policy: null },
+  "list.show": { id: "list.show", label: "Sessionliste zeigen oder ausblenden", risk: "read", runner: "client", params: { on: { kind: "bool", optional: true } }, policy: null },
+  "question.next": { id: "question.next", label: "Zur nächsten offenen Frage", risk: "read", runner: "client", params: {}, policy: null },
+  "desk.open": { id: "desk.open", label: "Weiteren Bildschirm öffnen", risk: "read", runner: "client", params: {}, policy: null },
   "session.create": { id: "session.create", label: "Session starten", risk: "write", runner: "hub", params: { adapter: { kind: "adapter" }, project: { kind: "project" }, host: { kind: "host", optional: true }, text: { kind: "text", optional: true } }, policy: "sessions.create" },
   "session.prompt": { id: "session.prompt", label: "Antwort senden", risk: "write", runner: "hub", params: { session: { kind: "session", fromContext: true }, text: { kind: "text" } }, policy: "sessions.prompt" },
   "session.stop": { id: "session.stop", label: "Session beenden", risk: "write", runner: "hub", params: { session: { kind: "session", fromContext: true } }, policy: "sessions.stop" },
@@ -74,7 +80,11 @@ export const USER_ONLY_FLOWS: readonly { flow: string; why: string }[] = [
   { flow: "Dateien anhängen", why: "Die Dateiauswahl ist ein Dialog des Systems." },
 ];
 
-export const PAGES = ["dashboard", "new", "settings", "approvals", "status", "discovery", "media", "pc"] as const;
+/** Jede Seite, auf der die Befehlsleiste offen sein kann: fehlt eine, lehnt der Hub dort jeden Auftrag ab (400). */
+export const PAGES = [
+  "dashboard", "new", "settings", "approvals", "status", "discovery", "media", "pc", "analyse", "vault", "swarms", "fabric",
+  "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups",
+] as const;
 export const SESSION_FILTERS = ["waiting", "active", "recent", "all"] as const;
 export const TRANSFORMS = ["correct", "shorten", "translate_en", "translate_de", "improve"] as const;
 /** Fields the text entry can fill or rewrite (AC-P9-1 field catalog). */

@@ -62,7 +62,7 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
             ? "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat."
             : payload.rule === true
               ? `Nimm den Befehl als sudo-Regel in ${text(payload.path) ?? "rules.json"} auf.`
-              : `Hinterlege ${name} im sicheren Formular — am Rechner nur als Rückweg: sudo av-zugang-edit secrets (${text(payload.path) ?? "die Zugangsdatei"}).`, 
+              : `Hinterlege ${name} im sicheren Formular — am Rechner nur als Rückweg: sudo av-zugang-edit secrets (${text(payload.path) ?? "die Zugangsdatei"}).`,
         kind,
         messageKey: missing ? "notification.access_needed" : "notification.access_secret_seen",
         params: { project: where, name },

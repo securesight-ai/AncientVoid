@@ -1,16 +1,33 @@
 /* EPIC-P49 (ADR-0063): Knowledge Vault — Picker, Liste, Editor. */
 .vault-pane { display: flex; flex-direction: column; gap: 8px; min-height: 0; height: 100%; }
-/* Werkzeug der Liste (Ordner, neue Notiz, Suche) — schmal weicht es mit der Liste der geöffneten Datei. */
-.vault-toolbar { display: flex; flex-direction: column; gap: 8px; }
-.vault-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.vault-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+/* Die Aufteilung folgt der Breite der Seite, nicht des Fensters: am PC liegt sie oft in einer schmalen Kachel. */
+.vault-pane { container: vault / inline-size; }
+.vault-eyebrow { margin: 0; color: var(--accent); font-family: var(--font-code); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+/* EPIC-P128 T128.25: Kopf der Sammlung (Entwurf B). */
+.vault-collection { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); overflow: hidden; padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius); background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 22%, var(--bg-elev)), var(--bg-elev) 75%); }
+.vault-collection-text { position: relative; z-index: 1; min-width: 0; }
+.vault-collection-text p { margin: 0; font-size: var(--text-sm); }
+.vault-title { margin: 2px 0; font-size: calc(24px * var(--font-scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vault-wave { position: absolute; inset: 0 0 0 auto; width: 65%; height: 100%; color: var(--accent); opacity: 0.6; pointer-events: none; }
+.vault-new-toggle { position: relative; z-index: 1; flex: none; }
+.vault-new-toggle[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); }
 .vault-new { display: flex; gap: 6px; }
 .vault-new input { flex: 1; min-width: 0; }
 /* EPIC-P51 T51.3: freie Pfad-Eingabe im Picker, gleiche Form wie .vault-new. */
 .vault-manual { display: flex; gap: 6px; margin-top: 10px; }
 .vault-manual input { flex: 1; min-width: 0; }
-.vault-search input { width: 100%; box-sizing: border-box; }
-.vault-body { display: flex; gap: 10px; flex: 1; min-height: 0; }
+.vault-body { display: flex; align-items: stretch; gap: var(--space-3); flex: 1; min-height: 0; }
+.vault-index { display: flex; flex-direction: column; gap: var(--space-3); flex: 0 0 clamp(220px, 32%, 320px); min-width: 0; min-height: 0; }
+.vault-index, .vault-file, .vault-none { box-sizing: border-box; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); }
+.vault-search { width: 100%; box-sizing: border-box; min-height: 44px; }
+.vault-search, .vault-new input { padding: 0 var(--space-3); }
+.vault-none { flex: 1; display: grid; place-items: center; }
+.vault-index .vault-list { flex: 1; max-width: none; min-width: 0; }
+.vault-list section + section { margin-top: var(--space-4); }
+.vault-list ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.vault-index .vault-list li { border-top: 1px solid var(--border); }
+.vault-index .vault-row { padding: var(--space-3) var(--space-2); align-items: center; min-height: 44px; }
+.vault-change { align-self: flex-start; }
 .vault-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-width: 220px; max-width: 340px; }
 .vault-row { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: none; border: 0; color: var(--fg); padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer; font: inherit; }
 .vault-row:hover { background: var(--bg-chip); }
@@ -19,13 +36,33 @@
 .vault-meta { font-size: var(--text-xs); white-space: nowrap; }
 .vault-file { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
 .vault-file-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.vault-file-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vault-file { position: relative; }
+.vault-sheet-title { flex: none; min-width: 0; }
+.vault-sheet-title h3 { margin: var(--space-1) 0; font-family: Georgia, "Times New Roman", serif; font-size: calc(30px * var(--font-scale)); font-weight: 400; line-height: 1.2; overflow-wrap: anywhere; }
+.vault-sheet-title p { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+/* Lesezeichen am Blatt: diese Notiz ist angeheftet. */
+.vault-file.pinned::after { content: ""; position: absolute; top: 0; right: var(--space-4); width: 22px; height: 36px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); }
+.vault-file.pinned .vault-sheet-title { padding-right: 44px; }
 .vault-file-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-/* „← Liste“ nur im Drill-down (schmal); breit steht die Liste neben der Datei. */
-.vault-back { display: none; white-space: nowrap; }
+/* Der Weg zurück zur Liste nur schmal; breit steht sie neben der Notiz. */
+.vault-back { display: none; }
 .vault-editor { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
-.vault-textarea { flex: 1; min-height: 240px; resize: vertical; background: var(--bg-elev); color: var(--fg); border: 1px solid var(--bg-chip); border-radius: var(--radius); padding: 10px; font-family: var(--font-code); font-size: var(--text-md); }
-.vault-editor-actions { display: flex; gap: 10px; align-items: center; }
+.vault-textarea { flex: 1; min-width: 0; min-height: 240px; resize: vertical; background: var(--bg-elev); color: var(--fg); border: 1px solid var(--bg-chip); border-radius: var(--radius); padding: 10px; font-family: var(--font-code); font-size: var(--text-md); }
+.vault-split { display: flex; gap: 10px; flex: 1; min-height: 0; }
+.vault-preview { flex: 1; min-width: 0; min-height: 240px; overflow: auto; padding: 10px; border: 1px solid var(--bg-chip); border-radius: var(--radius); background: var(--bg-elev); }
+.vault-split[data-pane="text"] .vault-preview, .vault-split[data-pane="preview"] .vault-textarea { display: none; }
+/* Text und Vorschau nebeneinander, sobald die Notiz selbst breit genug ist, egal in welcher Kachel. */
+.vault-file { container-type: inline-size; }
+@container (min-width: 640px) {
+  .vault-split[data-pane] .vault-preview, .vault-split[data-pane] .vault-textarea { display: block; }
+  .vault-pane-switch { display: none; }
+}
+.vault-conflict p { margin: 0 0 6px; }
+.vault-conflict-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.vault-theirs { max-height: 30dvh; overflow: auto; margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-code); font-size: var(--text-sm); }
+.vault-recent-title { margin: 0 0 4px; font-size: var(--text-sm); }
+.vault-editor-foot { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: var(--text-sm); }
+.vault-status { padding: 2px 8px; border-radius: var(--radius-sm); background: var(--bg-chip); color: var(--fg-dim); font-weight: 600; }
 
 .vault-picker { display: flex; flex-direction: column; gap: 10px; }
 .vault-picker h2 { margin: 0; }
@@ -34,17 +71,21 @@
 .vault-path { background: var(--bg-chip); border-radius: var(--radius-sm); padding: 2px 6px; overflow-wrap: anywhere; }
 .vault-choose { align-self: flex-start; }
 
-/* Schmal (Handy, Tablet): Liste und Datei teilen sich die Breite nicht — Drill-down.
-   Ohne Datei füllt die Liste die Seite; mit Datei weichen Werkzeug und Liste der Datei,
-   „← Liste“ kehrt zurück. Die Kopfzeile bricht nach dem Namen: Tasten in die zweite Zeile. */
-@media (max-width: 1023px) {
-  .vault-body { flex-direction: column; }
-  .vault-list { max-width: none; min-width: 0; }
-  .vault-pane:not(:has(.vault-file)) .vault-list { flex: 1; }
-  .vault-pane:has(.vault-file) .vault-toolbar, .vault-pane:has(.vault-file) .vault-list { display: none; }
-  .vault-back { display: inline-flex; }
+/* Schmal (Handy, Tablet, halbe Kachel): Liste und Notiz teilen sich die Breite nicht (Entwurf A).
+   Mit offener Notiz weicht die Liste, und der Kopf wird zum Weg zurück. */
+@container vault (max-width: 639px) {
+  .vault-index { flex: 1; }
+  .vault-none, .vault-body:has(.vault-file) .vault-index { display: none; }
+  .vault-pane:has(.vault-file) .vault-collection { padding: var(--space-2); background: none; border-width: 0 0 1px; border-radius: 0; }
+  .vault-pane:has(.vault-file) :is(.vault-collection-text, .vault-wave) { display: none; }
+  .vault-pane:has(.vault-file) .vault-back { display: block; flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+  .vault-file { border-top: 2px solid var(--accent); }
   .vault-popout-text { display: none; }
-  .vault-file-actions { flex-basis: 100%; }
   .vault-file .file-viewer-modes { margin-left: 0; width: 100%; gap: 4px; }
   .vault-file .file-viewer-modes .ui-chip { padding: 4px 8px; }
+  /* Schreibblatt: die Linien laufen mit dem Text mit. */
+  .vault-textarea { border: 0; border-radius: 0; padding: 0; background: repeating-linear-gradient(transparent 0 calc(2em - 1px), var(--border) calc(2em - 1px) 2em) local; font-family: var(--font-ui); line-height: 2; }
+}
+@container vault (max-width: 480px) {
+  .vault-collection { padding: var(--space-3) var(--space-4); }
 }

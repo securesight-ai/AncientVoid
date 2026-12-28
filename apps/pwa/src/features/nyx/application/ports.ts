@@ -71,7 +71,7 @@ export type PopoutTarget =
   | { kind: "changes" | "files" | "report" | "forge" | "search" | "environment"; sessionId: string; hostId?: string }
   | { kind: "queue" }
   | { kind: "nyx" }
-  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" }
+  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" | "netz" }
   | { kind: "graph"; sessionId: string; hostId?: string }
   | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
   | { kind: "vault"; path?: string }

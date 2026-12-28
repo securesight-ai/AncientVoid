@@ -33,9 +33,12 @@ test.describe("Medien-Hub gegen cliamp im Protokoll 3 (BUG-0437)", () => {
     // Was die Knöpfe senden, sind die Methoden von 3 — `open` hat selbst gespielt (queue.add mit play).
     await transport.getByRole("button", { name: "Pause" }).click();
     await rufGesehen(hub, { methode: "player.pause", params: {} });
-    await transport.locator("input[type=range]").fill("42");
-    // Der Regler: sein Wert geht als dB — unter dem Namen, den cliamp 3 nimmt.
-    await rufGesehen(hub, { methode: "player.volume", params: { db: 42 } });
+    // Der Regler rechnet Prozent in den Bereich des Spielers um (BUG-0503) — die Mitte ist −22 dB —, und er zeigt, was der Spieler meldet.
+    const regler = transport.locator("input[type=range]");
+    await expect(regler).toHaveValue("89"); // die Attrappe meldet 0 dB
+    await regler.fill("50");
+    await rufGesehen(hub, { methode: "player.volume", params: { db: -22 } });
+    await expect(regler).toHaveValue("50"); // der Spieler meldet −22 dB: die Mitte
   });
 
   test("AC-P104-5 in 3: Paste — `open` spielt selbst, die Warteschlange erscheint live, der Mini-Schalter geht über player.toggle @desktop", async ({ app, hub }, info) => {

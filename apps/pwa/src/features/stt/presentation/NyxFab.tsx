@@ -74,7 +74,9 @@ export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
       const rect = dock?.getBoundingClientRect();
       // Nur ein Dock, der unten über die Breite liegt — die senkrechte Icon-Leiste am Desktop zählt nicht.
       const bottomDock = rect && rect.width / uiZoom() >= vw / 2 && rect.bottom / uiZoom() >= vh - 4;
-      const target = loadFabPos(next, vw, vh, bottomDock ? rect.top / uiZoom() : undefined);
+      // Am Handy steht über dem Dock die Tastenleiste des Terminals; auch sie bleibt frei (EPIC-P128).
+      const top = document.querySelector(".terminal-keys")?.getBoundingClientRect().top ?? rect?.top;
+      const target = loadFabPos(next, vw, vh, bottomDock && top !== undefined ? top / uiZoom() : undefined);
       userPlaced.current = hasStoredFabPos(next);
       setBp(next);
       setPos((prev) => (prev.x === target.x && prev.y === target.y ? prev : target));

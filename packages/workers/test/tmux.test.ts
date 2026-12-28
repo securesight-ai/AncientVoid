@@ -1,11 +1,11 @@
-import { describe, expect, it, beforeAll, afterAll } from "vitest";
+import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
+import type * as Versprechen from "node:fs/promises";
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
 import { scrubFile, TmuxRunner, TMUX_PREFIX } from "../src/tmux.ts";
+import { hasTmux, tmux0, waitUntil } from "./tmux.support.ts";
 
-const hasTmux = (await new TmuxRunner(join(tmpdir(), "probe")).isAvailable()).valueOf();
 const itTmux = hasTmux ? it : it.skip;
 
 describe("TmuxRunner", () => {
@@ -291,20 +291,6 @@ describe("TmuxRunner", () => {
   });
 });
 
-/** T17.6: rename/set-option from the test side — execTmux is private, tests
- * must not widen the prod API. */
-function tmux0(args: string[]): Promise<void> {
-  return new Promise((res, rej) => spawn("tmux", args, { stdio: "ignore" }).on("close", () => res()).on("error", rej));
-}
-
-async function waitUntil(check: () => boolean, timeoutMs = 10_000): Promise<void> {
-  const t0 = Date.now();
-  while (!check()) {
-    if (Date.now() - t0 > timeoutMs) throw new Error("waitUntil: timed out");
-    await new Promise((r) => setTimeout(r, 50));
-  }
-}
-
 describe("scrubFile (BUG-0320)", () => {
   it("overwrites a password in place and keeps every byte offset", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-scrub-"));
@@ -332,5 +318,53 @@ describe("scrubFile (BUG-0320)", () => {
       expect(content, name).not.toContain("bartmeise");
     }
     await rm(dir, { recursive: true, force: true });
+  });
+});
+
+// Sobald der Tailer die erste Zeile maskiert hat, liest er nie wieder ab Position 0. Ein späterer
+// Leseauftrag dort heißt: Die Nacharbeit am Ende geht noch einmal über das ganze Log.
+const vonNull = vi.hoisted((): number[] => []);
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof Versprechen>();
+  return {
+    ...fs,
+    open: async (...args: Parameters<typeof fs.open>) => {
+      const fh = await fs.open(...args);
+      if (/[0-9a-f]{8}\.log$/.test(String(args[0]))) {
+        const lesen = fh.read.bind(fh) as (puffer: Buffer, offset: number, laenge: number, position: number) => Promise<{ bytesRead: number }>;
+        Object.defineProperty(fh, "read", {
+          value: async (puffer: Buffer, offset: number, laenge: number, position: number) => {
+            if (position === 0) vonNull.push(laenge);
+            return lesen(puffer, offset, laenge, position);
+          },
+        });
+      }
+      return fh;
+    },
+  };
+});
+
+describe("Nacharbeit am Ende (BUG-0491)", () => {
+  itTmux("liest ein Log ohne neuen Wissensstand am Ende nicht noch einmal von Anfang an", async () => {
+    const eigen = await mkdtemp(join(tmpdir(), "ancientvoid-nacharbeit-"));
+    const runner = new TmuxRunner(join(eigen, "logs"));
+    const warte = (tor: string) => `while [ ! -e ${tor} ]; do sleep 0.02; done`;
+    const proc = await runner.spawn({
+      name: "test-nacharbeit",
+      cwd: eigen,
+      cmd: ["sh", "-c", `echo eins; ${warte("tor1")}; echo zwei; ${warte("tor2")}`],
+    });
+    let gesehen = "";
+    proc.onStdout((chunk) => void (gesehen += chunk));
+    await waitUntil(() => gesehen.includes("eins"));
+    await writeFile(join(eigen, "tor1"), "");
+    // "zwei" kommt aus einem späteren Durchgang: der erste hat damit fertig maskiert.
+    await waitUntil(() => gesehen.includes("zwei"));
+    vonNull.length = 0;
+    await writeFile(join(eigen, "tor2"), "");
+    await proc.exited();
+    expect(vonNull).toEqual([]);
+    await runner.reapOrphans([]).catch(() => undefined);
+    await rm(eigen, { recursive: true, force: true });
   });
 });

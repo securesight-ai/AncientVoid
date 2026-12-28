@@ -59,9 +59,12 @@ const stopAdvice = (rivals) =>
     ? `${rivals.join(" und ")} beenden`
     : "andere Programme auf dem Evo beenden";
 const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
-function tooLittle(id, cfg, free) {
+function tooLittle(id, cfg, free, protectRecent = false) {
   const busy = [...pool.values()].filter((w) => w.busy).map((w) => label(w.id));
   const idle = [...pool.values()].filter((w) => !w.busy);
+  // Chat-Anfragen dürfen das zuletzt benutzte Modell nicht verdrängen: Der Satz
+  // sagt, dass der Wechsel über den Dropdown-Pfad (/warm) läuft.
+  const recent = protectRecent ? idle.sort((a, b) => (a.last ?? 0) - (b.last ?? 0)).at(-1) : undefined;
   const blockers = [
     ...busy.map((name) => `${name} ${busy.length === 1 ? "ist" : "sind"} noch in Gebrauch`),
     "andere Programme belegen den Rest",
@@ -75,7 +78,8 @@ function tooLittle(id, cfg, free) {
     ? `${Math.round(free)} GiB (${Math.round(later)} GiB ohne ${list(idle.map((w) => label(w.id)))})`
     : `${Math.round(free)} GiB`;
   const way = fits.length ? `oder ${list(fits)} wählen` : "und es dann erneut versuchen";
-  return `Zu wenig Grafikspeicher für ${label(id)}: braucht ca. ${cfg.limit} GiB, frei sind ${room}. ${capitalize(list(blockers))}. Andere Programme auf dem Evo beenden ${way}.`;
+  const keep = recent ? ` ${label(recent.id)} wurde zuletzt benutzt und bleibt geladen: Wechsel über den Modell-Dropdown.` : "";
+  return `Zu wenig Grafikspeicher für ${label(id)}: braucht ca. ${cfg.limit} GiB, frei sind ${room}. ${capitalize(list(blockers))}. Andere Programme auf dem Evo beenden ${way}.${keep}`;
 }
 
 // Loom überlebt ein gescheitertes Laden nicht still: seine letzten Zeilen sagen,
@@ -106,7 +110,7 @@ function exclusive(fn) {
 }
 // Eigenen, unbenutzten Modellen Platz nehmen, bis das neue Modell passt. Nach
 // jedem Stopp misst der Pool neu: der Kernel rechnet erst dann frei.
-async function makeRoom(id, cfg, report) {
+async function makeRoom(id, cfg, report, explicit = false) {
   // Neben Halogen startet nichts, auch wenn der Grafikspeicher reichte: Am
   // 25.12.2026 kam neben Muse 150 s lang kein Textstück von Halogen (allein:
   // 0,2 s). Die Brücke hält es an und versucht es dann erneut.
@@ -123,8 +127,9 @@ async function makeRoom(id, cfg, report) {
       [...pool.values()],
       cfg.limit,
       readFileSync(proc + "/pressure/memory", "utf8"),
+      { protectRecent: !explicit },
     );
-    if (!victims) throw new Refusal(tooLittle(id, cfg, free));
+    if (!victims) throw new Refusal(tooLittle(id, cfg, free, !explicit));
     if (!victims.length) return free;
     for (const victim of victims) {
       report({ line: "Stopp: " + label(victim.id) });
@@ -193,7 +198,7 @@ function shape(cfg, j) {
 }
 
 // Startet loom-serve und gibt den Worker erst frei, wenn das Modell geantwortet hat.
-async function acquire(id, report = () => {}) {
+async function acquire(id, report = () => {}, explicit = false) {
   const cfg = models.get(id);
   const running = pool.get(id);
   if (running) {
@@ -202,7 +207,7 @@ async function acquire(id, report = () => {}) {
   }
   const began = Date.now();
   try {
-    const free = await makeRoom(id, cfg, report);
+    const free = await makeRoom(id, cfg, report, explicit);
     report({ seconds: loadSeconds.get(id) ?? cfg.seconds });
     report({ line: "Lädt das Modell" });
     return await start(id, cfg, free, report, began);
@@ -270,11 +275,15 @@ async function start(id, cfg, free, report, began) {
   }
 }
 
+// Unbenutzte Modelle räumt der Pool nach 15 Minuten ein (EVO_IDLE_MS): Denkpausen
+// und Wartezeiten auf den Menschen sollen das Modell nicht kosten. Ein Neustart
+// lädt es dann über den Probelauf neu.
+const idleMs = Number(process.env.EVO_IDLE_MS ?? 900000);
 setInterval(
   () =>
     exclusive(async () => {
       for (const w of pool.values())
-        if (!w.busy && Date.now() - w.last > 300000) await stop(w);
+        if (!w.busy && Date.now() - w.last > idleMs) await stop(w);
     }),
   30000,
 );
@@ -430,7 +439,7 @@ createServer(async (req, res) => {
       const mine = await exclusive(() => {
         if (res.destroyed) return null;
         if (warm) send({ line: "Prüfe Grafikspeicher und laufende Modelle" });
-        return acquire(j.model, warm ? send : undefined);
+        return acquire(j.model, warm ? send : undefined, warm);
       });
       if (!mine) return true;
       try {

@@ -19,6 +19,57 @@ export async function recoverOneSession(
   record: SessionRecord,
   keepWorkers: string[],
 ): Promise<RecoverOutcome> {
+  try {
+    return await recoverLive(deps, record, keepWorkers);
+  } finally {
+    // BUG-0487: erst mit dem Ende der Wiederherstellung darf ein Prompt die Session wieder öffnen.
+    const session = deps.live.get(record.id);
+    if (session) session.recovering = false;
+  }
+}
+
+/**
+ * BUG-0499: Nur Veraltetes wird beendet. Lebt zu einer Session noch ein Worker, kehrt kein Zweig zurück,
+ * ohne ihn zu übernehmen — sonst räumt ihn `recoverAll()` als Waise weg.
+ */
+async function workerAlive(deps: SessionRecoverDeps, sessionId: string): Promise<boolean> {
+  return (await deps.runner.list()).some((w) => w.sessionId === sessionId);
+}
+
+/** ADR-0050 Regel 2 (BUG-0428, BUG-0499): einen noch lebenden persistenten Worker übernehmen und behalten. */
+async function adoptSurvivor(
+  deps: SessionRecoverDeps,
+  session: LiveSession,
+  adapter: Adapter | undefined,
+  keepWorkers: string[],
+): Promise<void> {
+  const { id, persistentWorker, lastSeq } = session.record;
+  if (!persistentWorker || session.technical || !adapter?.recover || !(await workerAlive(deps, id))) return;
+  try {
+    session.handle = await adapter.recover(id, lastSeq, deps.makeContext(session));
+  } catch (err) {
+    // Wie ohne Worker weiter: steuerbar, nativ beim nächsten Prompt — der Fehler steht im Journal.
+    await deps.emitSystem(session, "session.recovery_failed", { reason: err instanceof Error ? err.message : String(err) });
+  }
+  if (session.handle) keepWorkers.push(id);
+}
+
+/** Der Zug ist abgeschnitten: unterbrechen — die automatische Wiederaufnahme setzt ihn fort. */
+async function interruptCutTurn(deps: SessionRecoverDeps, session: LiveSession): Promise<void> {
+  await deps.interruption.interrupt(session, "hub_restart");
+  // BUG-0165: Provider-Aktivitäten starben mit dem Worker — niemand meldet ihr Ende mehr. Ehrlich schließen,
+  // sonst blockiert der tote Eintrag nach jeder Wiederaufnahme das Laufende (closeIfLast sieht
+  // activities.size > 0). Externe Arbeit läuft weiter und blockiert die Wiederaufnahme bewusst (ADR-0076).
+  for (const entry of [...session.activities.values()]) {
+    if (entry.source !== "external") await deps.endActivity(session.record.id, entry.id, 1);
+  }
+}
+
+async function recoverLive(
+  deps: SessionRecoverDeps,
+  record: SessionRecord,
+  keepWorkers: string[],
+): Promise<RecoverOutcome> {
       if (record.status === "stopped") {
         // Loaded when opened (openStopped), so recovery time does not grow
         // with the history of finished runs.
@@ -45,6 +96,7 @@ export async function recoverOneSession(
         record: { ...record, lastSeq },
         adapter: registered?.adapter ?? (null as unknown as Adapter),
         handle: null,
+        recovering: true,
         activities: new Map(),
         abort: new AbortController(),
         subscribers: new Set(),
@@ -127,7 +179,7 @@ export async function recoverOneSession(
           deps.emitSystem(session, kind, payload),
         );
       }
-      if (foldedWorkspace && record.status === "waiting_approval") {
+      if (foldedWorkspace && record.status === "waiting_approval" && !record.persistentWorker && !(await workerAlive(deps, record.id))) {
         // EPIC-P29: eine auf Manifest-Freigabe wartende Session hat nichts
         // zu adoptieren — Journal/Phase wiederherstellen, dem Menschen
         // steuerbar lassen (kein "observed", kein Auto-Re-Run).
@@ -149,28 +201,16 @@ export async function recoverOneSession(
       }
       if (record.status === "interrupted") {
         await deps.interruption.repair(session);
-        // ADR-0050 Regel 2 gilt auch hier (BUG-0428): Ein Zug kann enden, ohne dass der
-        // persistente Worker endet (Limit-Fehler). Lebt er noch, nimmt ihn der Adapter an —
-        // sonst entfernt der Aufräumschritt in recoverAll() ihn beim Start. Danach ist die
-        // Lage wie vor dem Neustart.
-        if (record.persistentWorker && !session.technical && registered?.adapter.recover) {
-          const alive = (await deps.runner.list()).some((w) => w.sessionId === record.id);
-          if (alive) {
-            try {
-              session.handle = await registered.adapter.recover(record.id, lastSeq, deps.makeContext(session));
-            } catch (err) {
-              // Wie ohne Worker weiter: steuerbar, nativ beim nächsten Prompt — der Fehler steht im Journal.
-              await deps.emitSystem(session, "session.recovery_failed", { reason: err instanceof Error ? err.message : String(err) });
-            }
-          }
-          if (session.handle) keepWorkers.push(record.id);
-        }
+        // ADR-0050 Regel 2 gilt auch hier (BUG-0428): Ein Zug kann enden, ohne dass der persistente Worker
+        // endet (Limit-Fehler). Lebt er noch, nimmt ihn der Adapter an. Danach ist die Lage wie vor dem Neustart.
+        await adoptSurvivor(deps, session, registered?.adapter, keepWorkers);
         // BUG-0408: die automatische Wiederaufnahme lässt Archivierte in Ruhe.
         if (!record.archived && (deps.autoResumeInterrupted || record.autoResumeOnLimit))
           deps.recovery.schedule(session);
         return "recovered";
       }
       if (record.status === "error" && registered) {
+        await adoptSurvivor(deps, session, registered.adapter, keepWorkers);
         await deps.emitSystem(session, "session.recovered", {
           events: events.length,
           lastSeq,
@@ -183,7 +223,8 @@ export async function recoverOneSession(
         session.activities.size > 0 &&
         [...session.activities.values()].every(
           (work) => work.source === "external",
-        )
+        ) &&
+        !(await workerAlive(deps, record.id))
       ) {
         await deps.emitSystem(session, "session.recovered", {
           events: events.length,
@@ -229,7 +270,7 @@ export async function recoverOneSession(
         [...session.activities.values()].every(
           (work) => work.source === "external",
         );
-      if (externalOnly && session.mainTurnIdle !== false) {
+      if (externalOnly && session.mainTurnIdle !== false && !(await workerAlive(deps, record.id))) {
         await deps.emitSystem(session, "session.recovered", {
           events: events.length,
           lastSeq,
@@ -256,20 +297,11 @@ export async function recoverOneSession(
           );
           session.handle = handle;
         }
-        if (
-          (record.status === "working" || record.status === "starting") &&
-          (session.adopted === false || !session.handle)
-        ) {
-          await deps.interruption.interrupt(session, "hub_restart");
-          // BUG-0165: Provider-Aktivitäten starben mit dem Worker — niemand
-          // meldet ihr Ende mehr. Ehrlich schließen, sonst blockiert der
-          // tote Eintrag nach jeder Wiederaufnahme das Laufende (closeIfLast
-          // sieht activities.size > 0). Externe Arbeit läuft weiter und
-          // blockiert die Wiederaufnahme bewusst (ADR-0076).
-          for (const entry of [...session.activities.values()]) {
-            if (entry.source !== "external")
-              await deps.endActivity(record.id, entry.id, 1);
-          }
+        const running = record.status === "working" || record.status === "starting";
+        // BUG-0499: eine offene Freigabe, deren persistenter Agent weg ist (Rechner-Neustart), beantwortet niemand mehr.
+        const orphanedApproval = record.status === "waiting_approval" && record.persistentWorker && !session.technical && (session.adopted === false || !session.handle);
+        if ((running && (session.adopted === false || !session.handle)) || orphanedApproval) {
+          await interruptCutTurn(deps, session);
         }
         if (session.handle) keepWorkers.push(record.id);
         if (!session.handle) {
@@ -292,10 +324,13 @@ export async function recoverOneSession(
         });
         return "recovered";
       } catch (err) {
-        await deps.setStatus(session, "error");
+        // BUG-0499: ein laufender Zug bleibt nicht als Fehler liegen, sondern wird wiederaufgenommen.
+        const cut = ["working", "starting", "waiting_approval"].includes(record.status);
+        if (!cut) await deps.setStatus(session, "error");
         await deps.emitSystem(session, "session.recovery_failed", {
           reason: err instanceof Error ? err.message : String(err),
         });
+        if (cut) await interruptCutTurn(deps, session);
         return "failed";
       }
     }

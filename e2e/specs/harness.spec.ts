@@ -567,7 +567,10 @@ test.describe("Codex app-server (T7.2)", () => {
     await app.locator(".nyx-button").click();
     await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
     // ADR-0004 Nachtrag: codex quota from account/rateLimits — 12 % of 5 h used
-    await expect(app.locator(".provider-card").filter({ hasText: "codex" })).toContainText(/5 ?h[^0-9]*12/);
+    const quota = app.locator(".provider-card").filter({ hasText: "codex" }).locator('.provider-fact[data-field="quota"]');
+    await expect(quota).toHaveCount(2);
+    await expect(quota.filter({ hasText: /5 (h|Stunden)/ })).toContainText("12");
+    await expect(quota.filter({ hasText: "7 Tage" })).toContainText("40");
   });
 
   test("eine Codex-Rückfrage wird am Handy beantwortet", async ({ app, hub }) => {

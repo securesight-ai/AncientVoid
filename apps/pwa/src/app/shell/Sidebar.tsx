@@ -4,12 +4,16 @@ import { TabIcon } from "../TabIcon.tsx";
 import { openCommandBar } from "../../features/commands/index.ts";
 import { openLayer } from "../layers.ts";
 import { saveSidebar, SIDEBAR_ENTRIES } from "./sidebar.ts";
-import { AREAS } from "./areas.ts";
-import { areaLabels, areaEntries, useSidebar } from "./AreaLinks.tsx";
+import { areaLabels, useSidebar } from "./AreaLinks.tsx";
 import { AppRailGroup } from "./AppEntries.tsx";
 import { tApp } from "../i18n.ts";
 
-export function Sidebar({ active, onNavigate, onSessions, activeApp = null, onOpenApp }: { onSessions: () => void; active: ListPage | null; onNavigate: (page: ListPage) => void; activeApp?: string | null; onOpenApp: (appId: string) => void }) {
+/** Kürzel hinter den Zielen, auch für die Leiste am Handy (Dock.tsx). „approvals“ gibt es hier nicht als Eintrag. */
+export const ENTRY_SHORTCUT: Record<string, string | undefined> = {
+  search: "command.toggle", dashboard: "view.home", sessions: "sessions.open", new: "view.new", projects: "files.toggle", terminal: "view.terminal", vault: "view.vault",
+};
+
+export function Sidebar({ active, onNavigate, activeApp = null, onOpenApp }: { active: ListPage | null; onNavigate: (page: ListPage) => void; activeApp?: string | null; onOpenApp: (appId: string) => void }) {
   const prefs = useSidebar();
   return <nav class={`dock sidebar${prefs.minimized ? " minimized" : ""}`} aria-label={t("shell.sidebar")} onKeyDown={(e) => {
     if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(e.key)) return;
@@ -21,25 +25,20 @@ export function Sidebar({ active, onNavigate, onSessions, activeApp = null, onOp
   }}>
     <button type="button" class="dock-item" aria-label={prefs.minimized ? tApp("shell.sidebar_expand") : tApp("shell.sidebar_minimize")} aria-expanded={!prefs.minimized} onClick={() => saveSidebar({ ...prefs, minimized: !prefs.minimized })}>☰</button>
     <div class="sidebar-entries" hidden={prefs.minimized}>
-      {AREAS.map((area) => area === "apps" ? (
-        <AppRailGroup active={activeApp} onOpen={onOpenApp} />
-      ) : (
-        <div key={area} data-area={area} role="group" aria-label={areaLabels[area]}>
-          {area === "sessions" && <button class="dock-item" type="button" aria-label={areaLabels.sessions} title={areaLabels.sessions} aria-haspopup="dialog" onClick={onSessions}><TabIcon name="chat" /></button>}
-          {areaEntries(area, prefs).map((id) => {
-            const entry = SIDEBAR_ENTRIES.find((e) => e.id === id)!;
-            return <button key={id} type="button" class={`dock-item${active === entry.page ? " active" : ""}`} title={entry.label} aria-label={id === "new" ? t("common.new_session") : entry.label} data-shortcut={id === "search" ? "command.toggle" : id === "dashboard" ? "view.home" : undefined} data-sidebar-id={id} onClick={() => {
-              if (entry.page) onNavigate(entry.page);
-              else if (id === "search") openCommandBar();
-              else openLayer("files");
-            }}>
-              <TabIcon name={entry.icon} /><span class="lb">{entry.label}</span>
-            </button>;
-          })}
-        </div>
-      ))}
+      {prefs.order.filter((id) => id !== "settings" && !prefs.hidden.includes(id)).map((id) => {
+        const entry = SIDEBAR_ENTRIES.find((e) => e.id === id)!;
+        return <button key={id} type="button" class={`dock-item${entry.page && active === entry.page ? " active" : ""}`} title={entry.label} aria-label={entry.label} aria-haspopup={id === "sessions" ? "dialog" : undefined} data-shortcut={ENTRY_SHORTCUT[id]} data-sidebar-id={id} onClick={() => {
+          if (entry.page) onNavigate(entry.page);
+          else if (id === "search") openCommandBar();
+          else openLayer(id === "sessions" ? "sessions" : "files");
+        }}>
+          <TabIcon name={entry.icon} /><span class="lb">{entry.label}</span>
+        </button>;
+      })}
+      <AppRailGroup active={activeApp} onOpen={onOpenApp} />
     </div>
     <div data-area="account" role="group" aria-label={areaLabels.account} hidden={prefs.minimized}>
+      <button type="button" class="dock-item desk-open" data-shortcut="desk.open" title={tApp("windows.desk_new")} aria-label={tApp("windows.desk_new")} onClick={() => openLayer("desk")}><TabIcon name="schirm" /></button>
       {!prefs.hidden.includes("settings") && (
         <button type="button" class={`dock-item${active === "settings" ? " active" : ""}`} title={tApp("dock.settings")} aria-label={tApp("dock.settings")} data-sidebar-id="settings" onClick={() => onNavigate("settings")}>
           <TabIcon name="einstellungen" />

@@ -88,6 +88,9 @@ test.describe("Dock bleibt bedienbar", () => {
 
 test("Swarms und Fabric haben verschiedene Zeichen im Dock @desktop", async ({ app }) => {
   await app.setViewportSize({ width: 1440, height: 900 });
+  await app.evaluate(() => localStorage.setItem("ancientvoid.sidebar.v1", JSON.stringify({ v: 2, order: ["dashboard"], hidden: [] })));
+  await app.reload();
+  await expect(app.locator('[data-sidebar-id="swarms"]')).toBeVisible();
   const symbol = (page: string) => app.locator(`[data-sidebar-id="${page}"] .tab-icon path`).getAttribute("d");
   const swarm = await symbol("swarms");
   const fabric = await symbol("fabric");

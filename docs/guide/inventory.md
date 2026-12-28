@@ -43,6 +43,7 @@ Regeln:
 | page:releasenotes | Release notes: merged PRs with what changed and why | `#/releasenotes` | release-notes |
 | page:pentest | Pentest page: scan allowlisted targets through the attached pentest backend; profiles, findings, hub job history | `#/pentest` | pentest-seite |
 | page:mockups | Mockups page: wireframes and mockups of a project at phone, tablet and desktop width; frame and real mode, variants, decision | `#/entwuerfe` | mockups-seite |
+| page:netz | Network cockpit (EPIC-P110): host traffic lights with "since when" and the sources the report could not read; tabs for hardware (disks, RAID), services (status, kind, search), backups (state) and data locations (target × actual; people only) | `#/netz` (+`/hardware`, `/dienste`, `/backups`, `/datenorte`) | netz-cockpit |
 
 ## Views (Hauptansichten)
 
@@ -75,6 +76,7 @@ Regeln:
 | feature:commands | Slash commands with scope-filtered autocomplete | befehle |
 | feature:composer | Prompt composer: enhance, recommend, skills | workspace |
 | feature:demo | Demo bundle of the real app without a hub: recorded answers, demo approvals, simulation banner | demo-build |
+| feature:desks | Further screens: the whole app in another browser window with its own layout, move and swap sessions, reopen closed screens | bildschirme |
 | feature:desktop | Desktop workspace and companion surface | desktop |
 | feature:devices | Device pairing and token management | auth |
 | feature:discovery | Discovered sessions: preview and takeover | discovery |
@@ -89,6 +91,7 @@ Regeln:
 | feature:loops | Loop connectors (factory, orchestrators) | loops |
 | feature:media | Media hub (tabs from the contracts registry) plus video analysis | media |
 | feature:new-session | New-session form: project choice, workplace, start | session |
+| feature:netz | Network cockpit feature folder: readers for state, services and data locations, the host filter that stays across tabs, tab bar and overview cards | netz-cockpit |
 | feature:notifications | Notification bell and center | notifications |
 | feature:nyx | Nyx assistant: sheet and FAB | nyx-blatt |
 | feature:overview | Overview lists and view switch; stand label per session with facts line, counters per group, background runs on every card | session-stand |
