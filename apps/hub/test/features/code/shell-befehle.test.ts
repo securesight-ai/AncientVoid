@@ -53,6 +53,21 @@ describe("getippte Befehle (EPIC-P126)", () => {
     expect(runner.list("s5")).toEqual([]);
     expect(existsSync(join(root, "still.txt"))).toBe(false);
   });
+
+  it("stopAll beendet auch, was SIGTERM ignoriert, und lässt danach nichts Neues starten (BUG-0494)", async () => {
+    const events: EmittedEvent[] = [];
+    const runner = new ActionRunner({ record: async (_s, e) => void events.push(...e) });
+    const run = await runner.startShell("s6", root, "trap '' TERM; echo bereit; sleep 30", "handy");
+    await waitFor(() => runner.get("s6", run.id)!.output.includes("bereit"));
+
+    await runner.stopAll(200);
+
+    // Nach stopAll steht alles fest: Status, Ereignis — nichts läuft nach.
+    expect(runner.get("s6", run.id)?.status).toBe("stopped");
+    expect(events.at(-1)).toMatchObject({ type: "tool_result", payload: { toolUseId: run.id, status: "stopped" } });
+    await expect(runner.startShell("s6", root, "echo nein > spaet.txt", "handy")).rejects.toThrow("beendet sich");
+    expect(existsSync(join(root, "spaet.txt"))).toBe(false);
+  });
 });
 
 async function waitFor(check: () => boolean): Promise<void> {

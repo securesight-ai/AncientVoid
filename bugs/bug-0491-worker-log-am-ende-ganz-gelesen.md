@@ -1,11 +1,11 @@
 ---
 id: BUG-0491
 slug: worker-log-am-ende-ganz-gelesen
-status: open
+status: in-progress
 severity: S2
 area: workers
 instance: dev
-commit: "1407b4173"
+commit: "3e56653a2"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1885"
 epic: ""
 created: 2026-12-28
@@ -66,9 +66,13 @@ langgelaufenen Session unter `<dataDir>/workers/`).
 
 | Ring | Befehl / Datei | Stand |
 |---|---|---|
-| Unit | `packages/workers/test/tmux.test.ts` — „scrubFile (BUG-0320)“ | grün; prüft nur ein Log mit drei Zeilen: Maske, Byte-Offsets, keine Zeit, kein großer Inhalt |
+| Unit | `packages/workers/test/tmux.test.ts` — „scrubFile (BUG-0320)“ | grün; ein Log mit drei Zeilen: Maske, Byte-Offsets |
+| Unit | `packages/workers/test/tmux-scrub.test.ts` — „liest ein langes Log in Stücken zu höchstens 256 KiB …“ | ohne Fix rot (`expected 1 to be greater than or equal to 47`: ein Leseauftrag über 12 288 000 Bytes), mit Fix grün |
+| Unit | dieselbe Datei — „maskiert Zeilen über Stückgrenzen hinweg …“ | grün; fünf Grenzen, jede mitten in einer Zeile, die Maskierung verlangt, mit Mehrbytezeichen |
+| Unit | dieselbe Datei — letzte Zeile ohne `\n`, eine Spanne, ungültiges UTF-8, leere Datei | grün |
 
-Lücke: Kein Fall mit Inhalt über mehrere Lesestücke und keiner, der die Zeit oder den Speicher misst.
+Zeit und Speicher messen die Tests nicht — eine Zeitgrenze wäre unter Last wackelig. Die Messung steht
+unten; geprüft wird stattdessen die Länge jedes Leseauftrags, den `scrubFile` dem Dateihandle übergibt.
 
 ## Eingrenzung
 
@@ -80,15 +84,40 @@ Lücke: Kein Fall mit Inhalt über mehrere Lesestücke und keiner, der die Zeit 
 - Der Speicher des Hubs ist zugleich der Multiplikator aus BUG-0487: Jeder gestartete Kindprozess
   kostet synchron länger, je größer der Hub ist (1 ms bei 50 MB, 64 ms bei 1,1 GB).
 
-## Fix-Richtung (nicht umgesetzt)
+## Behebung — Teil 1: in Stücken lesen
 
-Häppchenweise lesen (z. B. 1 MiB je Schritt, den Rest einer angefangenen Zeile mitnehmen), zwischen
-den Schritten der Ereignisschleife Platz lassen und nur das Häppchen im Speicher halten — gleiche
-Maskierung je Zeile, gleiche Byte-Offsets. Ob die zweite Prüfung des ganzen Logs nötig bleibt oder
-Zeilen ohne Erkennungsmerkmal ausbleiben, ist Teil der Arbeit.
+`scrubFile` liest die Spanne in Stücken zu 256 KiB. Nach jedem Stück wartet die Funktion auf das nächste
+Lesen, die Ereignisschleife kommt dazwischen; im Speicher steht ein Stück und der Anfang der Zeile, die
+über die Stückgrenze geht. Maskiert wird eine Zeile erst, wenn sie ganz gelesen ist — die letzte ohne
+`\n` am Ende der Spanne. Maskierung je Zeile, Byte-Offsets und die Bedeutung von `from` und `to` sind
+unverändert.
+
+Messung am 28.12. um 10:50 Uhr (Last 16 bis 17, Kopien desselben Live-Logs, zweite von zwei Runden,
+hintereinander mit und ohne Fix; RSS am Anfang 120 MB):
+
+| Kopie | vorher: gesamt · längste Blockade · RSS danach | nachher: gesamt · längste Blockade · RSS danach |
+|---|---|---|
+| 30 MB | 818 ms · 783 ms · 204 MB | 781 ms · 9 ms · 157 MB |
+| 120 MB | 3544 ms · 3395 ms · 266 MB | 2950 ms · 12 ms · 161 MB |
+
+Die Blockade ist ein Stück statt der ganzen Datei. Der Speicherzuwachs steht bei 36 bis 40 MB in
+beiden Läufen — noch nicht abgeräumter Müll, nicht mehr die Länge des Logs.
+
+**Was bleibt, deshalb `in-progress`:**
+
+- Die Arbeit selbst wächst weiter mit dem Log: rund 25 ms je MB, 942 MB also rund 25 s — jetzt in
+  Scheiben unter 15 ms plus die Zeit für die längste einzelne Zeile.
+- `finish()` in `packages/workers/src/tmux.ts` wartet die Nacharbeit ab, bevor es das Ende meldet. Bei
+  942 MB erfährt der Hub das Ende erst nach rund 25 s — wie zuvor, nur ohne Einfrieren.
+
+Ob die Nacharbeit hinter die Endemeldung rücken darf, ist eine Entscheidung über die Garantie von
+BUG-0320: Der Test „a worker's pane log does not keep it, the listener still receives it“ liest das
+Log direkt nach dem Ende. Ob der zweite Gang über das ganze Log nötig ist, wenn der Wächter nichts
+Neues gelernt hat, wäre der nächste Schritt — er braucht einen Wissensstand im Wächter
+(`@ancientvoid/contracts`), also einen eigenen Entwurf.
 
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [1885](https://github.com/securesight-ai/AncientVoid/issues/1885)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` für Teil 1 — das Issue bleibt offen für das, was oben steht

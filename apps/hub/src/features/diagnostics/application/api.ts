@@ -3,7 +3,7 @@
  * Verbraucher (app-Ebene, presentation, andere Features über `RouteContext`) importieren **nur**
  * diese Typen; `index.ts` und `infrastructure/` bleiben ihnen versperrt (EPIC-P101 §3.9 D2).
  */
-import type { Diagnostic, DiagnosticsResult, FormatRequest, FormatResult, ProjectTrust } from "@ancientvoid/contracts";
+import type { Diagnostic, DiagnosticsResult, FormatRequest, FormatResult, FormatterSettings, FormatterView, ProjectTrust } from "@ancientvoid/contracts";
 import type { DiagnosticsOptions } from "./run.ts";
 
 /** Zustand eines Prüfers im Bericht (derselbe Vorrat wie in `run.ts`). */
@@ -31,5 +31,7 @@ export interface DiagnosticsApi {
   ): Promise<ProjectDiagnosticsReport>;
   /** Prüft und formatiert Text aus dem Editor; schreibt nie. `null`: Datei nicht im Arbeitsordner. */
   formatText(root: string, path: string, draft: FormatRequest, opts: DiagnosticsOptions): Promise<FormatResult | null>;
+  /** Welcher Formatter je Sprache gilt und was auf dem Hub installiert ist. */
+  formatters: { view(): Promise<FormatterView>; save(next: FormatterSettings): void };
   trust: ProjectTrustPort;
 }

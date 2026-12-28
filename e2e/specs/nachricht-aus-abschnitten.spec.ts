@@ -2,10 +2,10 @@ import { test, expect, sessionTab } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 /**
- * BUG-0471: Der ACP-Adapter meldet eine Antwort in Abschnitten (alle 1,5 s, BUG-0033; live jede
- * omp-Session). Im Chat ist sie gleich eine Nachricht — im Überblick, in den Details, als Fundstelle.
- * Der ACP-Stand-in schickt auf „STREAM“ zehn Zeichen, schweigt 5 s und schickt den Rest: so werden aus
- * einer Antwort zwei Ereignisse. Regeln: assistant-message.test.ts, chat-level.test.ts.
+ * BUG-0471: Eine Antwort kann in Abschnitten im Verlauf stehen: jede ACP-Session vor BUG-0496, und weiter, was
+ * ein Agent nach dem Zugende von sich aus meldet (BUG-0293). Im Chat ist sie gleich eine Nachricht — im
+ * Überblick, in den Details, als Fundstelle. Der ACP-Stand-in beendet auf „NACHTRAG“ den Zug, schickt zehn
+ * Zeichen, schweigt 5 s und schickt den Rest: so werden aus einer Antwort zwei Ereignisse. Regeln: assistant-message.test.ts, chat-level.test.ts.
  */
 const LANG = "Der Stand ist geprüft und auf main. ".repeat(12).trim();
 const level = (app: Page, name: "overview" | "details" | "all") => app.getByTestId(`chat-level-${name}`).first();
@@ -16,7 +16,7 @@ const shot = async (app: Page, name: string) => {
 
 test.describe("Eine Antwort aus Abschnitten ist eine Nachricht (BUG-0471)", () => {
   test("Überblick und Details zeigen eine Zeile mit ganzem Text; „Alles“ zeigt beide Ereignisse", async ({ app, hub }) => {
-    const id = await hub.createSession({ adapter: "acp", prompt: `Bitte STREAM ${LANG}` });
+    const id = await hub.createSession({ adapter: "acp", prompt: `Bitte NACHTRAG ${LANG}` });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Chat");
     const tail = app.locator(".tail-scroll").first();
@@ -30,11 +30,11 @@ test.describe("Eine Antwort aus Abschnitten ist eine Nachricht (BUG-0471)", () =
     await shot(app, "1-erster-abschnitt");
 
     // 2. Der Rest kommt: dieselbe Zeile trägt jetzt die ganze Antwort — als Vorschau, aufklappbar.
-    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
+    await hub.until(async () => (await hub.events(id)).filter((e) => e.type === "assistant").length === 2, "zweiter Abschnitt");
     const teile = (await hub.events(id)).filter((e) => e.type === "assistant");
     expect(teile).toHaveLength(2);
     const ganze = teile.map((e) => String(e.payload.text)).join("");
-    expect(ganze).toMatch(/^Antwort auf: Bitte STREAM/);
+    expect(ganze).toMatch(/^Antwort auf: Bitte NACHTRAG/);
     await expect(level(app, "overview")).toHaveAttribute("aria-checked", "true");
     await expect(rows).toHaveCount(1);
     await expect(answer).toHaveAttribute("data-seq", String(teile[0]!.seq));
@@ -92,9 +92,45 @@ test.describe("Eine Antwort aus Abschnitten ist eine Nachricht (BUG-0471)", () =
     await expect(rows.nth(0)).toContainText("Alles, was ohne dich erledigt werden kann");
   });
 
-  test("ein Link auf den letzten Abschnitt öffnet die ganze Nachricht und hält sie offen", async ({ app, hub }) => {
-    const id = await hub.createSession({ adapter: "acp", prompt: `Bitte STREAM ${LANG}` });
+  // BUG-0492: Der Stand-in denkt auf „DENKPAUSE“ einen Satz in drei Teilen mit je 2 s Stille dazwischen.
+  test("BUG-0492: ein Gedanke läuft live mit und ist im „Verlauf“ ein Eintrag", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "acp", prompt: "Bitte DENKPAUSE" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Chat");
+    const tail = app.locator(".tail-scroll").first();
+    await level(app, "all").click();
+    await expect(tail.getByText("Erst die Regeln,").first()).toBeVisible();
+    expect((await hub.events(id)).filter((e) => e.type === "thinking")).toHaveLength(0);
+    await shot(app, "7-gedanke-live");
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
+    const gedanken = (await hub.events(id)).filter((e) => e.type === "thinking");
+    expect(gedanken.map((e) => e.payload.text)).toEqual(["Ich überlege kurz. Erst die Regeln, dann der Code."]);
+    await expect(tail.locator(".event.thinking")).toHaveCount(1);
+    await expect(tail.locator(".event.thinking")).toContainText("Erst die Regeln, dann der Code.");
+    await shot(app, "8-gedanke-fertig");
+  });
+
+  // BUG-0496: Auf „STREAM“ schweigt der Stand-in mitten in der Antwort 5 s.
+  test("BUG-0496: eine Antwort läuft live mit und ist im „Verlauf“ ein Eintrag", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "acp", prompt: "Bitte STREAM" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Chat");
+    const tail = app.locator(".tail-scroll").first();
+    await level(app, "all").click();
+    await expect(app.getByTestId("chat-live-assistant")).toContainText("Antwort au");
+    expect((await hub.events(id)).filter((e) => e.type === "assistant")).toHaveLength(0);
+    await shot(app, "9-antwort-live");
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
+    expect((await hub.events(id)).filter((e) => e.type === "assistant")).toHaveLength(1);
+    await expect(app.getByTestId("chat-live-assistant")).toBeHidden();
+    await expect(tail.locator(".event.assistant")).toHaveCount(1);
+    await expect(tail.locator(".event.assistant")).toContainText("Antwort auf: Bitte STREAM · ACP");
+    await shot(app, "10-antwort-fertig");
+  });
+
+  test("ein Link auf den letzten Abschnitt öffnet die ganze Nachricht und hält sie offen", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "acp", prompt: `Bitte NACHTRAG ${LANG}` });
+    await hub.until(async () => (await hub.events(id)).filter((e) => e.type === "assistant").length === 2, "zweiter Abschnitt");
     const teile = (await hub.events(id)).filter((e) => e.type === "assistant");
     expect(teile).toHaveLength(2);
     const ganze = teile.map((e) => String(e.payload.text)).join("");

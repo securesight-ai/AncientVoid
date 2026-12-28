@@ -42,7 +42,8 @@ function CheckNote({ check, busy, onSaveAnyway, onTrust, onUndo }: {
   }
   const text = {
     ok: onUndo ? tFiles("files.format_done", { tool }) : tFiles("files.format_clean", { tool }),
-    no_tool: tFiles("files.format_no_tool"),
+    no_tool: tFiles("files.format_no_tool", { tool }),
+    off: tFiles("files.format_off"),
     unsupported: tFiles("files.format_unsupported"),
     timeout: tFiles("files.format_timeout", { tool }),
     failed: tFiles("files.format_tool_failed", { tool, detail: check.detail ?? "" }),

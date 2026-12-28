@@ -15,6 +15,14 @@ Vorlage für die Testwelten der Dark-Loop-Tests (Aufbau höchstens 12 % der `git
 Nachladen selten geöffneter PWA-Seiten (PR #1889): Die App muss ohne Netz funktionieren (`sim/P0018`).
 Mehr E2E-Worker im Nightly ist nicht gemessen.
 
+## Übrig gebliebene Testprozesse (28.12.2026, `sim/P0023`)
+
+Zwei Ursachen, beide im Produkt und behoben: Der Hub beendete laufende Befehle weder beim Stopp noch beim Archivieren
+oder Löschen (BUG-0494); die Freigabe-Brücke lief nach dem Ende von claude bis zu eine Stunde weiter (BUG-0493).
+Nachweis: Die Spec mit den Dauerbefehlen 18 → 0 Überlebende, die Specs mit offenen Freigaben 31 → 0. Das E2E-Harness
+räumt Reste im Temp-Ordner eines Tests jetzt weg und meldet sie als „Testrest beendet“ — taucht die Zeile auf, ist eine
+neue Quelle da. Stürzt der Hub ab (`SIGKILL`), bleiben seine Befehle weiterhin stehen.
+
 ## Offen
 
 - E2E läuft für main nur noch im Nightly. Ein Hänger in #1889 fiel erst im vollen E2E-Lauf auf, nicht in Unit-Tests.
@@ -22,6 +30,8 @@ Mehr E2E-Worker im Nightly ist nicht gemessen.
 - Im Hub-Profil bleiben `tmux list-sessions` und die `git`-Messung des Arbeitsstands die größten Posten, bei 15 % Last.
 - `session-continuation.spec.ts:82` ist lokal unter Wiederholung gelegentlich rot. `proposal-dialog.test.tsx` wackelt
   unter Last.
+- Lokal schon vor diesem Stand rot: drei Fälle in `scripts/skill-curate.test.mjs` und `e2e/specs/media-hub.spec.ts:56`.
+  `3d-tiefe.spec.ts:78` wackelt unter Last.
 - PRs nach main fahren nur `vitest --changed`; Ratchet-Brüche können so auf main landen. `ci-voll` fährt alles.
 
 ## Arbeitsplatz P128 (28.12.2026)
