@@ -58,7 +58,9 @@ export const netzConfig = {
        */
       /**
        * Eigene Soll-Datei (Form wie `datenorte.yaml`) statt der mitgelieferten — für Pfade und Hosts, die
-       * nicht ins Repo gehören. Erzeugen: `npm run netz:soll -- --ssot <Datei> --out <Ziel>`.
+       * nicht ins Repo gehören. Liegt wie die Werte des Vermittlers unter root (`/etc/ancientvoid-broker/
+       * netz-soll.yaml`, für das Konto des Hubs lesbar), gepflegt mit `sudo av-zugang-edit netz`, das die
+       * Fassung gegen den Vertrag prüft, bevor sie gilt. Erzeugen: `npm run netz:soll -- --ssot <Datei> --out <Ziel>`.
        */
       sollDatei: z.string().min(1).optional(),
       traum: z

@@ -22,20 +22,24 @@ Root braucht die Sonde nicht. Was ohne root nicht lesbar ist (SMART, Firewall, J
 
 ## Soll pflegen
 
-Die Soll-Datei ist `apps/hub/src/features/netz/infrastructure/datenorte.yaml`: Hosts, Dienste, Backups mit Takt, Datenorte mit ihrer Sicherung. Gepflegt wird sie im Vault; die Datei im Repo entsteht daraus und geht per PR ein:
+Die Soll-Datei sagt, was im Netz sein soll: Hosts, Dienste mit ihrer Unit, ihrem Port oder ihrem Container, Backups mit Takt, Datenorte mit ihrer Sicherung. Weil sie private Pfade nennt, liegt sie nicht im Repo, sondern wie die Werte des Vermittlers unter root: `/etc/ancientvoid-broker/netz-soll.yaml`, gehört root, das Konto des Hubs liest sie allein (Zugriffsliste). Der Hub kennt sie über `netz.sollDatei` und liest sie beim Start.
 
 ```bash
-npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md
-npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md --check   # Exit 1 = veraltet
+sudo av-zugang-edit netz                 # Editor; die Prüfung des Hubs entscheidet, ob die Fassung gilt
+sudo av-zugang-edit netz <Datei>         # eine fertige Fassung übernehmen, ohne Editor
 ```
 
-**Private Pfade gehören nicht ins Repo** (es ist öffentlich). Dann die Datei außerhalb erzeugen und dem Hub nennen:
+Der Editor ändert eine Kopie; erst wenn die Prüfung gegen den Vertrag `NetzDatenorte` (`node scripts/netz-soll-pruefen.ts <Datei>`, als Konto des Hubs) zustimmt, nimmt die Fassung den Platz — eine ungültige kommt nie an den Hub. Danach den Hub neu starten.
+
+Gepflegt wird der Inhalt im Vault (SSOT-Beilage); die Datei entsteht daraus und wird übernommen:
 
 ```bash
 npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md --out ~/.config/ancientvoid/netz-soll.yaml
+sudo av-zugang-edit netz ~/.config/ancientvoid/netz-soll.yaml
+npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md --check   # Exit 1 = die Fassung im Repo ist veraltet
 ```
 
-In der Hub-Konfiguration: `netz.sollDatei: "~/.config/ancientvoid/netz-soll.yaml"`, dann neu starten.
+Die Fassung im Repo (`apps/hub/src/features/netz/infrastructure/datenorte.yaml`) bleibt der Same für einen Hub ohne eigene Datei. Details zur Datei und ihrer Grenze: [zugaenge-vermittler.md](zugaenge-vermittler.md#soll-datei-des-netz-cockpits-epic-p110).
 
 Damit ein Backup einen letzten Erfolg zeigt, braucht der Host eine der beiden Quellen:
 
