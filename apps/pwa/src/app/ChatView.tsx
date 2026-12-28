@@ -14,14 +14,18 @@ import { loadChatProfile, rememberClassicHash } from "./wire-chat.ts";
 export type ChatStatus = "unbekannt" | "an" | "aus";
 
 /**
- * Der Chat-Anteil der Hülle in einem Hook: Profil einmal beim Start, die Rückkehr-Adresse
- * (jede Adresse außerhalb des Chats) und der Umschalter. `route` dient nur als Auslöser.
+ * Der Chat-Anteil der Hülle in einem Hook: Profil erst, wenn der Hub angemeldet ist (`ready`),
+ * die Rückkehr-Adresse (jede Adresse außerhalb des Chats) und der Umschalter. `route` dient nur als Auslöser.
  */
-export function useChatSurface(feature: ChatFeature, route: { view: string }): { chatStatus: ChatStatus; chatEntry: { onOpen: () => void } | null } {
+export function useChatSurface(feature: ChatFeature, route: { view: string }, ready: boolean): { chatStatus: ChatStatus; chatEntry: { onOpen: () => void } | null } {
   const [status, setStatus] = useState<ChatStatus>("unbekannt");
   useEffect(() => {
-    void loadChatProfile(feature).then((profile) => setStatus(profile === null ? "aus" : "an"));
-  }, []);
+    if (!ready) return;
+    let active = true;
+    // Nach dem Token-Gate muss das Profil neu laden; vorher wäre 401 fälschlich „kein Chat“.
+    void loadChatProfile(feature).then((profile) => { if (active) setStatus(profile === null ? "aus" : "an"); });
+    return () => { active = false; };
+  }, [ready]);
   useEffect(() => {
     rememberClassicHash(location.hash);
   }, [route]);

@@ -144,7 +144,7 @@ function Main() {
   useViewShortcuts();
   useKeyActions({ wide, latest, openSession: wide ? openFromList : openPhone, toggleList: toggleListCollapsed });
 
-  const { chatStatus, chatEntry } = useChatSurface(chat, route);
+  const { chatStatus, chatEntry } = useChatSurface(chat, route, ready);
   if (!ready) {
     return <TokenGate onReady={() => void becomeReady()} rejected={gateError} deps={{ getToken, setToken, verifyToken: () => hubApi.adapters() }} />;
   }
