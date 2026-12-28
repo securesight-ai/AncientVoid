@@ -171,7 +171,7 @@ Host und Pfad fest anzeigen. Nur die Ausgabe scrollt. Eingabe und Sondertasten b
 
 Datei über Projektbaum oder expliziten Pfad am verifizierten Host öffnen. Editor mit Pfad, Kodierung, Zeilenenden, Einrückung und Diff. Projektformatter nur auf Wunsch mit Vorschau. Speichern nur über autorisierten Dateizugriff mit Versionsprüfung, nie durch simulierte Tastendrücke. Bei fehlendem Zugriff nur Entwurf. [P49](EPIC-P49-knowledge-vault-notizen.md) um zuletzt genutzte Ordner, angeheftete Notizen, echte Markdown-Vorschau und sichtbaren Speicherzustand ergänzen. Konflikte erhalten beide Fassungen.
 
-Stand 28.12.2026: gebaut, mit zwei Grenzen. Den Projektformatter gibt es nicht: Er würde Code des Projekts vom Browser aus starten und braucht erst eine eigene Sicherheitsentscheidung. Ist der Einfügemodus der Shell aus, geht nur eine einzelne Zeile hinaus. Texte über 100 000 Zeichen lehnt das Terminal ab, sie gehören in eine Datei. Der Dateieditor schreibt nur auf dem Rechner des Hubs.
+Stand 28.12.2026: gebaut, mit Grenzen. „Formatieren“ ordnet JSON im Hub selbst an und startet sonst ruff, black, prettier oder biome (T128.21). Programme aus dem Projekt laufen erst nach dessen Freigabe, derselben wie für `tsc` ([ADR-0058](../docs/adr/0058-projekt-explorer-dateizugriff.md) §9). Der Hub installiert keinen Formatter. Speichern hält bei Syntaxfehlern in JSON und Python an und formatiert automatisch nur, was vorher schon sauber war. Änderungen von Agenten laufen nicht durch den Editor. Ist der Einfügemodus der Shell aus, geht nur eine einzelne Zeile hinaus. Texte über 100 000 Zeichen lehnt das Terminal ab, sie gehören in eine Datei. Der Dateieditor schreibt nur auf dem Rechner des Hubs.
 
 ### Provider und Automationen
 
@@ -202,7 +202,7 @@ Umsetzung in sechs Paketen, je Paket eigene PRs und eine Abnahme am Gerät. Jede
 | 2 Aussehen | Würfel überall, Hintergrund mit Schaltern | T128.20, T128.15 |
 | 3 Mehrere Bildschirme | Eigener Arbeitsplatz je Bildschirm, Tausch, Last | T128.16 bis T128.19 |
 | 4 Tasten und Sprache | Katalog, Lernstand, Kürzel, Hinweis, Befehl sprechen | T128.10 bis T128.14 |
-| 5 Terminal und Notizen | Terminalfehler, Dateien, Notizen | T128.4 bis T128.6 |
+| 5 Terminal und Notizen | Terminalfehler, Dateien, Notizen | T128.4 bis T128.6, T128.21 |
 | 6 Provider und Automationen | Messquellen, Zeitpläne | T128.7, T128.8 |
 
 Paket 3 braucht Paket 1. Die Pakete 2, 5 und 6 sind unabhängig. Das Kürzel für „Weiterer Bildschirm“ folgt mit Paket 4.
@@ -229,6 +229,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [x] T128.18 Sessions zwischen Bildschirmen tauschen und verschieben, Nummer an der Karte, bestätigte Nachricht mit Rückfall (K2, K7). Nach T128.9 und T128.17.
 - [x] T128.19 Ton und Meldungen nur einmal, Last mit drei Bildschirmen zu je vier Sessions messen (K2).
 - [x] T128.20 Baustein für den Würfel, alle Logo-Stellen umstellen, Kopfzeile auf 40 px, helles Thema prüfen (K10).
+- [x] T128.21 Text im Editor prüfen und mit den Regeln des Projekts formatieren, Projektwerkzeuge erst nach Freigabe (K7).
 
 ## 5. Acceptance Criteria
 
@@ -249,6 +250,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - **AC-P128-15:** Wenn eine Session gewählt wird, die auf einem anderen Bildschirm liegt, dann tauschen beide Fenster den Inhalt, ungesendeter Text bleibt erhalten und keine Session geht verloren, auch wenn der andere Bildschirm nicht antwortet (← PM128-13). Beweis durch Unit-Tests des Protokolls und E2E mit abgeschnittenem Kanal.
 - **AC-P128-16:** Wenn drei Bildschirme je vier Sessions zeigen, dann bleibt K2 eingehalten, und eine neue Frage löst genau einen Ton und eine Systemmeldung aus (← PM128-14). Beweis durch Messlauf und E2E, auch nach Schließen des meldenden Bildschirms.
 - **AC-P128-17:** Wenn ein Logo erscheint, dann ist es der Runenwürfel aus der gemeinsamen Quelle, in der Kopfzeile bei 360 bis 1440 px mindestens 40 px groß und in beiden Themen erkennbar (← PM128-15). Beweis durch Test auf den gemeinsamen Baustein und Bildvergleich je Thema.
+- **AC-P128-18:** Wenn eine Datei im Editor gespeichert wird, dann hält kaputtes JSON oder Python das Speichern an, eine vorher saubere Datei bleibt sauber, eine unsaubere ändert sich nur dort, wo getippt wurde, und kein Programm des Projekts läuft vor dessen Freigabe (← PM128-4). Beweis durch Unit-Tests, Vergleich über alle JSON-Dateien des Repos und E2E.
 
 ## 6. Premortem
 
@@ -297,8 +299,9 @@ Je Paket gezielte Tests, Lint, Typecheck und passende E2E-Fälle. Abnahme bei 36
 | AC-P128-15 | 🟢 | `desks.test.ts`, `bildschirme.spec.ts`, auch ohne Antwort des anderen Bildschirms | |
 | AC-P128-16 | 🟡 | `sound-leader.test.ts`, `bildschirme.spec.ts`, Messbericht | Ton und Meldung erfüllt. Drei mal vier dauernd schreibende Sessions hielten 200 ms nicht: 2,7 bis 4,8 % darüber, ein Lauf 42 %, bei belastetem Rechner. T000.83 |
 | AC-P128-17 | 🟢 | `brand-logo.test.ts`, `branding.spec.ts` | Aussehen am Gerät in T000.82 |
+| AC-P128-18 | 🟢 | `format.test.ts`, `use-file-editor.test.ts`, `file-viewers.spec.ts` | Nachtrag, dazu Probe mit echtem ruff, black, prettier und biome |
 
-13 erfüllt, 4 teilweise, 0 offen.
+14 erfüllt, 4 teilweise, 0 offen.
 
 ### Premortem
 
@@ -314,4 +317,4 @@ Eingetreten ist PM128-14, Last mit vielen Fenstern: K2 hält mit einem Verlauf j
 
 - **AI-P128-1:** K2 mit drei Bildschirmen zu je vier Sessions auf ruhigem Rechner messen. Zurück als T000.83.
 - **AI-P128-2:** K6 mit echtem Mikrofon messen. Zurück als T000.84.
-- **AI-P128-3:** Projektformatter erst nach einer Sicherheitsentscheidung bauen. Zurück als ADR, falls gewünscht.
+- **AI-P128-3:** Projektformatter: erledigt mit T128.21, auf der vorhandenen Projekt-Freigabe.

@@ -18162,6 +18162,76 @@
       "key": "status.adapter_version",
       "de": "Adapter v{version}",
       "en": "Adapter v{version}"
+    },
+    {
+      "key": "files.format",
+      "de": "Formatieren",
+      "en": "Format"
+    },
+    {
+      "key": "files.format_hint",
+      "de": "Ordnet den Text nach den Regeln des Projekts. Gespeichert wird erst mit „Speichern“.",
+      "en": "Lays out the text by the project's rules. Nothing is saved until you press Save."
+    },
+    {
+      "key": "files.format_failed",
+      "de": "Formatieren fehlgeschlagen.",
+      "en": "Formatting failed."
+    },
+    {
+      "key": "files.format_syntax",
+      "de": "Zeile {line}, Spalte {column}: {message}",
+      "en": "Line {line}, column {column}: {message}"
+    },
+    {
+      "key": "files.save_anyway",
+      "de": "Trotzdem speichern",
+      "en": "Save anyway"
+    },
+    {
+      "key": "files.format_untrusted",
+      "de": "{tool} startet erst, wenn du dem Projekt vertraust. Es kann eigenen Code auf dem Rechner des Hubs ausführen.",
+      "en": "{tool} only runs once you trust this project. It can run its own code on the hub's machine."
+    },
+    {
+      "key": "files.format_trust",
+      "de": "Projekt vertrauen und formatieren",
+      "en": "Trust project and format"
+    },
+    {
+      "key": "files.format_done",
+      "de": "Formatiert ({tool}), noch nicht gespeichert.",
+      "en": "Formatted ({tool}), not saved yet."
+    },
+    {
+      "key": "files.format_clean",
+      "de": "Folgt schon den Regeln ({tool}).",
+      "en": "Already follows the rules ({tool})."
+    },
+    {
+      "key": "files.format_undo",
+      "de": "Rückgängig",
+      "en": "Undo"
+    },
+    {
+      "key": "files.format_no_tool",
+      "de": "Weder ruff noch black gefunden, im Projekt und auf dem Hub. Geprüft ist nur die Syntax.",
+      "en": "Neither ruff nor black found in the project or on the hub. Only the syntax was checked."
+    },
+    {
+      "key": "files.format_unsupported",
+      "de": "Für diese Datei ist kein Formatter eingerichtet.",
+      "en": "No formatter is set up for this file."
+    },
+    {
+      "key": "files.format_timeout",
+      "de": "{tool} hat zu lange gebraucht. Der Text ist unverändert.",
+      "en": "{tool} took too long. The text is unchanged."
+    },
+    {
+      "key": "files.format_tool_failed",
+      "de": "{tool} ist fehlgeschlagen. Der Text ist unverändert. {detail}",
+      "en": "{tool} failed. The text is unchanged. {detail}"
     }
   ]
 }
