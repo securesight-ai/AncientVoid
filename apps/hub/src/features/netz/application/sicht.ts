@@ -8,6 +8,8 @@ import { meldungen } from "../domain/abzug.ts";
 import { leseBefunde } from "../domain/leserate.ts";
 
 export const NETZ_MIN_FRIST_MS = 30_000;
+/** So lange gilt eine nächtliche Reihe; sie läuft täglich. */
+const NACHT_GUELTIG_MS = 3 * 86_400_000;
 export const NOCH_KEIN_ABZUG = "noch kein Abzug";
 
 /** Was die Berichte an Quellen nicht lesen können: ohne Sammler `abzug`; `peers`, wenn ein Host des Solls gar keinen Abzug hat. */
@@ -44,5 +46,6 @@ export function createNetzAbzugSicht(store: NetzStore, now: () => number): NetzA
     },
     sollFehltSeit: (host, dienst) => store.sollFehltSeit(host, dienst),
     leseBefunde: (host) => leseBefunde(store.leseraten(host), now()),
+    nacht: (host) => store.nachtlauf(host, now() - NACHT_GUELTIG_MS),
   };
 }

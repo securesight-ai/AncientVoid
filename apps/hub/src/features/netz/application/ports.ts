@@ -1,6 +1,6 @@
 import type { Punkt } from "../domain/reihe.ts";
 import type { LeseBefund, LeseMessung } from "../domain/leserate.ts";
-import type { Abzug, LeseRate, NetzDienstStand, RaidFehler, Socket, StempelZeile } from "../domain/abzug.ts";
+import type { Abzug, LeseRate, Nachtlauf, NetzDienstStand, RaidFehler, Socket, StempelZeile } from "../domain/abzug.ts";
 
 /** Host der Soll-Liste: er steht im Bericht, auch wenn er nicht gemessen wird. */
 interface NetzSollHost {
@@ -167,6 +167,8 @@ export interface NetzStore {
   leseratenEintragen(host: string, ts: number, raten: readonly LeseRate[]): void;
   /** Der Verlauf der Lesegeschwindigkeiten eines Hosts. */
   leseraten(host: string): readonly LeseMessung[];
+  /** Die letzte nächtliche Reihe eines Hosts; null = keine aus den letzten drei Tagen. */
+  nachtlauf(host: string, seitMs: number): Nachtlauf | null;
 }
 
 /** Ein Peer des Fleet, von dem der Home-Hub den Abzug liest (ADR-0017, ADR-0173 §4); die Form teilt er mit dem Fleet. */
@@ -195,6 +197,8 @@ export interface NetzAbzugPort {
   sollFehltSeit(host: string, dienst: string): number | null;
   /** Große Dateien, die dauerhaft langsam lesen (Read Disturb). */
   leseBefunde(host: string): readonly LeseBefund[];
+  /** Die letzte nächtliche Reihe; null = keine oder veraltet. */
+  nacht(host: string): Nachtlauf | null;
 }
 
 /** Die Reihen, die die Sonde lesen kann — die geschlossene Menge aus `scripts/netz-probe.sh`. */

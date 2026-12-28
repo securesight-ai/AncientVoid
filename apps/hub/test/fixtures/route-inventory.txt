@@ -112,6 +112,8 @@ GET /api/netz/abzug
 GET /api/netz/datenorte
 GET /api/netz/dienste
 GET /api/netz/state
+GET /api/netz/traum
+GET /api/netz/traum
 GET /api/notifications
 GET /api/pentest/jobs
 GET /api/pentest/jobs/:id
@@ -289,6 +291,8 @@ HEAD /api/netz/abzug
 HEAD /api/netz/datenorte
 HEAD /api/netz/dienste
 HEAD /api/netz/state
+HEAD /api/netz/traum
+HEAD /api/netz/traum
 HEAD /api/notifications
 HEAD /api/pentest/jobs
 HEAD /api/pentest/jobs/:id

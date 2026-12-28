@@ -154,7 +154,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - [ ] **T110.9** E2E `netz-cockpit.spec.ts`: vier synthetic Hosts, ein voller Disk, ein toter Backup-Stempel → Ampel rot, Filter, Link. **K9** Umgesetzt 28.12.2026: [PR #1938](https://github.com/securesight-ai/AncientVoid/pull/1938) — läuft am Handy und am PC; die Berichte sind gestellt, weil der Test-Hub keinen Netz-Sammler hat.
 
 **M2 — Traumzyklus (3–4 Wochen)**
-- [ ] **T110.10** Prüfreihen 1–5 (Disk, tote Dateien, Dienste, Logs, Backups) als lesende Skripte; Report-Format. **K10**
+- [ ] **T110.10** Prüfreihen 1–5 (Disk, tote Dateien, Dienste, Logs, Backups) als lesende Skripte; Report-Format. **K10** Teilumsetzung 28.12.2026: `GET /api/netz/traum` (nur Menschen) rechnet die Befunde der Reihen Disk, tote Dateien, Dienste, Logs, Backups und SSD aus den Alarmen und der nächtlichen Sonden-Reihe, die der Hub jetzt täglich auf seinem eigenen Host liest; liest nur und führt nichts aus. Offen: Nachtlauf auf Hosts ohne Hub und Peers, fester Takt 04:00, Report als Datei (T110.13).
 - [ ] **T110.11** Fix-Allowlist + Ausführungsrahmen (nice, Timeout, Protokoll, Snapshot); Fixes versioniert. **K11**
 - [ ] **T110.12** `approvals`-Freigaben mit Plan (Befehl, Rückweg, Risiko); Push nur bei `crit`. **K12**
 - [ ] **T110.13** Report → Vault `50_journal/traeume/` über den Server-Weg (Commit-Regel). **K13**

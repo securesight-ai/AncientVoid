@@ -5,8 +5,8 @@ import { liesAbzug } from "./abzug.ts";
 
 /** Frist je Abzug: die laufende Reihe braucht unter einer Sekunde, die nächtliche auf einem NAS ein paar. */
 const FRIST_MS = 30_000;
-/** Die Messung liest je großer Datei einige hundert MiB — auf einer gealterten oder langsamen Platte dauert das. */
-const FRIST_LESERATE_MS = 600_000;
+/** Die täglichen Reihen durchsuchen Verzeichnisbäume und lesen große Dateien — das dauert. */
+const FRIST_LANG_MS = 600_000;
 /** Ein Abzug mit 400 Units, 400 Ports und den nächtlichen Listen bleibt weit darunter. */
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -30,7 +30,7 @@ export function lokaleNetzQuelle(quelle: { id: string; label: string; skript: st
     art: "hub",
     intervalSec: quelle.intervalSec,
     async abrufen(auftrag: NetzAuftrag): Promise<Abzug> {
-      return liesAbzug(await ausfuehren("/bin/sh", [quelle.skript], { ...process.env, NETZ_MODUS: auftrag }, auftrag === "leserate" ? FRIST_LESERATE_MS : FRIST_MS));
+      return liesAbzug(await ausfuehren("/bin/sh", [quelle.skript], { ...process.env, NETZ_MODUS: auftrag }, auftrag === "abzug" ? FRIST_MS : FRIST_LANG_MS));
     },
   };
 }

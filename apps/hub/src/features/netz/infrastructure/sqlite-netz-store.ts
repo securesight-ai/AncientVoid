@@ -4,9 +4,10 @@
  */
 import type { NetzDienstArt, NetzDienstStatus } from "@ancientvoid/contracts";
 import { NETZ_LESE, type LeseMessung } from "../domain/leserate.ts";
+import { meldungen } from "../domain/abzug.ts";
 import type { Abzug, NetzDienstStand, RaidFehler, Socket, StempelZeile } from "../domain/abzug.ts";
 import type { NetzStore } from "../application/ports.ts";
-import { container, einheiten, raid, sockets, stempel } from "./abzug.ts";
+import { container, dateien, einheiten, journalBytes, raid, sockets, stempel } from "./abzug.ts";
 import { dienststaende } from "../domain/dienste.ts";
 
 interface NetzStatement {
@@ -112,6 +113,7 @@ export function createSqliteNetzStore(db: NetzDb): NetzStore {
   const sollFehltSchreiben = db.prepare("INSERT OR REPLACE INTO netz_soll_abweichung (host, dienst, seit_ms) VALUES (?, ?, ?)");
   const sollLaeuft = db.prepare("DELETE FROM netz_soll_abweichung WHERE host = ? AND dienst = ?");
 
+  const nachtLesen = db.prepare("SELECT ts, abzug FROM netz_abzug WHERE host = ? AND modus = 'nacht' AND ts >= ?");
   const leserateSchreiben = db.prepare("INSERT OR REPLACE INTO netz_leserate (host, pfad, ts, mtime_ms, bytes, mount, bytes_pro_sek) VALUES (?, ?, ?, ?, ?, ?, ?)");
   const leserateVergessen = db.prepare("DELETE FROM netz_leserate WHERE host = ? AND ts < ?");
   const leserateLesen = db.prepare("SELECT pfad, ts, mtime_ms AS mtimeMs, bytes, mount, bytes_pro_sek AS bytesProSek FROM netz_leserate WHERE host = ? ORDER BY ts, pfad");
@@ -129,6 +131,19 @@ export function createSqliteNetzStore(db: NetzDb): NetzStore {
       }
     },
     leseraten: (host) => leserateLesen.all(host) as LeseMessung[],
+    nachtlauf(host, seitMs) {
+      const row = nachtLesen.get(host, seitMs) as { ts: number; abzug: string } | undefined;
+      if (!row) return null;
+      const abzug = abzugAusText(row.abzug);
+      return {
+        ts: row.ts,
+        tmp: dateien(abzug, "dateien/tmp"),
+        bak: dateien(abzug, "dateien/bak"),
+        logs: dateien(abzug, "logs/dateien"),
+        journalBytes: journalBytes(abzug),
+        meldungen: [...meldungen(abzug, "logs/"), ...meldungen(abzug, "dateien/")],
+      };
+    },
     stand(host) {
       const row = standLesen.get(host) as { ts: number; interval_sec: number; abzug: string } | undefined;
       if (!row) return null;

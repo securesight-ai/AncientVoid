@@ -13,6 +13,8 @@ export interface NetzAbzugSammler {
   stop(): void;
   /** Ein Durchgang für eine Quelle; läuft schon einer, passiert nichts. Wirft nicht. */
   tick(id: string): Promise<void>;
+  /** Liest die nächtliche Reihe des eigenen Hosts, wenn die letzte einen Tag alt ist. Wirft nicht. */
+  nachtTick(id: string): Promise<void>;
   /** Misst die Lesegeschwindigkeit des eigenen Hosts, wenn die letzte Messung einen Takt alt ist. Wirft nicht. */
   leserateTick(id: string): Promise<void>;
 }
@@ -75,23 +77,37 @@ export function createNetzAbzugSammler(deps: NetzAbzugSammlerDeps): NetzAbzugSam
     }
   }
 
-  const gemessen = new Map<string, number>();
-  async function leserateTick(id: string): Promise<void> {
-    const zustand = quellen.get(id);
-    // Nur der eigene Host: Ein Schlüssel auf einem Host ohne Hub liest genau eine Reihe (ADR-0173).
-    if (!zustand || zustand.quelle.art !== "hub") return;
-    const ts = deps.now();
-    try {
-      // Der Speicher zählt über Neustarts hinweg; die Merkliste deckt Hosts ohne eine große Datei.
-      const zuletzt = Math.max(gemessen.get(id) ?? 0, ...deps.store.leseraten(id).map((m) => m.ts));
-      if (ts - zuletzt < NETZ_LESE.taktMs) return;
-      gemessen.set(id, ts);
-      const abzug = await zustand.quelle.abrufen("leserate");
-      if (!gestoppt) deps.store.leseratenEintragen(id, ts, deps.leseraten(abzug));
-    } catch (error) {
-      deps.logger.warn("netz read speed failed", { host: id, error: fehlerText(error) });
-    }
+  /** Eine Reihe, die höchstens einmal je Tag und nur auf dem eigenen Host läuft. */
+  function taeglich(auftrag: "nacht" | "leserate", zuletztGespeichert: (id: string) => number, ablegen: (id: string, ts: number, intervalSec: number, abzug: Abzug) => void) {
+    const versucht = new Map<string, number>();
+    return async (id: string): Promise<void> => {
+      const zustand = quellen.get(id);
+      // Nur der eigene Host: Ein Schlüssel auf einem Host ohne Hub liest genau eine Reihe (ADR-0173).
+      if (!zustand || zustand.quelle.art !== "hub") return;
+      const ts = deps.now();
+      try {
+        // Der Speicher zählt über Neustarts hinweg; die Merkliste deckt Läufe ohne Ergebnis.
+        const zuletzt = Math.max(versucht.get(id) ?? 0, zuletztGespeichert(id));
+        if (ts - zuletzt < NETZ_LESE.taktMs) return;
+        versucht.set(id, ts);
+        const abzug = await zustand.quelle.abrufen(auftrag);
+        if (abzug.modus !== auftrag) throw new Error(`erwartet war die Reihe „${auftrag}“, gelesen „${abzug.modus}“`);
+        if (!gestoppt) ablegen(id, ts, zustand.quelle.intervalSec, abzug);
+      } catch (error) {
+        deps.logger.warn("netz daily run failed", { host: id, reihe: auftrag, error: fehlerText(error) });
+      }
+    };
   }
+  const leserateTick = taeglich(
+    "leserate",
+    (id) => Math.max(0, ...deps.store.leseraten(id).map((m) => m.ts)),
+    (id, ts, _intervalSec, abzug) => deps.store.leseratenEintragen(id, ts, deps.leseraten(abzug)),
+  );
+  const nachtTick = taeglich(
+    "nacht",
+    (id) => deps.store.nachtlauf(id, 0)?.ts ?? 0,
+    (id, ts, intervalSec, abzug) => deps.store.eintragen(id, ts, intervalSec, abzug),
+  );
 
   return {
     start() {
@@ -100,8 +116,10 @@ export function createNetzAbzugSammler(deps: NetzAbzugSammlerDeps): NetzAbzugSam
         const timer = setInterval(() => void tick(quelle.id), quelle.intervalSec * 1000);
         timer.unref?.();
         timers.push(timer);
-        void leserateTick(quelle.id);
-        const stuendlich = setInterval(() => void leserateTick(quelle.id), 3_600_000);
+        // Nacheinander: beide lesen viel von der Platte, gleichzeitig verfälschten sie die Messung.
+        const tageslauf = () => void nachtTick(quelle.id).then(() => leserateTick(quelle.id));
+        tageslauf();
+        const stuendlich = setInterval(tageslauf, 3_600_000);
         stuendlich.unref?.();
         timers.push(stuendlich);
       }
@@ -112,5 +130,6 @@ export function createNetzAbzugSammler(deps: NetzAbzugSammlerDeps): NetzAbzugSam
     },
     tick,
     leserateTick,
+    nachtTick,
   };
 }

@@ -5,6 +5,7 @@ import type { NetzDatenorteReader } from "../application/datenorte.ts";
 import type { NetzDiensteReader } from "../application/dienste.ts";
 import type { NetzPeerWerk } from "../application/ports.ts";
 import type { NetzReader } from "../application/state.ts";
+import type { NetzTraumReader } from "../application/traum.ts";
 
 /** Die Leser der Routen: ein Zustandsbericht, drei Listen in eigenen Routen und der eigene Abzug für Peers. */
 export interface NetzLeser {
@@ -12,6 +13,7 @@ export interface NetzLeser {
   dienste: NetzDiensteReader;
   datenorte: NetzDatenorteReader;
   abzug: NetzAbzugReader;
+  traum: NetzTraumReader;
 }
 
 /** `?klasse=`: fehlt die Klasse, gelten alle. `undefined` heißt, die Anfrage war fehlerhaft und ist beantwortet. */
@@ -27,7 +29,7 @@ function klasseAus(req: FastifyRequest, reply: FastifyReply): NetzKlasse | null 
 
 /**
  * EPIC-P110 (ADR-0154, ADR-0173): Les-Routen des Netz-Cockpits. Die Bewertung liegt in der application;
- * hier nur der Weg dorthin. Policy: Lesen ist `read`; die Datenorte sind Menschenfläche (`settings.manage`).
+ * hier nur der Weg dorthin. Policy: Lesen ist `read`; Datenorte und Traumbericht (Dateipfade) sind Menschenfläche (`settings.manage`).
  */
 export function registerNetzRoutes(app: FastifyInstance, leser: NetzLeser, peers: NetzPeerWerk | null): void {
   // Die Berichte über das Netz lesen zuerst den Abzug der Peers nach (ADR-0173 §4).
@@ -40,6 +42,7 @@ export function registerNetzRoutes(app: FastifyInstance, leser: NetzLeser, peers
   // Der eigene Abzug für den Home-Hub — Ist ohne Bewertung; Fleet-Token dürfen ihn lesen (ADR-0173 §4).
   // Ohne die Peers: sonst warteten zwei Hubs im Kreis aufeinander.
   app.get("/api/netz/abzug", async () => leser.abzug.report());
+  app.get("/api/netz/traum", async () => leser.traum.report());
   app.get("/api/netz/datenorte", async (req, reply) => {
     const klasse = klasseAus(req, reply);
     if (klasse === undefined) return reply;
