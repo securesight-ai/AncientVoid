@@ -22,6 +22,8 @@ import { hostmetricsMesswertPort, type HostMetricsQuelle } from "../features/net
 import { createResticPort } from "../features/netz/infrastructure/restic.ts";
 import { liesDatenorte, packagedDatenorte, sollAusDatenorte } from "../features/netz/infrastructure/datenorte.ts";
 import { createNetzPeerAbzug } from "../features/netz/infrastructure/peer-abzug.ts";
+import { wireHostMetrics } from "./hostmetrics.ts";
+import { peerMesswertQuelle } from "./netz-peer-messwerte.ts";
 import { createSqliteTraumStore } from "../features/netz/infrastructure/traum-store.ts";
 import { createTraumAusfuehrer, createTraumNotiz } from "../features/netz/infrastructure/traum-fix.ts";
 import { traumFreigaben, type TraumWarteschlange } from "./netz-freigaben.ts";
@@ -91,14 +93,20 @@ export function wireNetz(input: {
   const { config } = input;
   const lokal = createNetzAbzugSicht(createSqliteNetzStore(input.db), Date.now);
   // Der Home-Hub liest den Abzug der Hosts mit eigenem Hub beim Lesen bei ihnen und bewertet ihn nach eigenem Soll.
-  const peerWerk = input.peers && config.netz.mergePeers ? createNetzPeerAbzug(lokal, input.peers, { intervalSec: config.netz.peersIntervalSec }) : null;
+  const peerAbzug = input.peers && config.netz.mergePeers ? createNetzPeerAbzug(lokal, input.peers, { intervalSec: config.netz.peersIntervalSec }) : null;
+  // Platten und Swap der Peers über ihre Messwerte (gibt es seit EPIC-P81, auch bei älteren Hubs).
+  const messwerte =
+    input.peers && config.netz.mergePeers
+      ? peerMesswertQuelle(input.hostMetrics, wireHostMetrics({ service: undefined, mergePeers: true, peers: input.peers }).reader, { intervalSec: config.netz.peersIntervalSec })
+      : null;
+  const peerWerk = peerAbzug && messwerte ? { abzug: peerAbzug.abzug, abrufen: () => Promise.all([peerAbzug.abrufen(), messwerte.abrufen()]).then(() => undefined) } : peerAbzug;
   const abzug = peerWerk?.abzug ?? lokal;
   const datei = input.datei ?? netzSollDatei(config.netz.sollDatei);
   return createNetzFeature({
     hostId: config.hostId ?? toHostId(hostname()),
     hostLabel: config.hostLabel ?? hostname(),
     peers: peerWerk,
-    messwert: hostmetricsMesswertPort(input.hostMetrics),
+    messwert: hostmetricsMesswertPort(messwerte ?? input.hostMetrics, { mitPeers: messwerte !== null }),
     soll: input.soll ?? sollAusDatenorte(datei),
     datei,
     abzug,

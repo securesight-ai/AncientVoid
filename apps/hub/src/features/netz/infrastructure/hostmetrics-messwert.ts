@@ -28,7 +28,7 @@ export interface HostMetricsQuelle {
  * deshalb liest er das 90-Tage-Fenster nur auf Verlangen, dann nur, was vor der Woche liegt,
  * und je Fensterrand einmal.
  */
-export function hostmetricsMesswertPort(quelle: HostMetricsQuelle | null): NetzMesswertPort {
+export function hostmetricsMesswertPort(quelle: HostMetricsQuelle | null, opts: { mitPeers?: boolean } = {}): NetzMesswertPort {
   if (!quelle) return { fehlendeQuellen: [KEIN_MESSDIENST], hosts: () => [], belegung: () => [], swap: () => [] };
 
   const wert = (points: readonly HostMetricPoint[], key: string): number | null => points.find((p) => p.key === key)?.value ?? null;
@@ -49,8 +49,8 @@ export function hostmetricsMesswertPort(quelle: HostMetricsQuelle | null): NetzM
   };
 
   return {
-    // Der Messdienst kennt eigene und SSH-Hosts; Peers führt erst der Reader von hostmetrics zusammen.
-    fehlendeQuellen: [KEINE_PEERS],
+    // Der Messdienst kennt eigene und SSH-Hosts; die Peers kommen nur, wenn die Composition sie dazulegt.
+    fehlendeQuellen: opts.mitPeers ? [] : [KEINE_PEERS],
     hosts() {
       return quelle.hosts().map((host) => {
         const sample = quelle.detail(host.id)?.sample ?? null;
