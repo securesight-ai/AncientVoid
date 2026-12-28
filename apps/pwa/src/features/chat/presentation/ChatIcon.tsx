@@ -12,6 +12,8 @@ const ICONS = {
   attach: ["M8 12l7-7a4 4 0 0 1 6 6l-9 9a5 5 0 0 1-7-7l8-8M9 13l6-6"],
   camera: ["M4 8h4l2-2h4l2 2h4v11H4zM12 10a3 3 0 1 0 0 6a3 3 0 0 0 0-6"],
   audio: ["M12 4v12m-4-4a4 4 0 0 0 8 0M6 20h12"],
+  video: ["M4 7h11v10H4z", "M15 10l5-3v10l-5-3z"],
+  chevron: ["M6 9l6 6 6-6"],
   mic: ["M9 8a3 3 0 0 1 6 0v4a3 3 0 0 1-6 0zM6 12a6 6 0 0 0 12 0M12 18v3M9 21h6"],
   send: ["M5 12l14-7-4 14-3-5-7-2z"],
   copy: ["M9 9h10v10H9zM5 15V5h10"],

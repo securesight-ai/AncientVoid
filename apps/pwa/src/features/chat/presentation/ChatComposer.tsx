@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import {
   CHAT_STYLES,
   CHAT_STYLE_KEYS,
@@ -38,6 +38,7 @@ export function ChatComposer({
   canAttach,
   canPhoto,
   canAudio,
+  canVideo,
   onPick,
   onRemove,
   speechPhase,
@@ -55,6 +56,7 @@ export function ChatComposer({
   canAttach: boolean;
   canPhoto: boolean;
   canAudio: boolean;
+  canVideo: boolean;
   onPick(files: File[]): void;
   onRemove(id: string): void;
   speechPhase: ChatSpeechPhase;
@@ -62,11 +64,36 @@ export function ChatComposer({
   onListen(): void;
 }) {
   const [dragging, setDragging] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const attachRef = useRef<HTMLDivElement | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const photoRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLInputElement | null>(null);
+  const audioRef = useRef<HTMLInputElement | null>(null);
   const takeFiles = (e: Event): void => {
     const input = e.target as HTMLInputElement;
     onPick([...(input.files ?? [])]);
     input.value = "";
   };
+  const choose = (input: HTMLInputElement | null): void => {
+    setAttachOpen(false);
+    input?.click();
+  };
+  useEffect(() => {
+    if (!attachOpen) return;
+    const outside = (event: Event): void => {
+      if (!attachRef.current?.contains(event.target as Node)) setAttachOpen(false);
+    };
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setAttachOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [attachOpen]);
   return (
     <div
       class={`chat-composer${dragging ? " is-dragging" : ""}`}
@@ -125,67 +152,53 @@ export function ChatComposer({
       />
       <div class="chat-composer-row">
         {canAttach && (
-          <div class="chat-attach-group">
-            <label class="chat-attach" title={tChat("chat.attach_hint")}>
-              <input
-                class="chat-attach-input"
-                type="file"
-                multiple
-                disabled={uploading}
-                onChange={takeFiles}
-              />
+          <div class="chat-attach-wrap" ref={attachRef}>
+            <button
+              class={`chat-attach-toggle${attachOpen ? " is-open" : ""}${uploading ? " is-busy" : ""}`}
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={attachOpen}
+              aria-label={uploading ? tChat("chat.attach_uploading") : tChat("chat.attach_button")}
+              title={tChat("chat.attach_hint")}
+              disabled={uploading}
+              onClick={() => setAttachOpen((open) => !open)}
+            >
               <ChatIcon name="attach" />
-              <span>
-                {uploading
-                  ? tChat("chat.attach_uploading")
-                  : tChat("chat.attach")}
+              <span class="chat-btn-label">
+                {uploading ? tChat("chat.attach_uploading") : tChat("chat.attach_button")}
               </span>
-            </label>
-            {canPhoto && (
-              <label class="chat-attach" title={tChat("chat.attach_photo_hint")}>
-                <input
-                  class="chat-attach-input"
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  disabled={uploading}
-                  onChange={takeFiles}
-                />
-                <ChatIcon name="camera" />
-                <span>{tChat("chat.attach_photo")}</span>
-              </label>
-            )}
-            {canAudio && (
-              <label class="chat-attach" title={tChat("chat.attach_audio_hint")}>
-                <input
-                  class="chat-attach-input"
-                  type="file"
-                  accept="audio/*"
-                  disabled={uploading}
-                  onChange={takeFiles}
-                />
-                <ChatIcon name="audio" />
-                <span>{tChat("chat.attach_audio")}</span>
-              </label>
+              <ChatIcon name="chevron" />
+            </button>
+            {attachOpen && (
+              <div class="chat-attach-menu" role="menu" aria-label={tChat("chat.attach_choose")}>
+                <p class="chat-attach-menu-title">{tChat("chat.attach_choose")}</p>
+                <button class="chat-attach-option" type="button" role="menuitem" onClick={() => choose(fileRef.current)}>
+                  <span class="chat-attach-option-icon"><ChatIcon name="attach" /></span>
+                  <span class="chat-attach-option-text"><strong>{tChat("chat.attach")}</strong><small>{tChat("chat.attach_hint")}</small></span>
+                </button>
+                {canPhoto && (
+                  <button class="chat-attach-option" type="button" role="menuitem" onClick={() => choose(photoRef.current)}>
+                    <span class="chat-attach-option-icon"><ChatIcon name="camera" /></span>
+                    <span class="chat-attach-option-text"><strong>{tChat("chat.attach_photo")}</strong><small>{tChat("chat.attach_photo_hint")}</small></span>
+                  </button>
+                )}
+                {canVideo && (
+                  <button class="chat-attach-option" type="button" role="menuitem" onClick={() => choose(videoRef.current)}>
+                    <span class="chat-attach-option-icon"><ChatIcon name="video" /></span>
+                    <span class="chat-attach-option-text"><strong>{tChat("chat.attach_video")}</strong><small>{tChat("chat.attach_video_hint")}</small></span>
+                  </button>
+                )}
+                {canAudio && (
+                  <button class="chat-attach-option" type="button" role="menuitem" onClick={() => choose(audioRef.current)}>
+                    <span class="chat-attach-option-icon"><ChatIcon name="audio" /></span>
+                    <span class="chat-attach-option-text"><strong>{tChat("chat.attach_audio")}</strong><small>{tChat("chat.attach_audio_hint")}</small></span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}
-        <button
-          class={`chat-mic${speechPhase === "listening" ? " is-on" : ""}`}
-          type="button"
-          aria-pressed={speechPhase === "listening"}
-          disabled={speechPhase === "checking" || speechPhase === "transcribing"}
-          title={tChat(speechLabel(speechPhase))}
-          onClick={() => onListen()}
-        >
-          <ChatIcon name="mic" />
-          <span>{tChat(speechLabel(speechPhase))}</span>
-        </button>
-        <div
-          class="chat-styles"
-          role="group"
-          aria-label={tChat("chat.style_label")}
-        >
+        <div class="chat-styles" role="group" aria-label={tChat("chat.style_label")}>
           <span class="chat-styles-label">{tChat("chat.style_label")}</span>
           {CHAT_STYLES.map((option) => (
             <button
@@ -199,15 +212,42 @@ export function ChatComposer({
           ))}
         </div>
         <button
+          class={`chat-mic${speechPhase === "listening" ? " is-on" : ""}`}
+          type="button"
+          aria-label={tChat(speechLabel(speechPhase))}
+          aria-pressed={speechPhase === "listening"}
+          disabled={speechPhase === "checking" || speechPhase === "transcribing"}
+          title={tChat(speechLabel(speechPhase))}
+          onClick={() => onListen()}
+        >
+          <ChatIcon name="mic" />
+          <span class="chat-btn-label">{tChat(speechLabel(speechPhase))}</span>
+        </button>
+        <button
           class="chat-send"
           type="button"
+          aria-label={tChat("chat.send")}
           disabled={draft.trim() === ""}
           onClick={() => onAsk()}
         >
           <ChatIcon name="send" />
-          <span>{tChat("chat.send")}</span>
+          <span class="chat-btn-label">{tChat("chat.send")}</span>
         </button>
       </div>
+      {canAttach && (
+        <>
+          <input ref={fileRef} class="chat-attach-input" type="file" multiple disabled={uploading} aria-label={tChat("chat.attach_hint")} onChange={takeFiles} />
+          {canPhoto && (
+            <input ref={photoRef} class="chat-attach-input" type="file" accept="image/*" capture="environment" disabled={uploading} aria-label={tChat("chat.attach_photo_hint")} onChange={takeFiles} />
+          )}
+          {canVideo && (
+            <input ref={videoRef} class="chat-attach-input" type="file" accept="video/*" disabled={uploading} aria-label={tChat("chat.attach_video_hint")} onChange={takeFiles} />
+          )}
+          {canAudio && (
+            <input ref={audioRef} class="chat-attach-input" type="file" accept="audio/*" disabled={uploading} aria-label={tChat("chat.attach_audio_hint")} onChange={takeFiles} />
+          )}
+        </>
+      )}
     </div>
   );
 }

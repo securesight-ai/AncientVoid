@@ -2510,13 +2510,13 @@
     },
     {
       "key": "chat.surface_classic",
-      "de": "AncientVoid — bisherige Oberfläche öffnen",
-      "en": "AncientVoid — open the previous interface"
+      "de": "Agentic Coding — bisherige Oberfläche öffnen",
+      "en": "Agentic Coding — open the previous interface"
     },
     {
       "key": "chat.surface_classic_short",
-      "de": "AncientVoid",
-      "en": "AncientVoid"
+      "de": "Agentic Coding",
+      "en": "Agentic Coding"
     },
     {
       "key": "chat.status_idle",
@@ -2759,6 +2759,26 @@
       "en": "Attach a file"
     },
     {
+      "key": "chat.attach_button",
+      "de": "Anhängen",
+      "en": "Attach"
+    },
+    {
+      "key": "chat.attach_choose",
+      "de": "Was möchtest du anhängen?",
+      "en": "What would you like to attach?"
+    },
+    {
+      "key": "chat.attach_video",
+      "de": "Video",
+      "en": "Video"
+    },
+    {
+      "key": "chat.attach_video_hint",
+      "de": "Video-Datei wählen",
+      "en": "Choose a video file"
+    },
+    {
       "key": "chat.attach_uploading",
       "de": "Datei wird hochgeladen …",
       "en": "Uploading file …"
@@ -2880,8 +2900,8 @@
     },
     {
       "key": "chat.attach_photo",
-      "de": "Foto",
-      "en": "Photo"
+      "de": "Foto / Kamera",
+      "en": "Photo / Camera"
     },
     {
       "key": "chat.attach_photo_hint",

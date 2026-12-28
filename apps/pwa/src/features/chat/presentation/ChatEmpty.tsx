@@ -21,7 +21,15 @@ export function ChatEmpty({ onPick }: { onPick(prompt: string): void }) {
   return (
     <div class="chat-empty">
       <div class="chat-hero" aria-hidden="true">
-        <span class="chat-orb"><span class="chat-sigil" /></span>
+        <span class="chat-orb">
+          <span class="chat-bubble-mark">
+            <span class="chat-bubble-dots">
+              <span class="chat-bubble-dot" />
+              <span class="chat-bubble-dot" />
+              <span class="chat-bubble-dot" />
+            </span>
+          </span>
+        </span>
       </div>
       <div class="chat-kicker">
         <span class="chat-kicker-dot" aria-hidden="true" />

@@ -95,6 +95,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     (state.profile.capabilities.files || state.profile.capabilities.images);
   const canPhoto = state.profile?.enabled === true && state.profile.capabilities.images;
   const canAudio = state.profile?.enabled === true && state.profile.capabilities.files;
+  const canVideo = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
   const empty = state.entries.length === 0 && state.pending.length === 0;
@@ -161,6 +162,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         canAttach={canAttach}
         canPhoto={canPhoto}
         canAudio={canAudio}
+        canVideo={canVideo}
         onPick={(files) => void pickFiles(files)}
         onRemove={(id) =>
           setAttached((prev) => prev.filter((one) => one.id !== id))
@@ -261,13 +263,12 @@ function ChatFrame({ children, footer, tools, scrollRef }: ChatFrameProps) {
           <button
             class="chat-surface-link"
             type="button"
+            aria-label={tChat("chat.surface_classic")}
+            title={tChat("chat.surface_classic")}
             onClick={() => ports.openClassic()}
           >
             <ChatIcon name="layers" />
-            <span class="chat-link-full">{tChat("chat.surface_classic")}</span>
-            <span class="chat-link-short">
-              {tChat("chat.surface_classic_short")}
-            </span>
+            <span>{tChat("chat.surface_classic_short")}</span>
           </button>
         </span>
       </header>
