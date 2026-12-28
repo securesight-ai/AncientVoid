@@ -1274,6 +1274,16 @@
       "en": "Paste token"
     },
     {
+      "key": "app.chat",
+      "de": "Chat",
+      "en": "Chat"
+    },
+    {
+      "key": "app.chat_hint",
+      "de": "Zur Chat-Oberfläche",
+      "en": "To the chat interface"
+    },
+    {
       "key": "approvals.allow",
       "match": "Erlauben",
       "de": "Erlauben",
@@ -2402,6 +2412,701 @@
       "match": "Fenstergröße",
       "de": "Fenstergröße",
       "en": "Window size"
+    },
+    {
+      "key": "chat.brand",
+      "de": "AncientVoid",
+      "en": "AncientVoid"
+    },
+    {
+      "key": "chat.brand_note",
+      "de": "KI-Hub",
+      "en": "AI Hub"
+    },
+    {
+      "key": "chat.customize",
+      "de": "Anpassen",
+      "en": "Customise"
+    },
+    {
+      "key": "chat.customize_soon",
+      "de": "Das Aussehen gilt für beide Oberflächen.",
+      "en": "Appearance applies to both interfaces."
+    },
+    {
+      "key": "chat.headline",
+      "de": "Wie kann ich Ihnen weiterhelfen?",
+      "en": "How can I help you?"
+    },
+    {
+      "key": "chat.history",
+      "de": "Verlauf",
+      "en": "History"
+    },
+    {
+      "key": "chat.history_soon",
+      "de": "Der Verlauf kommt mit der Hub-Anbindung.",
+      "en": "The history comes with the hub connection."
+    },
+    {
+      "key": "chat.loading",
+      "de": "Die Fläche wird geladen …",
+      "en": "Loading the interface …"
+    },
+    {
+      "key": "chat.input_placeholder",
+      "de": "Fragen Sie etwas …",
+      "en": "Ask something …"
+    },
+    {
+      "key": "chat.not_ready",
+      "de": "Antworten folgen, sobald die Hub-Anbindung fertig ist.",
+      "en": "Answers follow once the hub connection is finished."
+    },
+    {
+      "key": "chat.off",
+      "de": "Dieser Hub bietet keinen Chat an.",
+      "en": "This hub does not offer a chat."
+    },
+    {
+      "key": "chat.off_classic",
+      "de": "Zur bisherigen Oberfläche",
+      "en": "To the previous interface"
+    },
+    {
+      "key": "chat.send",
+      "de": "Senden",
+      "en": "Send"
+    },
+    {
+      "key": "chat.style_ausfuehrlich",
+      "de": "Ausführlich",
+      "en": "Detailed"
+    },
+    {
+      "key": "chat.style_kurz",
+      "de": "Kurz",
+      "en": "Short"
+    },
+    {
+      "key": "chat.style_label",
+      "de": "Antwortlänge",
+      "en": "Answer length"
+    },
+    {
+      "key": "chat.style_standard",
+      "de": "Standard",
+      "en": "Standard"
+    },
+    {
+      "key": "chat.subline",
+      "de": "Schreiben Sie in gewöhnlichen Worten. Der Hub arbeitet im Hintergrund; Sie sehen Frage, Status und Antwort.",
+      "en": "Write in ordinary words. The hub works in the background; you see the question, the status and the answer."
+    },
+    {
+      "key": "chat.suggest_explain",
+      "de": "Erklären Sie mir etwas einfach",
+      "en": "Explain something to me simply"
+    },
+    {
+      "key": "chat.suggest_plan",
+      "de": "Planen Sie mit mir den nächsten Schritt",
+      "en": "Plan the next step with me"
+    },
+    {
+      "key": "chat.suggest_summarize",
+      "de": "Fassen Sie einen Text in fünf Punkten zusammen",
+      "en": "Sum up a text in five points"
+    },
+    {
+      "key": "chat.surface",
+      "de": "Oberfläche",
+      "en": "Interface"
+    },
+    {
+      "key": "chat.surface_chat",
+      "de": "Chat",
+      "en": "Chat"
+    },
+    {
+      "key": "chat.surface_classic",
+      "de": "Agentic Coding — bisherige Oberfläche öffnen",
+      "en": "Agentic Coding — open the previous interface"
+    },
+    {
+      "key": "chat.surface_classic_short",
+      "de": "Agentic Coding",
+      "en": "Agentic Coding"
+    },
+    {
+      "key": "chat.status_idle",
+      "de": "Bereit.",
+      "en": "Ready."
+    },
+    {
+      "key": "chat.status_sending",
+      "de": "Deine Frage ist unterwegs …",
+      "en": "Your question is on its way …"
+    },
+    {
+      "key": "chat.status_writing",
+      "de": "Ich schreibe eine Antwort …",
+      "en": "I am writing an answer …"
+    },
+    {
+      "key": "chat.status_thinking",
+      "de": "Ich denke nach …",
+      "en": "I am thinking …"
+    },
+    {
+      "key": "chat.status_working",
+      "de": "Ich prüfe etwas …",
+      "en": "I am checking something …"
+    },
+    {
+      "key": "chat.status_approval",
+      "de": "Ich brauche kurz deine Freigabe.",
+      "en": "I need your approval for a moment."
+    },
+    {
+      "key": "chat.status_paused",
+      "de": "Ich halte kurz an.",
+      "en": "I am pausing briefly."
+    },
+    {
+      "key": "chat.status_done",
+      "de": "Fertig.",
+      "en": "Done."
+    },
+    {
+      "key": "chat.status_failed",
+      "de": "Etwas ist schiefgelaufen.",
+      "en": "Something went wrong."
+    },
+    {
+      "key": "chat.status_interrupted",
+      "de": "Der Lauf wurde unterbrochen.",
+      "en": "The run was interrupted."
+    },
+    {
+      "key": "chat.err_create",
+      "de": "Die Sitzung konnte nicht angelegt werden.",
+      "en": "The session could not be created."
+    },
+    {
+      "key": "chat.err_send",
+      "de": "Die Frage kam nicht an.",
+      "en": "The question did not arrive."
+    },
+    {
+      "key": "chat.err_stop",
+      "de": "Unterbrechen hat nicht geklappt.",
+      "en": "Interrupting did not work."
+    },
+    {
+      "key": "chat.err_session",
+      "de": "Diese Sitzung gibt es hier nicht.",
+      "en": "This session does not exist here."
+    },
+    {
+      "key": "chat.err_incomplete",
+      "de": "Die Antwort ist noch nicht vollständig geladen.",
+      "en": "The answer is not fully loaded yet."
+    },
+    {
+      "key": "chat.fu_explain_code",
+      "de": "Erklär mir den Code Schritt für Schritt",
+      "en": "Explain the code step by step"
+    },
+    {
+      "key": "chat.fu_example",
+      "de": "Gib mir ein kleines Beispiel dazu",
+      "en": "Give me a small example"
+    },
+    {
+      "key": "chat.fu_summarize_sources",
+      "de": "Fasse die Quellen zusammen",
+      "en": "Summarize the sources"
+    },
+    {
+      "key": "chat.fu_shorter",
+      "de": "Kürzer, bitte",
+      "en": "Shorter, please"
+    },
+    {
+      "key": "chat.fu_deeper",
+      "de": "Erklär es genauer",
+      "en": "Explain it in more detail"
+    },
+    {
+      "key": "chat.fu_next_step",
+      "de": "Was ist der nächste Schritt?",
+      "en": "What is the next step?"
+    },
+    {
+      "key": "chat.why",
+      "de": "Warum diese Antwort?",
+      "en": "Why this answer?"
+    },
+    {
+      "key": "chat.why_adapter",
+      "de": "Adapter",
+      "en": "Adapter"
+    },
+    {
+      "key": "chat.why_model",
+      "de": "Modell",
+      "en": "Model"
+    },
+    {
+      "key": "chat.why_project",
+      "de": "Arbeitsordner",
+      "en": "Working folder"
+    },
+    {
+      "key": "chat.why_session",
+      "de": "Sitzung",
+      "en": "Session"
+    },
+    {
+      "key": "chat.why_session_id",
+      "de": "Sitzungs-Id",
+      "en": "Session id"
+    },
+    {
+      "key": "chat.why_answered_at",
+      "de": "Antwort von",
+      "en": "Answer from"
+    },
+    {
+      "key": "chat.why_style",
+      "de": "Antwortlänge",
+      "en": "Answer length"
+    },
+    {
+      "key": "chat.why_sources",
+      "de": "Quellen in der Antwort",
+      "en": "Sources in the answer"
+    },
+    {
+      "key": "chat.why_approval",
+      "de": "Freigabe gebraucht",
+      "en": "Approval needed"
+    },
+    {
+      "key": "chat.why_turns",
+      "de": "Fragen bisher",
+      "en": "Questions so far"
+    },
+    {
+      "key": "chat.thread",
+      "de": "Gespräch",
+      "en": "Conversation"
+    },
+    {
+      "key": "chat.new_chat",
+      "de": "Neuer Chat",
+      "en": "New chat"
+    },
+    {
+      "key": "chat.sources",
+      "de": "Quellen",
+      "en": "Sources"
+    },
+    {
+      "key": "chat.sources_empty",
+      "de": "Keine Quellen in dieser Antwort.",
+      "en": "No sources in this answer."
+    },
+    {
+      "key": "chat.pending",
+      "de": "wartet",
+      "en": "waiting"
+    },
+    {
+      "key": "chat.stop",
+      "de": "Unterbrechen",
+      "en": "Interrupt"
+    },
+    {
+      "key": "chat.appear_theme",
+      "de": "Hell und Dunkel",
+      "en": "Light and dark"
+    },
+    {
+      "key": "chat.appear_accent",
+      "de": "Farbe",
+      "en": "Colour"
+    },
+    {
+      "key": "chat.appear_font",
+      "de": "Schrift",
+      "en": "Typeface"
+    },
+    {
+      "key": "chat.appear_scale",
+      "de": "Schriftgröße",
+      "en": "Text size"
+    },
+    {
+      "key": "chat.theme_auto",
+      "de": "System",
+      "en": "System"
+    },
+    {
+      "key": "chat.settings_runtime",
+      "de": "Betrieb",
+      "en": "Runtime"
+    },
+    {
+      "key": "chat.settings_model",
+      "de": "Modell",
+      "en": "Model"
+    },
+    {
+      "key": "chat.settings_model_default",
+      "de": "Standardmodell",
+      "en": "Default model"
+    },
+    {
+      "key": "chat.settings_permission",
+      "de": "Freigaben",
+      "en": "Approvals"
+    },
+    {
+      "key": "chat.settings_permission_default",
+      "de": "Hub-Standard",
+      "en": "Hub default"
+    },
+    {
+      "key": "chat.settings_mode_auto",
+      "de": "automatisch",
+      "en": "auto"
+    },
+    {
+      "key": "chat.settings_mode_manual",
+      "de": "nachfragen",
+      "en": "ask"
+    },
+    {
+      "key": "chat.settings_mode_plan",
+      "de": "Plan",
+      "en": "plan"
+    },
+    {
+      "key": "chat.settings_mode_edits",
+      "de": "Änderungen ohne Nachfrage",
+      "en": "accept edits"
+    },
+    {
+      "key": "chat.settings_mode_dont_ask",
+      "de": "nicht nachfragen",
+      "en": "don't ask"
+    },
+    {
+      "key": "chat.settings_mode_allow_all",
+      "de": "alle Werkzeuge erlauben",
+      "en": "allow tools"
+    },
+    {
+      "key": "chat.settings_failed",
+      "de": "Die Änderung wurde vom Hub abgelehnt.",
+      "en": "The hub rejected the change."
+    },
+    {
+      "key": "chat.settings_loading",
+      "de": "Adapterangaben werden geladen …",
+      "en": "Loading adapter details …"
+    },
+    {
+      "key": "chat.settings_model_unavailable",
+      "de": "Dieser Adapter meldet keine wählbaren Modelle.",
+      "en": "This adapter reports no selectable models."
+    },
+    {
+      "key": "chat.settings_model_locked",
+      "de": "Das tatsächlich genutzte Modell stammt aus der Hub-Konfiguration und ist nicht im Adapterkatalog.",
+      "en": "The model actually in use comes from the hub configuration and is not in the adapter catalog."
+    },
+    {
+      "key": "chat.runtime",
+      "de": "Betrieb",
+      "en": "Runtime"
+    },
+    {
+      "key": "chat.runtime_current",
+      "de": "Aktuell",
+      "en": "Current"
+    },
+    {
+      "key": "chat.runtime_target",
+      "de": "Wechseln zu",
+      "en": "Switch to"
+    },
+    {
+      "key": "chat.runtime_wait",
+      "de": "Warteschätzung",
+      "en": "Wait estimate"
+    },
+    {
+      "key": "chat.runtime_free",
+      "de": "frei",
+      "en": "free"
+    },
+    {
+      "key": "chat.runtime_busy",
+      "de": "{count} aktive Züge",
+      "en": "{count} active turns"
+    },
+    {
+      "key": "chat.runtime_startup",
+      "de": "Start {duration}",
+      "en": "start {duration}"
+    },
+    {
+      "key": "chat.runtime_median",
+      "de": "Ø {duration}",
+      "en": "avg {duration}"
+    },
+    {
+      "key": "chat.runtime_estimate",
+      "de": "≈ {duration}",
+      "en": "≈ {duration}"
+    },
+    {
+      "key": "chat.runtime_unknown",
+      "de": "keine Messwerte",
+      "en": "no measurements"
+    },
+    {
+      "key": "chat.runtime_loading",
+      "de": "Auslastung wird geladen …",
+      "en": "Loading load …"
+    },
+    {
+      "key": "chat.runtime_no_targets",
+      "de": "Kein weiteres startbereites Modell gemeldet.",
+      "en": "No other start-ready model is reported."
+    },
+    {
+      "key": "chat.runtime_apply_model",
+      "de": "Modell wechseln",
+      "en": "Switch model"
+    },
+    {
+      "key": "chat.runtime_handover",
+      "de": "Sitzung übergeben",
+      "en": "Hand over session"
+    },
+    {
+      "key": "chat.runtime_confirm_model_title",
+      "de": "Modell wechseln?",
+      "en": "Switch model?"
+    },
+    {
+      "key": "chat.runtime_confirm_model_body",
+      "de": "Der Harness startet neu. Der Verlauf bleibt in dieser Sitzung. {estimate}.",
+      "en": "The harness restarts. This session keeps its history. {estimate}."
+    },
+    {
+      "key": "chat.runtime_confirm_handover_title",
+      "de": "Sitzung übergeben?",
+      "en": "Hand over session?"
+    },
+    {
+      "key": "chat.runtime_confirm_handover_body",
+      "de": "Der Auftrag wird an {target} übergeben und in einer neuen, verlinkten Sitzung fortgesetzt.",
+      "en": "The task moves to {target} and continues in a new linked session."
+    },
+    {
+      "key": "chat.runtime_handover_failed",
+      "de": "Die Übergabe wurde nicht ausgeführt.",
+      "en": "The handover did not run."
+    },
+    {
+      "key": "chat.theme_dark",
+      "de": "Dunkel",
+      "en": "Dark"
+    },
+    {
+      "key": "chat.theme_light",
+      "de": "Hell",
+      "en": "Light"
+    },
+    {
+      "key": "chat.history_empty",
+      "de": "Noch keine Gespräche. Deine Fragen bleiben auf diesem Hub.",
+      "en": "No conversations yet. Your questions stay on this hub."
+    },
+    {
+      "key": "chat.attach",
+      "de": "Datei",
+      "en": "File"
+    },
+    {
+      "key": "chat.attach_hint",
+      "de": "Datei anhängen",
+      "en": "Attach a file"
+    },
+    {
+      "key": "chat.attach_button",
+      "de": "Anhängen",
+      "en": "Attach"
+    },
+    {
+      "key": "chat.attach_choose",
+      "de": "Was möchtest du anhängen?",
+      "en": "What would you like to attach?"
+    },
+    {
+      "key": "chat.attach_video",
+      "de": "Video",
+      "en": "Video"
+    },
+    {
+      "key": "chat.attach_video_hint",
+      "de": "Video-Datei wählen",
+      "en": "Choose a video file"
+    },
+    {
+      "key": "chat.attach_uploading",
+      "de": "Datei wird hochgeladen …",
+      "en": "Uploading file …"
+    },
+    {
+      "key": "chat.attach_failed",
+      "de": "Die Datei konnte nicht hochgeladen werden.",
+      "en": "The file could not be uploaded."
+    },
+    {
+      "key": "chat.attach_too_big",
+      "de": "Die Datei ist zu groß (maximal 20 MB).",
+      "en": "The file is too large (max 20 MB)."
+    },
+    {
+      "key": "chat.attach_empty",
+      "de": "Die Datei ist leer.",
+      "en": "The file is empty."
+    },
+    {
+      "key": "chat.attach_remove",
+      "de": "Anhang entfernen",
+      "en": "Remove attachment"
+    },
+    {
+      "key": "chat.listen",
+      "de": "Sprechen",
+      "en": "Speak"
+    },
+    {
+      "key": "chat.listen_stop",
+      "de": "Aufnahme beenden",
+      "en": "End recording"
+    },
+    {
+      "key": "chat.listen_checking",
+      "de": "Einen Moment …",
+      "en": "One moment …"
+    },
+    {
+      "key": "chat.listen_transcribing",
+      "de": "Ich erkenne, was Sie gesagt haben …",
+      "en": "Recognising what you said …"
+    },
+    {
+      "key": "chat.listen_unsupported",
+      "de": "Dieses Gerät kann nicht aufnehmen — bitte tippen.",
+      "en": "This device cannot record — please type."
+    },
+    {
+      "key": "chat.listen_denied",
+      "de": "Das Mikrofon ist nicht freigegeben — bitte im Browser erlauben.",
+      "en": "Microphone access is not granted — please allow it in the browser."
+    },
+    {
+      "key": "chat.listen_unavailable",
+      "de": "Spracherkennung ist gerade nicht verfügbar — bitte tippen.",
+      "en": "Speech recognition is unavailable right now — please type."
+    },
+    {
+      "key": "chat.listen_failed",
+      "de": "Die Aufnahme kam nicht durch — bitte noch einmal oder tippen.",
+      "en": "The recording did not get through — please try again or type."
+    },
+    {
+      "key": "chat.copy",
+      "de": "Kopieren",
+      "en": "Copy"
+    },
+    {
+      "key": "chat.copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "chat.copy_failed",
+      "de": "Kopieren ging nicht — bitte markieren.",
+      "en": "Copy failed — please select the text."
+    },
+    {
+      "key": "chat.read",
+      "de": "Vorlesen",
+      "en": "Read aloud"
+    },
+    {
+      "key": "chat.read_stop",
+      "de": "Vorlesen stoppen",
+      "en": "Stop reading"
+    },
+    {
+      "key": "chat.read_loading",
+      "de": "Stimme wird geholt …",
+      "en": "Fetching voice …"
+    },
+    {
+      "key": "chat.read_unavailable",
+      "de": "Sprachausgabe ist nicht verfügbar — in den Einstellungen die TTS-URL prüfen.",
+      "en": "Speech output is unavailable — check the TTS URL in settings."
+    },
+    {
+      "key": "chat.read_busy",
+      "de": "Sprachausgabe ist ausgelastet — gleich nochmal versuchen.",
+      "en": "Speech output is busy — please try again shortly."
+    },
+    {
+      "key": "chat.read_failed",
+      "de": "Vorlesen ging nicht — bitte noch einmal.",
+      "en": "Reading aloud failed — please try again."
+    },
+    {
+      "key": "chat.read_truncated",
+      "de": "Der Text war länger als die Sprachausgabe erlaubt — der Rest wird nicht vorgelesen.",
+      "en": "The text exceeded the speech output limit — the rest is not read out."
+    },
+    {
+      "key": "chat.drop_hint",
+      "de": "Dateien hier ablegen",
+      "en": "Drop files here"
+    },
+    {
+      "key": "chat.attach_photo",
+      "de": "Foto / Kamera",
+      "en": "Photo / Camera"
+    },
+    {
+      "key": "chat.attach_photo_hint",
+      "de": "Foto oder Bild aufnehmen/wählen",
+      "en": "Take or choose a photo"
+    },
+    {
+      "key": "chat.attach_audio",
+      "de": "Audio",
+      "en": "Audio"
+    },
+    {
+      "key": "chat.attach_audio_hint",
+      "de": "Audio-Datei wählen",
+      "en": "Choose an audio file"
     },
     {
       "key": "clipboard.attach",

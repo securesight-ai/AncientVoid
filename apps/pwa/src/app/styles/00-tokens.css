@@ -159,6 +159,9 @@
   --shadow-sheet: 0 18px 48px -20px var(--scrim-950);
   /* Abdunkelung hinter Dialogen/Sheets */
   --backdrop: var(--scrim-800);
+  /* Chat-Fassade (68-chat.css): eigener violetter Grundton, Glow folgt dem Akzent. */
+  --chat-bg: color-mix(in srgb, var(--void-violet-600) 4%, var(--bg));
+  --chat-glow: color-mix(in srgb, var(--accent) 15%, transparent);
   /* Schrift auf Zustandsflächen (Statusfarbe ≠ Akzent, vgl. --call-ink) */
   --warn-ink: var(--amber-ink);
   --err-ink: var(--paper);
@@ -269,6 +272,8 @@
   --shadow-elev: 0 0 0 1px var(--bg-chip), 0 14px 28px -18px var(--scrim-700);
   --shadow-sheet: 0 18px 48px -22px var(--scrim-600);
   --backdrop: var(--scrim-600);
+  --chat-bg: color-mix(in srgb, var(--void-violet-700) 6%, var(--paper));
+  --chat-glow: color-mix(in srgb, var(--accent) 14%, transparent);
   --warn-ink: var(--paper);
   color-scheme: light;
 }

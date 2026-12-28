@@ -2,7 +2,7 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-27. Zielbild und Durchsetzung:
+Stand: 2026-12-28. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
@@ -64,6 +64,15 @@ API-Störung nur ein eindeutiges HTTPS-Ziel mit Pfadanfang. Das Hub-Feature
 `access` prüft, ob es dazu eine Karte anbieten kann. Ein früherer allgemeiner
 Hinweis unterdrückt nur weitere Hinweise und lässt spätere Karten zu.
 
+Der Vermittler (`apps/broker`) läuft als eigenes, rechteloses Systemkonto; Hub und
+Agenten sehen keine Werte. Sein Geräteformular kann selbst nichts als root tun: Das
+Passwort für die Admin-Stufe prüft eine eigene Socket-Unit, die nur `ja` oder `nein`
+antwortet ([ADR-0170](adr/0170-admin-stufe-der-eintragsform.md)).
+
+Das Feature `netz` liest andere Rechner nur über eine feste Sonde
+(`scripts/netz-probe.sh`); der Hub schickt ihr keine Eingaben
+([ADR-0173](adr/0173-abzug-der-hosts-eine-sonde-feste-reihen-kein-eingang.md)).
+
 Das frühere `packages/core` ist nach `apps/hub/src/features/*` umgezogen und gelöscht
 (EPIC-P106, T106.67). Infrastruktur bindet über Häfen und `composition/wire*`; es gibt
 keinen gemeinsamen Routen-Kontext mehr: jede Route deklariert ihre eigenen schmalen
@@ -77,7 +86,7 @@ Die Messgrößen N1–N20 erreichten am 15.12. ihre Zielwerte (siehe
 [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)). Den aktuellen Stand liefert
 `node scripts/check-architektur.mjs --status`; `npm run check:architektur-note1` bricht, sobald eine Größe das Ziel verfehlt.
 
-Nachgemessen am 27.12.2026: N1–N22, N24 und N26 stehen auf 0, N23 bei 17 (Höchstwert 30),
+Nachgemessen am 28.12.2026: N1–N22, N24 und N26 stehen auf 0, N23 bei 17 (Höchstwert 30),
 N25 bei 9 (die neun Browser-API-Fälle: `fleet` 5, `files` 3, `terminal` 1).
 
 Seit P112 T112.123 prüft `npm run check:architektur` in `verify` zusätzlich
@@ -184,6 +193,18 @@ Provider (`app/frame-providers.ts`) und setzt sie einmal an der App-Wurzel
 (`application/frame-context.ts`). Ergebnis: je App-Instanz eigener Zustand, kein
 Modulspeicher, keine Nachinjektion.
 
+**Chat-Fassade (WP2, Arbeitszweig `feat/chat-oberflaeche`):** Die PWA bekommt mit
+`features/chat` eine zweite Fläche innerhalb derselben App: die Adresse `#/chat` (Route in
+`app/route.ts`, Ansicht `app/ChatView.tsx`) rendert die Fläche statt der klassischen Hülle,
+die Hülle selbst bleibt für alle anderen Adressen unverändert. Der Hub liefert darüber nur
+**ein**lesbares Profil (`GET /api/chat/profile`, Policy-Operation `read`, Composition in
+`apps/hub/src/composition/chat.ts`); abgeschaltet, 501 oder nicht erreichbar zählen als „kein
+Chat“. Der Umschalter erscheint in beiden Oberflächen nur, wenn dieses Profil „an“ sagt.
+Der Frame kommt als Provider an die App-Wurzel (`app/wire-frame.ts`), die Präsentation liest
+ihn über `useChatFrame()` — kein Feature-Import, kein Modul-Speicher. Eigene Antworten,
+Sitzungsanlage und Anhänge folgen in den nächsten Arbeitspaketen auf den bestehenden
+Verträgen (Sessions, Events, Attachments, STT/TTS); neue Hub-Verträge sind hier nicht vorgesehen.
+
 ## Pakete & Abhängigkeitsrichtung
 
 ```
@@ -214,6 +235,8 @@ sehen nur `AdapterContext`.
   Monolith. Die App-Shell setzt bei verdecktem Dokument `data-hidden`.
   CSS pausiert dort dekorative Schleifen. Nyx und die Glocke zeigen
   Zustände über ihre Ruhepose bzw. Ringfarbe auch nach dem Animationsende.
+  Jeder weitere Bildschirm ist eine volle App mit eigenem Arbeitsbereich
+  (`app/desks/`, [ADR-0172](adr/0172-mehrere-bildschirme-volle-app.md)).
 
 Persistenz (SQLite `node:sqlite`): Session-Index, Device-Token-Hashes,
 Config-Keys, `_migrations`. Tabellen und Migrationen liegen je Feature

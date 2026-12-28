@@ -1,0 +1,13 @@
+[Unit]
+Description=AncientVoid password check for the entry origin (ADR-0170)
+
+[Socket]
+ListenStream=/run/ancientvoid-unlock.sock
+SocketUser=av-broker
+SocketGroup=av-broker
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

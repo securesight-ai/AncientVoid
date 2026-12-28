@@ -3,6 +3,7 @@ import { deskNo } from "./desks/desks.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 import { AreaLinks } from "./shell/AreaLinks.tsx";
 import { TabIcon } from "./TabIcon.tsx";
+import { ChatEntryIcon } from "./ChatEntryIcon.tsx";
 import { ariaCombo, comboLabel } from "./shortcut-registry.ts";
 import { t } from "../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -62,6 +63,7 @@ export function App({
   bell = false,
   focused = null,
   tileNos,
+  chatEntry = null,
 }: {
   /** `newTile`: Ctrl/⌘-click — open next to the others (EPIC-P18). */
   onOpen: (session: SessionRecord, opts?: { newTile?: boolean; seq?: number; seqAt?: number }) => void;
@@ -85,6 +87,8 @@ export function App({
   focused?: TileRef | null;
   /** EPIC-P86 T86.7: Nummer der Kachel (1–4), in der eine Session rechts offen ist — für die Zuordnung auf den Übersichtskarten (nur PC-Spalte). */
   tileNos?: Map<string, number>;
+  /** Chat-Fassade WP2: der Umschalter in die Chat-Fläche — nur wenn dieser Hub einen Chat anbietet. */
+  chatEntry?: { onOpen: () => void } | null;
 }) {
   const shown: Page | null = app ? null : wide ? "dashboard" : page;
   useEffect(() => setHere({ page, sessionId: null, hostId: null, sessionRevision: null }), [page]);
@@ -121,6 +125,13 @@ export function App({
           </button>
         </h1>
         {deskNo() > 1 && <span class="desk-tag" role="img" data-testid="desk-tag" title={tApp("windows.desk_name", { n: deskNo() })} aria-label={tApp("windows.desk_name", { n: deskNo() })}><TabIcon name="schirm" />{deskNo()}</span>}
+        {/* Chat-Fassade WP2: weit oben, weil der Wechsel zwischen den Flächen kein Umweg sein darf. */}
+        {chatEntry && (
+          <button class="link-btn chat-entry-button" type="button" onClick={chatEntry.onOpen} title={tApp("app.chat_hint")}>
+            <ChatEntryIcon />
+            <span class="sr-only">{tApp("app.chat")}</span>
+          </button>
+        )}
         <div style="display: flex; gap: 10px; align-items: center">
           <button class="link-btn command-open" type="button" onClick={() => openCommandBar()} aria-label={`${tApp("dock.search")} · ${t("common.voice_order")}`}
             title={tApp("dock.searchTitle", { combo: comboLabel("command.toggle") })}

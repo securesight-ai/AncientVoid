@@ -156,6 +156,8 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--shadow-elev` | form | `0 0 0 1px var(--bg-chip), 0 10px 26px -14px var(--scrim-900)` |
 | `--shadow-sheet` | form | `0 18px 48px -20px var(--scrim-950)` |
 | `--backdrop` | form | `var(--scrim-800)` |
+| `--chat-bg` | form | `color-mix(in srgb, var(--void-violet-600) 4%, var(--bg))` |
+| `--chat-glow` | form | `color-mix(in srgb, var(--accent) 15%, transparent)` |
 | `--warn-ink` | form | `var(--amber-ink)` |
 | `--err-ink` | form | `var(--paper)` |
 | `--font-display` | typografie | `"Orbitron", system-ui, sans-serif` |

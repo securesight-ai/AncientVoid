@@ -17,6 +17,8 @@ export const CustomModelInput = z.object({
   label: z.string().trim().min(1).max(80).optional(),
   /** Adapter-Ids, in deren Auswahl das Modell erscheint; leer = in allen mit Modellwahl. */
   adapters: z.array(z.string().trim().min(1).max(64)).max(32).default([]),
+  /** Gemessene oder hinterlegte Startzeit in Millisekunden; nicht erfunden. */
+  startupMs: z.number().int().positive().max(6 * 60 * 60 * 1000).optional(),
 });
 export type CustomModelInput = z.infer<typeof CustomModelInput>;
 
@@ -24,6 +26,7 @@ export interface CustomModel {
   id: string;
   label?: string;
   adapters: string[];
+  startupMs?: number;
 }
 
 /** pi-Provider-Eintrag für `~/.pi/agent/models.json` (dokumentiertes Schema, pi docs/models.md). */

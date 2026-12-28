@@ -479,6 +479,18 @@ describe("workflow routing and permissions", () => {
     expect(full.jobs.e2e.needs).toContain("e2e-shards");
     expect(workflow("nightly-bugs").on.workflow_run.workflows).toContain("nightly");
   });
+  it("spiegelt die Retarget-Checks unter den Namen des Rulesets und nur dort mit checks: write (BUG-0411)", () => {
+    const retarget = workflow("ci-retarget");
+    expect(Object.keys(retarget.jobs)).toEqual(["retarget", "spiegel"]);
+    expect(retarget.jobs.retarget.uses).toBe("./.github/workflows/ci.yml");
+    expect(retarget.permissions).toEqual({ contents: "read" });
+    expect(retarget.jobs.retarget.permissions).toBeUndefined();
+    const { spiegel } = retarget.jobs;
+    expect(spiegel.needs).toBe("retarget");
+    expect(spiegel["if"]).toBe(`always() && ${retarget.jobs.retarget["if"]}`);
+    expect(spiegel.permissions).toEqual({ contents: "read", "checks": "write" });
+    expect(spiegel.steps.at(-1).run).toBe("node scripts/retarget-spiegel.mjs");
+  });
   it("routes main pushes to an independent short sync, never behind the full suite", () => {
     const sync = workflow("pipeline-sync");
     const full = workflow("nightly");

@@ -27,6 +27,7 @@ import type { ScanService } from "../features/scan/index.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AuthOptions } from "../shared/session/auth.ts";
 import type { SttConfig } from "../features/voice/index.ts";
+import type { ChatConfig } from "../features/chat/index.ts";
 import type { TerminalConfigEntry } from "../features/terminal/presentation/terminal.routes.ts";
 import type { MediaRouteDeps } from "../features/media/presentation/media.routes.ts";
 import type { FabricService } from "./fabric.ts";
@@ -109,6 +110,8 @@ export interface AppDepsCore {
   inferenzPforte: Pforte;
   /** ADR-0087: Allowlist für den PWA-Terminal-Tab. T112.134: Pflicht, `[]` statt fehlend. */
   terminals: readonly TerminalConfigEntry[];
+  /** Chat-Fassade WP1: das `chat`-Feld aus `hub.config.json`; `null` = auf diesem Hub gibt es keinen Chat. */
+  chat: ChatConfig | null;
   /** EPIC-P11: desktop companion (ADR-0031). */
   desktop: DesktopFacade;
   /** EPIC-P10.5: video analysis (ADR-0030). */

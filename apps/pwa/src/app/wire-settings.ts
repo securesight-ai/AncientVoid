@@ -8,7 +8,7 @@ import {
   subscribeAppearance,
   previewAppearance,
 } from "./appearance.ts";
-import { applyTheme, getTheme, subscribeTheme, THEME_KEY } from "./theme.ts";
+import { applyTheme, applyThemePreference, getTheme, getThemePreference, subscribeTheme, THEME_KEY } from "./theme.ts";
 import {
   SCALE_MAX,
   SCALE_MIN,
@@ -109,7 +109,7 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
     api: createSettingsHttpClient(appHttp),
     display: sessionDisplay,
     appearance: { getAppearance, setAppearance, subscribeAppearance, previewAppearance },
-    theme: { THEME_KEY, getTheme, applyTheme, subscribeTheme },
+    theme: { THEME_KEY, getTheme, getThemePreference, applyThemePreference, applyTheme, subscribeTheme },
     ui: {
       SCALE_MIN,
       SCALE_MAX,

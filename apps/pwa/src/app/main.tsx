@@ -10,6 +10,7 @@ import { popView } from "./nav-history.ts";
 import { TooltipLayer } from "./Tooltip.tsx";
 import { render } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import { ChatView, useChatSurface } from "./ChatView.tsx";
 import { App } from "./App.tsx";
 import { SessionTail } from "../features/session/presentation/SessionTail.tsx";
 import { getToken, setToken } from "../shared/session/token.ts";
@@ -42,7 +43,7 @@ import { installSoundLeader, soundLeader } from "./sound-leader.ts";
 import { installLinkPolicy } from "./link-policy.ts";
 import { copyImageIntoSystem, copyIntoShelf, copyTextIntoSystem } from "./clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
-const { Providers } = wirePwaFrame({
+const { Providers, chat } = wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"), discoveryCopyId: (text) => copyIntoShelf(text, "kennung"),
   registerShortcut, hostApi, openClipboardShelf,
   clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem, copyTextIntoSystem } },
@@ -138,10 +139,12 @@ function Main() {
   useViewShortcuts();
   useKeyActions({ wide, latest, openSession: wide ? openFromList : openPhone, toggleList: toggleListCollapsed });
 
+  const { chatStatus, chatEntry } = useChatSurface(chat, route, ready);
   if (!ready) {
     return <TokenGate onReady={() => void becomeReady()} rejected={gateError} deps={{ getToken, setToken, verifyToken: () => hubApi.adapters() }} />;
   }
 
+  if (route.view === "chat") return <ChatView status={chatStatus} sessionId={route.sessionId ?? null} />;
   const tileNos = tileNumbers(ws);
   return (
     <>
@@ -195,7 +198,7 @@ function Main() {
         // T8.5 (AC-P8-6): from 1280 px list and session side by side.
         <div class={`split${listCollapsed ? " list-collapsed" : ""}`}>
           <aside class="split-list">
-            <App wide focused={visibleTiles(ws)[ws.focus] ?? null} onOpen={openFromList} ready={() => setReady(false)} page={route.view === "list" ? route.page : "dashboard"} bell={!listCollapsed} tileNos={tileNos} {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})} />
+            <App wide focused={visibleTiles(ws)[ws.focus] ?? null} onOpen={openFromList} ready={() => setReady(false)} page={route.view === "list" ? route.page : "dashboard"} bell={!listCollapsed} tileNos={tileNos} chatEntry={chatEntry} {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})} />
           </aside>
           <section class="split-detail">
             {/* EPIC-P18: up to four sessions as tiles. */}
@@ -223,7 +226,7 @@ function Main() {
         <App bell
           onOpen={openPhone}
           ready={() => setReady(false)}
-          page={route.view === "app" ? "dashboard" : route.page}
+          page={route.view === "app" ? "dashboard" : route.page} chatEntry={chatEntry}
           {...(route.view === "app" ? { app: route.appId } : {})}
           {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})}
           vaultTab={route.view === "list" ? route.vaultTab ?? "notizen" : "notizen"}
@@ -275,10 +278,7 @@ function Main() {
 
 // AI-P9-2: Share-Target vor dem ersten Render auf #/neu.
 const shared = captureShareTarget(location.search);
-if (shared) {
-  storeShareInbox(shared.text);
-  history.replaceState(null, "", "/#/neu");
-}
+if (shared) { storeShareInbox(shared.text); history.replaceState(null, "", "/#/neu"); }
 
 // BUG-0445: Tastatur-Schutz vor dem ersten Render verdrahten (focusin + pointerdown).
 installiereTastaturSchutz();

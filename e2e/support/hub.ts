@@ -101,6 +101,8 @@ export interface HubOptions {
   /** WebAuthn am Test-Hub eingerichtet: ein Zugangsweg unter `http://localhost:<port>` (rpId `localhost`), damit im
    * Browser ein Passkey entstehen kann. Registriert ist zu Beginn keiner. */
   webauthn?: boolean;
+  /** Chat-Fassade (WP1): Config-Feld `chat`; `project` wählt das Git-Projekt aus dem Fixture-Lager. */
+  chat?: { enabled?: boolean; adapter?: string; model?: string | null; project?: "alpha" | "beta" };
 }
 
 export interface ApiResult<T> {
@@ -278,6 +280,16 @@ export class TestHub {
       ...(this.options.playerCommand ? { player: { enabled: true, command: this.options.playerCommand, startDaemon: true } } : { player: { enabled: false } }),
       forge: { gitlab: { command: this.options.forgeCommand ?? standIn("glab") } },
       server: { host: "127.0.0.1", port: this.port, pwaDir: E2E_PWA_DIST },
+      ...(this.options.chat
+        ? {
+            chat: {
+              enabled: this.options.chat.enabled ?? false,
+              ...(this.options.chat.adapter ? { adapter: this.options.chat.adapter } : {}),
+              project: join(this.projectsDir, this.options.chat.project ?? "alpha"),
+              ...(this.options.chat.model !== undefined ? { model: this.options.chat.model } : {}),
+            },
+          }
+        : {}),
       // WebAuthn eingerichtet (rpId `localhost`): Die Zeremonie im Browser läuft nur unter `hub.localOrigin` — die
       // Adresse der Registrierung muss die der Prüfung sein. Anfragen von anderen Adressen gelten dem einen Weg.
       ...(this.options.webauthn ? { webauthn: { rpId: "localhost", rpName: "AncientVoid e2e", origin: this.localOrigin } } : {}),

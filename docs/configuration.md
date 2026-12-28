@@ -268,6 +268,32 @@ Durchsucht werden das Home-Verzeichnis (oberste Ebene, versteckte Ordner,
 Benachrichtigung; `GET /api/access/inventory` nennt den Bestand (Pfade, Namen,
 Rechte, nie Werte), `POST /api/access/scan` prüft sofort.
 
+## Chat-Betrieb (`chat.startupMetrics`)
+
+Die Warteschätzung im Chat-Betrieb nutzt gemessene Startdauern pro Modell und Engine. Der Hub
+erfindet keine Zeit: jede Installation konfiguriert die Logquelle und die zwei Marken, die dort
+einen Start und die Betriebsbereitschaft belegen.
+
+```jsonc
+"chat": {
+  "startupMetrics": {
+    "sources": [{
+      "id": "llm-switch",
+      "adapter": "pi",
+      "path": "~/.local/state/llm-switch/switch.log",
+      "start": "Port 8080 frei",
+      "ready": "OK: (.*) \\((.*)\\) antwortet",
+      "model": "(?:pi-Vorgabe: .* -> (.*)|pi-sync ([^:]+):)",
+      "maxAgeHours": 30
+    }]
+  }
+}
+```
+
+Ohne Quelle zeigt die Oberfläche „keine Messwerte“, statt eine Startzeit zu raten. Der `path`
+darf mit `~/` beginnen; `start`, `ready`, `engine` und `model` sind reguläre Ausdrücke. Die
+Beispielwerte gehören zu `llm-switch` auf diesem Rechner und sind keine allgemeine Voraussetzung.
+
 ## Device-Tokens
 
 ```bash

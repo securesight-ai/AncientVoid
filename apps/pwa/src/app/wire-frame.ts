@@ -52,6 +52,9 @@ import { createDesktopHttpClient } from "../features/desktop/infrastructure/api.
 import { createVcsFeature } from "../features/vcs/index.ts";
 import { createVcsHttpClient } from "../features/vcs/infrastructure/api.ts";
 import { wireOverviewFeature } from "./wire-overview.ts";
+// Chat-Fassade WP2: der Frame der Chat-Fläche gehört an die App-Wurzel (T112.126).
+import { wireChatFeature } from "./wire-chat.ts";
+import type { ChatFeature } from "../features/chat/index.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
 import type { HandoverApi } from "../features/session/presentation/Handover.tsx";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
@@ -98,7 +101,7 @@ const hub = {
   subscribeHubStatus,
 };
 
-let wired: { Providers: FrameProvider } | null = null;
+let wired: { Providers: FrameProvider; chat: ChatFeature } | null = null;
 
 export type WirePwaFrameOptions = {
   /** Vault-Kopieren: Ablage bleibt in main (shared/clipboard schon dort verdrahtet). */
@@ -123,7 +126,7 @@ export type WirePwaFrameOptions = {
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
-export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvider } {
+export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvider; chat: ChatFeature } {
   if (wired) return wired;
   const { use, compose } = providerCollector();
   const search = use(wireSearchFeature());
@@ -345,5 +348,10 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     settingsSound: opts.settingsSound,
     settingsPushDevice: opts.settingsPushDevice,
   }));
-  return (wired = { Providers: compose() });
+  const chat = use(
+    wireChatFeature({
+      ApprovalCard: (props) => h(approvals.ApprovalCard, { req: props.req, onDecided: props.onDecided }),
+    }),
+  );
+  return (wired = { Providers: compose(), chat });
 }

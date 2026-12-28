@@ -1,7 +1,7 @@
 ---
 id: BUG-0491
 slug: worker-log-am-ende-ganz-gelesen
-status: in-progress
+status: done
 severity: S2
 area: workers
 instance: dev
@@ -126,5 +126,5 @@ Neues gelernt hat, wäre der nächste Schritt — er braucht einen Wissensstand 
 
 [#1939](https://github.com/securesight-ai/AncientVoid/pull/1939): Der Wächter nennt seinen Wissensstand (ADR-0174).
 Hat er seit Beginn des Workers nichts Neues gelernt, beginnt die Nacharbeit hinter der letzten maskierten Zeile. Ein
-übernommener Worker und ein neu gelernter Wert lesen weiter das ganze Log; die Garantie aus BUG-0320 bleibt. Wartet
-auf die Kreuzfreigabe.
+übernommener Worker und ein neu gelernter Wert lesen weiter das ganze Log; die Garantie aus BUG-0320 bleibt. Seit 28.12.2026
+auf `main`, gemergt ohne Review in GitHub.

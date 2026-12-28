@@ -4,6 +4,8 @@ import { VCS_PROVIDER_IDS, type VcsProviderId } from "@ancientvoid/contracts";
 export type FontId = "jetbrains-mono" | "ibm-plex-mono" | "inter" | "atkinson" | "system-sans" | "system-mono";
 export type { VcsProviderId };
 export type Theme = "dark" | "light";
+/** Chat-Fassade WP2: die Vorgabe des Geräts — `auto` folgt der Systemvorgabe. */
+export type ThemeChoice = "auto" | "light" | "dark";
 
 export interface FontChoice {
   id: FontId;
