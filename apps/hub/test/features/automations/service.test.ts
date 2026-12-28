@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
@@ -33,6 +33,9 @@ function definition(over: Partial<AutomationDefinition> = {}): AutomationDefinit
 }
 
 interface Harness {
+  root: string;
+  /** Ein zweiter Dienst über demselben Verzeichnis — wie nach einem Neustart. */
+  neustart(): AutomationService;
   service: AutomationService;
   launched: { claimKey: string; kind: string; promptText: string | null }[];
   prechecks: string[];
@@ -54,7 +57,8 @@ async function harness(opts: { ok?: boolean } = {}): Promise<Harness> {
       return null;
     },
   };
-  return { service: new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host-a", launcher, prechecker }), launched, prechecks };
+  const neustart = () => new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host-a", launcher, prechecker });
+  return { root, neustart, service: neustart(), launched, prechecks };
 }
 
 describe("automation service (T41.4)", () => {
@@ -149,5 +153,33 @@ describe("automation service (T41.4)", () => {
     expect(row.nextOccurrences.length).toBeGreaterThan(0);
     expect(row.lastOccurrence!.state).toBe("dispatched");
     expect(row.lastOccurrence!.sessionId).toBe("sess-1");
+  });
+});
+
+describe("automation löschen", () => {
+  it("entfernt Plan, Verlauf und Auftragstext — auch nach einem Neustart", async () => {
+    const h = await harness();
+    const created = h.service.create(definition(), PROMPT);
+    await h.service.runNow(created.id);
+    expect(h.service.history(created.id)).toHaveLength(1);
+    expect(h.service.remove(created.id)).toBe(true);
+    expect(h.service.list()).toEqual([]);
+    const spaeter = h.neustart();
+    expect(spaeter.list()).toEqual([]);
+    expect(spaeter.history(created.id)).toEqual([]);
+    expect(await readdir(join(h.root, "blobs"))).toEqual([]);
+    // Dieselbe ID beginnt leer.
+    spaeter.create(definition(), PROMPT);
+    expect(spaeter.history(created.id)).toEqual([]);
+  });
+
+  it("behält den Auftragstext, den eine zweite Automation nutzt, und kennt keine fremde ID", async () => {
+    const h = await harness();
+    h.service.create(definition(), PROMPT);
+    h.service.create(definition({ id: "aut-zwei" }), PROMPT);
+    expect(h.service.remove("aut-svc")).toBe(true);
+    expect(await readdir(join(h.root, "blobs"))).toEqual([`${PROMPT_SHA}.txt`]);
+    expect(h.service.list().map((a) => a.definition.id)).toEqual(["aut-zwei"]);
+    expect(h.service.remove("aut-svc")).toBe(false);
   });
 });

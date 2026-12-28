@@ -50,6 +50,12 @@ export interface AutomationServiceDeps {
   io: AutomationsIo;
 }
 
+/** Der abgelegte Auftrags- oder Vorlagentext eines Ziels; Skript und Loop haben keinen. */
+function blobShaOf(target: AutomationTarget): string | null {
+  if (target.kind === "session") return target.promptBlobSha256;
+  return target.kind === "swarm" ? (target.templateBlobSha256 ?? null) : null;
+}
+
 export class AutomationService {
   private readonly store: AutomationStore;
   private readonly hostId: string;
@@ -168,6 +174,20 @@ export class AutomationService {
     const stored = this.store.upsertDefinition(material ? { ...next, enabled: false } : { ...next, enabled: previous.enabled }, new Date(this.now()).toISOString());
     if (material) this.store.advanceCursor(id, stored.generation, new Date(this.now()).toISOString(), new Date(this.now()).toISOString());
     return stored;
+  }
+
+  /**
+   * Löschen entfernt Plan, Verlauf und den Auftragstext, den sonst niemand nutzt. Schon gestartete Sessions
+   * und Swarms laufen weiter — wie beim Deaktivieren (EPIC-P41).
+   */
+  remove(id: string): boolean {
+    const definition = this.store.definition(id);
+    if (!definition || !this.store.deleteDefinition(id, new Date(this.now()).toISOString())) return false;
+    const sha = blobShaOf(definition.target);
+    if (sha && !this.store.listDefinitions().some((other) => blobShaOf(other.target) === sha)) {
+      this.io.rmSync(resolve(this.blobRoot, `${sha}.txt`), { force: true });
+    }
+    return true;
   }
 
   /** Die Freigabe selbst: sie invalidiert sich nicht selbst (kein Generation++ bei reinem Enable). */

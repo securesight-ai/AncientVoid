@@ -49,6 +49,22 @@ async function historyOf(hub: TestHub, id: string): Promise<{ claimKey: string; 
   return res.body.history;
 }
 
+test.describe("Automationen löschen", () => {
+  test("erst nach Rückfrage verschwinden Plan und Verlauf — auch nach einem Reload", async ({ app, hub }) => {
+    await createAutomation(hub, await hubHostId(hub), { label: "Kann weg" });
+    await app.goto(`${hub.origin}/#/automationen`);
+    await app.getByRole("button", { name: /Kann weg/ }).first().click();
+    const detail = app.getByTestId("automation-detail");
+    await detail.getByRole("button", { name: "Löschen …" }).click();
+    expect(await listAutomations(hub)).toHaveLength(1);
+    await detail.getByRole("button", { name: "Endgültig löschen" }).click();
+    await expect(app.getByTestId("automation-example")).toBeVisible();
+    expect(await listAutomations(hub)).toEqual([]);
+    await app.reload();
+    await expect(app.getByTestId("automation-example")).toBeVisible();
+  });
+});
+
 test.describe("Automationen (EPIC-P41)", () => {
   // Der minütliche Scheduler-Tick braucht echte Zeit — 45 s Projekt-Default reicht nicht.
   test.setTimeout(240_000);

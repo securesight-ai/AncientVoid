@@ -103,8 +103,17 @@ export function useAutomationsWorkspace() {
     } catch (err) { setError(err instanceof Error ? err.message : "Operation fehlgeschlagen"); }
     finally { setBusy(false); }
   };
+  const remove = async (info: AutomationInfo) => {
+    if (offline || !navigator.onLine) return;
+    setBusy(true); setError("");
+    try {
+      await client.automationDelete(info.definition.id);
+      await reload();
+    } catch (err) { setError(err instanceof Error ? err.message : "Löschen fehlgeschlagen"); }
+    finally { setBusy(false); }
+  };
   /** Nach dem Speichern: Liste neu lesen, ein Fehler landet in der Fehlerzeile. */
   const refreshAfterSave = () => { void reload().catch((err) => setError(String(err))); };
 
-  return { ...list, ...targets, error, busy, perform, refreshAfterSave };
+  return { ...list, ...targets, error, busy, perform, remove, refreshAfterSave };
 }

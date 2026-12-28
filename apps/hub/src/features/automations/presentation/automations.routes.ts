@@ -61,6 +61,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, deps: Automation
     app.get("/api/automations/:id/template", off);
     app.post("/api/automations", off);
     app.patch("/api/automations/:id", off);
+    app.delete("/api/automations/:id", off);
     app.post("/api/automations/:id/enable", off);
     app.post("/api/automations/:id/run-now", off);
     app.post("/api/automations/:id/resolve", off);
@@ -137,6 +138,12 @@ export function registerAutomationsRoutes(app: FastifyInstance, deps: Automation
     } catch (err) {
       return reply.code(err instanceof Error && /Generation veraltet/.test(err.message) ? 409 : 400).send({ error: err instanceof Error ? err.message : String(err) });
     }
+  });
+
+  app.delete("/api/automations/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!service.remove(id)) return reply.code(404).send({ error: "unbekannte automation" });
+    return { deleted: id };
   });
 
   app.post("/api/automations/:id/enable", async (req, reply) => {

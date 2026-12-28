@@ -35,6 +35,7 @@ interface AutomationsFileStat {
  */
 export interface AutomationsIo {
   existsSync(path: string): boolean;
+  rmSync(path: string, opts?: { force?: boolean }): void;
   mkdirSync(path: string, opts?: { recursive?: boolean; mode?: number }): void;
   readFileSyncUtf8(path: string): string;
   writeFileSync(path: string, data: string, opts?: { mode?: number; flush?: boolean }): void;

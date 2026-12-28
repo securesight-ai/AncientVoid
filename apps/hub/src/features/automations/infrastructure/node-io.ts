@@ -10,6 +10,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   truncateSync,
   writeFileSync,
 } from "node:fs";
@@ -19,6 +20,7 @@ import type { AutomationsIo } from "../application/ports.ts";
 export function createNodeAutomationsIo(): AutomationsIo {
   return {
     existsSync,
+    rmSync,
     mkdirSync: (path, opts) => {
       mkdirSync(path, opts);
     },
