@@ -48,6 +48,12 @@ describe("pi todowrite extension (T119.9)", () => {
     expect(load(["read", "todowrite"])).toEqual({});
   });
 
+  it("der Schnipsel nennt den Namen nicht noch einmal — pi druckt ihn dahinter („- todowrite: …“)", () => {
+    const tool = load() as Registered & { promptSnippet?: string };
+    expect(tool.promptSnippet).toBeTruthy();
+    expect(tool.promptSnippet!.toLowerCase().startsWith("todowrite")).toBe(false);
+  });
+
   it("unlesbare todos lassen den vorigen Stand stehen", async () => {
     const tool = load();
     await tool.execute!("c1", { todos: [{ content: "A", status: "completed" }] });

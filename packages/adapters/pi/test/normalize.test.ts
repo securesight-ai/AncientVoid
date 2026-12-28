@@ -53,6 +53,20 @@ describe("pi --mode json stream (BUG-0065)", () => {
     expect(run([line + "\n"])[0]).toMatchObject({ type: "tool_result", payload: { toolUseId: "c1", isError: true, content: "boom" } });
   });
 
+  it("ein Werkzeug mit verdoppeltem Namen („bash.bash“) nennt die Ursache als eigene Meldung; andere Fehler bleiben allein", () => {
+    const zeile = (name: string) => JSON.stringify({ type: "tool_execution_end", toolCallId: "c9", toolName: name, result: { content: [{ type: "text", text: `Tool ${name} not found` }] }, isError: true }) + "\n";
+    const events = run([zeile("bash.bash")]);
+    expect(events[0]).toMatchObject({ type: "tool_result", payload: { isError: true, content: "Tool bash.bash not found" } });
+    expect(events[1]).toMatchObject({
+      type: "system",
+      summary: "pi: Werkzeug „bash.bash“ gibt es nicht — das Modell verdoppelt den Namen; es heißt „bash“",
+      payload: { kind: "pi.toolname_verdoppelt", tool: "bash" },
+    });
+    expect(run([zeile("web_fetch.x")])).toHaveLength(1);
+    // Kein Fehler, kein Befund.
+    expect(run([JSON.stringify({ type: "tool_execution_end", toolCallId: "c9", toolName: "bash", result: { content: [{ type: "text", text: "Tool bash.bash not found" }] } }) + "\n"])).toHaveLength(1);
+  });
+
   it("T119.8: tool_execution_end reicht details des Ergebnisses weiter", () => {
     const line = JSON.stringify({
       type: "tool_execution_end",
