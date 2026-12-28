@@ -37,6 +37,9 @@ describe("acp adapter (T7.2)", () => {
     expect(ACP_PRESETS.omp.command).toEqual(["omp", "acp"]);
     expect(createAdapter({ preset: "omp" }).capabilities().features).toMatchObject({ toolGate: "native", modelChoice: "start" });
     expect(createAdapter({ preset: "copilot" }).capabilities().features.modelChoice).toBe("none");
+    // ADR-0174: nur wer es ausdrücklich sagt, hat kein Aufgaben-Werkzeug.
+    expect(createAdapter({ command: ["freehand", "acp"], planTool: false }).capabilities().features.planReport).toBe(true);
+    expect(createAdapter({ command: ["freehand", "acp"] }).capabilities().features).not.toHaveProperty("planReport");
     expect(createAdapter({ preset: "dsh" }).capabilities().features).toMatchObject({ toolGate: "native", followUp: true, interrupt: true, modelChoice: "start" });
     expect(createAdapter({ command: ["x"], permissions: "reject" }).capabilities().features.toolGate).toBe("allowlist");
     expect(() => createAdapter({})).toThrow("preset");

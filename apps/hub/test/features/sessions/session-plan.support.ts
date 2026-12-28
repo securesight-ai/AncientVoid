@@ -11,7 +11,7 @@ import { SettingsStore } from "../../../src/features/sessions/infrastructure/set
 import { createSessionManager } from "../../support/session-manager.ts";
 
 /** Ein Hub mit einem Adapter, dessen Ereignisse der Test schreibt; `boot` startet ihn auf denselben Daten neu. */
-export async function planSetup(cleanups: (() => Promise<void>)[], { rules = false } = {}) {
+export async function planSetup(cleanups: (() => Promise<void>)[], { rules = false, planReport = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "av-plan-"));
   cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const contexts = new Map<string, AdapterContext>();
@@ -19,7 +19,7 @@ export async function planSetup(cleanups: (() => Promise<void>)[], { rules = fal
   const adapter: Adapter = {
     id: "plan",
     version: "0.0.1",
-    capabilities: () => ({ reasoning: false, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: "none", features: basicFeatures() }),
+    capabilities: () => ({ reasoning: false, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: "none", features: basicFeatures(planReport ? { planReport: true } : {}) }),
     start: async (spec, ctx) => {
       contexts.set(ctx.sessionId, ctx);
       received.push(spec.prompt ?? "");
@@ -39,7 +39,7 @@ export async function planSetup(cleanups: (() => Promise<void>)[], { rules = fal
     const db = new HubDatabase(join(dir, "hub.db"));
     const store = new EventStore(dir);
     const settings = new SettingsStore(db);
-    const sessions = createSessionManager({ db, events: store, adapters: registry, workers: new ProcessRunner(), sessionRules: { enabled: rules, settings } });
+    const sessions = createSessionManager({ db, events: store, adapters: registry, workers: new ProcessRunner(), sessionRules: { enabled: rules, settings, command: "hubctl" } });
     let open = true;
     const close = async () => {
       if (!open) return;

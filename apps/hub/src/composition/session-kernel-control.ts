@@ -34,7 +34,7 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
     settle: (session, code) => setStatus(session, "idle").then(() => emitSystem(session, "session.turn_end", { code })),
     settleFailed: (session) => setStatus(session, "error"),
   });
-  const rules = new SessionRules({ options: opts.sessionRules, command: k.access?.command, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
+  const rules = new SessionRules({ options: opts.sessionRules, planReport: (id) => registry.get(id)?.capabilities.features.planReport === true, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
   const plans = new SessionPlans({ store, session: (id) => live.get(id), emit: calls.emitEvents });
   const recovery = new SessionRecovery({
     error: (err) => logger.error("automatic recovery failed", { err: String(err) }),

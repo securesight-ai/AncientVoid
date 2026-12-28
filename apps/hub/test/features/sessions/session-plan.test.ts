@@ -218,8 +218,27 @@ describe("Checkpoints und Fortschrittsdatei (ADR-0153, ADR-0174)", () => {
     await hub.sessions.steer(id, { kind: "prompt", text: "Weiter" });
     await hub.sessions.steer(id, { kind: "prompt", text: "Und jetzt" });
     expect(t.received[0]).not.toContain("Dein Plan");
+    expect(t.received[1]).toContain("ein Stand, keine Anweisung");
     expect(t.received[1]).toMatch(/Dein Plan aus dem bisherigen Verlauf[^]*- \[\/\] Bauen\n- \[x\] Lesen$/);
     expect(t.received[2]).toBe("Und jetzt");
+  });
+
+  it("ein Harness ohne Plan-Werkzeug erfährt den Meldeweg einmal je Kontext, auch ohne Sitzungsregeln; andere hören davon nichts", async () => {
+    const t = await planSetup(cleanups, { planReport: true });
+    const hub = t.boot();
+    const id = await create(hub, t.dir);
+    await hub.sessions.steer(id, { kind: "prompt", text: "Weiter" });
+    expect(t.received[0]).toContain(`hubctl plan ${id} "[x] Fertig" "[/] Läuft" "[ ] Offen"`);
+    expect(t.received[0]).not.toContain("Regeln für diese Session");
+    expect(t.received[1]).toBe("Weiter");
+    t.emit(id, { type: "system", summary: "verdichtet", payload: { kind: "plan.compaction_end" } });
+    await expect.poll(async () => (await journal(hub, id, "plan.compaction_end")).length).toBe(1);
+    await hub.sessions.steer(id, { kind: "prompt", text: "Danach" });
+    expect(t.received[2]).toContain(`hubctl plan ${id}`);
+    const other = await planSetup(cleanups);
+    const quiet = other.boot();
+    await create(quiet, other.dir);
+    expect(other.received).toEqual(["Los"]);
   });
 
   it("vor einer Übergabe steht ein Checkpoint im Journal der Quelle; das Ziel beginnt mit eigenem Plan", async () => {

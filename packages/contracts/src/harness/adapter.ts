@@ -51,6 +51,7 @@ export interface HarnessFeatures {
   /** ADR-0155 §3 (EPIC-P117): der Adapter liest eine Zweitmeinung isoliert —
    * ohne ausführbare Werkzeuge, ohne Arbeitsbaum. Fehlend heißt aus. */
   isolatedReview?: boolean;
+  planReport?: boolean; // ADR-0174: kein Aufgaben-Werkzeug — der Hub nennt dem Agenten, wie er seinen Plan meldet
 }
 
 /** ADR-0018: a harness that accepts follow-ups and can be stopped, and

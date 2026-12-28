@@ -195,7 +195,7 @@ describe("Sitzungsregeln zustellen (EPIC-P114, ADR-0153)", () => {
     const { SessionRules } = await import("../../../src/features/sessions/application/session-rules.ts");
     const rules = new SessionRules({
       options: { enabled: false, settings: { get: (k) => values.get(k) ?? null, set: (k, v) => void values.set(k, v) } },
-      replay: async () => [], emit: async () => {}, warn: () => {},
+      planReport: () => false, replay: async () => [], emit: async () => {}, warn: () => {},
     });
     expect(rules.view()).toMatchObject({ projects: { "/b": { enabled: true, path: "b.md" } }, invalid: ["/a"] });
     values.set("sessionRules.progressFiles", "{kaputt");

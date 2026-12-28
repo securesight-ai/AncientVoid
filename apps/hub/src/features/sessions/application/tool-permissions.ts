@@ -12,6 +12,8 @@ export interface ToolGate {
   bridge?: (sessionId: string) => Promise<{ mcpConfigPath: string; toolName: string }>;
   /** ADR-0164: der Zugang einer Session, nur für Meldungen ihrer eigenen Arbeit — gehört in die Umgebung jedes Workers. */
   activityToken?: (sessionId: string) => string;
+  /** ADR-0174: die Adresse dieses Hubs, damit die Meldung beim Aussteller des Zugangs ankommt. */
+  hubUrl?: string;
   /** T7.9: labels each tool request before it is shown; never decides. */
   gatekeeper?: { assess(toolName: string, input: Record<string, unknown>, workdir: string | null): Promise<ToolAssessment> };
   /** Hub setting `toolApprovals: "auto"`: every tool request is allowed at once and left as an
@@ -77,6 +79,9 @@ export class ToolPermissions {
     return this.gate.bridge;
   }
 
+  get hubUrl(): string | undefined {
+    return this.gate.hubUrl;
+  }
   get activityToken(): ToolGate["activityToken"] {
     return this.gate.activityToken;
   }

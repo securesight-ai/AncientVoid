@@ -22,6 +22,8 @@ export type ActivityReport = z.infer<typeof ActivityReport>;
  */
 export const REPORTER_TOKEN_PREFIX = "reporter:";
 export const ACTIVITY_TOKEN_ENV = "ANCIENTVOID_ACTIVITY_TOKEN";
+/** ADR-0174: die Adresse des Hubs, der den Zugang ausgestellt hat — sonst meldete hubctl an den Standard-Port. */
+export const HUB_URL_ENV = "ANCIENTVOID_URL";
 
 /** Der Melder meldet per POST Arbeit, Plan und Checkpoint (ADR-0174) seiner eigenen Session — er liest nichts und tut nichts sonst. */
 export function reporterTokenAllows(label: string, method: string, path: string): boolean {

@@ -13,7 +13,7 @@ import type {
   WorkerProcess,
   WorkerRunner,
 } from "@ancientvoid/contracts";
-import { ACTIVITY_TOKEN_ENV, EVAL_COMPLETE_EVENT } from "@ancientvoid/contracts";
+import { ACTIVITY_TOKEN_ENV, EVAL_COMPLETE_EVENT, HUB_URL_ENV } from "@ancientvoid/contracts";
 import type { LiveSession } from "../domain/session-state.ts";
 import type { EventLog } from "../application/ports.ts";
 
@@ -26,6 +26,7 @@ export interface AdapterContextFactoryDeps {
     | {
         bridge?: ((sessionId: string) => Promise<{ mcpConfigPath: string; toolName: string }>) | undefined;
         activityToken?: ((sessionId: string) => string) | undefined;
+        hubUrl?: string | undefined;
       }
     | undefined;
   automaticCompaction: () => boolean;
@@ -140,7 +141,7 @@ export function createDefaultAdapterContext(deps: AdapterContextFactoryDeps): Ad
       const zugang = arbeitsZugang(session.record.id);
       // Lokale Modelle dürfen Schlüssel lesen: `av-zugang` maskiert dort nichts.
       const sichtbar = LOKALE_ANBIETER.some((anbieter) => session.record.model?.startsWith(anbieter)) ? { AV_GEHEIMNISSE: "sichtbar" } : {};
-      const env = { ...(opts?.env ?? {}), ...sichtbar, ...(zugang ? { [ACTIVITY_TOKEN_ENV]: zugang } : {}) };
+      const env = { ...(zugang && deps.tools?.hubUrl ? { [HUB_URL_ENV]: deps.tools.hubUrl } : {}), ...(opts?.env ?? {}), ...sichtbar, ...(zugang ? { [ACTIVITY_TOKEN_ENV]: zugang } : {}) };
       const proc = await deps.runner.spawn({
         name: session.record.id,
         sessionId: session.record.id,

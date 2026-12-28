@@ -55,7 +55,8 @@ describe("Plan und Checkpoint melden", () => {
     expect(await hubctl(id, ["plan", id, "--title", "Umbau", "[x] Lesen", "[/] Bauen", "Prüfen"])).toMatchObject({ code: 0 });
     await until(hub, id, ["Lesen:completed", "Bauen:in_progress", "Prüfen:pending"]);
     expect((await detail(id)).plan).toMatchObject({ sessionId: id, title: "Umbau", tasks: [{ status: "completed", order: 0 }, { status: "in_progress", order: 1 }, { status: "pending", order: 2 }] });
-    await hubctl(id, ["plan", id, "[x] Lesen", "[x] Bauen", "[/] Prüfen"]);
+    // Modelle schreiben gern den Listenstrich mit.
+    expect(await hubctl(id, ["plan", id, "- [x] Lesen", "- [x] Bauen", "* [/] Prüfen"])).toMatchObject({ code: 0 });
     await until(hub, id, ["Lesen:completed", "Bauen:completed", "Prüfen:in_progress"]);
   });
 

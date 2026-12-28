@@ -118,6 +118,8 @@ export const AcpConfig = z.object({
   /** ACP kennt kein Lenken im laufenden Zug. Bietet ein Agent dafür eine Erweiterungsmethode an (`_…`, Parameter wie
    * `session/prompt`), nennt die Config sie hier; erst dann sagt der Adapter `midTurnInput` zu (ADR-0085/0114). */
   steerMethod: z.string().regex(/^_[\w./-]+$/).optional(),
+  /** ADR-0174: `false` für einen Agenten ohne Aufgaben-Werkzeug (FreeHand 0.1.4) — der Hub nennt ihm dann `hubctl plan`. */
+  planTool: z.boolean().default(true),
   /** BUG-0032: silence window within a busy turn before the hub cancels. */
   stuckTurnMs: z.number().int().min(0).default(1_800_000),
   /** ADR-0042/P25: maki dispatcht Commands im getriebenen Modus nur mit der

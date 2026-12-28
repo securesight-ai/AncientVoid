@@ -58,6 +58,8 @@ export interface SessionRulesState {
   version: number;
   rules: boolean;
   progressFile: string | null;
+  /** ADR-0174: dem Agenten fehlt ein Aufgaben-Werkzeug, er kennt den Meldeweg. */
+  planReport?: boolean;
 }
 export type SessionRulesReason = "start" | "compaction" | "new_context" | "changed";
 
@@ -84,8 +86,13 @@ export function sessionRulesText(want: SessionRulesState, last: SessionRulesStat
   } else if (last?.progressFile) {
     parts.push(`[AncientVoid] Dieses Projekt führt \`${last.progressFile}\` nicht mehr als Arbeitsstand. Pflege die Datei nicht weiter.`);
   }
-  if (report && (want.rules || want.progressFile)) {
-    parts.push(`[AncientVoid] Hast du kein Aufgaben-Werkzeug, melde den ganzen Plan so: \`${report.command} plan ${report.sessionId} "[x] Fertig" "[/] Läuft" "[ ] Offen"\``);
+  if (report && (want.planReport || want.rules || want.progressFile)) {
+    const call = `\`${report.command} plan ${report.sessionId} "[x] Fertig" "[/] Läuft" "[ ] Offen"\``;
+    parts.push(
+      want.planReport
+        ? `[AncientVoid] Dieses Harness hat kein Aufgaben-Werkzeug. Hat die Arbeit mehrere Schritte, zeig deinen Plan mit diesem Befehl, vor dem ersten Schritt und nach jedem weiteren, immer mit allen Schritten: ${call}. Für einen einzelnen Schritt brauchst du keinen Plan.`
+        : `[AncientVoid] Hast du kein Aufgaben-Werkzeug, melde den ganzen Plan so: ${call}`,
+    );
   }
   return parts.join("\n\n");
 }

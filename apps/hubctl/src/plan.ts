@@ -33,7 +33,9 @@ async function show(sessionId: string): Promise<void> {
 }
 
 export async function planCommand(args: string[]): Promise<void> {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { title: { type: "string" } } });
+  // „- [x] Text“ ist eine Aufgabe, kein Schalter: der Listenstrich fällt weg.
+  const rowsOnly = args.map((arg) => arg.replace(/^\s*[-*+]\s+(?=\[)/, ""));
+  const { values, positionals } = parseArgs({ args: rowsOnly, allowPositionals: true, options: { title: { type: "string" } } });
   const [sessionId, ...rows] = positionals;
   if (!sessionId) throw new Error(t("plan_usage"));
   if (rows.length === 0) return show(sessionId);

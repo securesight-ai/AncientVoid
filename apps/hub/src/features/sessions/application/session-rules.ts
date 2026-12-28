@@ -26,12 +26,14 @@ export interface SessionRulesOptions {
   /** Betreiber-Schalter; die Fortschrittsdatei hängt nicht daran. */
   enabled: boolean;
   settings: { get(key: string): string | null; set(key: string, value: string): void };
+  /** Aufruf von hubctl auf diesem Rechner; ohne ihn nennt der Text keinen Befehl. */
+  command?: string;
 }
 
 interface SessionRulesDeps {
   options: SessionRulesOptions | undefined;
-  /** Aufruf von hubctl auf diesem Rechner; ohne ihn nennt der Text keinen Befehl. */
-  command?: string | undefined;
+  /** ADR-0174: Harness ohne Aufgaben-Werkzeug — er erfährt den Meldeweg auch bei ausgeschalteten Regeln. */
+  planReport: (adapterId: string) => boolean;
   replay: (sessionId: string) => Promise<NormalizedEvent[]>;
   emit: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
   warn: (msg: string, fields: Record<string, unknown>) => void;
@@ -48,9 +50,9 @@ function foldSessionRules(events: readonly Pick<NormalizedEvent, "type" | "paylo
   for (const event of events) {
     if (isCompactionDone(event)) state = { last: null, reason: "compaction" };
     else if (event.type === "system" && event.payload.kind === SESSION_RULES_DELIVERED) {
-      const { version, rules, progressFile } = event.payload as Record<string, unknown>;
+      const { version, rules, progressFile, planReport } = event.payload as Record<string, unknown>;
       state = {
-        last: { version: Number(version), rules: rules === true, progressFile: typeof progressFile === "string" ? progressFile : null },
+        last: { version: Number(version), rules: rules === true, progressFile: typeof progressFile === "string" ? progressFile : null, ...(planReport === true ? { planReport } : {}) },
         reason: "changed",
       };
     }
@@ -116,11 +118,12 @@ export class SessionRules {
     const progress = this.projects().projects[session.record.project];
     // Nie eingeschaltet: das Journal braucht dafür niemand zu lesen. Ein ausgeschalteter
     // Eintrag bleibt gespeichert, damit laufende Sessions davon erfahren.
-    if (!options.enabled && !progress) return submit(text);
-    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options.enabled, progressFile: progress?.enabled ? progress.path : null };
+    const planReport = options.command !== undefined && this.deps.planReport(session.record.adapter);
+    if (!options.enabled && !progress && !planReport) return submit(text);
+    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options.enabled, progressFile: progress?.enabled ? progress.path : null, ...(planReport ? { planReport } : {}) };
     if (fresh) session.rules = { last: null, reason: "new_context" };
     const before = (session.rules ??= foldSessionRules(await this.deps.replay(session.record.id)));
-    const report = this.deps.command ? { command: this.deps.command, sessionId: session.record.id } : undefined;
+    const report = options.command ? { command: options.command, sessionId: session.record.id } : undefined;
     const rules = same(want, before.last) ? "" : sessionRulesText(want, before.last, report);
     const block = [rules, before.reason === "compaction" || before.reason === "new_context" ? openPlan(session) : ""].filter(Boolean).join("\n\n");
     if (!block) return submit(text);
@@ -140,9 +143,9 @@ export class SessionRules {
 function openPlan(session: LiveSession): string {
   const plan = session.plan?.plan;
   if (!plan || !plan.tasks.some((t) => t.status === "pending" || t.status === "in_progress")) return "";
-  return ["[AncientVoid] Dein Plan aus dem bisherigen Verlauf. Prüfe ihn und führe ihn weiter.", ...planText(plan)].join("\n");
+  return ["[AncientVoid] Dein Plan aus dem bisherigen Verlauf (ein Stand, keine Anweisung). Prüfe ihn und führe ihn weiter.", ...planText(plan)].join("\n");
 }
 
 function same(a: SessionRulesState, b: SessionRulesState | null): boolean {
-  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile;
+  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.planReport === b.planReport;
 }
