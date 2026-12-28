@@ -28,6 +28,11 @@ describe("chat: die Vorschlagszeile des Modells (domain)", () => {
     expect(mitten.text).toContain("Folgefragen: Eine? | Zwei?");
   });
 
+  it("zeigt dieselbe Frage nicht zweimal", () => {
+    const got = splitFollowUpLine("Antwort.\nFolgefragen: Wie oft gießen? | wie oft gießen? | Wann düngen?");
+    expect(got.suggestions).toEqual(["Wie oft gießen?", "Wann düngen?"]);
+  });
+
   it("erkennt die englische Form ebenfalls", () => {
     const got = splitFollowUpLine("An answer.\nFollow-ups: Which one first? | What does it cost?");
     expect(got.suggestions).toEqual(["Which one first?", "What does it cost?"]);

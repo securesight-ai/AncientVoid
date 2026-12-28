@@ -45,10 +45,18 @@ export function splitFollowUpLine(text: string): SplitAnswer {
   const prefix = PREFIXES.find((p) => lowered.startsWith(p));
   if (!prefix) return { text, suggestions: [] };
   const parts = line.slice(prefix.length);
+  const seen = new Set<string>();
   const suggestions = parts
     .split(/\s*\|\s*/g)
     .map(clean)
-    .filter((piece) => piece !== "")
+    .filter((piece) => {
+      if (piece === "") return false;
+      const key = piece.toLocaleLowerCase();
+      // Dieselbe Frage zweimal zu zeigen ist Rauschen — und gibt der Fläche zwei gleiche Knöpfe.
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .slice(0, MAX_SUGGESTIONS);
   if (suggestions.length === 0) return { text, suggestions: [] };
   const rest = [...lines.slice(0, index), ...lines.slice(index + 1)].join("\n").trimEnd();
