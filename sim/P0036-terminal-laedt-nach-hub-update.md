@@ -1,7 +1,7 @@
 ---
 id: P0036
 title: Terminal lädt nach Hub-Update nicht: alter Chunk kommt als index.html zurück
-status: open
+status: solved
 area: pwa
 opened: 2026-12-28
 updated: 2026-12-28
@@ -26,6 +26,16 @@ superseded_by:
   - **Result:** 200 `text/html; charset=utf-8`, wie erwartet
   - **Decision:** open (Fix noch nicht gebaut)
   - **Evidence:** curl gegen 127.0.0.1:7373; `apps/hub/src/composition/app-static.ts`, `apps/pwa/src/features/terminal/presentation/TerminalEntry.tsx`, `apps/pwa/public/sw.js`
+
+- V2 2026-12-28
+  - **Context:** Branch fix/terminal-chunk-nach-update, E2E-Test-Hub (Playwright, desktop und mobile)
+  - **Change:** Hub 404 für fehlende /assets/*; SW ohne HTML unter Asset-Adressen, bei 404 die gecachte Fassung, Cache v7; Terminal im Leerlauf vorladen (requestIdleCallback, spätestens 3 s); bei Fehlschlag einmal selbst neu laden (Sperre 60 s)
+  - **Why:** V1
+  - **Hypothesis:** Ist das Terminal vor dem Update im Speicher, braucht ein alter Tab die gelöschte Datei nicht mehr
+  - **Expected (before the test):** neuer E2E-Fall „Tab von vor dem Hub-Update“ rot ohne Vorladen, grün mit; 404-Unit-Test grün
+  - **Result:** wie erwartet: ohne Vorladen 1 von 1 rot, mit Vorladen 4 von 4 grün (beide Fälle, beide Ansichten); app-compression.test.ts 4 von 4
+  - **Decision:** adopted
+  - **Evidence:** e2e/specs/terminal.spec.ts, apps/hub/test/app-compression.test.ts, Commit 8843fc385
 
 <!-- Next attempt; replace this comment with it:
 - V1 YYYY-MM-DD
