@@ -77,8 +77,8 @@ liest der Hub nicht aus.
 "sessionRules": { "enabled": true }   // Standard: false
 ```
 
-Eingeschaltet gibt der Hub jeder Session fünf kurze Regeln mit: Belege nennen,
-Ungeprüftes offen sagen, nichts erfinden. Sie kommen mit der ersten Nachricht und
+Eingeschaltet gibt der Hub jeder Session sechs kurze Regeln mit: Belege nennen,
+Ungeprüftes offen sagen, nichts erfinden, mehrschrittige Arbeit als Plan führen. Sie kommen mit der ersten Nachricht und
 erneut, wenn der Anbieter den Kontext verdichtet hat. Den Wortlaut zeigt die PWA
 unter Einstellungen → Sitzungsregeln, dazu `GET /api/settings/session-rules` und
 [ADR-0153](adr/0153-sitzungsregeln-und-fortschrittsdatei.md).
@@ -86,7 +86,11 @@ unter Einstellungen → Sitzungsregeln, dazu `GET /api/settings/session-rules` u
 Unabhängig davon kann jedes Projekt eine Fortschrittsdatei mit frei gewähltem
 Pfad führen. Sie wird in der PWA am selben Ort gesetzt, am Handy und am PC, oder
 über `PUT /api/settings/session-rules`; nicht in dieser Datei. Einträge werden
-dort ausgeschaltet, nicht gelöscht.
+dort ausgeschaltet, nicht gelöscht. Der Agent aktualisiert sie an Checkpoints, nicht
+bei jeder erledigten Aufgabe; `hubctl checkpoint <session> --note … --section …` ersetzt
+dabei genau einen Abschnitt, ohne den einer anderen Session zu verlieren
+([ADR-0174](adr/0174-arbeitsplan-der-session-faltet-der-hub-aus.md)). Hat der Agent nach einer
+Verdichtung noch einen offenen Plan, bekommt er ihn mit der nächsten Nachricht zurück.
 
 ## Zweitmeinung (`secondOpinionTimeoutMinutes`)
 

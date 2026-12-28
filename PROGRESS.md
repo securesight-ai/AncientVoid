@@ -29,6 +29,13 @@ BUG-0499: Der Wiederanlauf beendete bei Manifest-Freigabe und externer Hintergru
 Rechner-Neustart hing eine offene Freigabe für immer. Regel seitdem: Kein Zweig übergeht einen lebenden Worker, ohne
 Worker wird fortgesetzt. Wächter: `e2e/specs/recovery-sessions.spec.ts`. Der laufende Hub hat den Stand noch nicht.
 
+## Arbeitsplan der Session (28.12.2026, `sim/P0027`, ADR-0174)
+
+Gebaut auf `feat/session-fortschritt`, noch nicht gemergt: Der Hub kennt den Plan jeder Session und zeigt ihn nach Zugende,
+Verdichtung und Neustart. Claude Code und pi sind live geprüft, Codex und OpenCode nur am Protokoll, Cursor ohne Mitschnitt.
+Neu sind `hubctl plan` und `hubctl checkpoint`; Letzteres ersetzt hier genau einen Abschnitt. Der Wortlaut der Sitzungsregeln
+(Fassung 2) braucht einen menschlichen Blick.
+
 ## Offen
 
 - E2E läuft für main nur noch im Nightly. Ein Hänger in #1889 fiel erst im vollen E2E-Lauf auf, nicht in Unit-Tests.

@@ -54,6 +54,7 @@ Immediate-Crash geschoben; auf dem CI-Runner gilt 1 (ADR-0049).
 | `DATEI` | legt `e2e-change.txt` im Arbeitsverzeichnis an |
 | `WARTE<n>` | antwortet erst nach n Sekunden (Zug überlebt einen Hub-Kill) |
 | `PLAN` | To-do-Liste über `todowrite`, 1 von 4 erledigt (Fortschritt/ETA) |
+| `AUFGABEN` | nur `claude`: drei Aufgaben mit `TaskCreate`/`TaskUpdate`, je Zug ein Schritt weiter (ADR-0174) |
 | `KONTINGENT` | z.ai-Fehler „Usage limit reached for 5 hour … reset at …“, Exit 1 |
 | `SERVERFEHLER` | OpenCodes „UnknownError: Unexpected server error“ (echte Zeile vom 2026-09-23), Exit 1 |
 | `--session <id>` | setzt die Session fort, Antwort endet auf `(fortgesetzt)` |

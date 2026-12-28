@@ -77,3 +77,10 @@ oder `errorMessage`. Claude, Codex, ACP und Pi halten das schon ein.
 - Wird ein Eintrag gelöscht statt ausgeschaltet und sind die Regeln aus, erfährt
   eine laufende Session nicht, dass die Datei nicht mehr geführt wird. Die
   Oberfläche schaltet deshalb aus, statt zu löschen.
+
+## Nachtrag 28.12.2026: Fassung 2 (ADR-0174)
+
+Der Wortlaut hat eine sechste Regel: „Hat die Arbeit mehrere Schritte, führe sie als Plan in deinem Aufgaben-Werkzeug und
+halte den Status aktuell.“ Der Text zur Fortschrittsdatei nennt jetzt die Checkpoints, den Umgang mit anderen Sessions
+und die Orte `sim/` und ADR. Nach Verdichtung oder Neubeginn hängt der Hub den offenen Plan an. Laufende Sessions
+bekommen die neue Fassung mit der nächsten Nachricht. Die Schalter bleiben, wie sie sind.
