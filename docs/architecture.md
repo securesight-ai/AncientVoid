@@ -2,7 +2,7 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-27. Zielbild und Durchsetzung:
+Stand: 2026-12-28 (Drift-Review: Ordner, Pakete und genannte Dateien gegen den Baum geprüft). Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
@@ -180,7 +180,7 @@ Decorators/Container. Details: EPIC-P101 §3.8. Der frühere Routen-Kontext
 Modulvariablen, sondern in einem Preact-Context. `create<F>Feature(deps)` baut den
 `<F>Frame` und liefert `Provider` und `frame`; `app/wire-frame.ts` sammelt die
 Provider (`app/frame-providers.ts`) und setzt sie einmal an der App-Wurzel
-(`main.tsx`). Komponenten und Hooks lesen den Frame über `use<F>Frame()`
+(`app/main.tsx`). Komponenten und Hooks lesen den Frame über `use<F>Frame()`
 (`application/frame-context.ts`). Ergebnis: je App-Instanz eigener Zustand, kein
 Modulspeicher, keine Nachinjektion.
 
