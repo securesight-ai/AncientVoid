@@ -50,6 +50,15 @@ describe("useEvoWarm", () => {
     view.unmount();
   });
 
+  it("zeigt nach einem Fehler die alte Phase nicht mehr (BUG-0500)", async () => {
+    const warmEvo = vi.fn(async () => stream({ line: "Warte auf die Speicherprüfung" }, { error: "kein Speicher" }));
+    const view = renderHook(() => useEvoWarm(fake({ warmEvo }), "av-evo/qwen"));
+    await settle();
+    await settle();
+    expect(view.rerender()).toMatchObject({ error: "kein Speicher", line: "" });
+    view.unmount();
+  });
+
   it("bricht den Aufruf beim Unmount ab", async () => {
     let signal: AbortSignal | undefined;
     const warmEvo = vi.fn((_m: string, s: AbortSignal) => {
