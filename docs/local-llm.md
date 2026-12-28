@@ -216,6 +216,8 @@ sonst fallen kurze Anfragen zwischen zwei Abfragen. Ohne Zähler nutzt der Hub-S
 Decode-tokens/s. Systemmetriken kommen vom Hub auf dem KI-Host
 (`hostProbe`); der Home-Hub merged Peer-Reports (`mergePeers`, Default an).
 
+Adressen zum KI-Host laufen über NetBird (`*.netbird.selfhosted`); Tailscale ist nur der Ersatzweg.
+
 Bewusst manuell auf dem Peer (User `securesight` / laufender Hub-Prozess):
 
 ```json
@@ -224,7 +226,7 @@ Bewusst manuell auf dem Peer (User `securesight` / laufender Hub-Prozess):
   "mergePeers": true,
   "probeKnown": true,
   "servers": [{
-    "url": "http://100.65.133.28:8100/v1",
+    "url": "http://evox2-securesight.netbird.selfhosted:8100/v1",
     "label": "halogen",
     "apiKeyFile": "~/.config/ancientvoid/evox2.key",
     "halogenLog": "~/.local/state/llama-server/halogen.log"
