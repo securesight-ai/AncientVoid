@@ -11,13 +11,12 @@
 | Test-Hub-Start je E2E-Test (Median, Platte) | 2,0 s | 1,35 s | `sim/P0012` |
 
 Verworfen: `TMPDIR` im RAM für Vitest in CI (4 %, `sim/P0013`), Trace und Video im Nightly aus (`sim/P0014`),
-Vorlage für die Testwelten der Dark-Loop-Tests (Aufbau höchstens 12 % der `git`-Aufrufe der größten Datei).
+Vorlage für die Testwelten der Dark-Loop-Tests (Aufbau höchstens 12 % der `git`-Aufrufe der größten Datei),
+Nachladen selten geöffneter PWA-Seiten (PR #1889): Die App muss ohne Netz funktionieren (`sim/P0018`).
 Mehr E2E-Worker im Nightly ist nicht gemessen.
 
 ## Offen
 
-- PR #1889 (Entwurf): Startbündel der PWA −19 %, Start rund 7 % schneller, knapp unter der eigenen Schwelle
-  (`sim/P0018` auf dem Zweig). Entscheidung beim Eigentümer.
 - E2E läuft für main nur noch im Nightly. Ein Hänger in #1889 fiel erst im vollen E2E-Lauf auf, nicht in Unit-Tests.
   Ein roter Nightly braucht jemanden, der ihn liest.
 - Im Hub-Profil bleiben `tmux list-sessions` und die `git`-Messung des Arbeitsstands die größten Posten, bei 15 % Last.
