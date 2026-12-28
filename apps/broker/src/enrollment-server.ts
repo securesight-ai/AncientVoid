@@ -13,7 +13,7 @@ const origins = pairs.map((pair) => ({ dir, entry: new URL(pair.origin), hub: ne
 // One listener per address and port; two origins may share one, the Host header tells them apart.
 const listeners = new Map<string, { address: string; port: number }>();
 for (const { entry } of origins) {
-  // One host with another port is enough: cookies are not isolated by port, and this origin sets none.
+  // One host with another port is enough: cookies are not isolated by port, and this origin sets none (ADR-0170).
   if (!entry.port || Number(entry.port) < 1024) throw new Error("Port ab 1024 erforderlich");
   const addresses = await entryHosts(entry.hostname);
   if (addresses.length === 0) throw new Error(`Host der Eingabe-Origin nicht auflösbar: ${entry.hostname}`);

@@ -1,9 +1,10 @@
 import { test, expect } from "vitest";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { DEVICE_RULE_PORTS, readConfig } from "../src/config.ts";
-import { createAccess, enroll, EntryError, missing, type NewAccess } from "../src/enrollment.ts";
+import { createAccess, createDeviceAccess, deleteDeviceAccess, enroll, EntryError, listDeviceRules, missing, overwriteValue, ruleTarget, updateDeviceAccess, askUnlockSocket, type NewAccess } from "../src/enrollment.ts";
 
 async function fixture(rules: object = { http: {} }, secrets = ""): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "av-enroll-"));
@@ -147,6 +148,89 @@ test("a port that another device rule already took retires the later one", async
     // A new access skips the port of the device rule in force.
     expect(await createAccess(dir, NEW)).toEqual({ name: "github-api", port: DEVICE_RULE_PORTS.first + 1 });
   } finally { await wipe(dir); }
+});
+
+test("admin tier: ssh, postgres and sudo device rules are created, listed, updated and deleted", async () => {
+  const dir = await fixture();
+  try {
+    const ssh = await createDeviceAccess(dir, { kind: "ssh", name: "evo", reason: "SSH", origin: "hub", rule: { host: "evo.example.org", user: "silenttz", secret: "EVO_KEY" }, value: "ssh-key" });
+    expect(ssh.kind).toBe("ssh");
+    expect((await readConfig(dir)).rules.ssh.get("evo")?.host).toBe("evo.example.org");
+    expect((await readConfig(dir)).secrets.get("EVO_KEY")).toBe("ssh-key");
+    await createDeviceAccess(dir, { kind: "postgres", name: "db", reason: "DB", origin: "hub", rule: { host: "db.example.org", dbPort: 5432, user: "av", database: "av", secret: "DB_PASS" }, value: "db-pass" });
+    expect((await readConfig(dir)).rules.postgres.get("db")?.port).toBe(DEVICE_RULE_PORTS.first);
+    await createDeviceAccess(dir, { kind: "sudo", name: "restart", reason: "Dienst", origin: "hub", rule: { command: ["/usr/bin/systemctl", "--no-pager", "restart", "ancientvoid-broker"] } });
+    expect((await readConfig(dir)).rules.sudo.get("restart")?.command).toEqual(["/usr/bin/systemctl", "--no-pager", "restart", "ancientvoid-broker"]);
+    expect((await listDeviceRules(dir)).map(({ name, kind, rule, reason }) => [name, kind, ruleTarget(rule), reason])).toEqual([
+      ["db", "postgres", "db.example.org:5432/av", "DB"],
+      ["evo", "ssh", "silenttz@evo.example.org:22", "SSH"],
+      ["restart", "sudo", "/usr/bin/systemctl --no-pager restart ancientvoid-broker", "Dienst"],
+    ]);
+    // Update keeps the kind and overwrites the value.
+    await updateDeviceAccess(dir, "evo", { kind: "ssh", name: "evo", reason: "SSH", origin: "hub", rule: { host: "evo2.example.org", user: "silenttz", secret: "EVO_KEY" }, value: "new-key" });
+    expect((await readConfig(dir)).rules.ssh.get("evo")?.host).toBe("evo2.example.org");
+    expect((await readConfig(dir)).secrets.get("EVO_KEY")).toBe("new-key");
+    await expect(updateDeviceAccess(dir, "evo", { kind: "postgres", name: "evo", reason: "x", origin: "hub", rule: { host: "h", user: "u", database: "d", secret: "S" }, value: "v" })).rejects.toBeInstanceOf(EntryError);
+    await expect(updateDeviceAccess(dir, "fehlt", { kind: "ssh", name: "fehlt", reason: "x", origin: "hub", rule: { host: "h", user: "u", secret: "S" }, value: "v" })).rejects.toBeInstanceOf(EntryError);
+    // Delete removes rule and value.
+    expect(await deleteDeviceAccess(dir, "evo")).toEqual({ name: "evo", kind: "ssh" });
+    expect((await readConfig(dir)).rules.ssh.has("evo")).toBe(false);
+    expect((await readConfig(dir)).secrets.has("EVO_KEY")).toBe(false);
+    // Overwrite only touches mobile/ values.
+    await overwriteValue(dir, "DB_PASS", "rotiert");
+    expect((await readConfig(dir)).secrets.get("DB_PASS")).toBe("rotiert");
+    // A sudo rule that would hand out a root shell is refused.
+    await expect(createDeviceAccess(dir, { kind: "sudo", name: "shell", reason: "x", origin: "hub", rule: { command: ["/bin/bash"] } })).rejects.toBeInstanceOf(EntryError);
+  } finally { await wipe(dir); }
+});
+
+test("admin tier: a value stays while another rule needs it, and only values of this page are replaced", async () => {
+  const dir = await fixture({ http: { dienst: { port: 17390, upstream: "http://127.0.0.1:19000", secret: "GETEILT" } } }, "FEST=aus-der-datei\n");
+  try {
+    await enroll(dir, "GETEILT", "gemeinsam");
+    await writeFile(join(dir, "mobile", "rule-zwei.json"), JSON.stringify({ kind: "ssh", rule: { host: "h.example.org", user: "u", secret: "GETEILT" } }));
+    await deleteDeviceAccess(dir, "zwei");
+    expect((await readConfig(dir)).secrets.get("GETEILT")).toBe("gemeinsam");
+    for (const name of ["FEST", "FEHLT", "../rules.json", "rule-zwei.json", ""]) await expect(overwriteValue(dir, name, "neu"), name).rejects.toBeInstanceOf(EntryError);
+    for (const name of ["../../x", "fehlt", ""]) await expect(deleteDeviceAccess(dir, name), name).rejects.toBeInstanceOf(EntryError);
+    expect((await readConfig(dir)).secrets.get("FEST")).toBe("aus-der-datei");
+  } finally { await wipe(dir); }
+});
+
+test("admin tier: an update keeps port and value, and refuses another name for the value", async () => {
+  const dir = await fixture();
+  try {
+    const rule = { upstream: "https://api.example.org", secret: "API_KEY", paths: ["/v1"] };
+    await createDeviceAccess(dir, { kind: "http", name: "api", reason: "", origin: "hub", rule, value: "eins" });
+    const port = (await readConfig(dir)).rules.http.get("api")!.port;
+    await updateDeviceAccess(dir, "api", { kind: "http", name: "api", reason: "", origin: "hub", rule: { ...rule, paths: ["/v2"] } });
+    const config = await readConfig(dir);
+    expect(config.rules.http.get("api")).toMatchObject({ port, paths: ["/v2"] });
+    expect(config.secrets.get("API_KEY")).toBe("eins");
+    await expect(updateDeviceAccess(dir, "api", { kind: "http", name: "api", reason: "", origin: "hub", rule: { ...rule, secret: "ANDERER" } })).rejects.toBeInstanceOf(EntryError);
+    expect(ruleTarget((await listDeviceRules(dir))[0]!.rule)).toBe("https://api.example.org");
+  } finally { await wipe(dir); }
+});
+
+test("the password goes to the socket of the root unit; only its yes counts, silence is an error", async () => {
+  const dir = await fixture();
+  const path = join(dir, "unlock.sock");
+  const asked: string[] = [];
+  const server = createServer((socket) => socket.once("data", (line) => {
+    asked.push(String(line));
+    socket.end(String(line) === "Schlehe 1903\n" ? "ja\n" : String(line) === "stumm\n" ? "" : "nein\n");
+  }));
+  try {
+    await new Promise<void>((resolve) => server.listen(path, resolve));
+    const check = askUnlockSocket(path);
+    expect(await check("Schlehe 1903")).toBe(true);
+    expect(await check("falsch")).toBe(false);
+    await expect(check("stumm")).rejects.toThrow("antwortet nicht");
+    // A second line would be a second password; it is never sent.
+    for (const bad of ["", "Schlehe 1903\nx", "x".repeat(513)]) expect(await check(bad)).toBe(false);
+    expect(asked).toEqual(["Schlehe 1903\n", "falsch\n", "stumm\n"]);
+    await expect(askUnlockSocket(join(dir, "fehlt.sock"))("x")).rejects.toThrow("ENOENT");
+  } finally { server.close(); await wipe(dir); }
 });
 
 test("if the value cannot be stored, the new rule is taken back", async () => {

@@ -3,10 +3,14 @@
 // submits; the value stands in the form alone and never leaves this origin except to `mobile/`.
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createAccess, enroll, EntryError, missing } from "./enrollment.ts";
+import { askUnlockSocket, createAccess, enroll, EntryError, missing, type PasswordCheck } from "./enrollment.ts";
+import { adminAction, adminPage, unlockForm } from "./entry-admin.ts";
+import { escape } from "./entry-html.ts";
 
 export interface EntryOrigin {
   dir: string;
+  /** Checks the password of the admin tier; without it the root unit behind the socket is asked. */
+  check?: PasswordCheck;
   entry: URL;
   hub: URL;
 }
@@ -24,8 +28,25 @@ interface Shown {
   origin: "hub" | "agent";
 }
 
-const SIGNS: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escape = (text: string): string => text.replace(/[&<>"']/g, (sign) => SIGNS[sign]!);
+/**
+ * Admin tier (ADR-0170): the password of the hub account opens the full form for 15 minutes. The
+ * unlock travels as a hidden field of this page, not as a cookie: a cookie would also be sent to
+ * the hub on another port of the same host.
+ */
+const ADMIN_TTL_MS = 15 * 60 * 1000;
+const adminTokens = new Map<string, number>();
+let failures: number[] = [];
+
+function unlocked(token: string): boolean {
+  for (const [known, expiry] of adminTokens) if (expiry < Date.now()) adminTokens.delete(known);
+  return adminTokens.has(token);
+}
+
+/** Five wrong passwords, no matter from which device, close the unlock for a minute. */
+function tooManyFailures(): boolean {
+  failures = failures.filter((at) => at > Date.now() - 60_000);
+  return failures.length >= 5;
+}
 
 export async function handleEntry(req: IncomingMessage, res: ServerResponse, origin: EntryOrigin): Promise<void> {
   const nonce = randomBytes(16).toString("base64");
@@ -42,14 +63,8 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
   if (req.headers.host !== origin.entry.host || req.url?.split("?")[0] !== "/") return reply(404, "<p>Unbekannt</p>");
   try {
     if (req.method === "GET") {
-      const names = await missing(origin.dir);
-      // Names are validated identifiers from the root-owned rules file.
-      const fill = names.length
-        ? '<h2>Offenen Zugang hinterlegen</h2><form method="post" autocomplete="off"><input type="hidden" name="kind" value="fill"><label>Zugang <select name="name">' +
-          names.map(name => `<option>${escape(name)}</option>`).join("") +
-          '</select></label><p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p><button>Sicher hinterlegen</button></form>'
-        : "<p>Keine offenen Zugänge für eingerichtete Dienste.</p>";
-      return reply(200, `<h2>Zugang anlegen</h2><p>Hier hinterlegst du einen Schlüssel, den ein Agent braucht. Der Wert geht nur an diese Seite und wird geschützt gespeichert — er steht nie im Chat. Den Wert bekommst du nur vom Dienst, der ihn ausgestellt hat.</p>${form()}${fill}`, fillScript(FRAGMENT));
+      const fill = await fillForm(origin.dir);
+      return reply(200, `<h2>Zugang anlegen</h2><p>Hier hinterlegst du einen Schlüssel, den ein Agent braucht. Der Wert geht nur an diese Seite und wird geschützt gespeichert — er steht nie im Chat. Den Wert bekommst du nur vom Dienst, der ihn ausgestellt hat.</p>${form()}${fill}${unlockForm()}`, fillScript(FRAGMENT));
     }
     if (req.method !== "POST" || req.headers.origin !== origin.entry.origin || req.headers["content-type"] !== "application/x-www-form-urlencoded") return reply(403, "<p>Abgelehnt</p>");
     let body = "";
@@ -60,6 +75,32 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
     }
     const fields = new URLSearchParams(body);
     const fillName = fields.get("name") ?? "";
+    if (fields.get("kind") === "unlock") {
+      if (tooManyFailures()) return reply(429, `<p role="alert">Zu viele Versuche. Bitte eine Minute warten.</p>${unlockForm()}`);
+      let right: boolean;
+      try {
+        right = await (origin.check ?? askUnlockSocket())(fields.get("password") ?? "");
+      } catch (err) {
+        console.error(`entry: ${(err as Error).message}`);
+        return reply(503, `<p role="alert">Die Passwortprüfung antwortet nicht, dein Passwort wurde nicht geprüft. Am Rechner hilft: <code>systemctl status ancientvoid-unlock.socket</code></p>${unlockForm()}`);
+      }
+      if (!right) {
+        failures.push(Date.now());
+        return reply(401, `<p role="alert">Passwort falsch.</p>${unlockForm()}`);
+      }
+      failures = [];
+      const token = randomBytes(32).toString("hex");
+      adminTokens.set(token, Date.now() + ADMIN_TTL_MS);
+      console.error("entry: admin unlocked");
+      return reply(200, await adminPage(origin.dir, token));
+    }
+    if (fields.get("kind")?.startsWith("admin-")) {
+      const token = fields.get("admin") ?? "";
+      if (!unlocked(token)) return reply(403, `<p role="alert">Die Freischaltung ist abgelaufen. Es wurde nichts geändert.</p>${unlockForm()}`);
+      const done = await adminAction(origin.dir, fields);
+      const notice = `<p role="${done.ok ? "status" : "alert"}">${escape(done.text)}</p>`;
+      return reply(done.ok ? 200 : 400, notice + await adminPage(origin.dir, token), done.ok ? told({ source: "av-entry", type: "access.stored", name: done.name }, origin.hub.origin) : "");
+    }
     if (fields.get("kind") === "new") {
       const shown: Shown = {
         name: fillName,
@@ -104,8 +145,23 @@ const STYLE = `
   input,textarea,select{margin-top:.25rem;background:Field;color:FieldText}
   button{font-weight:600;background:#3755ba;color:white;border:0;cursor:pointer}
   :focus-visible{outline:3px solid Highlight;outline-offset:2px}
+  details{margin:0 0 .75rem}
+  summary{cursor:pointer;padding:.65rem 0;font-weight:600;overflow-wrap:anywhere}
+  details form+form{margin-top:.75rem}
+  .danger{background:#b3261e}
+  [type=checkbox]{width:auto}
+  [role=status]{border-inline-start:4px solid #2e7d32;padding-inline-start:.75rem}
   [role=alert]{border-inline-start:4px solid #d97706;padding-inline-start:.75rem}
 `;
+
+async function fillForm(dir: string): Promise<string> {
+  const names = await missing(dir);
+  if (!names.length) return "<p>Keine offenen Zugänge für eingerichtete Dienste.</p>";
+  // Names are validated identifiers from the root-owned rules file.
+  return '<h2>Offenen Zugang hinterlegen</h2><form method="post" autocomplete="off"><input type="hidden" name="kind" value="fill"><label>Zugang <select name="name">' +
+    names.map(name => `<option>${escape(name)}</option>`).join("") +
+    '</select></label><p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p><button>Sicher hinterlegen</button></form>';
+}
 
 function form(): string {
   return '<form method="post" autocomplete="off"><input type="hidden" name="kind" value="new"><input type="hidden" name="origin" value="agent"><input type="hidden" name="reason">' +
