@@ -13,6 +13,9 @@
 # Aufbau: „@@ <Abschnitt>“ leitet einen Abschnitt ein, die Zeilen darunter gehören dazu; Felder trennt „|“.
 # „! <Meldung>“ in einem Abschnitt heißt: diese Quelle ist hier nicht lesbar — der Hub zeigt die Meldung,
 # statt eine 0 zu behaupten. Was find nicht lesen darf, fehlt in den Dateilisten; die Zahl steht als Meldung.
+#
+# Wo die Backups ihre Stempel hinterlassen, steht in ~/.config/ancientvoid/netz-stempel: je Zeile die Kennung
+# des Backups und der Pfad seiner Stempel-Datei. Fehlt die Liste, meldet der Host schlicht keinen Stempel.
 
 # Nur die Werkzeuge des Systems: was ein Nutzer-Pfad voranstellt, entscheidet nicht, was hier läuft.
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -201,15 +204,22 @@ echo "@@ dateisystem/mdstat"
 # Fehlt die Datei, hat der Host kein RAID-Subsystem — der Abschnitt bleibt leer.
 [ -r /proc/mdstat ] && grep -v '^$' /proc/mdstat | head -n "$NETZ_MAX_ZEILEN"
 
+# Die Stempel-Liste auf dem Host: je Zeile „<kennung> <pfad>“, leer oder mit # beginnt ein Kommentar. Die Kennung
+# ist der Name des Backups im Soll; die Zeit der Datei ist der letzte Erfolg, ihre Größe der Stand eines Dumps.
 if [ -r "$NETZ_STEMPEL" ]; then
-  while read -r kennung pfad rest; do
-    case "$kennung" in ''|'#'*) continue ;; esac
+  while IFS= read -r zeile; do
+    case "$zeile" in ''|'#'*) continue ;; esac
+    kennung=${zeile%% *}
+    pfad=${zeile#* }
+    [ "$pfad" != "$zeile" ] || continue
     case "$kennung" in *[!A-Za-z0-9_.-]*) echo "@@ stempel/fehler"; meldung "ungültige Kennung: $kennung"; continue ;; esac
-    [ -n "$pfad" ] || continue
     echo "@@ stempel/$kennung"
     if [ -e "$pfad" ]; then
+      _groesse=$(stat -c %s "$pfad" 2>/dev/null || printf -- -)
       echo "zeit=$(stat -c %Y "$pfad" 2>/dev/null || printf -- -)"
-      head -c 200 "$pfad" 2>/dev/null | head -n 1
+      echo "groesse=$_groesse"
+      # Den Inhalt nur kleiner Dateien: ein Stempel trägt einen Hash oder Stand, ein Dump ist ein Archiv.
+      [ "$_groesse" -le 1024 ] 2>/dev/null && head -c 200 "$pfad" 2>/dev/null | head -n 1
     else meldung "Datei nicht vorhanden: $pfad"; fi
   done < "$NETZ_STEMPEL"
 fi

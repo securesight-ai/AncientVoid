@@ -3,7 +3,7 @@
  * Ein Eintrag ist eine Transaktion: Abzug, Dienste, Sockets und Stempel eines Hosts stehen zusammen oder gar nicht.
  */
 import type { NetzDienstArt, NetzDienstStatus } from "@ancientvoid/contracts";
-import type { Abzug, NetzDienstStand, RaidFehler, Socket } from "../domain/abzug.ts";
+import type { Abzug, NetzDienstStand, RaidFehler, Socket, StempelZeile } from "../domain/abzug.ts";
 import type { NetzStore } from "../application/ports.ts";
 import { container, einheiten, raid, sockets, stempel } from "./abzug.ts";
 import { dienststaende } from "../domain/dienste.ts";
@@ -62,6 +62,11 @@ const alsRaidFehler = (row: unknown): RaidFehler => {
   return { name: r.name, ebene: r.ebene, aktive: r.aktive, mitglieder: r.mitglieder, defekt: true, seitMs: r.seit_ms };
 };
 
+const alsStempel = (row: unknown): StempelZeile => {
+  const r = row as { kennung: string; zeit_ms: number | null; bytes: number | null; inhalt: string | null; fehler: string | null };
+  return { kennung: r.kennung, zeitMs: r.zeit_ms, bytes: r.bytes, inhalt: r.inhalt, fehler: r.fehler };
+};
+
 /** Der Abzug als JSON: die Abschnitte werden Liste, draus wird beim Lesen wieder die Map. */
 const abzugAlsText = (abzug: Abzug): string => JSON.stringify({ ...abzug, abschnitte: [...abzug.abschnitte] });
 
@@ -92,8 +97,9 @@ export function createSqliteNetzStore(db: NetzDb): NetzStore {
   const socketLesen = db.prepare("SELECT protokoll, adresse, port, welt, prozess, pid FROM netz_socket WHERE host = ? ORDER BY port, protokoll, adresse");
   const socketsLoeschen = db.prepare("DELETE FROM netz_socket WHERE host = ?");
   const socketSchreiben = db.prepare("INSERT OR REPLACE INTO netz_socket (host, protokoll, adresse, port, welt, prozess, pid) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  const stempelLesen = db.prepare("SELECT kennung, zeit_ms, bytes, inhalt, fehler FROM netz_stempel WHERE host = ? ORDER BY kennung");
   const stempelLoeschen = db.prepare("DELETE FROM netz_stempel WHERE host = ?");
-  const stempelSchreiben = db.prepare("INSERT OR REPLACE INTO netz_stempel (host, kennung, zeit_ms, inhalt, fehler) VALUES (?, ?, ?, ?, ?)");
+  const stempelSchreiben = db.prepare("INSERT OR REPLACE INTO netz_stempel (host, kennung, zeit_ms, bytes, inhalt, fehler) VALUES (?, ?, ?, ?, ?, ?)");
   // Der Anfang eines RAID-Fehlers bleibt stehen; die Angaben des Arrays folgen dem letzten Abzug.
   const raidFehlerSchreiben = db.prepare(
     "INSERT INTO netz_raid_fehler (host, name, ebene, aktive, mitglieder, seit_ms) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(host, name) DO UPDATE SET ebene = excluded.ebene, aktive = excluded.aktive, mitglieder = excluded.mitglieder",
@@ -116,6 +122,7 @@ export function createSqliteNetzStore(db: NetzDb): NetzStore {
         dienste: diensteLesen.all(host).map(alsDienst),
         sockets: socketLesen.all(host).map(alsSocket),
         raid: raidFehlerLesen.all(host).map(alsRaidFehler),
+        stempel: stempelLesen.all(host).map(alsStempel),
       };
     },
     ausfall(host) {
@@ -160,7 +167,7 @@ export function createSqliteNetzStore(db: NetzDb): NetzStore {
           for (const s of socketZeilen) socketSchreiben.run(host, s.protokoll, s.adresse, s.port, s.welt ? 1 : 0, s.prozess, s.pid);
           if (stempelZeilen.length > 0) {
             stempelLoeschen.run(host);
-            for (const z of stempelZeilen) stempelSchreiben.run(host, z.kennung, z.zeitMs, z.inhalt, z.fehler);
+            for (const z of stempelZeilen) stempelSchreiben.run(host, z.kennung, z.zeitMs, z.bytes, z.inhalt, z.fehler);
           }
           if (ohneRedundanz) {
             for (const a of ohneRedundanz) raidFehlerSchreiben.run(host, a.name, a.ebene, a.aktive, a.mitglieder, ts);

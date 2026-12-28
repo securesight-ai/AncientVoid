@@ -12,7 +12,7 @@ import type { NetzAbzugPort } from "../../../src/features/netz/application/ports
 /** Kein Abzug je Host: ohne Einfluss auf die Messwert-Regeln (Ruhe). */
 const KEIN_ABZUG: NetzAbzugPort = {
   hosts: () => [],
-  host: () => ({ gesammeltUm: null, fehler: "noch kein Abzug", dienste: [], sockets: [], raid: [], meldungen: [] }),
+  host: () => ({ gesammeltUm: null, fehler: "noch kein Abzug", dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] }),
   sollFehltSeit: () => null,
 };
 

@@ -104,11 +104,15 @@ describe("Dateisysteme, RAID, Stempel, Dateien", () => {
     expect(raid(liesAbzug(ohne))).toEqual([]);
   });
 
-  it("Stempel: Zeit und erste Zeile je Kennung; eine fehlende Datei und eine ungültige Kennung sind Meldungen", () => {
+  it("Stempel: Zeit, Größe und — bei kleinen Dateien — die erste Zeile je Kennung; eine fehlende Datei und eine ungültige Kennung sind Meldungen", () => {
+    // In der Reihenfolge der Liste auf dem Host.
     expect(stempel(nacht)).toEqual([
-      { kennung: "vault-snapshots/.last-content-hash", zeitMs: 1798440000_000, inhalt: "3f9a1c…", fehler: null },
-      { kennung: "restic-nacht", zeitMs: null, inhalt: null, fehler: "Datei nicht vorhanden: /var/backups/.restic-ok" },
+      { kennung: "vault-snapshots/.last-content-hash", zeitMs: 1798440000_000, bytes: 41, inhalt: "3f9a1c…", fehler: null },
+      { kennung: "brain-full-dump", zeitMs: 1798430000_000, bytes: 13207024737, inhalt: null, fehler: null },
+      { kennung: "restic-nacht", zeitMs: null, bytes: null, inhalt: null, fehler: "Datei nicht vorhanden: /var/backups/.restic-ok" },
     ]);
+    // Die Meldung einer ungültigen Kennung steht in ihrem eigenen Abschnitt und ist kein Stempel.
+    expect(nacht.abschnitte.get("stempel/fehler")?.meldungen).toEqual(["ungültige Kennung: vault snapshots/last"]);
   });
 
   it("Dateilisten: bytes|mtime|pfad; was find nicht fand, ist eine Meldung im Abschnitt, keine Datei", () => {
@@ -286,7 +290,8 @@ describe.skipIf(!LINUX)("die Sonde gegen Attrappen (EPIC-P110 T110.3): Skript un
     const alt = new Date("2026-08-01T00:00:00Z");
     await utimes(bak, alt, alt);
     await writeFile(join(home, "stempel-ok"), "ok 2026-12-27\n");
-    await writeFile(join(home, "stempel"), `vault-hash ${join(home, "fehlt")}\nrestic ${join(home, "stempel-ok")}\n`);
+    await writeFile(join(home, "dump"), "x".repeat(5000));
+    await writeFile(join(home, "stempel"), `vault-hash ${join(home, "fehlt")}\nrestic ${join(home, "stempel-ok")}\ndump ${join(home, "dump")}\n`);
     await writeFile(join(zu, "datei"), "x");
     await chmod(zu, 0o000);
 
@@ -294,10 +299,13 @@ describe.skipIf(!LINUX)("die Sonde gegen Attrappen (EPIC-P110 T110.3): Skript un
     expect(stderr).toBe("");
     const abzug = liesAbzug(stdout);
     expect(abzug.modus).toBe("nacht");
+    // In der Reihenfolge der Liste; eine Datei ab 1 KB ist ein Archiv: Zeit und Größe, aber kein Inhalt — der wäre Binär.
     expect(stempel(abzug)).toEqual([
-      { kennung: "vault-hash", zeitMs: null, inhalt: null, fehler: `Datei nicht vorhanden: ${join(home, "fehlt")}` },
-      { kennung: "restic", zeitMs: expect.any(Number), inhalt: "ok 2026-12-27", fehler: null },
+      { kennung: "vault-hash", zeitMs: null, bytes: null, inhalt: null, fehler: `Datei nicht vorhanden: ${join(home, "fehlt")}` },
+      { kennung: "restic", zeitMs: expect.any(Number), bytes: 14, inhalt: "ok 2026-12-27", fehler: null },
+      { kennung: "dump", zeitMs: expect.any(Number), bytes: 5000, inhalt: null, fehler: null },
     ]);
+    expect(stempel(abzug)[1]?.zeitMs).toBeGreaterThan(1_700_000_000_000);
     const liste = abzug.abschnitte.get("dateien/bak")!;
     expect(dateien(abzug, "dateien/bak")).toEqual([{ pfad: bak, bytes: 1, zeitMs: +alt }]);
     // Das Verzeichnis ohne Leserecht: eine Meldung, keine Datei — außer, wer liest, ist selbst root.

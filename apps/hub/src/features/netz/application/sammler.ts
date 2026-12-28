@@ -7,14 +7,14 @@ import type { Abzug } from "../domain/abzug.ts";
 import type { NetzQuelle, NetzSoll, NetzStore } from "./ports.ts";
 import { sollIst } from "../domain/dienste.ts";
 
-export interface NetzSammler {
+export interface NetzAbzugSammler {
   start(): void;
   stop(): void;
   /** Ein Durchgang für eine Quelle; läuft schon einer, passiert nichts. Wirft nicht. */
   tick(id: string): Promise<void>;
 }
 
-export interface NetzSammlerDeps {
+export interface NetzAbzugSammlerDeps {
   store: NetzStore;
   quellen: readonly NetzQuelle[];
   soll: NetzSoll;
@@ -24,7 +24,7 @@ export interface NetzSammlerDeps {
 
 const fehlerText = (error: unknown): string => (error instanceof Error ? error.message : String(error)).slice(0, 200);
 
-export function createNetzSammler(deps: NetzSammlerDeps): NetzSammler {
+export function createNetzAbzugSammler(deps: NetzAbzugSammlerDeps): NetzAbzugSammler {
   const quellen = new Map(deps.quellen.map((quelle) => [quelle.id, { quelle, laeuft: false, fehler: null as string | null }]));
   const timers: ReturnType<typeof setInterval>[] = [];
   let gestoppt = false;

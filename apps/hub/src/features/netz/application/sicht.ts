@@ -28,6 +28,7 @@ export function createNetzAbzugSicht(store: NetzStore, now: () => number): NetzA
         dienste: stand?.dienste ?? [],
         sockets: stand?.sockets ?? [],
         raid: stand?.raid ?? [],
+        stempel: stand?.stempel ?? [],
         meldungen: stand ? [...new Set(meldungen(stand.abzug, ""))] : [],
       };
     },

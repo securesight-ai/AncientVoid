@@ -38,7 +38,7 @@ const dienst = (id: string, art: NetzDienstStand["art"], status: NetzDienstStand
   beendetMs: null,
 });
 
-const LEER: NetzHostSicht = { gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], meldungen: [] };
+const LEER: NetzHostSicht = { gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] };
 const aktuell = (dienste: readonly NetzDienstStand[]): NetzHostSicht => ({ ...LEER, gesammeltUm: iso(T0), fehler: null, dienste });
 
 const port = (sichten: Record<string, NetzHostSicht>): NetzAbzugPort => ({ hosts: () => Object.keys(sichten), host: (id) => sichten[id] ?? LEER, sollFehltSeit: () => null });
