@@ -210,6 +210,33 @@ Messwerten der Sammler, der Hub misst dafür nicht selbst. Ist `fehlendeQuellen`
 nicht leer, ist der Bericht unvollständig, nicht beruhigend: Ein Backup ohne
 Stempel zeigt `lastOk: null`, nicht „läuft“.
 
+**Dienste je Host (ADR-0173):** `GET /api/netz/dienste` liefert aus dem letzten
+Abzug der Sonde (`scripts/netz-probe.sh`) je Host die Units und Container mit
+„seit wann“, RAM, CPU-Anteil und Name im Soll. Ein Host ohne Abzug steht mit der
+Meldung dabei, warum sie fehlt — `noch kein Abzug`, die Meldung des letzten
+scheiternden Abzugs oder `keine Antwort seit …`. Der Zustandsbericht zählt daraus
+drei Alarme: `service_failed`, `service_drift` und `raid_degraded`.
+
+**Backups (ADR-0154, ADR-0173):** Den letzten Erfolg eines Backups meldet die
+Stempel-Datei auf seinem Host. Steht in `~/.config/ancientvoid/netz-stempel` je
+Zeile `<Kennung im Soll> <Pfad der Stempel-Datei>`, liest die Sonde Zeit und
+Größe der Datei — bei Dumps ist die Größe der Stand. Fehlt der Stempel, zeigt der
+Bericht `lastOk: null`, nicht „läuft“. Restic-Repos liest der Hub über
+`netz.restic[]` der Hub-Config: je Backup ein festes Kommando ohne Shell, das
+`restic snapshots --json` liefert (meist `sudo -n <festes Skript>` über eine
+Vermittler-Regel); das Repo-Passwort kommt nie in den Hub-Prozess. Scheitert der
+Abruf, steht `restic` in `fehlendeQuellen`.
+
+**Soll-Datei (ADR-0154 §2):** `features/netz/infrastructure/datenorte.yaml` ist
+die Soll-Datei — Hosts, Soll-Dienste, Backups und Datenorte. Von Hand ändert sie
+niemand: `npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md`
+erzeugt sie aus dem dortigen Block ```` ```datenorte ````; mit `--check` endet der
+Lauf mit 1, wenn die Fassung im Repo von der Beilage abweicht („Soll veraltet“),
+und schreibt nichts. Bis der Block im Vault existiert, gilt ein Seed mit den vier
+Hosts und ohne Erwartungen an Dienste, Backups und Datenorte. Die Route
+`GET /api/netz/datenorte?klasse=kalt` zeigt Soll × Ist der Datenorte — eine
+Menschenfläche wie der Vault: Agenten lesen sie nicht.
+
 **Speicher-Wächter (BUG-0074/0075):** `/api/health` meldet unter `checks.memory` den Heap-Füllstand
 des Hub-Prozesses. Ab 60 % des V8-Heap-Limits steht `status: "degraded"` mit Klartext, ab 80 % ist die
 Stufe `critical`. Der Hub schreibt Stufenwechsel (`hub heap ok → warn`) ins Log, alle 30 s geprüft. Ein
@@ -221,6 +248,14 @@ cliamp-Daemon selbst — ohne Endabwartung, dann bis zu 10 s auf die Antwort von
 Fehlstart (nicht installiert, Exit ≠ 0) steht sofort mit seiner Meldung im Journal, ein späterer
 Absturz wird geloggt; die Pumpe bleibt der Supervisor. Der gestartete Daemon überlebt den Hub wie die
 Worker. Nachsehen: `hubctl player status` → `status=running`.
+
+**Player „nicht verfügbar“ nach einem cliamp-Update (BUG-0438):** läuft der Daemon in der alten Version
+weiter, antwortet `cliamp --daemon` mit „cliamp is already running (socket …)“, Exit 1, und
+`remote state` scheitert am Protokoll („the server speaks protocol version 2, this client speaks
+version 3“). Journal und `GET /api/player` (`status.detail`, im Player-Tab auf dem Handy) nennen beides
+und den Ausweg. Der Hub beendet den alten Daemon nicht: Er kann nicht beweisen, dass es seiner ist,
+und am selben Socket hängt auch die interaktive cliamp-Sitzung. Von Hand: den alten Daemon beenden
+(`kill <pid>`, nicht nach Prozessname), dann den Hub neu starten.
 
 ### Provider-Fehler im Chat lesen (ADR-0015, ADR-0115)
 

@@ -1,6 +1,6 @@
 # EPIC-P110 — Netz-Cockpit und Traumzyklus: eine Wahrheit für Zustand, Datenorte und nächtliche Pflege
 
-**Status:** Planungsentwurf vom Nutzer reviewt und **freigegeben am 09.12.2026** („P110 passt"); Umsetzung startet nach P106-Landung für `hostmetrics` · **Phase:** P110 · **Dauer:** M1 2–3 Agenten-Wochen, M2 3–4, M3 2–3 (grobe Schätzung) · **Abhängigkeit:** setzt [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (Feature-Schichten, Root/Feature-Wiring) und [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md) (`hostmetrics` zieht aus Core ins Feature-Backend — das neue Feature `netz` entsteht **nach** diesem Umzug, sonst doppelt verschoben); ergänzt [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md) (Leitstand = Hub-Zustand; „Netz“ ist ein Werkzeug daneben, kein zweiter Leitstand); baut auf abgeschlossenem Grund: **P81** (Host-Metriken, ADR-0117, SSH-Probe, Verlauf), P34 (`ToolPane`), P66 (Filter-/Klapp-Zustand), `approvals`, `automations`. P30/P31 bleiben On hold und unberührt. **Tracker:** [#970](https://github.com/securesight-ai/AncientVoid/issues/970) ([`docs/issues.md`](../docs/issues.md)). Quelle: Vault `20_systems/network/Inventur-2026-12-Uebersicht.md` (Inventur 08./09.12.2026), PRD-Entwurf `arbeitsbaeume/netz-cockpit/docs/PRD.md`.
+**Status:** Planungsentwurf vom Nutzer reviewt und **freigegeben am 09.12.2026** („P110 passt"); Umsetzung startet nach P106-Landung für `hostmetrics` · **Phase:** P110 · **Dauer:** M1 2–3 Agenten-Wochen, M2 3–4, M3 2–3 (grobe Schätzung) · **Abhängigkeit:** setzt [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (Feature-Schichten, Root/Feature-Wiring) und [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md) (`hostmetrics` zieht aus Core ins Feature-Backend — das neue Feature `netz` entsteht **nach** diesem Umzug, sonst doppelt verschoben); ergänzt [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md) (Leitstand = Hub-Zustand; „Netz" ist ein Werkzeug daneben, kein zweiter Leitstand); baut auf abgeschlossenem Grund: **P81** (Host-Metriken, ADR-0117, SSH-Probe, Verlauf), P34 (`ToolPane`), P66 (Filter-/Klapp-Zustand), `approvals`, `automations`. P30/P31 bleiben On hold und unberührt. **Tracker:** [#970](https://github.com/securesight-ai/AncientVoid/issues/970) ([`docs/issues.md`](../docs/issues.md)). Quelle: Vault `20_systems/network/Inventur-2026-12-Uebersicht.md` (Inventur 08./09.12.2026), PRD-Entwurf `arbeitsbaeume/netz-cockpit/docs/PRD.md`. **Ergänzung 27.12.2026:** Kais SSD-Fund (Read Disturb) → [`docs/2026-12-27_ssd-read-disturb-fund.md`](../docs/2026-12-27_ssd-read-disturb-fund.md)
 
 ## 1. Ziel
 
@@ -76,16 +76,59 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 | Konfig-Drift | Ports ↔ Soll, fstab ↔ findmnt, Unit-Pfade | Doku-Update (Vault `.md`, MR) | Config |
 | Sicherheit | `ss` Welt, Funnel/Serve, ufw | — | jedes Öffnen/Schließen |
 | Fehlkonfig | Unit → fehlender Pfad, Timer ohne Exec, Cron → totes Skript | — | Fix je Befund |
+| **SSD-Pflege** | **Lesemuster großer Dateien (> 10 GB), SMART-Werte, Lesegeschwindigkeit** | — | **Refresh (Neuschreiben) bei häufigem Lesen** |
 
 - **Ausgabe:** Vault `50_journal/traeume/<datum>.md` (3 Sätze + Tabelle; Commits nur vom Server — Regel Vault-AGENTS), `approvals`-Einträge je Freigabe mit Plan (Befehl, Rückweg, Risiko), Push an Jan nur bei `crit`.
 - **Fix-Ausführung:** Versionierte Skripte im Repo (`tools/dream/fixes/*.sh`), laufen mit `nice -n 19 ionice -c3`, Timeout, Protokoll im EventStore. Vor jedem Fix: Snapshot des Zustands. **Keine Shell auf Hosts außerhalb der Allowlist.**
 
-### 3.5 A2A und Agenten-Regeln
+### 3.5 SSD-Pflege und Read Disturb (Ergänzung 27.12.2026)
+
+**Hintergrund:** Kais Erfahrung ([`docs/2026-12-27_ssd-read-disturb-fund.md`](../docs/2026-12-27_ssd-read-disturb-fund.md)) zeigt, dass häufiges Lesen großer Dateien (z.B. Sprachmodelle) die Lesegeschwindigkeit deutlich reduzieren kann. Ein Modell (132 GB) wurde ~100 mal komplett gelesen → Lesegeschwindigkeit sank von 5,8 GB/s auf 2,3 GB/s. Nach dem Neuschreiben: wieder 5,8 GB/s.
+
+**Prüfreihe „SSD-Pflege":**
+
+| Kriterium | Messung | Schwelle | Aktion |
+|---|---|---|---|
+| **Lesemuster** | `atime`/`relatime` großer Dateien (> 10 GB) | > 50 vollständige Lesevorgänge/Woche | Alarm + Vorschlag Refresh |
+| **Lesegeschwindigkeit** | Regelmäßiger Test (`fio` oder `hdparm -t`) auf repräsentativer Datei | Dekgradation > 30% über 30 Tage | Alarm + Vorschlag Refresh |
+| **SMART-Werte** | `smartctl -a` (falls verfügbar) | `Wear_Leveling_Count` > 80%, `Media_Wearout_Indicator` < 10% | Alarm |
+| **Modell-Dateien** | Verzeichnis-Scan für `.gguf`, `.safetensors`, `.bin` > 10 GB | Letzter Refresh > 60 Tage + häufiges Lesen | Vorschlag Refresh |
+
+**Maßnahmen:**
+
+1. **Alarm:** „Datei X wird häufig gelesen (Y Mal/Woche), Lesegeschwindigkeit könnte sinken (aktuell Z GB/s, vor 30 Tagen W GB/s)"
+2. **Vorschlag:** „Datei neu schreiben (Refresh) für optimale Lesegeschwindigkeit"
+3. **Automatisierung (mit Freigabe):**
+   - Gelegentliches Neuschreiben großer, häufig gelesener Dateien
+   - Takt: alle 30-60 Tage (konfigurierbar)
+   - Ausführung: `cp <datei> <datei>.tmp && mv <datei>.tmp <datei>` (atomar)
+   - Zeitfenster: nachts (Traumzyklus), `nice -n 19 ionice -c3`
+   - Protokoll: EventStore-Eintrag mit Vorher/Nachher-Messung
+
+**Beobachtung:**
+
+- **Kais SSD:** Im Auge behalten, Daten sammeln (Lesegeschwindigkeit über Zeit)
+- **Andere Hosts:** SMART-Werte und Lesemuster beobachten
+- **Dokumentation:** Welche Dateien auf welcher SSD, Lesemuster, Wartungsintervall
+
+**Offene Fragen:**
+
+1. Wie stark belastet Read Disturb die SSD langfristig?
+2. Gibt es SSDs, die besser damit umgehen (Enterprise-SSDs mit besserem Wear-Leveling)?
+3. Wann wird eine SSD defekt durch Read Disturb (vermutlich sehr viel später als durch Write-Cycles)?
+
+**Umsetzung:**
+
+- **T110.21 (neu):** Sammler für SSD-Lesemuster und Lesegeschwindigkeit (nach T110.10)
+- **T110.22 (neu):** Prüfreihe „SSD-Pflege" im Traumzyklus (nach T110.10)
+- **T110.23 (neu):** Refresh-Automatisierung mit Freigabe (nach T110.11)
+
+### 3.6 A2A und Agenten-Regeln
 - Kommunikation der Agenten läuft über den **Agent-Bus** (`:18799`), nicht über gemeinsame Dateisysteme (Vault `Migrationsplan` §2). Zeratul (Hermes, omarchy) kennt alle Hosts; Kerrigan/Nemesis kennen omarchy nicht.
 - Vault `60_agents/NETZ-REGELN.md`: Tabelle Agent ↔ Host ↔ Arbeitsverzeichnis ↔ Schreibziel ↔ Verbote ↔ Backup. Das Feature liest sie für Seite „Agenten“ (nur Anzeige).
 - Kein Modell-Download durch Agenten ohne Freigabe: **keine technische Sperre** in diesem Epic (P97-adjacent), aber der Traumzyklus meldet HF-/Ollama-Wachstum > 10 GB/Woche als Alarm.
 
-### 3.6 Sicherheit
+### 3.7 Sicherheit
 - Cockpit nur im Tailnet (Hub-Auth vorhanden), kein Funnel.
 - Sammler ohne root; SMART: `smartd`-Export oder eine sudo-Regel nur `smartctl -a` (Jan entscheidet; bis dahin „keine Berechtigung“ als Wert).
 - Agenten-Zugriff aufs NAS nur via Vermittler-Regeln; Repo-Passwörter nie im Hub-Prozess.
@@ -94,13 +137,13 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 ## 4. Aufgaben (Checkliste)
 
 **M1 — Sichtbarkeit (2–3 Wochen; Start nach P101-M1 und P106-Landung für `hostmetrics`)**
-- [ ] **T110.1** P81-Punkte prüfen: `fs:`-Keys liefern Bytes → `used_pct` je Mount im `hostmetrics`-Feature ergänzen (Contract + Test). **K1**
+- [x] **T110.1** P81-Punkte prüfen: `fs:`-Keys liefern Bytes → `used_pct` je Mount im `hostmetrics`-Feature ergänzen (Contract + Test). **K1** Geprüft 28.12.2026: `fs:<mount>:used_percent` liefert P81 bereits (`hostmetrics/application/filesystems.ts`, Tests `collector.test.ts` und `ssh-host.test.ts`); `hostmetrics-messwert.ts` liest ihn seit [PR #1363](https://github.com/securesight-ai/AncientVoid/pull/1363), `GET /api/netz/state` zeigt ihn seit [PR #1914](https://github.com/securesight-ai/AncientVoid/pull/1914).
 - [x] **T110.2** ADR „Netz-Zustand: Schwellen, Soll/Ist, Ruhe“ als [ADR-0154](../docs/adr/0154-netz-zustand-schwellen-soll-ist-ruhe.md) (Status vorgeschlagen bis zur Abnahme am Epic-Ende). **K2** Umgesetzt 16.12.2026: [PR #1363](https://github.com/securesight-ai/AncientVoid/pull/1363).
-- [ ] **T110.3** Sammler „Dienste“: read-only `systemctl`/`docker ps`/`ss` je Host über vorhandene Proben; für NAS `command=`-Erweiterung nur, wenn ADR-0117 es erlaubt, sonst Textfile. **K3**
-- [ ] **T110.4** Sammler „Backups“: Stempel-Dateien, Restic via Vermittler (P97-Regel), Dump-Daten. **K4**
+- [ ] **T110.3** Sammler „Dienste“: read-only `systemctl`/`docker ps`/`ss` je Host über vorhandene Proben; für NAS `command=`-Erweiterung nur, wenn ADR-0117 es erlaubt, sonst Textfile. **K3** Teilumsetzung 28.12.2026: [PR #1914](https://github.com/securesight-ai/AncientVoid/pull/1914) — eigene Sonde `scripts/netz-probe.sh` mit festem Kommando je Schlüssel statt Erweiterung der P81-Sonde ([ADR-0173](../docs/adr/0173-abzug-der-hosts-eine-sonde-feste-reihen-kein-eingang.md)); `GET /api/netz/dienste`, Alarme `service_failed`, `service_drift`, `raid_degraded`. Offen: Roll-out der Sonde auf den Hosts ohne Hub (T110.19) und die Abzüge der Hosts mit eigenem Hub (Peers).
+- [ ] **T110.4** Sammler „Backups“: Stempel-Dateien, Restic via Vermittler (P97-Regel), Dump-Daten. **K4** Teilumsetzung 28.12.2026: [PR #1922](https://github.com/securesight-ai/AncientVoid/pull/1922) — Stempel aus `~/.config/ancientvoid/netz-stempel` (Zeit, Größe, Inhalt nur bis 1 KB — ein Dump ist ein Archiv), Restic über `netz.restic[]` als festes Kommando ohne Shell (das Repo-Passwort bleibt außerhalb des Hub-Prozesses); `backup_stale` greift damit über echte Stempel. Offen: Roll-out — Stempel-Listen, Vermittler-Regel und Repos (T110.19).
 - [ ] **T110.5** Sammler „Datenbanken“ und Prometheus-Targets hivemind/evox2/NAS; Grafana-Ordner „Netz“. **K5**
-- [ ] **T110.6** `datenorte.yaml`-Format + Build aus Vault-SSOT; Soll für omarchy/hivemind/evox2/NAS im Repo. **K6**
-- [ ] **T110.7** Feature `netz`: `state`, Alarmerzeugung, `approvals`-Anbindung; Routen mit Tests. **K7** Teilumsetzung 16.12.2026: Vertrag `NetzStateReport`, vier Schichten, `GET /api/netz/state` mit Tests ([PR #1363](https://github.com/securesight-ai/AncientVoid/pull/1363)). Offen: Anbindung an `approvals` sowie Peers, Stempel-Sammler (T110.4) und Soll aus T110.6.
+- [ ] **T110.6** `datenorte.yaml`-Format + Build aus Vault-SSOT; Soll für omarchy/hivemind/evox2/NAS im Repo. **K6** Teilumsetzung 28.12.2026: [PR #1923](https://github.com/securesight-ai/AncientVoid/pull/1923) — Vertrag `NetzDatenorte`, `datenorte.yaml` im Repo als Seed mit den vier Hosts (ohne Erwartungen), Build `scripts/netz-datenorte-build.ts` aus dem ```datenorte-Block der Vault-Beilage (`--check` meldet „Soll veraltet“), `GET /api/netz/datenorte?klasse=` (AC-P110-2, Menschenfläche). Der Build liegt unter `scripts/` statt `tools/netz/`, wo die Werkzeuge des Repos liegen. Offen: die Beilage im Vault-SSOT mit Dienste, Backups und Datenorten (T110.19).
+- [ ] **T110.7** Feature `netz`: `state`, Alarmerzeugung, `approvals`-Anbindung; Routen mit Tests. **K7** Teilumsetzung 16.12.2026: Vertrag `NetzStateReport`, vier Schichten, `GET /api/netz/state` mit Tests ([PR #1363](https://github.com/securesight-ai/AncientVoid/pull/1363)). Nachgezogen 28.12.2026: Alarme aus dem Abzug und `GET /api/netz/dienste` ([PR #1914](https://github.com/securesight-ai/AncientVoid/pull/1914)), Stempel-Sammler ([PR #1922](https://github.com/securesight-ai/AncientVoid/pull/1922)), Soll aus T110.6 und `GET /api/netz/datenorte` ([PR #1923](https://github.com/securesight-ai/AncientVoid/pull/1923)). Offen: Anbindung an `approvals` (T110.12) und Peers.
 - [ ] **T110.8** PWA-Seite „Netz“: Übersicht, Hardware, Dienste, Backups, Datenorte (erste fünf), Filter nach P66, Verlinkung Vault. **K8**
 - [ ] **T110.9** E2E `netz-cockpit.spec.ts`: vier synthetic Hosts, ein voller Disk, ein toter Backup-Stempel → Ampel rot, Filter, Link. **K9**
 
@@ -109,14 +152,17 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - [ ] **T110.11** Fix-Allowlist + Ausführungsrahmen (nice, Timeout, Protokoll, Snapshot); Fixes versioniert. **K11**
 - [ ] **T110.12** `approvals`-Freigaben mit Plan (Befehl, Rückweg, Risiko); Push nur bei `crit`. **K12**
 - [ ] **T110.13** Report → Vault `50_journal/traeume/` über den Server-Weg (Commit-Regel). **K13**
-- [ ] **T110.14** Seiten „Agenten“, „Workflows“, „Datenbanken“, „Sicherheit“, „Träume“. **K14**
+- [ ] **T110.14** Seiten „Agenten", „Workflows", „Datenbanken", „Sicherheit", „Träume". **K14**
 - [ ] **T110.15** Historien-Test: Inventur-Funde vom 01.12. zurückgerechnet (AC-P110-6). **K15**
+- [ ] **T110.21** Sammler für SSD-Lesemuster und Lesegeschwindigkeit (`atime`-Scan, `fio`/`hdparm`-Test, SMART-Werte). **K21** *(neu 27.12.2026, nach Kais SSD-Fund)*
+- [ ] **T110.22** Prüfreihe „SSD-Pflege" im Traumzyklus: Lesemuster großer Dateien, Lesegeschwindigkeits-Degradation, SMART-Werte. **K22** *(neu 27.12.2026)*
+- [ ] **T110.23** Refresh-Automatisierung mit Freigabe: Neuschreiben großer, häufig gelesener Dateien (`.gguf`, `.safetensors`, `.bin` > 10 GB). **K23** *(neu 27.12.2026)*
 
 **M3 — Drift und Robustheit (2–3 Wochen)**
 - [ ] **T110.16** Prüfreihe Konfig-Drift (Ports ↔ Soll, fstab, Unit-Pfade, Cron → Skript). **K16**
 - [ ] **T110.17** Prüfreihe Fehlkonfiguration (Timer ohne ExecStart, Unit-Referenzen auf fehlende Pfade). **K17**
 - [ ] **T110.18** `docs/netz-cockpit.md` (How-to: Host aufnehmen, Soll pflegen, Freigabe erteilen, Rückbau) + Guide-Eintrag. **K18**
-- [ ] **T110.19** Roll-out: Home-Hub zuerst, ein Peer, NAS-Zeile; Nachtdurchlauf beobachten (3 Nächte). **K19**
+- [ ] **T110.19** Roll-out: Home-Hub zuerst, ein Peer, NAS-Zeile; Nachtdurchlauf beobachten (3 Nächte). **K19** Der Teil, der jetzt schon ansteht — Sonde auf den Hosts ohne Hub, Stempel-Listen, Restic über Vermittler-Regel, Soll aus dem Vault-SSOT —, ist Menschenarbeit und liegt in EPIC-P000 als T000.87; der Rest folgt mit den weiteren Aufgaben.
 - [ ] **T110.20** Abschluss-Gate: Nightly grün, alle E2E-Shards, AC-P110-1 bis -8 belegt. **K20**
 
 ## 5. Acceptance Criteria (AC-P110-k)
@@ -129,6 +175,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - **AC-P110-6:** Historien-Test: mit den Daten vom 01.12. meldet der Lauf leere tgz-Snapshots (128 B), rsync-23 (Snapshot-Stempel 02.09.), Root 96 %, `/srv/securesight.ai` ohne zweite Kopie.
 - **AC-P110-7:** Kein Sammler braucht root; wo SMART nicht lesbar ist, steht „keine Berechtigung“ statt 0. Keine Eingabe aus der PWA erreicht eine Shell.
 - **AC-P110-8:** Alertmanager und Hub alarmieren dieselbe Regel nicht doppelt (eine Quelle, in ADR-0150 festgehalten).
+- **AC-P110-9 (neu 27.12.2026):** Traumzyklus erkennt große Dateien (> 10 GB), die häufig gelesen werden (> 50 vollständige Lesevorgänge/Woche), und schlägt Refresh vor. Lesegeschwindigkeits-Degradation > 30% über 30 Tage ist ein Alarm. Ein Refresh (Neuschreiben) mit Freigabe stellt die Lesegeschwindigkeit wieder her (gemessen vor/nach).
 
 ## 6. Premortem
 

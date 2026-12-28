@@ -27,7 +27,9 @@ Hub-Crash (K7). Ohne `recover` gilt eine Session nach Crash als `error`
 Laufverlust) und `turnActive` (Wiederanlauf eines offenen Hauptzugs).
 `promptDelivery: "next-turn"` delegiert Folgeeingaben an die persistente
 Hub-Queue. Adapter mit echtem Eingabekanal im laufenden Zug erklären zusätzlich
-`midTurnInput: true` (Pi; claude via Streaming-Input-Prozess, ADR-0098) —
+`midTurnInput: true` (Pi; claude via Streaming-Input-Prozess, ADR-0098; `acp`, wenn die
+Config mit `steerMethod` die Erweiterungsmethode des Agenten nennt, `_…` mit Parametern wie
+`session/prompt` — ACP selbst kennt kein Lenken) —
 dann ist „jetzt lenken“ wählbar und `sendQueuedNow` liefert mitten im Zug.
 Details: [Wiederaufnahme und Hintergrundarbeit](interrupted-sessions.md).
 

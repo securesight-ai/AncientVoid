@@ -26,7 +26,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   const waking = new Map<string, Promise<AgentSession>>();
   const core: AcpCore = { cfg, preset, command, env, label, sessions, dormant };
   const turns = createTurns(core);
-  const { armStuckWatch, newSession, selectModel, runBridgeCommand, runTurn } = turns;
+  const { armStuckWatch, newSession, selectModel, runBridgeCommand, runTurn, steerTurn } = turns;
   const { connect, initialize, resumeNative, spawnAgent, wake } = createSessions(core, turns);
 
   const adapter: Adapter = {
@@ -36,6 +36,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     capabilities(): AdapterCapabilities {
       return {
         promptDelivery: "next-turn",
+        ...(cfg.steerMethod ? { midTurnInput: true } : {}),
         reasoning: true,
         tools: true,
         cost: Object.keys(cfg.pricing).length > 0,
@@ -152,6 +153,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
             }
           }
           if (!state || !state.healthy) return { ok: false, detail: `${label}: Agent läuft nicht mehr — Session neu starten` };
+          if (state.busy && cfg.steerMethod) {
+            const steered = await steerTurn(state, ctx, input.text, input.attachments);
+            if (steered) return steered;
+          }
           if (state.busy) {
             // EPIC-P7 follow-up: a prompt while a turn runs is parked in the
             // FIFO queue and delivered when the turn ends — the phone never

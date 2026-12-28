@@ -85,7 +85,8 @@ async function bootHub(adapters) {
       child.kill("SIGINT");
     });
     try {
-      execFileSync("tmux", ["kill-server"], { env: { ...process.env, TMUX_TMPDIR: root, TMUX: "" }, stdio: "ignore" });
+      // BUG-0500: mit Socket-Pfad — ein fehlender TMUX_TMPDIR träfe den Standard-Server.
+      execFileSync("tmux", ["-S", join(root, `tmux-${process.getuid()}`, "default"), "kill-server"], { env: { ...process.env, TMUX: "" }, stdio: "ignore" });
     } catch {
       // no server / tmux gone — nothing to kill
     }

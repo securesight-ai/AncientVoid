@@ -1,7 +1,7 @@
 import { AccessProposalDialog } from "../features/access/presentation/AccessProposalDialog.tsx";
 import { SecretHoldDialog } from "../features/access/presentation/SecretHoldDialog.tsx";
 import { wirePwaFrame } from "./wire-frame.ts";
-import { useWideStabil } from "./use-wide-stabil.ts";
+import { WIDE, useWideStabil } from "./use-wide-stabil.ts";
 import { TokenGate } from "./TokenGate.tsx";
 import { bootPaint } from "./boot-paint.ts";
 import { installiereTastaturSchutz } from "../shared/session/tastatur-schutz.ts";
@@ -30,7 +30,7 @@ import { MissingSessionNote } from "./MissingSessionNote.tsx";
 import { AttachmentRouteView } from "../features/attachments/presentation/AttachmentRouteView.tsx";
 import { registerShortcut } from "./shortcut-registry.ts";
 import { CheatSheet } from "./CheatSheet.tsx";
-import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "./shortcut-hint.ts";
+import { installShortcutHints } from "./shortcut-hint.ts";
 import {
   SOUND_OPTIONS,
   installSoundUnlock,
@@ -38,6 +38,7 @@ import {
   saveSoundSettings,
   soundPlayer,
 } from "./audio.ts";
+import { installSoundLeader, soundLeader } from "./sound-leader.ts";
 import { installLinkPolicy } from "./link-policy.ts";
 import { copyImageIntoSystem, copyIntoShelf, copyTextIntoSystem } from "./clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
@@ -47,10 +48,9 @@ const { Providers } = wirePwaFrame({
   clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem, copyTextIntoSystem } },
   settingsSound: {
     SOUND_OPTIONS, loadSoundSettings, saveSoundSettings,
-    preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundPlayer.playCategory(category),
+    preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundLeader() && soundPlayer.playCategory(category),
   },
   settingsPushDevice: { pushSupport, readPrefs, writePrefs, subscribeThisDevice, unsubscribeThisDevice },
-  shortcutHintsOn, applyShortcutHints,
 });
 import { t } from "../shared/i18n/index.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
@@ -62,6 +62,7 @@ import { rememberSession } from "./shell/last-session.ts";
 import { FilesLayer } from "../features/files/presentation/FilesLayer.tsx";
 import { BrowserLayer } from "../features/browser/presentation/BrowserLayer.tsx";
 import { DeviceLayer } from "../features/devices/presentation/DeviceLayer.tsx";
+import { SessionsLayer } from "./shell/SessionsLayer.tsx";
 import { RestoreBar } from "./windows/RestoreBar.tsx";
 import { PopoutShell } from "./windows/PopoutShell.tsx";
 import { isPopoutWindow } from "./windows/windows.ts";
@@ -85,6 +86,11 @@ import { useRestoreLayout } from "./use-restore-layout.ts";
 import { useRouteTile } from "./use-route-tile.ts";
 import { SHELL_INTEREST, useHubPoll } from "./hub-poll.ts";
 import { ConnectionBadge } from "./shell/ConnectionBadge.tsx";
+import { isSessionTile } from "./desks/desks.ts";
+import { DeskMoveMenu } from "./desks/DeskMoveMenu.tsx";
+import { DeskRestore } from "./desks/DeskRestore.tsx";
+import { useDesks } from "./desks/use-desks.ts";
+import { useKeyActions } from "./use-key-actions.ts";
 import { useViewShortcuts } from "./use-view-shortcuts.ts";
 import { useWorkspace } from "./use-workspace.ts";
 bootPaint({
@@ -94,11 +100,6 @@ bootPaint({
   copyIntoShelf,
   openClipboardShelf,
 });
-/** Ab 700 px teilen sich PC und Tablet den Kachel-Arbeitsplatz (dabe85d5) — aber nur
- * bei nutzbarer Höhe: im Handy-Querformat (≤ 520 px, BUG-0053) bleibt das Mobil-Layout
- * mit seiner Verdichtung, sonst frisst der Kachelkopf den Verlauf auf. */
-const WIDE = "(min-width: 700px) and (min-height: 521px)";
-
 function Main() {
   const { ready, setReady, gateError, becomeReady } = useAppBoot({ hubApi, resyncPush, getToken, isAuthError, setSelfHostId });
   useHubPoll(SHELL_INTEREST, ready);
@@ -112,8 +113,15 @@ function Main() {
 
   const { ws, changeWorkspace, latest, listCollapsed, toggleListCollapsed } = useWorkspace({ letzterHash });
   useRestoreLayout(latest);
-  const { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice } = usePopoutWindows(latest);
+  const { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice, noteBlocked } = usePopoutWindows(latest);
+  const { openDesk, moveTile } = useDesks(latest, noteBlocked);
   const openFromList = useOpenFromList<SessionRecord>({ ws, changeWorkspace, setRoute });
+  const openPhone = (session: SessionRecord, opts?: { seq?: number }) => {
+    rememberSession(tileRefOf(session));
+    // Mit Fundstelle trägt die Adresse den Anker: der Sitzungsfilter in der Übersicht öffnet so nach Inhalt.
+    location.hash = sessionHash(session.id, remoteHost(session.hostId), opts?.seq);
+    if (opts?.seq === undefined) setRoute({ view: "tail", session });
+  };
   useRouteTile({ latest, wide, route });
   const browserHashOpen = useRef(false);
   // EPIC-P119 T119.6: am Handy öffnet `#/sessions/<id>/browser` den Layer, sobald die Adresse ihn trägt.
@@ -128,6 +136,7 @@ function Main() {
     if (route.view === "tail") rememberSession(tileRefOf(route.session));
   }, [route]);
   useViewShortcuts();
+  useKeyActions({ wide, latest, openSession: wide ? openFromList : openPhone, toggleList: toggleListCollapsed });
 
   if (!ready) {
     return <TokenGate onReady={() => void becomeReady()} rejected={gateError} deps={{ getToken, setToken, verifyToken: () => hubApi.adapters() }} />;
@@ -160,6 +169,7 @@ function Main() {
           onDiscard={(refs) => changeWorkspace(refs.reduce((acc, ref) => forgetDetached(acc, ref), ws))}
         />
       )}
+      {wide && <DeskRestore onBlocked={() => setPopoutNotice(blockedNotice)} />}
       {popoutNotice && (
         <div class="popout-notice" role="alert">
           {popoutNotice}{" "}
@@ -196,6 +206,7 @@ function Main() {
                 onToggleList={toggleListCollapsed}
               ws={ws}
               onChange={changeWorkspace}
+              deskMenu={<DeskMoveMenu disabled={!isSessionTile(visibleTiles(ws)[ws.focus] ?? null)} onMove={(desk) => moveTile(ws.focus, desk)} onNew={() => void openDesk(ws.focus)} />}
               onPopout={(index, drop) => void popoutTile(index, drop)}
               onNavigate={(page) => {
                 location.hash = pageHash(page);
@@ -210,17 +221,7 @@ function Main() {
         <PhoneWindowStage>
       {route.view !== "tail" ? (
         <App bell
-          onOpen={(session, opts) => {
-            rememberSession(tileRefOf(session));
-            // Mit Fundstelle: die Adresse trägt den Anker, die Sitzung geht dort
-            // auf — der Sitzungsfilter in der Übersicht öffnet so nach Inhalt.
-            if (opts?.seq !== undefined) {
-              location.hash = sessionHash(session.id, remoteHost(session.hostId), opts.seq);
-              return;
-            }
-            location.hash = sessionHash(session.id, remoteHost(session.hostId));
-            setRoute({ view: "tail", session });
-          }}
+          onOpen={openPhone}
           ready={() => setReady(false)}
           page={route.view === "app" ? "dashboard" : route.page}
           {...(route.view === "app" ? { app: route.appId } : {})}
@@ -249,6 +250,7 @@ function Main() {
       )}
         </PhoneWindowStage>
       )}
+      <SessionsLayer {...(wide ? { ws } : {})} onOpen={wide ? openFromList : openPhone} />
       {!wide && <FilesLayer wide={false} focusedSessionId={route.view === "tail" ? route.session.id : null} />}
       {!wide && (
         <BrowserLayer
@@ -280,6 +282,8 @@ if (shared) {
 
 // BUG-0445: Tastatur-Schutz vor dem ersten Render verdrahten (focusin + pointerdown).
 installiereTastaturSchutz();
+
+if (!isPopoutWindow()) installSoundLeader();
 
 // EPIC-P34 T34.10: `/?window=1` ist ein eigenes Fenster — nur die schlanke Hülle, nie das Hauptfenster.
 render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}</Providers>, document.getElementById("app")!);

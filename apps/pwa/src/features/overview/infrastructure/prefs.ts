@@ -3,6 +3,7 @@ import type { OverviewPrefs } from "../application/ports.ts";
 const FILTER_KEY = "ancientvoid.overviewFilter";
 const VIEW_KEY = "ancientvoid.overviewView";
 const QUIET_KEY = "ancientvoid.overview.quietOpen";
+const HEAD_KEY = "ancientvoid.overview.headOpen";
 
 /** Gerätezustand der Übersicht (Sitzungsfilter, Ansicht, „Ruhige" auf/zu) — Browser-Storage hinter dem Port. */
 export function createOverviewPrefs(): OverviewPrefs {
@@ -15,5 +16,7 @@ export function createOverviewPrefs(): OverviewPrefs {
       return v === null ? null : v === "1";
     },
     setQuietChoice: (open) => localStorage.setItem(QUIET_KEY, open ? "1" : "0"),
+    headOpen: () => localStorage.getItem(HEAD_KEY) === "1",
+    setHeadOpen: (open) => localStorage.setItem(HEAD_KEY, open ? "1" : "0"),
   };
 }

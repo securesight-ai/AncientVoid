@@ -46,7 +46,11 @@ export type OverviewProps = {
   tileNos?: Map<string, number>;
 };
 
-export function useOverview(props: OverviewProps) {
+/**
+ * `embedded` (EPIC-P128 T128.3): das Sessions-Modal nutzt denselben Stand neben der Übersicht. Es filtert nur lokal,
+ * übernimmt keinen Statusfilter und lässt Scrollposition und Textfeld-Anmeldung der Übersicht in Ruhe.
+ */
+export function useOverview(props: OverviewProps, { embedded = false }: { embedded?: boolean } = {}) {
   const overviewFrame = useOverviewFrame();
   const {
     sessions,
@@ -61,9 +65,10 @@ export function useOverview(props: OverviewProps) {
   } = props;
   const api = overviewFrame.api;
   const windowKeys = new Set(Object.values(overviewFrame.useOpenWindows()).map((e) => overviewFrame.targetKey(e.target)));
+  const deskNos = overviewFrame.useSessionsElsewhere();
   const hasSessions = sessions.length > 0;
   useEffect(() => {
-    document.querySelector(".session-card[aria-current]")?.scrollIntoView?.({ block: "nearest" });
+    if (!embedded) document.querySelector(".session-card[aria-current]")?.scrollIntoView?.({ block: "nearest" });
   }, [lastSession?.sessionId, hasSessions]);
   const [showArchived, setShowArchived] = useState(false);
   const [override, setOverride] = useState<Record<string, Partial<OverviewSession>>>({});
@@ -77,10 +82,10 @@ export function useOverview(props: OverviewProps) {
   const [contentTotal, setContentTotal] = useState<number | null>(null);
   const contentSeq = useRef(0);
   const [allRecent, setAllRecent] = useState(false);
-  const [statusFilter, setStatusFilter] = useState(() => overviewFrame.prefs.statusFilter());
-  useEffect(() => overviewFrame.filter.subscribe((filter) => setStatusFilter(String(filter ?? "all"))), []);
+  const [statusFilter, setStatusFilter] = useState(() => (embedded ? "all" : overviewFrame.prefs.statusFilter()));
+  useEffect(() => (embedded ? undefined : overviewFrame.filter.subscribe((filter) => setStatusFilter(String(filter ?? "all")))), []);
   const [view, setView] = useState<OverviewView>(() => {
-    const v = overviewFrame.prefs.view();
+    const v = embedded ? null : overviewFrame.prefs.view();
     return v === "projects" || v === "hosts" || v === "discovery" ? v : "sessions";
   });
   const setOverviewView = (v: OverviewView) => {
@@ -88,6 +93,7 @@ export function useOverview(props: OverviewProps) {
     setView(v);
   };
   useEffect(() => {
+    if (embedded) return;
     const apply = () => {
       if (location.hash === FOUND_HASH_ALIAS) setView("discovery");
     };
@@ -117,7 +123,7 @@ export function useOverview(props: OverviewProps) {
   }, [view, api]);
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) {
+    if (embedded || q.length < 2) {
       contentSeq.current += 1;
       setContentHits(new Map());
       setContentTotal(null);
@@ -143,7 +149,7 @@ export function useOverview(props: OverviewProps) {
 
   const queryRef = useRef(query);
   queryRef.current = query;
-  useEffect(() => overviewFrame.shell.registerField("session_filter", { get: () => queryRef.current, set: setQuery }), []);
+  useEffect(() => embedded ? undefined : overviewFrame.shell.registerField("session_filter", { get: () => queryRef.current, set: setQuery }), []);
   const [readRevision, setReadRevision] = useState(0);
   useEffect(() => {
     const seen = overviewFrame.shell.seen;
@@ -288,6 +294,7 @@ export function useOverview(props: OverviewProps) {
     lastSession,
     probeAvailable,
     tileNos,
+    deskNos,
     windowKeys,
     showArchived,
     setShowArchived,
@@ -340,3 +347,5 @@ export function useOverview(props: OverviewProps) {
     hostLabel,
   };
 }
+
+export type OverviewModel = ReturnType<typeof useOverview>;

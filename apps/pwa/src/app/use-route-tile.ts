@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect } from "preact/hooks";
 import { onLayerOpen } from "./layers.ts";
 import { tileRefOf } from "./tile-ref.ts";
-import { focusOpenSession, isLayoutFixed, openInNewTile, visibleTiles, type TileRef } from "./workspace/tiles.ts";
+import { focusOpenSession, isLayoutFixed, openContentTile, openInNewTile, visibleTiles, type TileRef } from "./workspace/tiles.ts";
 import { onWorkspaceOpen } from "./workspace/open-content.ts";
 import type { RouteState } from "./use-hash-route.ts";
 import type { WorkspaceLive } from "./use-workspace.ts";
@@ -54,7 +54,7 @@ export function useRouteTile(deps: { latest: WorkspaceLive; wide: boolean; route
       const tiles = visibleTiles(current);
       if (search && isLayoutFixed(current) && tiles.every(Boolean) &&
           !tiles.some((tile) => tile?.content?.kind === "search")) return false;
-      const next = openInNewTile(current, ref);
+      const next = openContentTile(current, ref);
       // Search operates on the current card's command fields, just as the phone dialog does.
       latest.current.changeWorkspace(search ? { ...next, focus: current.focus } : next);
       if (search) document.querySelector<HTMLInputElement>(".command-card input")?.focus();

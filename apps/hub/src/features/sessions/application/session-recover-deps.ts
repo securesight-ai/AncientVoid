@@ -41,6 +41,8 @@ export interface SessionRecoverDeps {
   metrics: HubMetrics | undefined;
   logger: HubLogger;
   recoveryBudgetMs: number;
+  /** BUG-0487: längste Wartezeit des Starts auf die Sessions; was dann noch läuft, wird nachgereicht. */
+  recoveryWaitMs: number;
   runner: WorkerPort;
   flow: ApprovalFlow;
   makeContext: (session: LiveSession) => AdapterContext;

@@ -87,7 +87,7 @@ BUG-0342 und BUG-0302 (Assertion nach fester Warte statt `waitFor`).
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen: offen
+- [x] `bugfix` — siehe „Behoben“
 
 ## Behoben
 

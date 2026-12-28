@@ -840,6 +840,12 @@
       "en": "this machine"
     },
     {
+      "key": "common.on_desk",
+      "match": "__manual__",
+      "de": "Offen auf Bildschirm {n}, Auswählen tauscht sie hierher",
+      "en": "Open on screen {n}, selecting it swaps it here"
+    },
+    {
       "key": "common.tile_no",
       "de": "Fenster {n} — Session ist rechts in dieser Kachel offen",
       "en": "Window {n} — this session is open in that tile on the right"
@@ -1137,10 +1143,40 @@
       "en": "Discovered"
     },
     {
+      "key": "quick.tool_analyse",
+      "match": "__manual__",
+      "de": "Analyse",
+      "en": "Analysis"
+    },
+    {
+      "key": "quick.tool_fabric",
+      "match": "__manual__",
+      "de": "Fabric",
+      "en": "Fabric"
+    },
+    {
+      "key": "quick.tool_pentest",
+      "match": "__manual__",
+      "de": "Pentest",
+      "en": "Pentest"
+    },
+    {
+      "key": "quick.tool_releasenotes",
+      "match": "__manual__",
+      "de": "Release-Notes",
+      "en": "Release notes"
+    },
+    {
       "key": "quick.tool_start",
       "match": "__manual__",
       "de": "Start",
       "en": "Home"
+    },
+    {
+      "key": "quick.tool_statistics",
+      "match": "__manual__",
+      "de": "Statistik",
+      "en": "Statistics"
     },
     {
       "key": "session.browser",
@@ -1413,6 +1449,18 @@
       "match": "Aktualisieren",
       "de": "Aktualisieren",
       "en": "Refresh"
+    },
+    {
+      "key": "quick.tool_desk",
+      "match": "__manual__",
+      "de": "Weiterer Bildschirm",
+      "en": "Another screen"
+    },
+    {
+      "key": "quick.tool_sessions",
+      "match": "__manual__",
+      "de": "Alle Sessions",
+      "en": "All sessions"
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { win32 } from "node:path";
 import { COMMANDS, type CommandContext, type CommandId, type PlanQuestion, type PlanStep } from "@ancientvoid/contracts";
-import type { Intent } from "../domain/parse.ts";
+import type { Intent } from "../domain/intent.ts";
 
 /** What the resolver may look at — IDs, names, states; never event text. */
 export interface ResolveData {
@@ -144,6 +144,11 @@ export function resolveIntent(intent: Intent, ctx: CommandContext, data: Resolve
   if ("page" in spec.params) {
     args.page = slots.page ?? "dashboard";
     target = null;
+  }
+  if ("tile" in spec.params) {
+    const tile = Number(slots.tile);
+    if (![1, 2, 3, 4].includes(tile)) return { steps: [], question: null, refusal: "Welches Fenster? Es gibt 1 bis 4." };
+    args.tile = tile;
   }
   if ("filter" in spec.params) args.filter = slots.filter ?? "all";
   if ("on" in spec.params) args.on = slots.on !== "false";

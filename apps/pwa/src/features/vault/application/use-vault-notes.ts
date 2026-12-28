@@ -60,5 +60,5 @@ export function useVaultNotes(onCreateError: (text: string) => void) {
     }
   };
 
-  return { state, loadError, files, truncated, picker, setPicker, creating, adoptState, create };
+  return { state, loadError, files, truncated, picker, setPicker, creating, adoptState, create, reloadFiles };
 }

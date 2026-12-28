@@ -156,7 +156,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Rechts");
   });
 
-  test("Layout ist default fixiert: Öffnen bleibt im Raster; schon offene Session springt hin", async ({ app, hub }) => {
+  test("Layout ist default fixiert: Öffnen nutzt die gewählte Kachel, schon offene Session tauscht den Platz (AC-P128-7)", async ({ app, hub }) => {
     await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Alpha" });
     await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Beta" });
     await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Gamma" });
@@ -169,10 +169,28 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await expect(tile(app, 2)).toHaveClass(/focused/);
     await card(app, "Aufgabe Gamma").click();
     await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Gamma");
+    // Ungesendeter Text gehört zur Session, nicht zur Kachel: er wandert beim Tausch mit.
+    await tile(app, 1).locator(".composer textarea").fill("noch nicht gesendet");
+    await app.keyboard.press("Alt+2");
+    await expect(tile(app, 2)).toHaveClass(/focused/);
     await card(app, "Aufgabe Alpha").click();
-    await expect(tile(app, 1)).toHaveClass(/focused/);
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Alpha");
+    await expect(tile(app, 2)).toHaveClass(/focused/);
+    await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Alpha");
+    await expect(tile(app, 2).locator(".composer textarea")).toHaveValue("noch nicht gesendet");
+    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Gamma");
     await expect(app.locator(".tile")).toHaveCount(2);
+  });
+
+  test("Klick in der Liste nimmt die gewählte Kachel, auch wenn eine andere leer ist (AC-P128-7)", async ({ app, hub }) => {
+    await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Alpha" });
+    await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Beta" });
+    await card(app, "Aufgabe Alpha").click();
+    await app.getByRole("button", { name: "Vier als Raster" }).click();
+    await app.keyboard.press("Alt+3");
+    await expect(tile(app, 3)).toHaveClass(/focused/);
+    await card(app, "Aufgabe Beta").click();
+    await expect(tile(app, 3).locator(".session-top-title")).toHaveText("Aufgabe Beta");
+    await expect(tile(app, 2).locator(".tile-empty")).toBeVisible();
   });
 
   test("zwei Kürzel im selben Tick arbeiten auf dem Ergebnis des ersten (BUG-0071)", async ({ app, hub }) => {

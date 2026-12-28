@@ -1,5 +1,5 @@
 import type { ComponentChild } from "preact";
-import type { VaultClient } from "./ports.ts";
+import type { VaultClient, VaultDeviceStore } from "./ports.ts";
 
 /** Kopie aus app/workspace/content.ts (EPIC-P112 T112.146): Kachelinhalt, wie das Raster ihn oeffnet. */
 type OpenContent =
@@ -45,6 +45,7 @@ export type VaultFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget) => Promise<PopoutResult>;
   api: VaultClient;
+  device: VaultDeviceStore;
   hashes: VaultHashes;
   renderFileViewer: (props: { path: string }) => ComponentChild;
   renderKnowledge: () => ComponentChild;

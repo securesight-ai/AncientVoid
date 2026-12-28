@@ -114,7 +114,7 @@
 .automation-workspace > label { justify-content: space-between; }
 .automation-workspace > label select { max-width: 100%; min-height: 44px; }
 .automations-pane .swarms-list:only-child { max-width: none; }
-.automations-pane .swarms-list:only-child > ul:not(.automation-external-list) {
+.automations-pane .swarms-list:only-child > .automation-group > ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
 }
@@ -133,3 +133,26 @@
   .automations-pane:has(> .automation-form) > .swarms-list { display: none; }
   .automations-pane > .automation-form { flex: none; width: 100%; }
 }
+
+/* EPIC-P128 T128.8: Fehler oben, dann der Zeitplan, Pausiertes getrennt. */
+.automation-group { display: grid; gap: 8px; margin-top: 12px; min-width: 0; }
+.automation-group h4 { margin: 0; font-size: var(--text-sm); color: var(--fg-dim); }
+.automation-group > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.automation-group[data-group="attention"] h4,
+.automation-row-main [data-attention] { color: var(--err); opacity: 1; }
+.automation-group[data-group="attention"] .swarm-row { border-color: color-mix(in srgb, var(--err) 50%, var(--border)); }
+.automation-track { grid-column: 1 / -1; display: flex; gap: 4px; max-width: 200px; }
+/* Höhe und Füllung tragen den Zustand mit, nicht nur die Farbe. */
+.automation-track i { flex: 0 1 24px; align-self: center; height: 6px; border-radius: var(--radius-sm); background: var(--ok); }
+.automation-track i[data-tone="bad"] { height: 14px; background: var(--err); }
+.automation-track i[data-tone="skip"] { background: var(--border); }
+.automation-track i[data-tone="open"] { background: none; border: 1px solid var(--accent); box-sizing: border-box; }
+.automation-example { display: grid; gap: 8px; justify-items: center; }
+.automation-example p { margin: 0; }
+.automations-pane .ui-empty:has(.brand-cube) { display: grid; justify-items: center; text-align: center; }
+.automations-pane .ui-empty .brand-cube { opacity: 0.55; }
+.automation-preview { display: grid; gap: 6px; font-size: var(--text-sm); }
+.automation-preview p { margin: 0; color: var(--fg-dim); }
+.automation-preview [role="alert"] { color: var(--err); }
+.automation-repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.automation-repeat p { flex: 1 1 100%; margin: 0; }

@@ -60,6 +60,7 @@ export function sessionKernelPorts(opts: SessionsOptions) {
     mirrorDataDir: opts.mirrorDataDir ?? collaborators.discovery.defaultOpencodeDataDir(),
     autoResumeInterrupted: observability.autoResumeInterrupted ?? true,
     recoveryBudgetMs: observability.recoveryBudgetMs ?? 3000,
+    recoveryWaitMs: observability.recoveryWaitMs ?? 10_000,
     steerWaitMs: observability.steerWaitMs ?? DEFAULT_STEER_WAIT_MS,
     heartbeatIntervalMs: opts.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_MS,
   };

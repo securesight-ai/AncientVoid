@@ -61,9 +61,11 @@ test.describe("Medien-Hub (P104)", () => {
     // 1280 px: Kachel-Aktionen in der zweiten Reihe; 1920 px: eine Reihe; 1200 px: Eck-Glocke;
     // 1688 px: eine Reihe, in der die Tastatur-Zeile dem Mini weichen muss.
     const breiten = [1280, 1920, 1200];
-    // „Layout“ (Leiste ein-/ausklappen) steht in derselben Reihe: die knappe Breite wächst um den Knopf samt Abstand.
+    // „Layout“ (Leiste ein-/ausklappen) und „Auf Bildschirm …“ (EPIC-P128) stehen in derselben Reihe:
+    // die knappe Breite wächst um jeden Knopf samt Abstand.
     const toggle = (await app.getByTestId("toggle-layout").boundingBox())!.width;
-    const klamm = 1688 + Math.ceil(toggle) + 6;
+    const desk = (await bar.getByRole("button", { name: /^Auf Bildschirm/ }).boundingBox())!.width;
+    const klamm = 1688 + Math.ceil(toggle) + 6 + Math.ceil(desk) + 6;
     const hoeheOhne: Record<number, number> = {};
     for (const width of [...breiten, klamm]) {
       await app.setViewportSize({ width, height: 720 });

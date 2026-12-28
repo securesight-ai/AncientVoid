@@ -7,7 +7,9 @@
 // protocol 3 as cliamp 3.1.0 does (docs/upgrading-ipc-v3.md in bjarneo/cliamp):
 // the state in groups, a result without the job envelope, an error as JSON on
 // stderr with exit 1, no --wait, the topics state/player/queue/settings/job.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+// BUG-0438 (Issue #1595): with AV_TEST_CLIAMP_DAEMON_MELDUNG `--daemon` answers like the real cliamp
+// when a daemon of another version holds the socket: the message on stderr, exit 1.
+import { existsSync, readFileSync, writeSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const STATE = process.env.AV_TEST_CLIAMP_STATE ?? join(process.env.TMPDIR ?? "/tmp", `cliamp-fake-${process.ppid}.json`);
@@ -45,6 +47,12 @@ function zustand3(s) {
 
 if (argv[0] === "--daemon") {
   if (existsSync(join(dirname(STATE), "daemonFails"))) process.exit(1);
+  const meldung = process.env.AV_TEST_CLIAMP_DAEMON_MELDUNG;
+  // writeSync, not console.error: the message must be out before process.exit — a pipe could lose it.
+  if (meldung) {
+    writeSync(2, `${meldung}\n`);
+    process.exit(1);
+  }
   // BUG-0429 (Issue #1551): mit AV_TEST_CLIAMP_FOREGROUND=1 bleibt `--daemon` wie das echte cliamp
   // (2.4.1: „run headless, serving IPC") im Vordergrund — der Prozess ist der Daemon. Er endet,
   // wenn der Zustand verschwindet (KILL), und meldet seine pid im Zustand.

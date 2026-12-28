@@ -16,6 +16,7 @@ import { gatekeeperConfig } from "../features/gatekeeper/infrastructure/config.t
 import { identityConfig } from "../features/identity/infrastructure/config.ts";
 import { discoveryConfig } from "../features/discovery/infrastructure/config.ts";
 import { hostmetricsConfig } from "../features/hostmetrics/infrastructure/config.ts";
+import { netzConfig } from "../features/netz/infrastructure/config.ts";
 import { aimetricsConfig } from "../features/aimetrics/infrastructure/config.ts";
 import { inferenceConfig } from "../features/inference/infrastructure/config.ts";
 import { scanConfig } from "../features/scan/infrastructure/config.ts";
@@ -67,6 +68,7 @@ export const HubConfig = z.object({
   reportingSinks: baseConfig.reportingSinks,
   discovery: discoveryConfig.discovery,
   hostMetrics: hostmetricsConfig.hostMetrics,
+  netz: netzConfig.netz,
   aiMetrics: aimetricsConfig.aiMetrics,
   inference: inferenceConfig.inference,
   pentest: scanConfig.pentest,

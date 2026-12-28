@@ -1,5 +1,3 @@
-import type { AutomationInfo } from "@ancientvoid/contracts";
-
 export const STATE_LABEL: Record<string, string> = {
   unknown: "Start unklar",
   claimed: "beansprucht",
@@ -32,14 +30,4 @@ export function outcomeLabel(outcome: string): string {
   if (outcome === "failed") return "fehlgeschlagen";
   if (outcome === "abandoned") return "aufgegeben";
   return outcome === "timeout" ? "Zeitüberschreitung" : outcome;
-}
-
-export function scheduleText(info: AutomationInfo): string {
-  const s = info.definition.schedule;
-  if (s.kind === "preset") {
-    const days = s.weekdays && s.weekdays.length > 0 ? ` Mo-So-Filter ${s.weekdays.join(",")}` : "";
-    return `${s.preset}${s.localTime ? ` ${s.localTime}` : ""} (${s.timezone})${days}`;
-  }
-  if (s.kind === "event") return s.event === "bug_created" ? "bei neuem Bug" : "bei rotem Pflicht-Check auf main";
-  return `${s.cron} (${s.timezone})`;
 }

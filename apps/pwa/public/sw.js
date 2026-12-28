@@ -104,7 +104,8 @@ async function networkFirstShell(req) {
     }
     return res;
   } catch {
-    const cached = await caches.match(req);
+    // `/?desk=2` und `/?window=1` sind dieselbe App-Hülle wie `/`.
+    const cached = await caches.match(req, { ignoreSearch: req.mode === "navigate" });
     if (cached) return cached;
     throw new Error("offline and nothing cached for " + req.url);
   }
@@ -129,6 +130,9 @@ const CACHEABLE_API_PATTERNS = [
   /^\/api\/mockups$/,
   /^\/api\/mockups\/[^/]+$/,
   /^\/api\/mockups\/[^/]+\/render$/,
+  // EPIC-P117 (ADR-0155 §5, BUG-0446): der Stand der Zweitmeinung einer Quelle — ein Kaltstart ohne Verbindung
+  // liest ihn sonst nie, und die Karte an der Antwort fehlt. Nur das Lesen; Vorschau, Versand und Abbruch sind POST.
+  /^\/api\/sessions\/[^/]+\/second-opinion$/,
 ];
 
 async function networkFirstApi(req, url) {
@@ -218,14 +222,18 @@ self.addEventListener("notificationclick", (event) => {
   const url = event.notification.data?.url ?? "/#/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
-      const win = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      // EPIC-P128: ein eigenes Fenster (`?window=1`) zeigt nur seinen Inhalt; ein weiterer Bildschirm (`?desk=n`) behält seine
+      // Nummer. Vorrang hat, was gerade benutzt wird, dann Bildschirm 1.
+      const apps = wins.filter((w) => new URL(w.url).origin === self.location.origin && !new URL(w.url).searchParams.has("window"));
+      const win = apps.find((w) => w.focused) ?? apps.find((w) => !new URL(w.url).searchParams.has("desk")) ?? apps[0];
+      const desk = win && new URL(win.url).searchParams.get("desk");
       // navigate() fails on some mobile PWAs: tell the app to route, fall back to opening a window.
       if (win) {
         return win
           .focus()
           .then(() => {
             win.postMessage({ type: "ancientvoid:navigate", url });
-            return win.navigate(url).catch(() => undefined);
+            return win.navigate(desk ? `/?desk=${encodeURIComponent(desk)}${url.slice(1)}` : url).catch(() => undefined);
           })
           .catch(() => self.clients.openWindow(url));
       }

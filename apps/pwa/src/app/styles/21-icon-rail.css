@@ -181,18 +181,78 @@
 .brand-link:hover { color: var(--accent); }
 .session-card.last-active { border-left: 3px solid var(--accent); }
 .brand-link { display: inline-flex; align-items: center; gap: 8px; }
-/* Kopfzeilen-Logo: Die Weiße-Fassung liegt als Alphamaske über einer Fläche in --accent — das Logo
- * folgt der Akzentfarbe je Thema, live, statt acht Farbdateien. Den Schnitt je Thema bestimmt
- * --brand-logo-mask (00-tokens.css). */
-.brand-logo {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  background: var(--accent);
-  -webkit-mask: var(--brand-logo-mask);
-  mask: var(--brand-logo-mask);
+/* Kopplung bleibt bei kleiner Höhe scrollbar und zeigt das originale Markenmotiv. */
+.card.pairing {
+  width: min(100%, 28rem);
+  margin: clamp(8px, 4vh, 48px) auto;
+  padding: clamp(16px, 4vw, 28px);
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
 }
-.login-artwork { width: 100%; height: auto; border-radius: 8px; aspect-ratio: 16 / 9; object-fit: cover; }
+.pairing-heading { text-align: center; }
+.pairing-heading h2 { margin: 0 0 4px; font-size: 1.35rem; }
+.pairing-heading bdi { font: 0.9rem monospace; }
+.pairing p { margin: 8px 0; font-size: 0.92rem; line-height: 1.5; }
+.pairing-help summary { cursor: pointer; line-height: 1.5; padding-block: 10px; }
+.pairing-help code { display: block; padding: 12px; background: var(--bg); white-space: normal; }
+.pairing .profile-picker { background: transparent; padding: 0; border: 0; }
+.pairing .profile-picker label { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pairing .profile-picker select { width: 100%; padding-inline-end: 36px; font-size: 1rem; }
+.pairing input, .pairing button { min-height: 44px; font-size: 1rem; }
+.pairing-sky {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--ok) 22%, transparent), transparent);
+}
+.pairing-cube {
+  position: relative;
+  width: clamp(110px, 23svh, 196px);
+  aspect-ratio: 1;
+  color: var(--mint-400);
+}
+.pairing-cube img, .pairing-cube svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pairing-cube img { mask-image: radial-gradient(closest-side, black 82%, transparent); }
+.pairing-fire { fill: currentColor; stroke: none; opacity: .25; filter: blur(9px); transform-origin: center bottom; }
+.pairing-pulse { stroke-width: 3; stroke-dasharray: 6 44; filter: drop-shadow(0 0 5px currentColor); }
+.pairing-runes { opacity: .86; }
+.pairing-stream path + path { opacity: 0; }
+.pairing-cube { animation: pairing-float 5s ease-in-out infinite alternate; }
+.pairing-fire { animation: pairing-flare 1.65s ease-in-out infinite alternate; }
+.pairing-fire path:last-child { animation: pairing-flare 1.1s -.6s ease-in-out infinite alternate-reverse; transform-origin: center; }
+.pairing-pulse { animation: pairing-energy 4s linear infinite; }
+.pairing-pulse-inner { animation-direction: reverse; animation-duration: 2.8s; }
+.pairing-stream { animation: pairing-stream 2.8s linear infinite; }
+.pairing-stream:nth-child(2) { animation-delay: -1s; }
+.pairing-stream:last-child { animation-delay: -2s; }
+.pairing-stream path { animation: pairing-shift 2.4s steps(1) infinite; }
+.pairing-stream path + path { animation-direction: reverse; }
+.pairing-stream g:nth-child(odd) path { animation-delay: -.8s; }
+.pairing-stream g:nth-child(3n) path { animation-delay: -1.6s; }
+.pairing-cube svg > g:last-child .pairing-stream { animation-duration: 3.6s; }
+@media (prefers-reduced-motion: reduce) {
+  .pairing-cube, .pairing-fire, .pairing-fire path:last-child, .pairing-pulse, .pairing-stream, .pairing-stream path { animation: none; }
+}
+@keyframes pairing-float {
+  from { transform: translateY(3px) rotate(-1.5deg); }
+  to { transform: translateY(-4px) rotate(1.5deg); }
+}
+@keyframes pairing-flare {
+  from { transform: scale(.98, .96); opacity: .16; }
+  to { transform: scale(1.045, 1.05); opacity: .55; }
+}
+@keyframes pairing-energy { to { stroke-dashoffset: -100; } }
+@keyframes pairing-stream {
+  from { transform: translateY(-12px); opacity: 0; }
+  25%, 75% { opacity: 1; }
+  to { transform: translateY(28px); opacity: 0; }
+}
+@keyframes pairing-shift { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 /* Phone: Logo statt Wortmarke — der Name bleibt für Screenreader (und Tests) erhalten, die Kopfzeile reicht sonst nicht für Status/PC/Medien. */
 @media (max-width: 639px) {
   .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -319,8 +379,10 @@
   .sidebar-entries[hidden] { display: none; }
   .split-list .sidebar .dock-item { display: flex; flex: none; width: 100%; min-height: 44px; justify-content: center; padding: 0; }
   .sidebar .lb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .split.list-collapsed .split-list, .split.list-collapsed .split-list > .app-page { display: contents; }
-  .split.list-collapsed .split-list > .app-page > :not(.dock-stack) { display: none; }
+  /* Mit ausgeblendetem linkem Rand schwebt die eingeklappte Liste stattdessen (71-edge-hide.css). */
+  html:not([data-edge-hide="on"]) .split.list-collapsed .split-list,
+  html:not([data-edge-hide="on"]) .split.list-collapsed .split-list > .app-page { display: contents; }
+  html:not([data-edge-hide="on"]) .split.list-collapsed .split-list > .app-page > :not(.dock-stack) { display: none; }
   .split.list-collapsed .split-detail { grid-column: 1; }
   .tile .tool-pane { position: relative; height: 100%; box-sizing: border-box; }
   .tile .browser-panel, .tile .device-panel { position: relative; inset: auto; width: 100%; height: 100%; max-height: none; box-sizing: border-box; z-index: var(--z-base); }

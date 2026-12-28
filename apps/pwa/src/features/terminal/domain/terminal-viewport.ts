@@ -32,3 +32,14 @@ export function keyboardInset(f: ViewportFrame): number {
   const covered = Math.round(f.layoutHeight - f.visualTop - f.visualHeight);
   return covered >= KEYBOARD_INSET_MIN_PX ? covered : 0;
 }
+
+/** Um so viel schrumpft die Seite mindestens, wenn eine Bildschirmtastatur aufgeht. */
+const KEYBOARD_SHRINK_MIN_PX = 120;
+
+/**
+ * EPIC-P128 T128.4: Ist die Bildschirmtastatur offen? Mit `resizes-content` schrumpft die
+ * Seite gegenüber ihrer größten Höhe bei gleicher Breite, sonst bleibt ein verdeckter Streifen.
+ */
+export function keyboardOpen(f: { focused: boolean; inset: number; height: number; fullHeight: number }): boolean {
+  return f.focused && (f.inset > 0 || f.fullHeight - f.height >= KEYBOARD_SHRINK_MIN_PX);
+}

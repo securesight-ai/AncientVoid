@@ -155,7 +155,8 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
       await expect(createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock }))
         .rejects.toThrow("tmux-Worker dieses Hubs läuft noch");
     } finally {
-      execFileSync("tmux", ["kill-server"], { stdio: "ignore" });
+      // BUG-0500: mit Socket-Pfad — ein fehlender TMUX_TMPDIR träfe den Standard-Server.
+      execFileSync("tmux", ["-S", join(socketDir, `tmux-${process.getuid!()}`, "default"), "kill-server"], { stdio: "ignore" });
       if (previousSocketDir === undefined) delete process.env.TMUX_TMPDIR;
       else process.env.TMUX_TMPDIR = previousSocketDir;
       if (previousTmux === undefined) delete process.env.TMUX;

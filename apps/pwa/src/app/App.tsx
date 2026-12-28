@@ -1,7 +1,7 @@
 import { HubStatusDetails } from "./shell/HubStatusDetails.tsx";
+import { deskNo } from "./desks/desks.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 import { AreaLinks } from "./shell/AreaLinks.tsx";
-import { SessionPicker } from "./shell/SessionPicker.tsx";
 import { TabIcon } from "./TabIcon.tsx";
 import { ariaCombo, comboLabel } from "./shortcut-registry.ts";
 import { t } from "../shared/i18n/index.ts";
@@ -31,7 +31,7 @@ import { TerminalPage } from "../features/terminal/presentation/TerminalEntry.ts
 import { ReleaseNotesPage } from "../features/release-notes/presentation/ReleaseNotesPage.tsx";
 import { PentestPage } from "../features/pentest/presentation/PentestPage.tsx";
 import { MockupsPage } from "../features/mockups/presentation/MockupsPage.tsx";
-import { useHubStatus } from "./shell/hub-status.ts";
+import { hostLabel, useHubStatus } from "./shell/hub-status.ts";
 import { OVERVIEW_INTEREST, refreshHub, useHubPoll } from "./hub-poll.ts";
 import { connDotClass, connectionLabel } from "./shell/ConnectionBadge.tsx";
 import { getLastSession } from "./shell/last-session.ts";
@@ -85,7 +85,6 @@ export function App({
   /** EPIC-P86 T86.7: Nummer der Kachel (1–4), in der eine Session rechts offen ist — für die Zuordnung auf den Übersichtskarten (nur PC-Spalte). */
   tileNos?: Map<string, number>;
 }) {
-  const [picking, setPicking] = useState(false);
   const shown: Page | null = app ? null : wide ? "dashboard" : page;
   useEffect(() => setHere({ page, sessionId: null, hostId: null, sessionRevision: null }), [page]);
   const setPage = (p: Page) => {
@@ -116,12 +115,13 @@ export function App({
         {/* EPIC-P23 T23.1: "AncientVoid" leads to the overview from everywhere, the last session marked there. */}
         <h1>
           <button class="brand-link" type="button" title={t("app.to_overview")} onClick={() => setPage("dashboard")}>
-            <span class="brand-logo" aria-hidden="true" />
+            <span class="brand-cube" aria-hidden="true" />
             <span class="brand-name">{tApp("app.ancientvoid")}</span>
           </button>
         </h1>
+        {deskNo() > 1 && <span class="desk-tag" role="img" data-testid="desk-tag" title={tApp("windows.desk_name", { n: deskNo() })} aria-label={tApp("windows.desk_name", { n: deskNo() })}><TabIcon name="schirm" />{deskNo()}</span>}
         <div style="display: flex; gap: 10px; align-items: center">
-          <button class="link-btn command-open" type="button" onClick={openCommandBar} aria-label={`${tApp("dock.search")} · ${t("common.voice_order")}`}
+          <button class="link-btn command-open" type="button" onClick={() => openCommandBar()} aria-label={`${tApp("dock.search")} · ${t("common.voice_order")}`}
             title={tApp("dock.searchTitle", { combo: comboLabel("command.toggle") })}
             aria-keyshortcuts={ariaCombo("command.toggle")} data-shortcut="command.toggle">
             <TabIcon name="suche" />
@@ -157,7 +157,6 @@ export function App({
       )}
 
       {!app && !wide && <AreaLinks page={page} />}
-      {picking && <SessionPicker sessions={sessions} onClose={() => setPicking(false)} onOpen={(session) => { setPicking(false); onOpen(session); }} />}
       {app && <AppPage key={app} appId={app} onRelease={() => location.replace(pageHash("dashboard"))} />}
       {shown === "new" && (
         <CreateSession
@@ -171,7 +170,7 @@ export function App({
 
       {shown === "approvals" && <ApprovalQueuePane />}
 
-      {shown === "status" && <StatusPage adapters={adapters} usage={usage} />}
+      {shown === "status" && <StatusPage adapters={adapters} usage={usage} connected={hub.connected} asOf={hub.lastOkAt} host={hostLabel(hosts)} />}
 
       {shown === "media" && <MediaPage />}
 
@@ -208,7 +207,7 @@ export function App({
 
       {dock && (
         <div class="dock-stack">
-          <GlobalDock onSessions={() => setPicking(true)} active={app ? null : page} activeApp={app} onNavigate={setPage} onOpenApp={(appId) => { location.hash = appHash(appId); }} />
+          <GlobalDock active={app ? null : page} activeApp={app} onNavigate={setPage} onOpenApp={(appId) => { location.hash = appHash(appId); }} />
         </div>
       )}
     </div>

@@ -15,7 +15,7 @@ import type { AdapterPort, GeheimnisGehalten, SessionCollaborators, SessionInput
 import type { ApprovalFlow } from "./approval-flow.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionActivities } from "./session-activity.ts";
-import { ARCHIVED_DETAIL, STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
+import { ARCHIVED_DETAIL, RECOVERING_DETAIL, STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { launchContext, unlessLocked, type LeadGuard, type LeadGuardContext } from "./lead-guard.ts";
 import { isTurnChoice, steerEntryRefusal } from "../domain/turn-choice.ts";
@@ -164,15 +164,15 @@ export class SessionSteer {
       return { ok: false, detail: "session not live" };
     }
     // ADR-0155 §3: ein technisches Ziel ist eine Einmal-Session — abgelehnt, bevor etwas journalisiert, vorgemerkt oder zugestellt wird.
-    if ((input.kind === "prompt" || input.kind === "resume") && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
+    const neu = input.kind === "prompt" || input.kind === "resume"; // beides startet die Arbeit neu
+    if (neu && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     // EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): wer nicht führt, nimmt weder Prompt noch Resume an — vor der Warteschlange und jedem Nebeneffekt.
-    const leadLocked = (input.kind === "prompt" || input.kind === "resume") ? await this.deps.lead.guard(session, launchContext(meta)) : null;
+    const leadLocked = neu ? await this.deps.lead.guard(session, launchContext(meta)) : null;
     if (leadLocked) return { ok: false, detail: leadLocked };
     const wsBlocked = this.deps.workspaceBlocked(session);
     // BUG-0391: ein Prompt oder Resume startet die Arbeit neu — eine archivierte Session bleibt unsichtbar.
-    if (session.record.archived && (input.kind === "prompt" || input.kind === "resume")) {
-      return { ok: false, detail: ARCHIVED_DETAIL };
-    }
+    if (neu && session.record.archived) return { ok: false, detail: ARCHIVED_DETAIL };
+    if (neu && session.recovering) return { ok: false, detail: RECOVERING_DETAIL };
     if (wsBlocked) return { ok: false, detail: wsBlocked };
     if (session.record.status === "interrupted") {
       if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet") return { ok: false, detail: "Nur Menschen dürfen unterbrochene Sessions fortsetzen." };

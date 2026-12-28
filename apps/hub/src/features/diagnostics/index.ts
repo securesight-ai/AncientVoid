@@ -4,6 +4,8 @@
  */
 import type { DiagnosticsApi } from "./application/api.ts";
 import type { CodeProbePort, DiagnosticsIo, TrustDb } from "./application/ports.ts";
+import { formatText } from "./application/format.ts";
+import { formatterView, readFormatterSettings, saveFormatterSettings, type SettingsPort } from "./application/formatters.ts";
 import { runDiagnostics, tscProjectDiagnostics } from "./application/run.ts";
 import { ProjectTrustStore } from "./infrastructure/trust-store.ts";
 import { createNodeDiagnosticsIo } from "./infrastructure/node-io.ts";
@@ -17,6 +19,8 @@ interface DiagnosticsPorts {
   code: CodeProbePort;
   /** Die eine Hub-Datenbank für die Projekt-Freigaben (Weg B1). */
   db: TrustDb;
+  /** Einstellungen des Hubs, hier die Formatter. */
+  settings: SettingsPort;
   /** Datei-/Prozess-I/O — infrastructure liefert `createNodeDiagnosticsIo()`. */
   io: DiagnosticsIo;
   /** Prozessumgebung des Hubs; tsc bekommt daraus nur PATH und HOME (siehe RunOptions). */
@@ -30,6 +34,11 @@ export function createDiagnosticsFeature(ports: DiagnosticsPorts): DiagnosticsAp
     // Die Verfahren bleiben freie Funktionen; hier werden sie an die Häfen gebunden.
     runDiagnostics: (root, path, opts) => runDiagnostics(ports.code, root, path, { ...opts, io: ports.io, env: ports.env, tscLocks }),
     tscProjectDiagnostics: (root, tsconfigs, opts) => tscProjectDiagnostics(root, tsconfigs, { ...opts, io: ports.io, env: ports.env, tscLocks }),
+    formatText: (root, path, draft, opts) => formatText(ports.code, root, path, draft, { ...opts, io: ports.io, env: ports.env, settings: readFormatterSettings(ports.settings) }),
+    formatters: {
+      view: () => formatterView(ports.io, ports.env, readFormatterSettings(ports.settings)),
+      save: (next) => saveFormatterSettings(ports.settings, next),
+    },
     trust: new ProjectTrustStore(ports.db),
   };
 }

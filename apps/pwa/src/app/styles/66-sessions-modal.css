@@ -1,0 +1,70 @@
+/* EPIC-P128 T128.3: Sessions-Modal — Kartenraster fast über die ganze Fläche. Die Karten behalten ihr Aussehen aus der
+ * Liste; hier stehen nur Rahmen, Kopf und Raster. */
+.sessions-modal {
+  width: calc(96vw / var(--ui-zoom));
+  height: calc(94vh / var(--ui-zoom));
+  max-height: none;
+  padding: 0;
+  display: block;
+  overflow: hidden;
+  /* Der Hintergrund liegt hier noch einmal (67-backdrop.css), die Seite darunter scheint nicht durch. */
+  background: var(--bg);
+  isolation: isolate;
+  animation: sessions-modal-in var(--motion-base) var(--ease-out);
+}
+.sessions-modal:focus { outline: none; }
+@keyframes sessions-modal-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sessions-modal { animation: none; }
+}
+:root[data-ctx-motion="off"] .sessions-modal { animation: none; }
+
+.sessions-modal-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  box-sizing: border-box;
+}
+.sessions-modal-head { display: flex; align-items: center; gap: var(--space-3); }
+.sessions-modal-title { flex: 1; min-width: 0; }
+.sessions-modal-title h2 { margin: 0; font-size: var(--text-lg); }
+.sessions-modal-title p { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 2px 0 0; font-size: var(--text-sm); }
+.sessions-modal-title strong { color: var(--fg); }
+.sessions-modal-close {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: var(--text-xl);
+  cursor: pointer;
+}
+.sessions-modal-close:hover { background: var(--bg-hover); color: var(--fg); }
+
+.sessions-modal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sessions-modal-bar .dashboard-search { flex: 1 1 260px; width: auto; margin: 0; }
+.sessions-modal-groups { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.sessions-modal-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-content: start;
+  align-items: start;
+  gap: var(--space-3);
+  /* Platz für Fokusring und Zustandsglühen am Rand. */
+  padding: 4px;
+}
+.sessions-modal-grid .session-card { margin: 0; min-width: 0; box-sizing: border-box; }
+.sessions-modal-grid .session-card:has(.session-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sessions-modal-grid .session-open:focus-visible { outline: none; }

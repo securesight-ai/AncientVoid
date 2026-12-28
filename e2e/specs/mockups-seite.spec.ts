@@ -296,3 +296,10 @@ test.describe("Entwürfe (EPIC-P99, ADR-0144)", () => {
     await expect(frame.locator("h1")).toHaveText("Screen b");
   });
 });
+
+test("Direktlink öffnet den gewählten Entwurf im Projekt @desktop", async ({ app, hub }) => {
+  seed(hub.alpha);
+  await app.goto(hub.origin + "/#/entwuerfe?project=alpha&set=demo");
+  await expect(app.getByTestId("mockups-page")).toBeVisible();
+  await expect(app.getByTestId("mk-iframe")).toBeVisible();
+});

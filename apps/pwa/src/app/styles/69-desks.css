@@ -1,0 +1,45 @@
+/* EPIC-P128 T128.17/T128.18: weitere Bildschirme. Nur am PC, darunter gibt es keine zweiten Fenster (ADR-0068 Punkt 6). */
+.desk-tag {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  margin-right: auto;
+  padding: 2px 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font: 600 var(--text-xs) var(--font-mono);
+  white-space: nowrap;
+}
+.desk-tag .tab-icon { width: 14px; height: 14px; }
+.card-desk-no { margin-left: 0; border-style: dashed; }
+.desk-restore { display: inline-flex; gap: 4px; }
+.desk-move { position: relative; display: inline-flex; }
+.desk-menu {
+  position: absolute;
+  z-index: var(--z-overlay);
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sheet);
+}
+.desk-menu button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg);
+  text-align: left;
+}
+.desk-menu button:hover,
+.desk-menu button:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+@media not all and (min-width: 1280px) {
+  .desk-move, .sidebar .dock-item.desk-open { display: none; }
+}

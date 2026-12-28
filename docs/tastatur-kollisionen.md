@@ -1,11 +1,11 @@
 # Tastatur-Kollisionen: AV-Kürzel × Omarchy × Browser
 
 **Art:** referenz
-**Stand:** 14.11.2026 · **Epic:** P51 T51.9 (Fail-loud-Messlatte) · **Quellen:**
+**Stand:** 28.12.2026 · **Epic:** P51 T51.9 (Fail-loud-Messlatte), P128 T128.12 · **Quellen:**
 Omarchy-Binds live dieses Hosts (`workstation menu keybindings --print`,
 persönliche `~/.config/hypr/bindings.lua` eingerechnet), Browser-Defaults
 nach Firefox-/Chromium-Dokumentation (Stand Nov. 2026). Die `?`-Übersicht
-(`shared/shortcuts/CheatSheet.tsx`) verweist auf diese Datei.
+(`apps/pwa/src/app/CheatSheet.tsx`) verweist auf diese Datei.
 
 ## Ergebnis in einem Satz
 
@@ -31,15 +31,36 @@ echte Konflikte (Alt+1–4, Alt+Pos1) und einen Double-Zoom-Fall
 | Alt+N (Spracheingabe starten/stoppen) | frei (belegt sind nur SUPER-Kombis und ALT+M, siehe unten) | frei | ja (E2E) | ok |
 | Alt+Pos1 (Zur Übersicht) | frei | **Startseite, reserviert** — Seite sieht das Event nicht | ja (E2E) | Firefox/Chrome-Tab: Kürzel kommt nicht an; Ausweich: Dock „Start“. In der installierten App (eigene Fenster, keine Browser-UI) wirkt es |
 | Alt+← / Alt+→ (Historie zurück/vor) | frei | Browser-Back/Forward, reserviert | ja (E2E) | **Bewusst so gebaut:** selbst wenn der Browser konsumiert, passiert genau das Gewünschte (AV-Routen sind Hash-Historie) — kein Funktionsverlust |
+| Alt+S (Sessions öffnen) | frei | Menü „Chronik“ nur in der englischen Oberfläche; die Seite gewinnt mit preventDefault | ja (E2E) | ok; wirkt auch aus dem Terminal |
+| Alt+J (nächste offene Frage) | frei | frei | ja (E2E) | ok |
+| Alt+A (Antwortfeld) | frei | Menü „Ansicht“, die Seite gewinnt | ja (E2E) | ok |
+| Alt+B (Befehl sprechen) | frei | Menü „Bearbeiten“, die Seite gewinnt | ja (E2E) | ok |
+| Alt+T, Alt+O, Alt+G (Terminal, Notizen, Liste) | frei | frei oder Menü, die Seite gewinnt | ja (E2E) | ok |
+| Alt+Umschalt+N (neue Session) | frei (Alt+Umschalt trägt nur Tab und eine Medientaste) | frei | ja (E2E) | ok |
+| Alt+Umschalt+B (weiterer Bildschirm) | frei | frei | ja | ok, ab 1280 px Breite |
 | ? (Kürzel-Übersicht) | frei | frei (Shift+/) | ja | ok |
 | Strg+Enter (Senden, Composer) | frei | frei | ja | ok |
 | 1–9, ↑/↓ (Freigaben/Vorschläge — lokal) | frei | frei | ja | ok |
+
+## Im fokussierten Terminal
+
+Gemessen am 28.12.2026 vor dem Umbau, in Chromium mit Fokus im Terminal: alle Alt-Kombinationen und Strg+K gingen an die
+Shell, nur Strg+Umschalt+E erreichte die App. Alt+B springt dort ein Wort zurück, Alt+T vertauscht Wörter.
+
+Seit EPIC-P128 gehören **Alt+1–4 und Alt+S** auch im Terminal der App, alles andere bleibt bei der Shell
+(`inTerminal` in `apps/pwa/src/app/shortcut-registry.ts`). Bewiesen in `e2e/specs/kuerzel-lernen.spec.ts`.
+
+## macOS
+
+Die Wahltaste schreibt dort Zeichen (deutsche Belegung: Wahl+L = @). In einem Textfeld ersetzt das Kürzel dieses Zeichen.
+Auf einem echten Mac nicht geprüft.
 
 ## Host-spezifische Ergänzung (dieser Rechner)
 
 - **Alt+M** ist hier an „Mikrofon stumm schalten“ gebunden
   (`bindings.lua`, Toggle-to-Talk). AV verwendet Alt+M nicht — künftige
   AV-Kürzel sollten es meiden (bleibt sonst beim WM hängen).
+- **Alt+Leertaste** und die rechte Alt-Taste gehören hier dem Diktat des Rechners (geprüft 28.12.2026).
 - F9 ist hier vom voxtype-Diktat befreit — für AV irrelevant, aber
   Belegungsänderungen des Hosts gehören in diese Tabelle, wenn AV-Kürzel
   betroffen sind.
@@ -64,6 +85,8 @@ ungebundene Super-Kombos erreicht die Seite ohnehin als `metaKey`.
 
 ## Entscheidungs-Log
 
+- 28.12.2026 (T128.12): neun neue Alt-Kürzel nach dieser Prüfung. Firefox behält Alt+1–4, dort wählt man Fenster mit
+  „Fenster zwei“ per Stimme oder mit den Kachel-Knöpfen.
 - 14.11.2026 (T51.9): AV-Alt-Schema bestätigt; Alt+1–4 bleibt trotz
   Firefox-Konflikt unverändert (Muskelgedächtnis, Chromium/Handy/main
   Nutzungswelt grün) — Ausweich dokumentiert. Ein zweites Schema wäre

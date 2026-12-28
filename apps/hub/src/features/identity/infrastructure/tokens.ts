@@ -15,6 +15,9 @@ function readCapabilities(raw: string | null | undefined): string[] {
   }
 }
 
+/** Genauigkeit von `last_used_at`. */
+const LAST_USED_EVERY_MS = 60_000;
+
 /** SQLITE_BUSY (errcode 5, „database is locked“): eine andere Verbindung hält die Schreibsperre. */
 function istSperrkonflikt(err: unknown): boolean {
   return typeof err === "object" && err !== null && "errcode" in err && err.errcode === 5;
@@ -54,16 +57,23 @@ export class TokenService implements TokenServiceApi {
     return { token, label };
   }
 
-  /** Constant-time-ish verification; updates last_used_at on success. */
+  /** When this process last wrote `last_used_at`, per token hash. */
+  private readonly lastTouch = new Map<string, number>();
+
+  /** Constant-time-ish verification; records last_used_at, at most once per LAST_USED_EVERY_MS. */
   verify(token: string): boolean {
     const row = this.db
       .prepare("SELECT token_hash FROM device_tokens WHERE token_hash = ?")
       .get(hashToken(token)) as { token_hash: string } | undefined;
     if (!row) return false;
+    // Jeder Schreibzugriff wartet auf fsync und hält den Hauptthread an; angezeigt wird nur „gemeldet vor …“ (sim/P0017).
+    const now = Date.now();
+    if (now - (this.lastTouch.get(row.token_hash) ?? 0) < LAST_USED_EVERY_MS) return true;
     try {
       this.db
         .prepare("UPDATE device_tokens SET last_used_at = ? WHERE token_hash = ?")
-        .run(new Date().toISOString(), row.token_hash);
+        .run(new Date(now).toISOString(), row.token_hash);
+      this.lastTouch.set(row.token_hash, now);
     } catch (err) {
       // BUG-0389: last_used_at ist Telemetrie — ein fremder Schreiber (hubctl token … --db) darf die Prüfung nicht kosten.
       if (!istSperrkonflikt(err)) throw err;

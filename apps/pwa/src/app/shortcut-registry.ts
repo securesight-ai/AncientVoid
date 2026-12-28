@@ -27,6 +27,8 @@ export interface ShortcutInfo {
   localOnly?: boolean;
   /** Cheat-Sheet (T51.7): interne Detail-Kürzel ausblenden. */
   hidden?: boolean;
+  /** Erreicht die App auch aus dem fokussierten Terminal. Alle anderen Alt-Tasten gehören dort der Shell. */
+  inTerminal?: boolean;
   /** Für localOnly: wo das Kürzel wirkt (Anzeige im Cheat-Sheet). */
   where?: string;
 }
@@ -39,10 +41,10 @@ export const CATALOG: ShortcutInfo[] = [
   { id: "command.toggle", combo: "Ctrl+K", label: "Strg+K", description: "Schnellsuche/Befehle öffnen und schließen", scope: "global" },
   { id: "command.close", combo: "Esc", label: "Esc", description: "Befehlsleiste schließen", scope: "overlay", inInput: true },
   { id: "files.toggle", combo: "Ctrl+Shift+E", label: "Strg+Umschalt+E", description: "Dateien-Seitenleiste ein-/ausblenden", scope: "global" },
-  { id: "workspace.tile-1", combo: "Alt+1", label: "Alt+1", description: "Kachel 1 fokussieren", scope: "global" },
-  { id: "workspace.tile-2", combo: "Alt+2", label: "Alt+2", description: "Kachel 2 fokussieren", scope: "global" },
-  { id: "workspace.tile-3", combo: "Alt+3", label: "Alt+3", description: "Kachel 3 fokussieren", scope: "global" },
-  { id: "workspace.tile-4", combo: "Alt+4", label: "Alt+4", description: "Kachel 4 fokussieren", scope: "global" },
+  { id: "workspace.tile-1", combo: "Alt+1", label: "Alt+1", description: "Kachel 1 fokussieren", scope: "global", inTerminal: true },
+  { id: "workspace.tile-2", combo: "Alt+2", label: "Alt+2", description: "Kachel 2 fokussieren", scope: "global", inTerminal: true },
+  { id: "workspace.tile-3", combo: "Alt+3", label: "Alt+3", description: "Kachel 3 fokussieren", scope: "global", inTerminal: true },
+  { id: "workspace.tile-4", combo: "Alt+4", label: "Alt+4", description: "Kachel 4 fokussieren", scope: "global", inTerminal: true },
   { id: "workspace.tile-swap-1", combo: "Alt+Shift+1", label: "Alt+Umschalt+1", description: "Kachel 1 mit Fokus tauschen", scope: "global" },
   { id: "workspace.tile-swap-2", combo: "Alt+Shift+2", label: "Alt+Umschalt+2", description: "Kachel 2 mit Fokus tauschen", scope: "global" },
   { id: "workspace.tile-swap-3", combo: "Alt+Shift+3", label: "Alt+Umschalt+3", description: "Kachel 3 mit Fokus tauschen", scope: "global" },
@@ -63,6 +65,16 @@ export const CATALOG: ShortcutInfo[] = [
   { id: "view.home", combo: "Alt+Home", label: "Alt+Pos1", description: "Zur Übersicht (Start)", scope: "global" },
   { id: "view.back", combo: "Alt+ArrowLeft", label: "Alt+←", description: "Zurück in der Ansichts-Historie", scope: "global" },
   { id: "view.forward", combo: "Alt+ArrowRight", label: "Alt+→", description: "Vor in der Ansichts-Historie", scope: "global" },
+  // EPIC-P128 T128.12: Kollisionen und Terminalmessung in docs/tastatur-kollisionen.md.
+  { id: "sessions.open", combo: "Alt+S", label: "Alt+S", description: "Alle Sessions als Karten öffnen", scope: "global", inTerminal: true },
+  { id: "approvals.next", combo: "Alt+J", label: "Alt+J", description: "Zur nächsten offenen Frage oder Freigabe", scope: "global" },
+  { id: "composer.focus", combo: "Alt+A", label: "Alt+A", description: "Ins Antwortfeld der gewählten Kachel", scope: "global" },
+  { id: "view.new", combo: "Alt+Shift+N", label: "Alt+Umschalt+N", description: "Neue Session", scope: "global" },
+  { id: "command.speak", combo: "Alt+B", label: "Alt+B", description: "Befehl sprechen", scope: "global" },
+  { id: "view.terminal", combo: "Alt+T", label: "Alt+T", description: "Terminal öffnen", scope: "global" },
+  { id: "view.vault", combo: "Alt+O", label: "Alt+O", description: "Notizen öffnen", scope: "global" },
+  { id: "list.toggle", combo: "Alt+G", label: "Alt+G", description: "Sessionliste ein- oder ausklappen", scope: "global" },
+  { id: "desk.open", combo: "Alt+Shift+B", label: "Alt+Umschalt+B", description: "Weiteren Bildschirm öffnen (ab 1280 px Breite)", scope: "global" },
   // Eingabe-Interaktion bleibt lokal (ADR-0042-Präzedenz), gehört aber in den Katalog:
   { id: "composer.send", combo: "Ctrl+Enter", label: "Strg+Enter", description: "Nachricht senden", scope: "global", localOnly: true, inInput: true, where: "im Eingabefeld" },
   { id: "composer.suggest", combo: "ArrowDown", label: "↓ / ↑", description: "In der Vorschlagsliste blättern, Enter übernimmt", scope: "global", localOnly: true, inInput: true, where: "im Composer mit offener Vorschlagsliste" },
@@ -148,10 +160,29 @@ export function matchesCombo(info: ShortcutInfo, e: KeyboardEvent): boolean {
   return norm === (main.length === 1 ? main.toLowerCase() : main);
 }
 
-const learned = new Set<string>();
+const usedListeners = new Set<(id: string) => void>();
 
-export function shortcutUsed(id: string): boolean {
-  return learned.has(id);
+/** Meldet jedes Kürzel, das gewirkt hat, für den Lernstand (key-learning.ts). */
+export function onShortcutUsed(fn: (id: string) => void): () => void {
+  usedListeners.add(fn);
+  return () => {
+    usedListeners.delete(fn);
+  };
+}
+
+const used = (id: string) => {
+  for (const fn of usedListeners) fn(id);
+};
+
+/** Vor dem Terminal: xterm nimmt sonst jede Alt-Taste und schickt sie der Shell. */
+function onTerminalKeydown(e: KeyboardEvent) {
+  if (!e.altKey || e.isComposing || !(e.target as Element | null)?.closest?.(".xterm")) return;
+  const hit = [...active.values()].find((r) => r.info.inTerminal && matchesCombo(r.info, e));
+  if (!hit) return;
+  hit.handler(e);
+  if (!e.defaultPrevented) return;
+  e.stopPropagation();
+  used(hit.info.id);
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -167,7 +198,7 @@ function onKeydown(e: KeyboardEvent) {
       if (text && !r.info.inInput && !(e.ctrlKey || e.metaKey || e.altKey)) continue;
       r.handler(e);
       if (e.defaultPrevented) {
-        learned.add(r.info.id);
+        used(r.info.id);
         return;
       }
     }
@@ -178,6 +209,7 @@ function ensureDispatcher(): void {
   if (dispatcherInstalled || typeof window === "undefined") return;
   dispatcherInstalled = true;
   window.addEventListener("keydown", onKeydown);
+  window.addEventListener("keydown", onTerminalKeydown, { capture: true });
 }
 
 /**
@@ -193,6 +225,15 @@ export function registerShortcut(id: string, handler: Handler): () => void {
   return () => {
     active.delete(id);
   };
+}
+
+/** Dieselbe Aktion ohne Taste, etwa aus einem gesprochenen Befehl. Falsch, wenn sie hier gerade nicht geht. */
+export function runShortcut(id: string): boolean {
+  const reg = active.get(id);
+  if (!reg) return false;
+  let done = false;
+  reg.handler({ shiftKey: false, preventDefault: () => { done = true; } } as KeyboardEvent);
+  return done;
 }
 
 /** Test- und Cheat-Sheet-Zugriff auf die laufende Registry (IDs der aktiven Handler). */

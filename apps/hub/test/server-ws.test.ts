@@ -210,33 +210,43 @@ describe("hub server — WS-Tail, hubctl tail, Diff", () => {
       payload: { adapter: "dummy", project: dir },
     });
     const { id } = created.json() as { id: string };
+    // BUG-0473: Ein Live-Ereignis, das ankommt, bevor der Server das Hallo verarbeitet hat, geht
+    // vor die Nachhol-Seiten hinaus — dort gibt es noch keine Grundlinie. Hier steht die Session
+    // beim Verbinden still; die Arbeit beginnt erst, wenn die Nachhol-Seite beim Stand angekommen
+    // ist. Gemessen wird die Reihenfolge ab der Grundlinie, die das Hallo setzt.
+    await sessions.stop(id);
+    const stand = sessions.get(id)!.lastSeq;
     const wsUrl = baseUrl.replace("http", "ws");
     const ws = new WebSocket(`${wsUrl}/api/events/${id}/tail`, { headers: { authorization: `Bearer ${token}` } });
-    const received: { type: string; events?: { seq: number }[]; highWater?: number }[] = [];
+    type Nachricht = { type: string; events?: { seq: number }[]; highWater?: number };
+    const received: Nachricht[] = [];
     const done = new Promise<void>((resolve, reject) => {
+      // Eine echte Verbindung über den Socket — Wachhund statt deterministischer Uhr.
+      const wachhund = setTimeout(() => reject(new Error("ws timeout")), 8000);
       ws.on("error", reject);
       ws.on("message", (raw: Buffer) => {
-        const msg = JSON.parse(String(raw)) as { type: string; events?: { seq: number }[] };
+        const msg = JSON.parse(String(raw)) as Nachricht;
         received.push(msg);
-        if (received.filter((m) => m.type === "events" && (m.events?.length ?? 0) > 0).length >= 2) {
+        if (msg.type === "events" && msg.highWater === stand) void sessions.steer(id, { kind: "prompt", text: "nach dem Hallo" }).catch(reject);
+        const live = received.filter((m) => m.type === "events" && (m.highWater ?? 0) > stand && (m.events?.length ?? 0) > 0);
+        if (live.length >= 2) {
+          clearTimeout(wachhund);
           ws.close();
           resolve();
         }
       });
       ws.on("open", () => ws.send(JSON.stringify({ type: "hello", lastSeq: 0 })));
-      setTimeout(() => reject(new Error("ws timeout")), 8000);
     });
     await done;
 
-    const eventBatches = received.filter((m) => m.type === "events");
     let prev = 0;
-    for (const batch of eventBatches) {
+    for (const batch of received.filter((m) => m.type === "events")) {
       for (const e of batch.events ?? []) {
         expect(e.seq).toBe(prev + 1);
         prev = e.seq;
       }
     }
-    expect(prev).toBeGreaterThan(2);
+    expect(prev).toBeGreaterThan(stand);
   });
 
   it("WS resync: client-requested replay from store fills gaps", async () => {

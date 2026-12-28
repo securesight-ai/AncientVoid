@@ -41,6 +41,7 @@ GET /api/automations/:id/history
 GET /api/automations/:id/template
 GET /api/automations/actions
 GET /api/automations/external
+GET /api/automations/preview
 GET /api/code/archive
 GET /api/code/file
 GET /api/code/find
@@ -107,6 +108,8 @@ GET /api/mockups/:id/render
 GET /api/mockups/components
 GET /api/mockups/worktrees
 GET /api/models/custom
+GET /api/netz/datenorte
+GET /api/netz/dienste
 GET /api/netz/state
 GET /api/notifications
 GET /api/pentest/jobs
@@ -167,6 +170,7 @@ GET /api/sessions/:id/workspace/services/:serviceId/proxy
 GET /api/sessions/:id/workspace/services/:serviceId/proxy/*
 GET /api/settings
 GET /api/settings/compaction
+GET /api/settings/formatters
 GET /api/settings/inference
 GET /api/settings/main-sync
 GET /api/settings/pentest
@@ -213,6 +217,7 @@ HEAD /api/automations/:id/history
 HEAD /api/automations/:id/template
 HEAD /api/automations/actions
 HEAD /api/automations/external
+HEAD /api/automations/preview
 HEAD /api/code/archive
 HEAD /api/code/file
 HEAD /api/code/find
@@ -279,6 +284,8 @@ HEAD /api/mockups/:id/render
 HEAD /api/mockups/components
 HEAD /api/mockups/worktrees
 HEAD /api/models/custom
+HEAD /api/netz/datenorte
+HEAD /api/netz/dienste
 HEAD /api/netz/state
 HEAD /api/notifications
 HEAD /api/pentest/jobs
@@ -339,6 +346,7 @@ HEAD /api/sessions/:id/workspace/services/:serviceId/proxy
 HEAD /api/sessions/:id/workspace/services/:serviceId/proxy/*
 HEAD /api/settings
 HEAD /api/settings/compaction
+HEAD /api/settings/formatters
 HEAD /api/settings/inference
 HEAD /api/settings/main-sync
 HEAD /api/settings/pentest
@@ -387,6 +395,7 @@ POST /api/automations
 POST /api/automations/:id/enable
 POST /api/automations/:id/resolve
 POST /api/automations/:id/run-now
+POST /api/code/format
 POST /api/commands/:id/execute
 POST /api/commands/plan
 POST /api/commands/transform
@@ -527,6 +536,7 @@ PUT /api/sessions/:id/draft
 PUT /api/sessions/:id/workspace/services/:serviceId/proxy
 PUT /api/sessions/:id/workspace/services/:serviceId/proxy/*
 PUT /api/settings/compaction
+PUT /api/settings/formatters
 PUT /api/settings/gemini
 PUT /api/settings/inference
 PUT /api/settings/main-sync

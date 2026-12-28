@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FILE_EDIT_MAX_BYTES } from "./explorer.ts";
 
 /**
  * EPIC-P46 T46.7 (ADR-0058 §9): Diagnosen mit Ursprung. Syntaxfarben sind keine Fehlererkennung — „ok“ gibt es nur,
@@ -58,3 +59,59 @@ export type DiagnosticsResult = z.infer<typeof DiagnosticsResult>;
 
 export const ProjectTrust = z.object({ trusted: z.boolean(), project: z.string(), by: z.string().nullable(), at: z.string().nullable() });
 export type ProjectTrust = z.infer<typeof ProjectTrust>;
+
+/** EPIC-P128 T128.21: Text aus dem Editor prüfen und formatieren. Der Hub schreibt dabei nichts. */
+export const FormatRequest = z.object({
+  text: z.string().max(FILE_EDIT_MAX_BYTES),
+  /** Gespeicherter Stand; er entscheidet über `applyOnSave`. */
+  base: z.string().max(FILE_EDIT_MAX_BYTES),
+});
+export type FormatRequest = z.infer<typeof FormatRequest>;
+
+export const FormatResult = z.object({
+  state: z.enum([
+    "ok",
+    /** Der Text ist kein gültiges JSON oder Python; `error` nennt die Stelle. */
+    "syntax",
+    /** Kein passendes Programm, weder im Projekt noch auf dem Hub; `tool` nennt die gesuchten. */
+    "no_tool",
+    /** Für diese Art Datei gibt es keinen Formatter. */
+    "unsupported",
+    /** In den Einstellungen abgeschaltet. */
+    "off",
+    /** Der Formatter würde Code des Projekts ausführen, und das ist nicht freigegeben. Es lief nichts. */
+    "untrusted",
+    "failed",
+    "timeout",
+  ]),
+  /** Wer formatiert (hätte), z. B. „ruff“ oder „prettier (Projekt)“. */
+  tool: z.string().nullable(),
+  /** Formatierter Text, nur bei `ok`. */
+  text: z.string().nullable(),
+  /** Beim Speichern übernehmen: Die Datei folgte schon vorher den Regeln, und die Einstellung ist an. */
+  applyOnSave: z.boolean(),
+  error: z.object({ line: z.number().int().positive(), column: z.number().int().positive(), message: z.string() }).nullable(),
+  /** Meldung des Werkzeugs, nur bei `failed`. */
+  detail: z.string().nullable(),
+});
+export type FormatResult = z.infer<typeof FormatResult>;
+
+/** EPIC-P128 T128.22: Wahl je Sprache (Werkzeug oder `off`); was fehlt, läuft auf „Automatisch“. */
+export const FormatterSettings = z.object({
+  onSave: z.boolean(),
+  tools: z.record(z.string().max(40), z.string().max(40)),
+});
+export type FormatterSettings = z.infer<typeof FormatterSettings>;
+
+export interface FormatterView {
+  onSave: boolean;
+  languages: {
+    id: string;
+    label: string;
+    extensions: string[];
+    /** `auto`, `off` oder ein Werkzeug aus `tools`. */
+    choice: string;
+    /** `path`: Fundort auf dem Hub; `install`: wie es dorthin kommt, null beim eingebauten. */
+    tools: { id: string; path: string | null; install: string | null }[];
+  }[];
+}

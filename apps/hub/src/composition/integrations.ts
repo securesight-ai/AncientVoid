@@ -8,9 +8,11 @@ import type { SessionsApi } from "../features/sessions/application/api.ts";
 import { ExternalJobsService } from "../features/automations/index.ts";
 import { externalJobsClock } from "./automations.ts";
 import type { SettingsStore } from "../features/sessions/infrastructure/settings-store.ts";
+import type { HubDatabase } from "./db.ts";
 import type { HubConfig } from "./config.ts";
 import type { wireApprovals } from "./approvals.ts";
 import { wireIssues } from "./issues.ts";
+import { wireNetzSammler } from "./netz.ts";
 import { wireHostMetricsService } from "./hostmetrics.ts";
 import { wireAiMetricsSampler } from "./aimetrics.ts";
 import { wireInferenceTracker } from "./inference.ts";
@@ -27,11 +29,12 @@ export interface IntegrationsInput {
   approvals: Approvals["approvals"];
   operations: Approvals["operations"];
   settings: SettingsStore;
+  db: HubDatabase;
   logger: ReturnType<typeof createJsonLogger>;
 }
 
 export async function wireIntegrations(input: IntegrationsInput) {
-  const { config, dataDir, sessions, approvals, operations, settings, logger } = input;
+  const { config, dataDir, sessions, approvals, operations, settings, db, logger } = input;
   // EPIC-P73 (ADR-0094): Issue-Session-Bridge — outbound, Label als Freigabe-Gate.
   const { client: issueClient, bridge: issueBridge, ghTokenFile } = await wireIssues({
     issues: config.issues,
@@ -53,6 +56,9 @@ export async function wireIntegrations(input: IntegrationsInput) {
   // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub.
   const hostMetrics = wireHostMetricsService(config, { dataDir, keyFile, logger });
   const aimetrics = wireAiMetricsSampler(config, { keyFile, logger });
+  // EPIC-P110 T110.3/T110.4 (ADR-0173): die Abzüge der Hosts fürs Netz-Cockpit — eigener Host plus Hosts ohne
+  // Hub — und Restic aus festen Kommandos.
+  const netzSammler = wireNetzSammler(config, { db, keyFile, logger });
   // EPIC-P79 (ADR-0125): Token-Tempo-Tracker.
   const inference = wireInferenceTracker(config, { dataDir, logger });
   // EPIC-P80 (ADR-0118): Pentest-Scan.
@@ -61,6 +67,7 @@ export async function wireIntegrations(input: IntegrationsInput) {
     { name: "issueBridge", start: () => { issueBridge?.start(); } },
     { name: "aimetrics", start: () => { aimetrics?.start(); } },
     { name: "hostMetrics", start: () => { hostMetrics?.start(); } },
+    { name: "netzSammler", start: () => { netzSammler?.abzug.start(); netzSammler?.restic?.start(); } },
     { name: "scan", start: () => { scan?.start(); } },
   ];
   // Registrierungsfolge; stopAll läuft rückwärts (issueBridge zuerst, scan zuletzt).
@@ -68,8 +75,9 @@ export async function wireIntegrations(input: IntegrationsInput) {
     { name: "scan", stop: () => { scan?.stop(); } },
     { name: "inference", stop: () => { inference?.stop(); } },
     { name: "hostMetrics", stop: () => { hostMetrics?.stop(); } },
+    { name: "netzSammler", stop: () => { netzSammler?.restic?.stop(); netzSammler?.abzug.stop(); } },
     { name: "aimetrics", stop: () => { aimetrics?.stop(); } },
     { name: "issueBridge", stop: () => { issueBridge?.stop(); } },
   ];
-  return { externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, startup, shutdown };
+  return { externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, startup, shutdown };
 }

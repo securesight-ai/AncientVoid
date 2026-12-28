@@ -17,6 +17,9 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // EPIC-P49 (ADR-0063 §4): Der Vault ist eine Menschenfläche — auch das Lesen
   // ist keine allgemeine Lese-Operation, sondern settings.manage (Agenten: deny).
   if (path.startsWith("/api/vault")) return "settings.manage";
+  // EPIC-P110 (ADR-0154 §2): Die Datenorte stammen aus dem Vault-SSOT — Pfade, Zugriffswege und
+  // Warum-Notizen sind Menschenfläche (Muster Vault); Lesen ist settings.manage (Agenten: deny).
+  if (path.startsWith("/api/netz/datenorte")) return "settings.manage";
   // EPIC-P125 (ADR-0167): Die Einträge des Starters sind eine Menschenfläche — Lesen ist keine
   // allgemeine Lese-Operation (Muster Vault); starten nur der Mensch.
   if (path.startsWith("/api/apps/desktop")) return method === "POST" ? "apps.start" : "apps.read";
@@ -54,6 +57,8 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // eines Menschen; Agenten/Flotte/Displays beschallen den Dienst nicht.
   if (path === "/api/tts") return "voice.speak";
   if (method === "PUT" && path === "/api/code/file") return "files.writeWorkspace";
+  // Formatieren gehört zum Bearbeiten: es kann ein Werkzeug des freigegebenen Projekts starten, also nur der Mensch.
+  if (path === "/api/code/format") return "files.writeWorkspace";
   if (/^\/api\/sessions\/[^/]+\/(evaluation|focus)$/.test(path)) return "settings.manage";
   if (path === "/api/evaluation/runs") return "settings.manage";
   // EPIC-P99 (ADR-0144): Entwürfe ansehen ist `read`; eine Entscheidung festhalten ist Menschensache.

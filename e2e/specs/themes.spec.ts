@@ -112,7 +112,7 @@ test.describe("Themes folgen den Tokens (BUG-0187)", () => {
       await app.goto(`${hub.origin}/#/einstellungen`);
       const section = app.locator(".settings-section").first();
       await expect(section).toBeVisible();
-      await expectTokenStyle(app, section, "backgroundColor", "--bg-elev", `Settings ${theme}`);
+      await expectTokenStyle(app, section, "backgroundColor", "--card-bg", `Settings ${theme}`);
       await app.screenshot({ path: info.outputPath(`p63-settings-${theme}.png`) });
     }
   });

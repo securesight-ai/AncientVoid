@@ -1,7 +1,7 @@
 ---
 id: BUG-0422
 slug: codex-writer
-status: fixed
+status: done
 severity: S2
 area: server
 instance: dev

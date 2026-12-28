@@ -118,4 +118,91 @@ describe("Composition — Stopp-Reihenfolge (BUG-0374)", () => {
       await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 60_000);
+
+  it("ein laufender Befehl endet mit dem Hub, samt Kindprozess, und steht als gestoppt im Ereignisstrom (BUG-0494)", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "av-stopp-"));
+    const previous = { config: process.env.ANCIENTVOID_CONFIG, umask: process.umask() };
+    const token = await issueToken(join(dir, "data"));
+    process.env.ANCIENTVOID_CONFIG = await writeConfig(dir, [{ id: "dummy", module: "@ancientvoid/adapter-dummy", config: {} }]);
+    const pidDatei = join(dir, "pids");
+    let pids: number[] = [];
+    try {
+      const hub = await wireHub();
+      await startAll(hub.startup);
+      const headers = { authorization: `Bearer ${token}` };
+      const created = await hub.app.inject({ method: "POST", url: "/api/sessions", headers, payload: { project: join(dir, "projects"), adapter: "dummy" } });
+      expect(created.statusCode).toBe(201);
+      const id = (created.json() as { id: string }).id;
+      const command = `sleep 60 & echo "$$ $!" > '${pidDatei}'; wait`;
+      const started = await hub.app.inject({ method: "POST", url: `/api/sessions/${id}/shell`, headers, payload: { command } });
+      expect(started.statusCode).toBe(202);
+      await expect.poll(async () => (await readFile(pidDatei, "utf8").catch(() => "")).trim()).toMatch(/^\d+ \d+$/);
+      pids = (await readFile(pidDatei, "utf8")).trim().split(" ").map(Number);
+
+      await stopAll(hub.shutdown);
+
+      await expect.poll(() => pids.filter(lebt)).toEqual([]);
+      const events = await readFile(join(dir, "data", "sessions", id, "events.jsonl"), "utf8");
+      const ergebnis = events.split("\n").find((line) => line.includes('"kind":"shell.result"'));
+      expect(ergebnis).toContain('"status":"stopped"');
+    } finally {
+      for (const pid of pids.filter(lebt)) process.kill(pid, "SIGKILL");
+      if (previous.config === undefined) delete process.env.ANCIENTVOID_CONFIG;
+      else process.env.ANCIENTVOID_CONFIG = previous.config;
+      process.umask(previous.umask);
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    }
+  }, 60_000);
+
+  it.each([
+    ["Archivieren", "POST", "/archive", { archived: true }],
+    ["Löschen", "DELETE", "", undefined],
+  ] as const)("%s einer Session beendet ihren laufenden Befehl (BUG-0494)", async (_was, method, pfad, payload) => {
+    const dir = await mkdtemp(join(tmpdir(), "av-stopp-"));
+    const previous = { config: process.env.ANCIENTVOID_CONFIG, umask: process.umask() };
+    const token = await issueToken(join(dir, "data"));
+    process.env.ANCIENTVOID_CONFIG = await writeConfig(dir, [{ id: "dummy", module: "@ancientvoid/adapter-dummy", config: {} }]);
+    const pidDatei = join(dir, "pid");
+    let pid = 0;
+    try {
+      const hub = await wireHub();
+      await startAll(hub.startup);
+      try {
+        const headers = { authorization: `Bearer ${token}` };
+        const created = await hub.app.inject({ method: "POST", url: "/api/sessions", headers, payload: { project: join(dir, "projects"), adapter: "dummy" } });
+        const id = (created.json() as { id: string }).id;
+        await hub.app.inject({ method: "POST", url: `/api/sessions/${id}/shell`, headers, payload: { command: `echo $$ > '${pidDatei}'; exec sleep 60` } });
+        await expect.poll(async () => (await readFile(pidDatei, "utf8").catch(() => "")).trim()).toMatch(/^\d+$/);
+        pid = Number(await readFile(pidDatei, "utf8"));
+        expect((await hub.app.inject({ method: "POST", url: `/api/sessions/${id}/stop`, headers, payload: {} })).statusCode).toBe(200);
+        // Die Session anzuhalten lässt den Befehl laufen (ein Dev-Server soll das überstehen).
+        expect(lebt(pid)).toBe(true);
+
+        const antwort = await hub.app.inject({ method, url: `/api/sessions/${id}${pfad}`, headers, ...(payload ? { payload } : {}) });
+        expect(antwort.statusCode).toBeLessThan(300);
+        await expect.poll(() => lebt(pid)).toBe(false);
+        if (method === "POST") {
+          const events = await readFile(join(dir, "data", "sessions", id, "events.jsonl"), "utf8");
+          expect(events).toContain('"status":"stopped"');
+        }
+      } finally {
+        await stopAll(hub.shutdown);
+      }
+    } finally {
+      if (pid && lebt(pid)) process.kill(pid, "SIGKILL");
+      if (previous.config === undefined) delete process.env.ANCIENTVOID_CONFIG;
+      else process.env.ANCIENTVOID_CONFIG = previous.config;
+      process.umask(previous.umask);
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    }
+  }, 60_000);
 });
+
+function lebt(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}

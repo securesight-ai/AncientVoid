@@ -1,3 +1,4 @@
+import { PairingLogo } from "./PairingLogo.tsx";
 import { ProfilePicker } from "../features/session/presentation/ProfilePicker.tsx";
 import { useSessionFrame } from "../features/session/application/frame-context.ts";
 import { useEffect, useState } from "preact/hooks";
@@ -63,12 +64,13 @@ export function TokenGate({
     }
   };
   return (
-    <div class="card form-grid" style="margin-top: 5vh">
-      <img class="login-artwork" src={`${import.meta.env.BASE_URL}assets/artwork-tempel.webp`} alt="" width="1280" height="720" />
-      <h2 style="margin: 0">{tApp("app.sign_in")}</h2>
-      <p class="dim" style="margin: 0">
-        {tApp("app.token_intro_1")} <code>{tApp("app.token_issue")}</code> {tApp("app.token_intro_2")}
-      </p>
+    <div class="card form-grid pairing">
+      <PairingLogo />
+      <div class="pairing-heading">
+        <h2>{tApp("app.sign_in")}</h2>
+        <bdi>{window.location.host}</bdi>
+        <p class="dim">{tApp("app.token_scope")}</p>
+      </div>
       <label>
         {t("common.device_token")}
         <div style="display: flex; gap: 8px">
@@ -86,12 +88,22 @@ export function TokenGate({
           />
           <Button
             onClick={() => setReveal((v) => !v)}
+            aria-label={reveal ? t("common.hide_token") : t("common.show_token")}
             title={reveal ? t("common.hide_token") : t("common.show_token")}
           >
-            {reveal ? "🙈" : "👁"}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              {reveal && <path d="M3 3L21 21" />}
+            </svg>
           </Button>
         </div>
       </label>
+      <details class="pairing-help">
+        <summary>{tApp("app.token_intro_1")}</summary>
+        <p>{tApp("app.token_intro_2")}</p>
+        <code>{tApp("app.token_issue")}</code>
+      </details>
       <ProfilePicker initial={firstLogin ? "chat" : "full"} />
       {error && (
         <div role="alert" style="color: var(--err)">

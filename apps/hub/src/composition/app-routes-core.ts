@@ -28,6 +28,7 @@ import { registerReviewsRoutes } from "../features/reviews/presentation/reviews.
 import { defaultAutomationsIo } from "../features/automations/index.ts";
 import { registerAutomationsRoutes } from "../features/automations/presentation/automations.routes.ts";
 import { registerClientReportRoutes } from "../features/diagnostics/presentation/client-report.routes.ts";
+import { registerFormatterRoutes } from "../features/diagnostics/presentation/formatters.routes.ts";
 import { registerStatisticsRoutes } from "../features/statistics/presentation/statistics.routes.ts";
 import type { AppWiring } from "./app-wiring.ts";
 import type { RouteDepsVon } from "./route-deps.ts";
@@ -140,6 +141,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     sessions,
   });
   registerClientReportRoutes(app, { callerLabel: callerLabel });
+  registerFormatterRoutes(app, { formatters: routeDeps.diagnostics.formatters });
 
   registerStatisticsRoutes(app, { statistics: routeDeps.statistics });
   registerKnowledgeRoutes(app, { knowledge: knowledge ?? null });

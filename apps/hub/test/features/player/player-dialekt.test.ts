@@ -62,7 +62,7 @@ class DaemonTransport implements CliampTransport {
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
   }
 
-  startDaemon(_onExit: (code: number | null) => void): void {}
+  startDaemon(_onExit: (code: number | null, ausgabe: string) => void): void {}
 
   async stream(args: string[], onLine: (line: string) => void, _signal?: AbortSignal): Promise<void> {
     this.stromThemen.push(args);

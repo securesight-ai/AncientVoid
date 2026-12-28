@@ -3,7 +3,9 @@
  */
 import { describe, expect, it } from "vitest";
 import type { NetzAlarm } from "@ancientvoid/contracts";
-import { NETZ_SCHWELLEN, ampel, backupAlarm, schwellenAlarm } from "../../../src/features/netz/domain/alarme.ts";
+import { NETZ_SCHWELLEN, ampel, backupAlarm, dienstAlarme, raidAlarme, schwellenAlarm, sollAlarm } from "../../../src/features/netz/domain/alarme.ts";
+import type { Abzug, NetzDienstStand } from "../../../src/features/netz/domain/abzug.ts";
+import { containerStatus, dienststaende, sollIst, sollName, unitStatus } from "../../../src/features/netz/domain/dienste.ts";
 import type { Punkt } from "../../../src/features/netz/domain/reihe.ts";
 
 const T0 = Date.parse("2026-12-16T10:00:00.000Z");
@@ -122,6 +124,96 @@ describe("Backup (ADR-0154: crit, wenn der letzte Erfolg älter als das Zweifach
     expect(backupAlarm("nas-nacht", T0 - 2 * TAG, TAG, T0)).toBeNull();
     expect(backupAlarm("nas-nacht", T0 - 3 * TAG, TAG, T0 - 2 * TAG)).toBeNull();
     expect(backupAlarm("nas-nacht", null, TAG, T0)).toBeNull();
+  });
+});
+
+describe("Dienste aus dem Abzug (ADR-0173)", () => {
+  const dienst = (id: string, art: NetzDienstStand["art"], status: NetzDienstStand["status"]): NetzDienstStand => ({ id, art, name: id, status, seitMs: null, ramBytes: null, cpuPercent: null, exitCode: null, beendetMs: null });
+  const laeuft = (id: string, art: NetzDienstStand["art"] = "unit"): NetzDienstStand => dienst(id, art, "running");
+  const socket = { protokoll: "tcp" as const, adresse: "0.0.0.0", port: 18799, welt: true, prozess: null, pid: null };
+  const abzug = (meldungen: Record<string, string[]> = {}): Abzug => ({
+    version: 1,
+    modus: "abzug",
+    jetztMs: null,
+    uptimeSec: null,
+    abschnitte: new Map(Object.entries(meldungen).map(([name, meldungen]) => [name, { zeilen: [], meldungen }])),
+  });
+
+  it("Zustand einer Unit und eines Containers: was mit einem Fehler endet oder sich so neu startet, ist fehlgeschlagen", () => {
+    expect(["active", "activating", "reloading", "deactivating", "failed", "inactive"].map(unitStatus)).toEqual(["running", "running", "running", "running", "failed", "unknown"]);
+    expect(containerStatus("running", 0)).toBe("running");
+    expect(containerStatus("restarting", 0)).toBe("running");
+    expect(containerStatus("restarting", 1)).toBe("failed");
+    expect(containerStatus("exited", 0)).toBe("stopped");
+    expect(containerStatus("exited", 3)).toBe("failed");
+    expect(containerStatus("created", null)).toBe("stopped");
+  });
+
+  it("„seit“: eine laufende Unit seit ihrem Start, eine fehlgeschlagene seit ihrem Ende; ohne Zeit des Hosts der Abzug", () => {
+    const units = [
+      { art: "unit" as const, unit: "a.service", active: "active", beschreibung: "A", aktivSeitMs: 100, inaktivSeitMs: 50, ramBytes: null, cpuNs: null },
+      { art: "unit" as const, unit: "b.service", active: "failed", beschreibung: "B", aktivSeitMs: 300, inaktivSeitMs: 400, ramBytes: null, cpuNs: null },
+      { art: "unit" as const, unit: "c.service", active: "activating", beschreibung: "C", aktivSeitMs: null, inaktivSeitMs: 900, ramBytes: null, cpuNs: null },
+    ];
+    expect(dienststaende(units, [], 1000).map((d) => [d.id, d.status, d.seitMs])).toEqual([
+      ["a.service", "running", 100],
+      ["b.service", "failed", 400],
+      ["c.service", "running", 1000],
+    ]);
+    // Ein laufender Container seit seinem letzten Start, nicht seit seiner Erstellung.
+    const behaelter = [{ id: "1", name: "w", zustand: "running", erstelltMs: 10, gestartetMs: 20, beendetMs: null, exitCode: 0 }];
+    expect(dienststaende([], behaelter, 1000)).toEqual([{ id: "w", art: "container", name: "w", status: "running", seitMs: 20, ramBytes: null, cpuPercent: null, exitCode: 0, beendetMs: null }]);
+  });
+
+  it("Soll/Ist: läuft eine Angabe, läuft der Dienst; sonst fehlt er — außer, eine Quelle der Prüfung war stumm", () => {
+    const dienste = [laeuft("web.service"), laeuft("bus.service", "user-unit"), laeuft("wachhund", "container")];
+    expect(sollIst({ unit: "web.service" }, dienste, [], abzug())).toBe("laeuft");
+    expect(sollIst({ unit: "web.service", port: 18799 }, dienste, [socket], abzug())).toBe("laeuft");
+    expect(sollIst({ port: 18799 }, dienste, [socket], abzug())).toBe("laeuft");
+    expect(sollIst({ userUnit: "bus.service" }, dienste, [], abzug())).toBe("laeuft");
+    expect(sollIst({ container: "wachhund" }, dienste, [], abzug())).toBe("laeuft");
+    // Die Unit ist eine andere: ein „bus.service“ des Benutzers ist nicht das des Systems.
+    expect(sollIst({ unit: "bus.service" }, dienste, [], abzug())).toBe("fehlt");
+    expect(sollIst({ unit: "web.socket", port: 22 }, dienste, [socket], abzug())).toBe("fehlt");
+    expect(sollIst({ container: "fehlt" }, dienste, [], abzug())).toBe("fehlt");
+    // Stumm: aus einer ungelesenen Quelle folgt kein Fehlen — auch nicht über die Unit neben dem Port.
+    expect(sollIst({ unit: "web.socket" }, dienste, [], abzug({ "dienste/unit": ["kein systemd"] }))).toBe("unbekannt");
+    expect(sollIst({ port: 22 }, dienste, [], abzug({ ports: ["ss: socket failed"] }))).toBe("unbekannt");
+    expect(sollIst({ container: "fehlt" }, [], [], abzug({ "dienste/container": ["Cannot connect to the Docker daemon"] }))).toBe("unbekannt");
+    expect(sollIst({ unit: "web.socket", port: 22 }, dienste, [], abzug({ ports: ["ss: socket failed"] }))).toBe("unbekannt");
+    // „kein Docker“ heißt: dort kann der Container nicht laufen.
+    expect(sollIst({ container: "fehlt" }, [], [], abzug({ "dienste/container": ["kein Docker"] }))).toBe("fehlt");
+    // Läuft aber eine andere Angabe, läuft der Dienst — egal ob eine Quelle stumm war.
+    expect(sollIst({ unit: "web.service", port: 22 }, dienste, [], abzug({ ports: ["ss: socket failed"] }))).toBe("laeuft");
+  });
+
+  it("Zuordnung zum Soll über Unit, Benutzer-Unit oder Container", () => {
+    const soll = [
+      { name: "Web", pruefung: { unit: "web.service" } },
+      { name: "Bus", pruefung: { userUnit: "bus.service" } },
+      { name: "Wachhund", pruefung: { container: "wachhund" } },
+      { name: "Nur Port", pruefung: { port: 18799 } },
+    ];
+    expect(sollName(soll, laeuft("web.service"))).toBe("Web");
+    expect(sollName(soll, laeuft("bus.service", "user-unit"))).toBe("Bus");
+    expect(sollName(soll, laeuft("wachhund", "container"))).toBe("Wachhund");
+    expect(sollName(soll, laeuft("bus.service"))).toBeNull();
+    expect(sollName(soll, laeuft("web.service", "user-unit"))).toBeNull();
+    expect(sollName(soll, laeuft("anders.service"))).toBeNull();
+    expect(sollName([], laeuft("web.service"))).toBeNull();
+  });
+
+  it("Alarme aus dem Abzug: fehlgeschlagene Units crit, Container mit Fehlerende nicht; Soll-Abweichung und RAID crit mit „seit“", () => {
+    const seit = dienstAlarme([dienst("tot.service", "unit", "failed"), dienst("kaputt", "container", "failed"), dienst("web.service", "unit", "running")]);
+    expect(seit).toEqual([]);
+    expect(dienstAlarme([{ ...dienst("tot.service", "unit", "failed"), seitMs: T0 - MIN }, { ...dienst("bus.service", "user-unit", "failed"), seitMs: T0 - 2 * MIN }])).toEqual([
+      { kind: "service_failed", level: "crit", subject: "tot.service", since: iso(T0 - MIN) },
+      { kind: "service_failed", level: "crit", subject: "bus.service", since: iso(T0 - 2 * MIN) },
+    ]);
+    expect(sollAlarm("Web", T0 - MIN)).toEqual({ kind: "service_drift", level: "crit", subject: "Web", since: iso(T0 - MIN) });
+    // Ohne Zeitanker kein Alarm (Ruhe).
+    expect(sollAlarm("Web", null)).toBeNull();
+    expect(raidAlarme([{ name: "md2", seitMs: T0 - TAG }, { name: "md127", seitMs: null }])).toEqual([{ kind: "raid_degraded", level: "crit", subject: "md2", since: iso(T0 - TAG) }]);
   });
 });
 

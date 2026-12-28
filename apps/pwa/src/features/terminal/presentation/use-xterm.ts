@@ -5,7 +5,8 @@ import type { SearchAddon } from "@xterm/addon-search";
 import "@xterm/xterm/css/xterm.css";
 import { buildTerminalTheme } from "../domain/terminal-theme.ts";
 import { clipboardShortcut } from "../domain/terminal-clipboard.ts";
-import { keyboardInset } from "../domain/terminal-viewport.ts";
+import { cleanPlace, placeFromOsc7 } from "../domain/place.ts";
+import { keyboardInset, keyboardOpen } from "../domain/terminal-viewport.ts";
 import { isSocketOpen } from "../domain/terminal-socket.ts";
 import { installTerminalPointer } from "./terminal-pointer.ts";
 import type { TerminalStream } from "../application/ports.ts";
@@ -20,7 +21,7 @@ export interface XtermRefs {
   fitRef: Ref<FitAddon | null>;
   wsRef: Ref<TerminalStream | null>;
   selectModeRef: Ref<boolean>;
-  clipRef: Ref<{ paste(): void; copy(): void }>;
+  clipRef: Ref<{ offer(text: string): void; copy(): void }>;
 }
 
 function cssColor(name: string, fallback: string): string {
@@ -29,7 +30,7 @@ function cssColor(name: string, fallback: string): string {
 }
 
 /** Baut xterm einmal auf und hält es an Fläche und Bildschirmtastatur angepasst. */
-export function useXterm(refs: XtermRefs, setHasSelection: (has: boolean) => void, setScrolledBack: (back: boolean) => void): void {
+export function useXterm(refs: XtermRefs, setHasSelection: (has: boolean) => void, setScrolledBack: (back: boolean) => void, setPlace: (place: string) => void): void {
   const { hostRef, pageRef, termRef, searchRef, fitRef, wsRef, selectModeRef, clipRef } = refs;
   useEffect(() => {
     const el = hostRef.current;
@@ -59,11 +60,10 @@ export function useXterm(refs: XtermRefs, setHasSelection: (has: boolean) => voi
       mouseTracking: () => (termRef.current?.modes.mouseTrackingMode ?? "none") !== "none",
       selectMode: () => selectModeRef.current,
     }) : () => {};
-    // Copy/Paste-Shortcuts (ADR-0087 Nachtrag 2026-11-23): paste wird nicht
-    // abgefangen, sondern nur aus xterms Tastenlogik genommen (false) — der
-    // Browser feuert dann sein natives paste-Event auf xterms Textarea und
-    // xterm fügt selbst ein (Bracketed Paste inklusive, kein Berechtigungs-
-    // prompt). Copy schreibt die Markierung über den einen Weg (ADR-0090).
+    // Copy/Paste-Shortcuts (ADR-0087 Nachtrag 2026-11-23): paste wird nur aus
+    // xterms Tastenlogik genommen (false) — der Browser feuert dann sein natives
+    // paste-Event (kein Berechtigungsprompt), das `onPaste` unten prüft
+    // (EPIC-P128 T128.5). Copy schreibt die Markierung über den einen Weg (ADR-0090).
     term.attachCustomKeyEventHandler((ev) => {
       const action = clipboardShortcut(ev, term.hasSelection());
       if (!action) return true;
@@ -72,6 +72,18 @@ export function useXterm(refs: XtermRefs, setHasSelection: (has: boolean) => voi
         clipRef.current.copy();
       }
       return false;
+    });
+    const onPaste = (ev: ClipboardEvent) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      clipRef.current.offer(ev.clipboardData?.getData("text/plain") ?? "");
+    };
+    el.addEventListener("paste", onPaste, true);
+    const titleDisp = term.onTitleChange((title) => setPlace(cleanPlace(title)));
+    const cwdDisp = term.parser.registerOscHandler(7, (data) => {
+      const place = placeFromOsc7(data);
+      if (place) setPlace(place);
+      return true;
     });
     const selDisp = term.onSelectionChange(() => setHasSelection(term.hasSelection()));
     const updateScroll = () => {
@@ -95,6 +107,9 @@ export function useXterm(refs: XtermRefs, setHasSelection: (has: boolean) => voi
     return () => {
       hostResize.disconnect();
       window.removeEventListener("resize", onResize);
+      el.removeEventListener("paste", onPaste, true);
+      titleDisp.dispose();
+      cwdDisp.dispose();
       resizeDisp.dispose();
       scrollDisp.dispose();
       bufferDisp.dispose();
@@ -121,22 +136,30 @@ export function useXterm(refs: XtermRefs, setHasSelection: (has: boolean) => voi
     const root = pageRef.current;
     const vv = window.visualViewport;
     if (!root || !vv) return;
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    let full = { width: 0, height: 0 };
     const update = () => {
+      const { clientWidth: width, clientHeight: height } = document.documentElement;
+      full = { width, height: width === full.width ? Math.max(full.height, height) : height };
       const inset = keyboardInset({
-        layoutHeight: document.documentElement.clientHeight,
+        layoutHeight: height,
         visualHeight: vv.height,
         visualTop: vv.offsetTop,
         scale: vv.scale,
       });
       root.style.setProperty("--terminal-kb-inset", `${inset}px`);
+      // Bei offener Tastatur weicht die Navigation, sonst verdeckt das Dock die Tasten (52-terminal.css).
+      root.toggleAttribute("data-keyboard", coarse && keyboardOpen({ focused: root.contains(document.activeElement), inset, height, fullHeight: full.height }));
       fitRef.current?.fit();
     };
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
+    root.addEventListener("focusin", update);
     update();
     return () => {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      root.removeEventListener("focusin", update);
       root.style.removeProperty("--terminal-kb-inset");
     };
   }, []);

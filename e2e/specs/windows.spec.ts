@@ -233,6 +233,25 @@ test.describe("Eigene Fenster (EPIC-P34)", () => {
     await expect(app.locator('[data-tile="1"] .session-topbar')).toBeVisible();
   });
 
+  test("ein gebremstes Fenster ohne Herzschlag bleibt im Register, solange es auf Nachfragen antwortet @desktop", async ({ app, hub, context }) => {
+    await hub.createSession({ adapter: "opencode", prompt: "Verdeckte Aufgabe" });
+    await card(app, "Verdeckte Aufgabe").click();
+    const popupP = context.waitForEvent("page");
+    await app.getByRole("button", { name: "Kachel 1 in eigenem Fenster öffnen" }).click();
+    const popup = await popupP;
+    await expect(app.locator(".badge-window")).toBeVisible();
+    await popup.evaluate(() => {
+      const post = BroadcastChannel.prototype.postMessage;
+      BroadcastChannel.prototype.postMessage = function (message: unknown) {
+        if ((message as { type?: string })?.type !== "heartbeat") post.call(this, message);
+      };
+    });
+    // Länger als die Frist: ohne Nachfrage wäre es nach 10 s weg und böte sich fälschlich zum Wiederherstellen an.
+    await app.waitForTimeout(14_000);
+    await expect(app.locator(".badge-window")).toBeVisible();
+    await expect(app.locator(".restore-bar")).toHaveCount(0);
+  });
+
   test("AC-P34-10: ein hängendes Fenster (keine Herzschläge, kein bye) fällt nach der Frist aus dem Register @desktop", async ({ app, hub, context }) => {
     await hub.createSession({ adapter: "opencode", prompt: "Absturz Aufgabe" });
     await card(app, "Absturz Aufgabe").click();
@@ -240,13 +259,9 @@ test.describe("Eigene Fenster (EPIC-P34)", () => {
     await app.getByRole("button", { name: "Kachel 1 in eigenem Fenster öffnen" }).click();
     const popup = await popupP;
     await expect(app.locator(".badge-window")).toBeVisible();
-    // Ein hängendes oder abgestürztes Fenster sendet weder Herzschläge noch `bye`: hier werden nur die Herzschläge verschluckt.
+    // Ein hängendes oder abgestürztes Fenster sendet nichts mehr, auch keine Antwort auf eine Nachfrage.
     await popup.evaluate(() => {
-      const post = BroadcastChannel.prototype.postMessage;
-      BroadcastChannel.prototype.postMessage = function (message: unknown) {
-        if ((message as { type?: string })?.type === "heartbeat") return;
-        return post.call(this, message);
-      };
+      BroadcastChannel.prototype.postMessage = () => undefined;
     });
     // Frist: 10 s ohne Herzschlag (Protokoll), plus Prüfintervall.
     await expect(app.locator(".badge-window")).toHaveCount(0, { timeout: 16_000 });
