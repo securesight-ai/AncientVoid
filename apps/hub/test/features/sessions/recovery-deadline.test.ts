@@ -143,8 +143,10 @@ describe("recoverAll wartet nicht unbegrenzt (BUG-0487)", () => {
       expect(await zweite.steer(ids[0]!, { kind: "prompt", text: "noch zu früh" }, "tester")).toEqual({ ok: false, detail: RECOVERING_DETAIL });
 
       hänger.freigeben();
-      await bis(() => zeilen.some((z) => z.msg === "recovery finished after the hub started"));
-      expect(zeilen.find((z) => z.msg === "recovery finished after the hub started")?.fields).toMatchObject({ sessionId: ids[0]!, adapter: "slowrec" });
+      // Nach Session gesucht: unter Last reißen auch andere die Frist und melden dasselbe (BUG-0441).
+      const fertig = () => zeilen.find((z) => z.msg === "recovery finished after the hub started" && z.fields?.sessionId === ids[0]);
+      await bis(() => fertig() !== undefined);
+      expect(fertig()?.fields).toMatchObject({ adapter: "slowrec" });
       expect((await zweite.steer(ids[0]!, { kind: "prompt", text: "jetzt" }, "tester")).ok).toBe(true);
       expect(runner.behalten).toContain(ids[0]!);
     } finally {
