@@ -68,3 +68,9 @@
 .sessions-modal-grid .session-card { margin: 0; min-width: 0; box-sizing: border-box; }
 .sessions-modal-grid .session-card:has(.session-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sessions-modal-grid .session-open:focus-visible { outline: none; }
+
+/* BUG-0510: die Git-Kürzel stehen in einer Zeile. Die unsichtbaren Textaktionen belegten die Breite; im Modal tragen
+ * sie „⋯“ und der Rechtsklick (dann brechen sie unter die Kürzel um). */
+.sessions-modal-grid .session-card-actions { flex-wrap: wrap; }
+.sessions-modal-grid .vcs-rail { flex: none; max-width: 100%; }
+.sessions-modal-grid .session-card:not(.actions-open) .row-action:not(.graph-open) { display: none; }
