@@ -2,7 +2,7 @@
  * EPIC-P112 T112.49 — Gruppe W (Mirror), ohne extends.
  */
 import type { Adapter, EmittedEvent, SessionRecord } from "@ancientvoid/contracts";
-import { emptyMetricCounters, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION } from "@ancientvoid/contracts";
+import { createPlanState, emptyMetricCounters, foldPlan, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION } from "@ancientvoid/contracts";
 import { type LiveSession, originFromPrompt, sessionTitle, activityOf } from "../domain/session-state.ts";
 import type { EventLog, SessionCollaborators } from "./ports.ts";
 
@@ -123,6 +123,7 @@ export class SessionMirror {
       this.deps.live.set(sessionId, session);
     }
     const tail = await this.deps.store.replay(sessionId);
+    session.plan ??= foldPlan(createPlanState(sessionId), tail); // ADR-0174
     const marker = [...tail].reverse().find((e) => (e.payload as { kind?: string }).kind === "opencode.mirror_delta");
     const since = typeof (marker?.payload as { watermark?: unknown })?.watermark === "number" ? (marker!.payload as { watermark: number }).watermark : 0;
     const delta = this.deps.collaborators.discovery.readOpenCodeMirrorDelta(this.deps.mirrorDataDir, record.nativeSessionId, since);

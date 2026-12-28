@@ -264,6 +264,22 @@ describe("claude adapter — Lauf, Fehler, Anhänge", () => {
     });
   });
 
+  it("ADR-0174: jeder Prozess bekommt die Aufgaben-Werkzeuge — abschaltbar", async () => {
+    const switches = async (config: Record<string, unknown>) => {
+      const seen: (string | undefined)[] = [];
+      const procs = [fakeStreamingClaude(), fakeStreamingClaude()];
+      const ctx = makeRecordingContext({ spawnWorker: async (_cmd, opts) => procs[seen.push(opts?.env?.CLAUDE_CODE_ENABLE_TODO_TOOLS) - 1]! });
+      const adapter = createAdapter(config);
+      const handle = await adapter.start({ adapter: "claude", project: "/tmp", prompt: "hallo" }, ctx);
+      procs[0]!.exitWith(0);
+      await procs[0]!.exited();
+      await adapter.steer(handle, { kind: "prompt", text: "weiter" }, ctx);
+      return seen;
+    };
+    expect(await switches({})).toEqual(["1", "1"]);
+    expect(await switches({ planTools: false })).toEqual([undefined, undefined]);
+  });
+
   it("ADR-0018 §3: asks the hub through the permission bridge, with a long MCP tool timeout", async () => {
     const calls: { cmd: string[]; env?: Record<string, string> }[] = [];
     const procs = [fakeStreamingClaude(), fakeStreamingClaude()];

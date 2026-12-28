@@ -1,4 +1,5 @@
-import { assistantMessages, type NormalizedEvent, type SessionRecord } from "@ancientvoid/contracts";
+import { assistantMessages, createPlanState, foldPlan, type NormalizedEvent, type SessionRecord } from "@ancientvoid/contracts";
+import { planText } from "./session-plan.ts";
 
 /** K5: the prompt travels as a user event — it must stay under the 4 KB payload limit. */
 export const HANDOVER_PROMPT_MAX = 3500;
@@ -123,7 +124,10 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
   const task = prompts[0];
   const lastPrompt = prompts.length > 1 ? prompts.at(-1) : undefined;
   // BUG-0471: Antworten sind Nachrichten — der ACP-Adapter meldet eine in Abschnitten.
-  const answers = assistantMessages(sorted).filter((e) => e.type === "assistant").slice(-3);
+  const { plan, checkpoint } = foldPlan(createPlanState(ctx.source?.id ?? ""), sorted);
+  const planLines = plan ? planText(plan) : [];
+  // Mit Plan reicht die letzte Antwort: was offen ist, sagt er genauer, und der Text bleibt unter K5.
+  const answers = assistantMessages(sorted).filter((e) => e.type === "assistant").slice(planLines.length > 0 ? -1 : -3);
   const tools = new Map<string, number>();
   for (const e of sorted) {
     if (e.type !== "tool_use") continue;
@@ -140,6 +144,8 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
     ORIGIN_MARK,
     ...sourceLines(ctx.source),
     ...(dark?.lines ?? []),
+    ...(planLines.length > 0 ? ["", ...planLines] : []),
+    ...(checkpoint?.note ? ["", `Letzter Checkpoint: ${clip(checkpoint.note, 300)}`] : []),
     ...(lastPrompt ? ["", "Letzte Eingabe:", clip(textOf(lastPrompt), 600)] : []),
     ...(answers.length > 0 ? ["", "Zuletzt gesagt:", ...answers.map((e) => `- ${clip(textOf(e), 300)}`)] : []),
     ...(tools.size > 0 ? ["", `Werkzeuge bisher: ${[...tools].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, c]) => `${n} ×${c}`).join(", ")}`] : []),

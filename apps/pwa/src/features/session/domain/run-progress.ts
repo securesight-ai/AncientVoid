@@ -1,17 +1,13 @@
+import { createPlanState, foldPlan, planCounts, type PlanCounts } from "@ancientvoid/contracts";
 import type { SessionEvent } from "./session-event.ts";
-import { planSnapshots, type PlanTodo } from "./plan-todos.ts";
 
 /**
  * How far the current turn is — only from the agent's own plan. An LLM turn
- * reports no percentage; the todo list it writes (OpenCode `todowrite`,
- * Claude `TodoWrite`, input `{ todos: [{ status }] }` per their docs) is the
- * one honest signal. Without a plan there is no percent, only elapsed time.
+ * reports no percentage; the plan it writes is the one honest signal (every
+ * harness's shape is read in one place, ADR-0174). Without a plan update in
+ * this turn there is no percent, only elapsed time; the session's plan as such
+ * stands next to it (`SessionPlanPanel`).
  */
-interface TodoItem {
-  text: string;
-  status: string;
-}
-
 export interface RunProgress {
   source: "todos" | "none";
   done: number;
@@ -29,14 +25,18 @@ export interface RunProgress {
    * finished turns (one duration is no statistics). */
   medianTurnMs: number | null;
   turnCount: number;
-  /** 2026-10-25: the plan's own entries — transparency, click-to-expand. */
-  todos: TodoItem[];
 }
 
-const SKIP_STATUS = new Set(["cancelled", "abandoned"]);
-
-function countedOf(todos: PlanTodo[]): PlanTodo[] {
-  return todos.filter((t) => !SKIP_STATUS.has(String(t.status)));
+/** Each plan the turn wrote, with its own timestamp — the ETA measures plan velocity from these, never from `now` (BUG-0062). */
+function planSteps(before: readonly SessionEvent[], turn: readonly SessionEvent[]): (PlanCounts & { ts: number })[] {
+  let state = foldPlan(createPlanState(""), before);
+  const steps: (PlanCounts & { ts: number })[] = [];
+  for (const event of turn) {
+    const next = foldPlan(state, [event]);
+    if (next.plan && next.plan !== state.plan) steps.push({ ts: Date.parse(event.ts), ...planCounts(next.plan.tasks) });
+    state = next;
+  }
+  return steps.filter((s) => s.total > 0);
 }
 
 /** Finished-turn durations across the WHOLE session (prompt → turn_end),
@@ -76,22 +76,9 @@ export function runProgress(events: readonly SessionEvent[], status: string, now
   const turn = events.slice(start);
   const startedAt = turn[0] ? Date.parse(turn[0].ts) : now;
   const elapsedMs = Math.max(0, now - startedAt);
-  // Every todo snapshot with its own timestamp — the ETA below measures
-  // plan velocity from these pairs, never from `now` (BUG-0062).
-  const plan = planSnapshots(turn);
-  const snapshots = plan
-    .map((s) => {
-      const counted = countedOf(s.todos);
-      return {
-        ts: s.ts,
-        done: counted.filter((t) => t.status === "completed").length,
-        total: counted.length,
-      };
-    })
-    .filter((s) => s.total > 0);
+  const snapshots = planSteps(events.slice(0, start), turn);
   const last = snapshots.at(-1);
-  const lastTodos = plan.at(-1)?.todos ?? null;
-  if (status === "waiting_approval" && !lastTodos?.length) return null;
+  if (status === "waiting_approval" && !last) return null;
   const turnDurations = turnDurationsMs(events);
   if (!last)
     return {
@@ -103,11 +90,8 @@ export function runProgress(events: readonly SessionEvent[], status: string, now
       etaMs: null,
       medianTurnMs: turnDurations.length >= 2 ? median(turnDurations) : null,
       turnCount: turnDurations.length,
-      todos: [],
     };
-  const done = last.done;
-  const total = last.total;
-  const ratio = done / total;
+  const { done, total, percent } = last;
   // BUG-0062: the old `elapsed·(1-r)/r` grew whenever the agent didn't
   // rewrite its plan for a while (r frozen, elapsed climbing — 25 min
   // became "noch ca. 2 h" on a real turn). The honest signal is how fast
@@ -131,16 +115,10 @@ export function runProgress(events: readonly SessionEvent[], status: string, now
     source: "todos",
     done,
     total,
-    percent: Math.round(ratio * 100),
+    percent,
     elapsedMs,
     etaMs,
     medianTurnMs: turnDurations.length >= 2 ? median(turnDurations) : null,
     turnCount: turnDurations.length,
-    // 2026-10-25: full plan entries for the click-to-expand detail — the agent's
-    // own words, not just counts (transparency request).
-    todos: (lastTodos ?? []).map((t) => ({
-      text: typeof t.content === "string" && t.content ? t.content : typeof t.text === "string" && t.text ? t.text : "(ohne Beschreibung)",
-      status: typeof t.status === "string" ? t.status : "unknown",
-    })),
   };
 }

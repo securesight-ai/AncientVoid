@@ -140,7 +140,7 @@ function normalize(rec: Record_, live?: LivePump): EmittedEvent[] {
       const content = resultText(rec.result);
       const isError = rec.isError === true;
       const details = resultDetails(rec.result);
-      return [{ type: "tool_result", summary: summarize(content) || (isError ? "tool error" : "tool result"), payload: withDetails({ toolUseId: rec.toolCallId, isError, content }, details) }];
+      return [{ type: "tool_result", summary: summarize(content) || (isError ? "tool error" : "tool result"), payload: withDetails({ toolUseId: rec.toolCallId, isError, content }, details, rec.toolName) }];
     }
     case "queue_update": {
       // Lenken mitten im Zug (BUG-0261-Fix): pi meldet die vorgemerkten Meldungen.

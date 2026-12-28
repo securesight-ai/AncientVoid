@@ -4,6 +4,7 @@
 import { wireMemoryWatch } from "./observability.ts";
 import { compactionSettingsKey } from "@ancientvoid/contracts";
 import { resolve } from "node:path";
+import { hubctlCommand } from "./access.ts";
 import { wirePermissionBridge } from "./approvals.ts";
 import { createActivityReporter } from "../features/identity/application/activity-reporter.ts";
 import { wireSessions } from "./sessions.ts";
@@ -17,6 +18,7 @@ export type SessionStack = Awaited<ReturnType<typeof bootSessions>>;
 export async function bootSessions(rt: Runtime, p: Platform) {
   const { configPath, config, dataDir, logger, metrics } = rt;
   const { access, accessProposals, db, store, identity, runner, registry, worktrees, approvals, operations, reportingSinks, opencodeDataDir, settings, mainSyncService, inferenzPforte, loopHost, gatekeeper, assistantModel, push, attachments } = p;
+  const hubUrl = `http://${loopHost}:${config.server.port}`;
   const { api: sessions } = wireSessions({
     operations,
     db,
@@ -39,15 +41,16 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     mirrorDataDir: opencodeDataDir,
     defaultPermissionMode: config.defaultPermissionMode,
     mainSyncSettings: mainSyncService.resolver(),
-    sessionRules: { enabled: config.sessionRules.enabled, settings },
+    sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand() },
     pforte: config.inference?.gate ? inferenzPforte : null,
     toolPermissions: {
       approvals,
       timeoutMs: config.toolApprovalTimeoutMs,
       ...(config.toolApprovals === "auto" ? { autoApprove: true } : {}),
-      bridge: wirePermissionBridge({ tokens: identity.tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
+      bridge: wirePermissionBridge({ tokens: identity.tokens, hubUrl, dir: resolve(dataDir, "bridges") }),
       // ADR-0164: jeder Arbeitsprozess einer Session trägt den Zugang für Meldungen ihrer eigenen Arbeit.
       activityToken: createActivityReporter(identity.tokens),
+      hubUrl,
       ...(gatekeeper ? { gatekeeper } : {}),
     },
     aiTitles: assistantModel ?? null,

@@ -90,8 +90,7 @@ Deklarationen. Live-Belege stehen bei den jeweiligen Adapterpfaden.
   (`test/fixtures/tool-*.jsonl`).
 - **pi:** One-shot `pi -p --mode json` und optional RPC. Planfortschritt liest
   Batch-`todowrite` und das op-basierte `todo` (T119.8). Die Extension
-  `todowrite` installiert `packages/adapters/pi/install-todowrite.sh` nach
-  `~/.pi/agent/extensions/` (T119.9). Die begrenzte Verdichtung für kleine
+  `todowrite` gibt der Adapter jedem Prozess mit `-e` mit (ADR-0174). Die begrenzte Verdichtung für kleine
   Antwort-Budgets (BUG-0475) installiert `packages/adapters/pi/install-compaction.sh`
   dorthin.
 - **aider:** Folgeprompt nicht verdrahtet (`steer(prompt)` lehnt ab), `--yes-always`.

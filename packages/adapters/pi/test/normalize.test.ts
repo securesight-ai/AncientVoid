@@ -67,6 +67,12 @@ describe("pi --mode json stream (BUG-0065)", () => {
     });
   });
 
+  it("ADR-0174: ein großer Planstand reist ganz mit — der Hub liest ihn vor dem Auslagern", () => {
+    const todos = Array.from({ length: 80 }, (_, i) => ({ id: i, text: `Aufgabe ${i} ${"x".repeat(60)}`, done: i < 3 }));
+    const line = JSON.stringify({ type: "tool_execution_end", toolCallId: "c4", toolName: "todo", result: { content: [{ type: "text", text: "ok" }], details: { todos } }, isError: false });
+    expect((run([line + "\n"])[0]!.payload!.details as { todos: unknown[] }).todos).toHaveLength(80);
+  });
+
   it("T119.8: ein edit-Ergebnis mit großem Diff bleibt unter K5 — details sind Beigabe", () => {
     // Form aus echten pi-1.10.0-Dateien: `edit` meldet Diff und Patch in `details`, der Text ist kurz.
     const text = "Die Datei ist geändert.";

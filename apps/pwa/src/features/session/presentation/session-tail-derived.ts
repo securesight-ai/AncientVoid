@@ -2,6 +2,8 @@ import { t } from "../../../shared/i18n/index.ts";
 
 import { projectName } from "../domain/project-name.ts";
 
+import { createPlanState, foldPlan, type PlanState } from "@ancientvoid/contracts";
+
 import { useMemo } from "preact/hooks";
 
 import { estimateText, formatMinutes, quotaSummary, runSummary } from "./run-progress-text.ts";
@@ -35,7 +37,7 @@ import { useSessionFrame } from "../application/frame-context.ts";
 
 
 /** Pure derived view fields from the SessionTail model (no new state). */
-function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, tokenStats: SessionTokenStats) {
+function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, tokenStats: SessionTokenStats, { plan, checkpoint }: PlanState) {
   const {
     events,
     shownEvents,
@@ -120,6 +122,7 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
   const line = statusLineParts(statusLine);
   const summary = runSummary({
     progress,
+    plan,
     estimate,
     fill: liveContextFill,
     windowTokens,
@@ -154,6 +157,8 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
 
   return {
     progress,
+    plan,
+    checkpoint,
     activeBackground,
     providerFailure,
     lead,
@@ -192,9 +197,14 @@ export function useSessionTailDerived(m: SessionTailModel) {
   const sessionFrame = useSessionFrame();
   // Eigene Merkstelle: `m.now` tickt jede Sekunde, die Zugzahlen hängen nur am Strom — und mit ihnen die Chatliste.
   const tokenStats = useMemo(() => turnTokenStats(m.shownEvents), [m.shownEvents]);
+  // ADR-0174: der Stand des Hubs plus alles, was seither live kam. Ohne Verbindung gilt der gespeicherte Verlauf des Geräts.
+  const plan = useMemo(
+    () => foldPlan(createPlanState(m.session.id, m.record.plan ?? null, m.record.checkpoint ?? null), m.shownEvents),
+    [m.session.id, m.record.plan, m.record.checkpoint, m.shownEvents],
+  );
   const { approvalsSeq, queueSeq } = useMemo(() => liveRefreshOf(m.events), [m.events]);
   const tailLive = m.conn === "live";
-  const view = useMemo(() => deriveSessionTailView(m, sessionFrame, tokenStats), [sessionFrame, tokenStats,
+  const view = useMemo(() => deriveSessionTailView(m, sessionFrame, tokenStats, plan), [sessionFrame, tokenStats, plan,
     m.events,
     m.shownEvents,
     m.status,

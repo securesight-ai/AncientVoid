@@ -135,6 +135,10 @@ export function normalizeClaudeLine(raw: unknown, mainModel?: string): EmittedEv
         ];
       }
       const events = blocks.flatMap((block) => normalizeContentBlock(block, line.type as "assistant" | "user"));
+      // ADR-0174: Werkzeuge eines Subagenten bleiben als solche erkennbar — seine Liste ist nicht der Plan der Session.
+      if (typeof line.parent_tool_use_id === "string") {
+        for (const e of events) if (e.type === "tool_use" || e.type === "tool_result") e.payload = { ...e.payload, parentToolUseId: line.parent_tool_use_id };
+      }
       const usage = message?.usage;
       if (line.type === "assistant" && typeof line.parent_tool_use_id !== "string" && usage && typeof usage.input_tokens === "number") {
         const contextInputTokens = usage.input_tokens + (typeof usage.cache_read_input_tokens === "number" ? usage.cache_read_input_tokens : 0) +

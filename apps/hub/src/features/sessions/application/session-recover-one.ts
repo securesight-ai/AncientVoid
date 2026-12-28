@@ -1,9 +1,11 @@
 /**
  * EPIC-P112 T112.52 — recoverOne aus SessionRecover (N11).
  */
-import type {
-  Adapter,
-  SessionRecord,
+import {
+  createPlanState,
+  foldPlan,
+  type Adapter,
+  type SessionRecord,
 } from "@ancientvoid/contracts";
 import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
 import type { ResumableAdapter } from "./ports.ts";
@@ -120,6 +122,7 @@ async function recoverLive(
       // EPIC-P117 T117.10 (ADR-0155 §3): das Merkmal aus dem Journal (K7) — eine Einmal-Session wird nie adoptiert oder neu angestoßen.
       session.technical = onceSession(events);
       deps.live.set(record.id, session);
+      session.plan = foldPlan(createPlanState(record.id), events); // ADR-0174: der Plan übersteht den Neustart (K7)
       session.lead = foldLeadStand(createLeadStand(), events); // EPIC-P117 T117.14: Führung aus dem Journal (K7) — das Journal ist hier schon gelesen
       for (const event of events) {
         const id = event.payload.queueId;

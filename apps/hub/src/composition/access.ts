@@ -108,11 +108,14 @@ export function wireAccess(deps: { file?: AccessStateSource | undefined; watch?:
   });
 }
 
+/** Der Aufruf von hubctl, wie ein Agent auf diesem Rechner ihn eintippt. */
+export const hubctlCommand = (): string => `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`;
+
 /** What sessions get from access: the file, the hubctl command its hints name, and since T124.4 the proposals. */
 export function sessionsAccess(file: AccessStateSource, proposals: NonNullable<SessionsOptions["access"]>["proposals"]): NonNullable<SessionsOptions["access"]> {
   return {
     file,
-    command: `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`,
+    command: hubctlCommand(),
     ...(proposals ? { proposals } : {}),
   };
 }

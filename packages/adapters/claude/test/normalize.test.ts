@@ -2,10 +2,29 @@ import { describe, it, expect } from "vitest";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { checkFixture } from "@ancientvoid/adapter-testkit";
+import { createPlanState, foldPlan, type NormalizedEvent } from "@ancientvoid/contracts";
 import { normalizeClaudeLine } from "../src/normalize.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string) => join(here, "fixtures", name);
+
+describe("ADR-0174: Aufgaben-Werkzeuge (Mitschnitt Claude Code 2.1.330)", () => {
+  it("ergeben über die gemeinsame Faltung den Plan, den die CLI führt", () => {
+    const events = checkFixture(fixture("task-tools.jsonl"), normalizeClaudeLine).map((e, i): NormalizedEvent => ({
+      seq: i + 1, ts: "2026-12-28T12:00:00.000Z", sessionId: "s", type: e.type, summary: e.summary, payload: e.payload ?? {}, blobRef: null,
+    }));
+    expect(foldPlan(createPlanState("s"), events).plan?.tasks).toMatchObject([
+      { id: "1", title: "Datei lesen", status: "completed" },
+      { id: "2", title: "Antwort schreiben", status: "pending" },
+    ]);
+  });
+
+  it("Werkzeuge eines Subagenten tragen dessen Aufruf, die der Session nicht", () => {
+    const line = (parent: string | null) => ({ type: "assistant", parent_tool_use_id: parent, message: { content: [{ type: "tool_use", id: "t", name: "TodoWrite", input: { todos: [] } }] } });
+    expect(normalizeClaudeLine(line("task-1"))[0]!.payload).toMatchObject({ parentToolUseId: "task-1" });
+    expect(normalizeClaudeLine(line(null))[0]!.payload).not.toHaveProperty("parentToolUseId");
+  });
+});
 
 describe("normalizeClaudeLine — real captured stream-json (claude 2.1.263)", () => {
   it("BUG-0240: keeps the reported main model window and cached context", () => {

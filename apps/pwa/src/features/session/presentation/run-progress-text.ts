@@ -1,5 +1,5 @@
 /** Die Zeilen zu Laufzeit, Schätzung und Kontingent; Messung in `domain/run-progress.ts`. */
-import { providerQuotaResetTime, type RunEstimate, type UsageQuota } from "@ancientvoid/contracts";
+import { planCounts, providerQuotaResetTime, type RunEstimate, type SessionPlan, type UsageQuota } from "@ancientvoid/contracts";
 import { fmtTime, fmtDateTime, fmtNumber } from "../../../shared/i18n/format.ts";
 import { contextLevel } from "../domain/run-stats.ts";
 import type { RunProgress } from "../domain/run-progress.ts";
@@ -39,6 +39,8 @@ export interface SummaryChip {
   text: string;
   /** warn/err färben den Text wie die Detailzeile (Kontext ≥ 50/70 %, Kontingent ≥ 90/100 %). */
   level: "ok" | "warn" | "err" | null;
+  /** Freier Text: kürzt sich auf den Platz der Zeile. */
+  clip?: true;
 }
 
 const pace = (ms: number): SummaryChip => ({ text: tSession("session.turn_median_short", { med: formatMinutes(ms) }), level: null });
@@ -51,6 +53,8 @@ const pace = (ms: number): SummaryChip => ({ text: tSession("session.turn_median
  */
 export function runSummary(input: {
   progress: RunProgress | null;
+  /** ADR-0174: der Plan der Session — er steht auch da, wenn gerade kein Zug läuft. */
+  plan?: SessionPlan | null;
   estimate: RunEstimate | null;
   fill: number | null;
   windowTokens: number | null;
@@ -60,6 +64,9 @@ export function runSummary(input: {
 }): SummaryChip[] {
   const { progress, estimate, fill, windowTokens, quota } = input;
   const chips: SummaryChip[] = [];
+  const plan = input.plan ? planCounts(input.plan.tasks) : null;
+  const running = input.plan?.tasks.find((task) => task.status === "in_progress");
+  if (plan?.percent != null && progress?.percent == null) chips.push({ text: `${plan.done}/${plan.total}`, level: null });
   if (progress) {
     // Mit Plan trägt der Balken den Fortschritt; der Zähler reicht, die Prozentzahl steht in den Details.
     if (progress.percent !== null) chips.push({ text: `${progress.done}/${progress.total}`, level: null });
@@ -73,6 +80,7 @@ export function runSummary(input: {
       if (typical !== null) chips.push(pace(typical));
     }
   }
+  if (running) chips.push({ text: `▶ ${running.title}`, level: null, clip: true });
   const ctxKnown = fill !== null && windowTokens !== null && windowTokens > 0;
   if (ctxKnown) {
     const level = contextLevel(fill, windowTokens);

@@ -26,7 +26,7 @@ export function wireSessionDelivery({ rt, k, calls, control, lead, projection, s
     claimDirectCheckout: (s) => workspace.workplaceUC.claimDirectCheckout(s),
     makeContext: calls.makeContext,
     submitAndWait: (s, m, f, a, k, sub): Promise<Ack> => steer.submitAndWait(s, m, f, a, k, sub),
-    handoverDraft: (id) => rt.handoverDraft(id), rules: control.rules,
+    handoverDraft: (id) => rt.handoverDraft(id), rules: control.rules, plans: control.plans,
     lead: control.lead, // EPIC-P117 T117.14
   });
 

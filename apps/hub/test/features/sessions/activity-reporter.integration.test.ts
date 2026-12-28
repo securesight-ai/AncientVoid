@@ -27,7 +27,7 @@ function melderAdapter(ausgabe: string): Adapter {
     const proc = await ctx.spawnWorker([
       process.execPath,
       "-e",
-      `require("node:fs").appendFileSync(process.argv[1], (process.env.${ACTIVITY_TOKEN_ENV} ?? "OHNE") + "\\n")`,
+      `require("node:fs").appendFileSync(process.argv[1], (process.env.${ACTIVITY_TOKEN_ENV} ?? "OHNE") + "\\n" + (process.env.ANCIENTVOID_URL ?? "OHNE") + "\\n")`,
       "--",
       `${ausgabe}.${ctx.sessionId}`,
     ]);
@@ -123,7 +123,7 @@ describe("Zugang nur für Meldungen der eigenen Session (ADR-0164)", () => {
       adapters: registry,
       workers: new ProcessRunner(),
       tokens,
-      toolPermissions: { approvals: createApprovalService(db), timeoutMs: 1000, activityToken: createActivityReporter(tokens) },
+      toolPermissions: { approvals: createApprovalService(db), timeoutMs: 1000, activityToken: createActivityReporter(tokens), hubUrl: "http://127.0.0.1:7399" },
     });
     app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
   });
@@ -143,6 +143,12 @@ describe("Zugang nur für Meldungen der eigenen Session (ADR-0164)", () => {
     expect(tokens.identify(zugang)?.label).toBe(`${REPORTER_TOKEN_PREFIX}${id}`);
     const zeilen = db.prepare("SELECT token_hash, label, capabilities FROM device_tokens").all();
     expect(JSON.stringify(zeilen)).not.toContain(zugang);
+  });
+
+  it("ADR-0174: mit dem Zugang kommt die Adresse des Hubs, der ihn ausgestellt hat", async () => {
+    const id = await sessionAnlegen();
+    await zugangDerSession(id);
+    expect((await readFile(`${ausgabe}.${id}`, "utf8")).trim().split("\n")[1]).toBe("http://127.0.0.1:7399");
   });
 
   it("melden: die eigene Session ja, eine fremde Session und jeder andere Weg nein", async () => {

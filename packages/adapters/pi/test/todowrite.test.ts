@@ -11,13 +11,21 @@ interface Registered {
   execute?: (id: unknown, params: { todos?: unknown }) => Promise<{ content: { type: string; text: string }[]; details: { todos?: unknown; error?: unknown }; isError?: boolean }>;
 }
 
-function load(): Registered {
+/** Was pi nach dem Laden tut: `session_start` melden; `vorhanden` sind die Werkzeuge der anderen Extensions. */
+function load(vorhanden: string[] = []): Registered {
   let tool: Registered = {};
+  let start = () => {};
   register({
     registerTool(spec) {
       tool = spec as Registered;
     },
+    getAllTools: () => vorhanden.map((name) => ({ name })),
+    on: (_event, handler) => {
+      start = handler;
+    },
   });
+  expect(tool).toEqual({}); // beim Laden angemeldet, beendete ein zweites `todowrite` pi (ADR-0174)
+  start();
   return tool;
 }
 
@@ -34,6 +42,10 @@ describe("pi todowrite extension (T119.9)", () => {
       { content: "Lesen", status: "in_progress" },
       { content: "Schreiben", status: "pending" },
     ]);
+  });
+
+  it("bringt eine andere Extension schon todowrite mit, bleibt es bei deren Werkzeug", () => {
+    expect(load(["read", "todowrite"])).toEqual({});
   });
 
   it("unlesbare todos lassen den vorigen Stand stehen", async () => {

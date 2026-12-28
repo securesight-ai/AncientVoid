@@ -481,6 +481,7 @@ POST /api/sessions/:id/browser/pick
 POST /api/sessions/:id/browser/tests
 POST /api/sessions/:id/browser/tests/:runId/abort
 POST /api/sessions/:id/budget
+POST /api/sessions/:id/checkpoint
 POST /api/sessions/:id/done
 POST /api/sessions/:id/evaluation
 POST /api/sessions/:id/files/feedback/preview
@@ -494,6 +495,7 @@ POST /api/sessions/:id/forge/mr/plan
 POST /api/sessions/:id/handover
 POST /api/sessions/:id/main-sync
 POST /api/sessions/:id/meta
+POST /api/sessions/:id/plan
 POST /api/sessions/:id/queue/:queueId/send
 POST /api/sessions/:id/repair
 POST /api/sessions/:id/resume

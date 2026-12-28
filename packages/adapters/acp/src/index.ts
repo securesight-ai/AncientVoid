@@ -72,7 +72,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         // as far as the agent asks (see the presets and docs/harness-matrix.md).
         // T7.10: images as content blocks when the agent says it takes them,
         // otherwise (and for other files) their text.
-        features: basicFeatures({ toolGate: cfg.permissions === "hub" ? "native" : "allowlist", images: !(preset && "images" in preset && !preset.images), files: true, modelChoice: modelChoice(), modelSwitch: modelChoice() === "start" }),
+        features: basicFeatures({ toolGate: cfg.permissions === "hub" ? "native" : "allowlist", images: !(preset && "images" in preset && !preset.images), files: true, modelChoice: modelChoice(), modelSwitch: modelChoice() === "start", ...(cfg.planTool ? {} : { planReport: true }) }),
       };
     },
 

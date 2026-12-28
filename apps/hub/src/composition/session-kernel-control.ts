@@ -4,6 +4,7 @@ import type { LeadGuard } from "../features/sessions/application/lead-guard.ts";
 import { onceSessionOf } from "../features/sessions/application/once-session.ts";
 import { SessionActivities } from "../features/sessions/application/session-activity.ts";
 import { SessionInterruption } from "../features/sessions/application/session-interruption.ts";
+import { SessionPlans } from "../features/sessions/application/session-plans.ts";
 import { SessionRecovery } from "../features/sessions/application/session-recovery.ts";
 import { SessionRules } from "../features/sessions/application/session-rules.ts";
 import type { SessionRuntime, SessionRuntimeHost } from "../features/sessions/application/session-runtime.ts";
@@ -33,7 +34,8 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
     settle: (session, code) => setStatus(session, "idle").then(() => emitSystem(session, "session.turn_end", { code })),
     settleFailed: (session) => setStatus(session, "error"),
   });
-  const rules = new SessionRules({ options: opts.sessionRules, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
+  const rules = new SessionRules({ options: opts.sessionRules, planReport: (id) => registry.get(id)?.capabilities.features.planReport === true, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
+  const plans = new SessionPlans({ store, session: (id) => live.get(id), emit: calls.emitEvents });
   const recovery = new SessionRecovery({
     error: (err) => logger.error("automatic recovery failed", { err: String(err) }),
     events: replay,
@@ -101,5 +103,5 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
   const heartbeatTimer = setInterval(() => void rt().runHeartbeatImpl(), k.heartbeatIntervalMs);
   heartbeatTimer.unref();
 
-  return { activityTracker, rules, recovery, interruption, budget, flow, tools, heartbeatTimer, lead };
+  return { activityTracker, rules, plans, recovery, interruption, budget, flow, tools, heartbeatTimer, lead };
 }

@@ -532,12 +532,28 @@ wählbar im Startformular und lauffähig in den Sessions — ohne `pi /login` au
 dem Host. Alternativ bleibt `pi auth login zai` (OAuth/Key in
 `~/.pi/agent/auth.json`) oder ein Provider-Eintrag in `models.json`.
 
-**Plan-Werkzeug `todowrite` (EPIC-P119 T119.9):** pi bringt kein Batch-Todo mit.
-`bash packages/adapters/pi/install-todowrite.sh` legt die Extension nach
-`~/.pi/agent/extensions/ancientvoid-todowrite.ts` (wie `ancientvoid-evo`).
-Sie meldet `{ todos: [{ content, status }] }` im Aufruf und in `details`.
-Die Laufleiste liest zusätzlich das op-basierte `todo` von pi und omp
-(T119.8): `details.todos`, `details.phases` oder die gelesene Liste.
+**Plan-Werkzeug `todowrite`:** pi bringt keins mit. Der Adapter gibt jedem Prozess `extensions/todowrite.ts` mit `-e`
+mit; `config.planTool: false` schaltet das ab. Bringt schon eine andere Extension `todowrite` mit, gilt deren Werkzeug.
+Für pi außerhalb des Hubs legt `bash packages/adapters/pi/install-todowrite.sh` dieselbe Datei nach
+`~/.pi/agent/extensions/`.
+
+## Arbeitsplan je Harness (ADR-0174)
+
+Die Session zeigt den Plan, den der Agent über sein Werkzeug meldet. Gelesen wird er an einer Stelle,
+`packages/contracts/src/sessions/plan-reading.ts`; der Hub schreibt jede Änderung als `session.plan_updated`.
+
+| Harness | Quelle | Beleg |
+|---|---|---|
+| Claude Code | `TaskCreate`/`TaskUpdate`, ältere Fassungen `TodoWrite`. Der Adapter setzt `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` (`config.planTools: false` schaltet ab) | Mitschnitt und Lauf durch den Hub mit 2.1.330 (28.12.2026) |
+| pi | `todowrite` des Adapters; `todo` anderer Extensions | Lauf durch den Hub mit 1.6.0 (28.12.2026) |
+| Codex | `turn/plan/updated` (app-server), `todo_list` (exec) | Tests am Protokoll |
+| OpenCode | `todowrite` | Tests am Protokoll |
+| ACP (OpenCode, Copilot, omp, …) | `plan`-Meldung des Protokolls; `todo` von omp | Tests am Protokoll |
+| FreeHand (ACP) | kein Werkzeug in 0.1.4: `config.planTool: false`, dann nennt der Hub dem Agenten `hubctl plan` | Lauf durch den Hub (28.12.2026) |
+| Cursor | `updateTodos` | Form nicht live geprüft |
+| Copilot CLI, Hermes, Aider, eigene Adapter | kein Plan im Strom: `hubctl plan`, sofern der Agent Befehle ausführen kann | `session-plan.routes.integration.test.ts` |
+
+Ein eigener Adapter meldet seinen Plan als `tool_use` mit `payload: { name: "todowrite", input: { todos: [{ content, status }] } }`.
 
 ## Modellanbindung je Harness (Nutzerentscheid 27.11.2026)
 

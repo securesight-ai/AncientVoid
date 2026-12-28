@@ -13,6 +13,9 @@ export const ClaudeConfig = z.object({
    * configured — claude does not report it in band. */
   contextWindowTokens: z.number().int().positive().optional(),
   autoCompactAtPercent: z.number().int().min(1).max(99).optional(),
+  /** ADR-0174: Claude Code bietet neueren Modellen seine Aufgaben-Werkzeuge nur mit diesem Schalter an (gemessen
+   * an 2.1.330). Ohne sie kann eine Session keinen Plan melden. */
+  planTools: z.boolean().default(true),
   /** ADR-0054 (EPIC-P35 T35.7): listendes Kommando für den Modell-Katalog —
    * schlägt die dokumentierten Aliase; ohne Config bleiben die Aliase. */
   modelsCommand: z.array(z.string().min(1)).min(1).optional(),

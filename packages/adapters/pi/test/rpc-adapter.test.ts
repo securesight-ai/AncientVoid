@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
@@ -63,7 +63,7 @@ function piProzess(): Fake {
   return fake;
 }
 
-function sitzung(mode: "rpc" | "oneshot", opts?: { askUser?: boolean; model?: string; laeuft?: boolean; autoCompactAtPercent?: number | false | undefined; nativeAuto?: boolean | undefined }) {
+function sitzung(mode: "rpc" | "oneshot", opts?: { askUser?: boolean; planTool?: boolean; model?: string; laeuft?: boolean; autoCompactAtPercent?: number | false | undefined; nativeAuto?: boolean | undefined }) {
   const prozesse: Fake[] = [];
   const gestartet: string[][] = [];
   const ctx = makeRecordingContext({
@@ -76,7 +76,7 @@ function sitzung(mode: "rpc" | "oneshot", opts?: { askUser?: boolean; model?: st
       return p;
     },
   });
-  const adapter = createAdapter({ mode, ...(opts?.askUser === undefined ? {} : { askUser: opts.askUser }), model: opts?.model, autoCompactAtPercent: opts?.autoCompactAtPercent });
+  const adapter = createAdapter({ mode, ...(opts?.askUser === undefined ? {} : { askUser: opts.askUser }), ...(opts?.planTool === undefined ? {} : { planTool: opts.planTool }), model: opts?.model, autoCompactAtPercent: opts?.autoCompactAtPercent });
   return { adapter, ctx, prozesse, gestartet };
 }
 
@@ -94,6 +94,16 @@ describe("pi im RPC-Modus — ein Prozess, Lenken mitten im Zug", () => {
       nativeSessionId: "pi-uuid-1",
       sessionFile: "/p/pi-uuid-1.jsonl",
     });
+  });
+
+  it.each(["rpc", "oneshot"] as const)("%s: gibt pi das Plan-Werkzeug mit — abschaltbar (ADR-0174)", async (mode) => {
+    const an = sitzung(mode);
+    await an.adapter.start({ adapter: "pi", project: process.cwd(), prompt: "x" }, an.ctx);
+    const extension = /-e (\S+todowrite\.ts)/.exec(an.gestartet[0]!.join(" "))?.[1];
+    expect(extension && existsSync(extension)).toBe(true);
+    const aus = sitzung(mode, { planTool: false });
+    await aus.adapter.start({ adapter: "pi", project: process.cwd(), prompt: "x" }, aus.ctx);
+    expect(aus.gestartet[0]!.join(" ")).not.toContain("todowrite");
   });
 
   it.each(["rpc", "oneshot"] as const)("%s: sagt pi, dass Rückfragen erwünscht sind — abschaltbar", async (mode) => {

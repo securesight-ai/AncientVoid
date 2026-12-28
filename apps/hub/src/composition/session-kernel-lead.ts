@@ -6,9 +6,10 @@ import { LeadRecover } from "../features/sessions/application/lead-recover.ts";
 import type { SessionRuntimeHost } from "../features/sessions/application/session-runtime.ts";
 import type { SessionsOptions } from "../features/sessions/application/sessions-options.ts";
 import type { SessionKernelCalls } from "./session-kernel-calls.ts";
+import type { SessionKernelControl } from "./session-kernel-control.ts";
 import type { SessionKernelPorts } from "./session-kernel-ports.ts";
 
-export function wireSessionLead(k: SessionKernelPorts, calls: SessionKernelCalls, host: SessionRuntimeHost, opts: SessionsOptions) {
+export function wireSessionLead(k: SessionKernelPorts, calls: SessionKernelCalls, host: SessionRuntimeHost, control: SessionKernelControl, opts: SessionsOptions) {
   const { store } = k;
   const { live } = k.state;
   const { list, get, create, stop, archive, emitSystem } = calls;
@@ -41,6 +42,7 @@ export function wireSessionLead(k: SessionKernelPorts, calls: SessionKernelCalls
     sessionOrigin: calls.sessionOrigin,
     emitEvents: calls.emitEvents,
     parkFor: calls.parkFor,
+    checkpoint: (id) => control.plans.checkpoint(id, { reason: "handover" }),
     leadMove: opts.leadMove === INTERNAL_LEAD_MOVE
       ? { moveLead: (id, request, actor) => leadMoveUC.moveLead(id, request, actor), reclaim: (id) => leadMoveUC.reclaim(id), isMoving: (id) => leadMoveUC.isMoving(id) }
       : (opts.leadMove ?? unboundLeadMove),

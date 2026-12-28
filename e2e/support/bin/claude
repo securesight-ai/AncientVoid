@@ -124,6 +124,9 @@ async function askPermission(toolName, input, toolUseId) {
 
 const toolId = () => `toolu_${randomUUID().replace(/-/g, "").slice(0, 24)}`;
 
+const TASKS = ["Quellen lesen", "Umbau schreiben", "Tests fahren"];
+let currentTask = 0;
+
 /** One turn: everything the stand-in does for a single user message, ending
  * in its result event. ADR-0098: the process keeps running afterwards —
  * the next stdin message starts the next turn in the same process. */
@@ -204,6 +207,28 @@ async function answer(prompt) {
     } else {
       emit({ type: "user", message: { role: "user", content: [{ tool_use_id: id, type: "tool_result", content: answer.message, is_error: true }] }, session_id: sessionId });
       tail = ` · nicht ausgeführt: ${answer.message}`;
+    }
+  }
+
+  // ADR-0174: the task tools as Claude Code 2.1.330 streams them (packages/adapters/claude/test/fixtures/task-tools.jsonl).
+  // Like the real CLI, newer models get them only with the switch the adapter sets. The first AUFGABEN turn
+  // creates the plan and starts its first step; each further one finishes the running step and starts the next.
+  if (prompt.includes("AUFGABEN")) {
+    if (process.env.CLAUDE_CODE_ENABLE_TODO_TOOLS !== "1") tail = " · keine Aufgaben-Werkzeuge";
+    else {
+      const use = (name, input, content) => {
+        const id = toolId();
+        assistant([{ type: "tool_use", id, name, input }]);
+        emit({ type: "user", message: { role: "user", content: [{ tool_use_id: id, type: "tool_result", content }] }, session_id: sessionId });
+      };
+      const set = (id, status) => use("TaskUpdate", { taskId: String(id), status }, `Updated task #${id} status`);
+      if (currentTask === 0) {
+        TASKS.forEach((subject, i) => use("TaskCreate", { subject, description: `${subject}: was dabei zu tun ist` }, `Task #${i + 1} created successfully: ${subject}`));
+        await sleep(700);
+      } else set(currentTask, "completed");
+      currentTask += 1;
+      if (currentTask <= TASKS.length) set(currentTask, "in_progress");
+      await sleep(1500);
     }
   }
 

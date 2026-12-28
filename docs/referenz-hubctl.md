@@ -15,6 +15,8 @@ Usage:
   hubctl sessions                         includes interrupted/unknown status as text
   hubctl activity <sessionId> <id> running|completed|failed
   hubctl activity <sessionId> <id> run -- <command> [args...]  registers a job with heartbeat; the session’s own access is enough (ANCIENTVOID_ACTIVITY_TOKEN)
+  hubctl plan <sessionId> [--title <t>] ["[x] Done" "[/] Running" "[ ] Open"]   shows the work plan or reports it as a whole; the session’s own access is enough to report (ADR-0174)
+  hubctl checkpoint <sessionId> --note <sentence> [--reason milestone|validated|handover|end] [--file PROGRESS.md --section <heading> [--replaces <fingerprint>]]   sets a checkpoint; with --section the text on stdin replaces exactly that section
   hubctl discover
   hubctl inventory
   hubctl show <sessionId>

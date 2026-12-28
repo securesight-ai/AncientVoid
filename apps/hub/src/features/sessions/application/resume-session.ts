@@ -19,6 +19,7 @@ import type { SteerMeta, LiveSession } from "../domain/session-state.ts";
 import type { AdapterPort } from "./ports.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionOpen } from "./session-open.ts";
+import type { SessionPlans } from "./session-plans.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { ARCHIVED_DETAIL } from "./session-lifecycle-shared.ts";
 import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
@@ -60,6 +61,7 @@ export interface SessionResumeDeps {
     submit: () => Promise<Ack>,
   ) => Promise<Ack>;
   rules: SessionRules;
+  plans: SessionPlans;
   lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4)
   handoverDraft: (sessionId: string) => Promise<{
     prompt: string;
@@ -213,6 +215,7 @@ export class SessionResume {
         if (!reprepared.ok) return reprepared;
       }
     }
+    await this.deps.plans.ensure(session);
     await this.deps.setStatus(session, "working");
     await this.deps.emitSystem(session, "session.resumed", {
       actor: actor ?? null,

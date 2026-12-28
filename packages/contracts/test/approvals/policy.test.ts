@@ -233,6 +233,11 @@ describe("policy table — Zugang nur für Meldungen der eigenen Session (EPIC-P
   it("der Weg gehört zur Session des Tokens: fremde Session, anderes Verfahren und jeder andere Weg sind abgewiesen", () => {
     expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s1/activity")).toBe(true);
     expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s1/activity?x=1")).toBe(true);
+    for (const what of ["plan", "checkpoint"]) {
+      expect(reporterTokenAllows("reporter:s1", "POST", `/api/sessions/s1/${what}`)).toBe(true);
+      expect(reporterTokenAllows("reporter:s1", "POST", `/api/sessions/s2/${what}`)).toBe(false);
+      expect(reporterTokenAllows("reporter:s1", "GET", `/api/sessions/s1/${what}`)).toBe(false);
+    }
     expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s2/activity")).toBe(false);
     expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s1/activity/mehr")).toBe(false);
     expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s1/prompt")).toBe(false);

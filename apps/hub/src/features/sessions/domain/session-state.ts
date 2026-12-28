@@ -4,6 +4,7 @@ import {
   type NormalizedEvent,
   type NotificationLevel,
   type NotificationMessageKey,
+  type PlanState,
   type SessionActivity,
   type SessionHandle,
   type SessionRecord,
@@ -60,6 +61,8 @@ export interface LiveSession {
   accessHinted?: boolean;
   /** EPIC-P114: zuletzt zugestellte Sitzungsregeln; undefined = noch nicht aus dem Journal gelesen. */
   rules?: { last: SessionRulesState | null; reason: SessionRulesReason };
+  /** ADR-0174: Plan und jüngster Checkpoint, aus dem Journal gefaltet (K7); undefined = noch nicht gelesen. */
+  plan?: PlanState;
   /** EPIC-P117 T117.14 (ADR-0155 §4): die Führung dieser Session, aus dem Journal gefaltet (K7) — undefined = noch nicht gelesen. */
   lead?: LeadStand;
   /** EPIC-P117 T117.10 (ADR-0155 §3): eine technische Einmal-Session; undefined = noch nicht aus dem Journal

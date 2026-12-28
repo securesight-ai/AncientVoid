@@ -13291,6 +13291,46 @@
       "en": "to the result ↓"
     },
     {
+      "key": "session.plan_checkpoint",
+      "de": "Letzter Checkpoint {at}",
+      "en": "Last checkpoint {at}"
+    },
+    {
+      "key": "session.plan_counts",
+      "de": "{total} Aufgaben · {done} erledigt · {running} in Arbeit · {open} offen · Stand {at}",
+      "en": "{total} tasks · {done} done · {running} in progress · {open} open · as of {at}"
+    },
+    {
+      "key": "session.plan_label",
+      "de": "Arbeitsplan",
+      "en": "Work plan"
+    },
+    {
+      "key": "session.plan_more_running",
+      "de": "+{n} weitere",
+      "en": "+{n} more"
+    },
+    {
+      "key": "session.plan_status_cancelled",
+      "de": "Gestrichen",
+      "en": "Dropped"
+    },
+    {
+      "key": "session.plan_status_completed",
+      "de": "Erledigt",
+      "en": "Done"
+    },
+    {
+      "key": "session.plan_status_in_progress",
+      "de": "In Arbeit",
+      "en": "In progress"
+    },
+    {
+      "key": "session.plan_status_pending",
+      "de": "Offen",
+      "en": "Open"
+    },
+    {
       "key": "session.todo_list_hint",
       "match": "To-do-Liste des Agenten — klicken zum Aufklappen",
       "de": "To-do-Liste des Agenten — klicken zum Aufklappen",

@@ -29,6 +29,15 @@ BUG-0499: Der Wiederanlauf beendete bei Manifest-Freigabe und externer Hintergru
 Rechner-Neustart hing eine offene Freigabe für immer. Regel seitdem: Kein Zweig übergeht einen lebenden Worker, ohne
 Worker wird fortgesetzt. Wächter: `e2e/specs/recovery-sessions.spec.ts`. Der laufende Hub hat den Stand noch nicht.
 
+## Arbeitsplan der Session (28.12.2026, `sim/P0027`, ADR-0174)
+
+Gebaut auf `feat/session-fortschritt`, noch nicht gemergt: Der Hub kennt den Plan jeder Session und zeigt ihn nach Zugende,
+Verdichtung und Neustart. Claude Code, pi und FreeHand sind live geprüft, Codex und OpenCode nur am Protokoll, Cursor ohne
+Mitschnitt. FreeHand braucht `planTool: false` in seiner Registrierung. Von selbst planen Claude und pi erst mit eingeschalteten
+Sitzungsregeln (6 von 6 Läufen, ohne 0 von 2).
+Neu sind `hubctl plan` und `hubctl checkpoint`; Letzteres ersetzt hier genau einen Abschnitt. Der Wortlaut der Sitzungsregeln
+(Fassung 2) braucht einen menschlichen Blick.
+
 ## Lokale Modelle im Formular (28.12.2026, `sim/P0029`)
 
 Die Meldung im Formular stimmt jetzt: Der Hub reicht den Satz der Brücke durch, die Brücke nennt die Zeile von ssh

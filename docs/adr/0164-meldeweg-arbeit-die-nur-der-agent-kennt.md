@@ -88,3 +88,8 @@ Session gebundener Zugang, der nur fragen darf).
   `apps/hub/test/features/sessions/activity-reporter.integration.test.ts`,
   `apps/hub/test/features/identity/activity-reporter.test.ts` und
   `apps/hubctl/test/activity.integration.test.ts`; jeder war vor der Umsetzung rot.
+
+## Nachtrag 28.12.2026 (ADR-0174)
+
+Der Melde-Zugang trägt zwei weitere Meldungen der eigenen Session: `POST …/plan` und `POST …/checkpoint`. Er liest weiterhin
+nichts, startet nichts und erreicht keine fremde Session.

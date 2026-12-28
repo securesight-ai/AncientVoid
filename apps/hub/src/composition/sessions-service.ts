@@ -87,6 +87,9 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
   const facade: SessionsFacade = {
     sessionRulesView: () => control.rules.view(),
     setProgressProjects: (projects) => control.rules.setProjects(projects),
+    planView: (id) => control.plans.view(id),
+    reportPlan: (id, report) => control.plans.report(id, report),
+    reportCheckpoint: (id, report) => control.plans.checkpoint(id, report),
     resume: (id, a, release) => lifecycleUC.resume.execute(id, a, release),
     repair: (id, a) => lifecycleUC.repair.execute(id, a),
     park: (id, a) => lifecycleUC.park.execute(id, a),

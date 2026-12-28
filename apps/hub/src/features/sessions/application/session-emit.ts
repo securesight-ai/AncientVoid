@@ -27,6 +27,7 @@ import type { AdapterUsageSnapshot } from "./session-queries.ts";
 import type { SessionArtifacts } from "./session-artifacts.ts";
 import type { SessionTitles } from "./session-titles.ts";
 import type { SessionNotifications } from "./session-notifications.ts";
+import type { SessionPlans } from "./session-plans.ts";
 import type { SessionRules } from "./session-rules.ts";
 
 export interface SessionEmitDeps {
@@ -36,6 +37,7 @@ export interface SessionEmitDeps {
   metrics: HubMetrics | undefined;
   redactEvent: EventRedactor;
   rules: SessionRules;
+  plans: SessionPlans;
   accessNotices: AccessHinweise | undefined;
   usageByAdapter: Map<string, AdapterUsageSnapshot>;
   artifacts: ArtifactSammler | undefined;
@@ -116,7 +118,7 @@ export class SessionEmit {
     const noticed = this.deps.accessNotices
       ? [...emitted, ...this.deps.accessNotices.for(session.record.id, emitted)]
       : emitted;
-    const events: NormalizedEvent[] = noticed.map((e) => this.deps.redactEvent({
+    const stamp = (e: EmittedEvent): NormalizedEvent => this.deps.redactEvent({
       seq: ++session.record.lastSeq,
       ts: e.ts ?? new Date().toISOString(),
       sessionId: session.record.id,
@@ -129,7 +131,10 @@ export class SessionEmit {
       ...(e.tokensSource !== undefined ? { tokensSource: e.tokensSource } : {}),
       ...(e.costSource !== undefined ? { costSource: e.costSource } : {}),
       ...(e.usageQuota !== undefined ? { usageQuota: e.usageQuota } : {}),
-    } satisfies NormalizedEvent));
+    } satisfies NormalizedEvent);
+    const events = noticed.map(stamp);
+    // ADR-0174: der neue Planstand kommt in denselben Append wie seine Quelle — vor K5, das große Aufrufe auslagert.
+    events.push(...this.deps.plans.follow(session, events, stamp));
     // ADR-0003: costUsd is per-event, not cumulative — the hub sums it.
     let sawCost = false;
     for (const e of events) {
@@ -162,7 +167,10 @@ export class SessionEmit {
       }
     }
     session.record.updatedAt = new Date().toISOString();
-    const enforced = await this.deps.store.append(session.record.id, events);
+    const enforced = await this.deps.store.append(session.record.id, events).catch((err: unknown) => {
+      delete session.plan; // nicht gespeichert ist nicht geschehen: der nächste Blick liest das Journal
+      throw err;
+    });
     this.deps.metrics?.inc("events_appended", enforced.length);
     this.deps.rules.note(session, events);
     if (session.lead !== undefined) session.lead = foldLeadStand(session.lead, enforced); // EPIC-P117 T117.14: die Führung folgt dem Journal
@@ -305,6 +313,7 @@ export class SessionEmit {
       resumeVersion: session.record.resumeVersion,
       inputRevision: session.record.inputRevision,
       openActivities: [...session.activities.values()],
+      ...(session.plan ? { plan: session.plan.plan, checkpoint: session.plan.checkpoint } : {}),
       originIntent: session.record.originIntent,
       focus: session.record.focus,
       handoverFrom: session.record.handoverFrom,
