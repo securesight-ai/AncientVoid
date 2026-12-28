@@ -1,5 +1,9 @@
 # Stand
 
+## Session und Paketprüfung (29.12.2026, sim/P0042)
+
+Lokal geprüft mit Chromium und 30 Hub-Tests. Der Startdialog passt bei 1366 × 768. Die Glocke bietet eine Diagnose und ignoriert Exit-Code 0. Der Traumzyklus gleicht öffentliche npm-Abhängigkeiten mit OSV ab. Offene Befunde stehen in den Sicherheitseinstellungen. Ausstehend sind der echte Nachtlauf und der Abgleich der Meldungen am laufenden Hub. Der Vermittler erlaubt den Meldungspfad noch nicht.
+
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 
 Chat-Sitzungen (Adapter und Projekt aus `chat` in `hub.config.json`) bekommen keinen
