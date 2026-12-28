@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
+import { projectGit } from "../support/project-git.ts";
 
 /** EPIC-P128 T128.3: das Sessions-Modal — Karten im Raster, Ziel ist das zuletzt gewählte Fenster (AC-P128-2, AC-P128-7). */
 const modal = (page: Page) => page.getByRole("dialog", { name: "Sessions", exact: true });
@@ -91,6 +92,28 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Beta");
   });
 
+  test("Karte: Git-Kürzel in einer Zeile; beim Überfahren hebt sie sich mit Glühen ab (BUG-0510)", async ({ app, hub }) => {
+    projectGit(hub.alpha, "remote", "add", "origin", "https://github.com/example/alpha.git");
+    await make(hub, "Aufgabe Alpha");
+    await openModal(app);
+    const alpha = card(app, "Aufgabe Alpha");
+    const chips = alpha.locator(".vcs-chip");
+    await expect(chips.nth(1)).toBeVisible();
+    const tops = await chips.evaluateAll((all) => all.map((chip) => chip.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+
+    const look = () => alpha.evaluate((el) => ({ width: el.getBoundingClientRect().width, shadow: getComputedStyle(el).boxShadow }));
+    await field(app).hover();
+    const rest = await look();
+    await alpha.hover();
+    await expect.poll(async () => (await look()).width).toBeGreaterThan(rest.width + 4);
+    expect((await look()).shadow).not.toBe(rest.shadow);
+    // Länger als die Hover-Verzögerung des Tooltips (350 ms).
+    await app.waitForTimeout(600);
+    await expect(app.getByRole("tooltip")).toHaveCount(0);
+    await app.screenshot({ path: test.info().outputPath("modal-hover.png") });
+  });
+
   test("öffnet auch bei eingeklappter Liste; Kartenmenü schließt vor dem Modal; Archiv per Schalter", async ({ app, hub }) => {
     await make(hub, "Aufgabe Alpha", "Aufgabe Beta");
     await app.getByRole("button", { name: /Liste einklappen/ }).click();
@@ -136,7 +159,7 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     }
     expect((await Promise.all(sends)).every((res) => res.status === 200)).toBe(true);
     // Fünf Runden: am Ende sind die ersten zehn angeheftet — die Meldungen sind also angekommen.
-    await expect(modal(app).locator(".session-card").filter({ has: app.getByRole("button", { name: "Lösen", exact: true }) })).toHaveCount(10);
+    await expect(modal(app).locator(".session-card").filter({ has: app.getByRole("button", { name: "Lösen", exact: true, includeHidden: true }) })).toHaveCount(10);
     expect(await app.evaluate(() => document.activeElement?.querySelector(".session-title")?.textContent)).toBe(focused);
     expect(await titles(app)).toEqual(before);
 

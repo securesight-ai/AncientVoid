@@ -113,7 +113,8 @@ export function TooltipLayer() {
     const onPointerOver = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       const el = targetOf(e.target);
-      if (!el) return;
+      // BUG-0510: die überfahrene Karte im Sessions-Modal zeigt alles selbst; ihr Text als Tooltip verdeckte Filter und Nachbarn.
+      if (!el || el.matches(".sessions-modal .session-open")) return;
       adoptTitle(el);
       clearTimers();
       hoverTimer.current = setTimeout(() => show(el), HOVER_DELAY_MS);
