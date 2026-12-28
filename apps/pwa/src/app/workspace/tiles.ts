@@ -140,6 +140,20 @@ export function openInNewTile(ws: Workspace, ref: TileRef): Workspace {
 }
 
 /**
+ * EPIC-P128 T128.9: Wahl aus Liste oder Sessions-Modal. Ziel ist immer das zuletzt gewählte
+ * Fenster, auch wenn ein anderes leer ist. Ist die Session schon offen, tauschen beide Fenster
+ * den Inhalt — keine zweite Karte, Reiter und Tiefe bleiben. Nur das gelöste Raster wächst weiter.
+ */
+export function openInFocusedTile(ws: Workspace, ref: TileRef): Workspace {
+  const target = Math.min(Math.max(0, ws.focus), visibleTiles(ws).length - 1);
+  const at = ws.slots.findIndex((t) => sameSessionCard(t, ref));
+  if (at < 0) return isLayoutFixed(ws) ? put(ws, target, ref) : openInNewTile(ws, ref);
+  const slots = [...ws.slots];
+  [slots[target], slots[at]] = [slots[at]!, slots[target] ?? null];
+  return { ...ws, slots, focus: target };
+}
+
+/**
  * BUG-0268: Strg/⌘-Klick — eine eigene Kachel, auch im fixierten Raster. Ein
  * volles Raster wächst dafür eine Layout-Stufe, statt die fokussierte Kachel
  * zu verdrängen; eine schon offene Session bekommt nur den Fokus.
