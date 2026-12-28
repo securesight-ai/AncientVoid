@@ -1,7 +1,7 @@
 import { NETZ_GRENZEN, type NetzAlarm, type NetzStateHost, type NetzStateReport } from "@ancientvoid/contracts";
-import { ampel, backupAlarm, NETZ_SCHWELLEN, schwellenAlarm } from "../domain/alarme.ts";
+import { ampel, backupAlarm, dienstAlarme, NETZ_SCHWELLEN, raidAlarme, schwellenAlarm, sollAlarm } from "../domain/alarme.ts";
 import type { Punkt } from "../domain/reihe.ts";
-import type { NetzFenster, NetzMesswertPort, NetzSoll, NetzStempelPort } from "./ports.ts";
+import type { NetzAbzugPort, NetzFenster, NetzMesswertPort, NetzSoll, NetzStempelPort } from "./ports.ts";
 
 /**
  * Wie lange ein berechneter Bericht gilt (Ruhe, ADR-0154): Auswerten liest Verläufe, ein Pollen
@@ -14,6 +14,10 @@ export interface NetzReaderDeps {
   /** null = keine Stempel-Quelle; dann bleibt `lastOk` unbekannt und ohne Alarm, und der Bericht nennt die Quelle. */
   stempel: NetzStempelPort | null;
   soll: NetzSoll;
+  /** Der letzte Abzug je Host; seine Alarme zählt der Bericht nur, solange der Abzug aktuell ist (Ruhe). */
+  abzug: NetzAbzugPort;
+  /** false = es sammelt niemand; dann steht `abzug` in den fehlenden Quellen. */
+  sammelt: boolean;
   now(): Date;
 }
 
@@ -27,8 +31,9 @@ const NOCH_KEIN_MESSWERT = "noch kein Messwert";
 
 const abgeschnitten = (anzahl: number, grenze: number): number => Math.max(0, anzahl - grenze);
 
-/** Fehlende Quelle, wenn keine Stempel-Quelle gebunden ist. */
+/** Fehlende Quelle, wenn keine Stempel-Quelle gebunden bzw. kein Sammler läuft. */
 const KEINE_STEMPEL_QUELLE = "stempel";
+const KEINE_ABZUG_QUELLE = "abzug";
 
 /**
  * EPIC-P110 (ADR-0154): das Read-Model des Netz-Zustands. Die Hosts stehen in der Reihenfolge der
@@ -36,7 +41,7 @@ const KEINE_STEMPEL_QUELLE = "stempel";
  * ihr Zeitstempel ist der Anker, aus dem Verlauf kommt „seit wann“.
  */
 export function createNetzReader(deps: NetzReaderDeps): NetzReader {
-  const fehlendeQuellen = [...deps.messwert.fehlendeQuellen, ...(deps.stempel ? [] : [KEINE_STEMPEL_QUELLE])];
+  const fehlendeQuellen = [...deps.messwert.fehlendeQuellen, ...(deps.stempel ? [] : [KEINE_STEMPEL_QUELLE]), ...(deps.sammelt ? [] : [KEINE_ABZUG_QUELLE])];
   let bericht: NetzStateReport | null = null;
   let berechnetUm = Number.NEGATIVE_INFINITY;
 
@@ -61,10 +66,24 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
       const backups = deps.soll.backups
         .filter((b) => b.host === id)
         .map((b) => ({ id: b.id, taktMs: b.taktSec * 1000, lastOkMs: deps.stempel?.lastOk(id, b.id) ?? null }));
+      // Aus dem Abzug (ADR-0173): fehlgeschlagene Units, RAIDs ohne Redundanz, Dienste des Solls, die fehlen.
+      const sicht = deps.abzug.host(id);
+      const abzugAlarme =
+        sicht.fehler !== null
+          ? []
+          : [
+              ...dienstAlarme(sicht.dienste),
+              ...raidAlarme(sicht.raid),
+              ...deps.soll.dienste.flatMap((d) => {
+                const gefundener = d.host === id ? sollAlarm(d.name, deps.abzug.sollFehltSeit(id, d.name)) : null;
+                return gefundener ? [gefundener] : [];
+              }),
+            ];
       const alarms = [
         ...disks.map((d) => schwellenAlarm("disk_used", d.mount, ist(d.usedPercent), fenster((f) => deps.messwert.belegung(id, d.mount, f)), NETZ_SCHWELLEN.platte)),
         schwellenAlarm("swap_used", "swap", ist(m?.swapUsedPercent ?? null), fenster((f) => deps.messwert.swap(id, f)), NETZ_SCHWELLEN.swap),
         ...backups.map((b) => backupAlarm(b.id, b.lastOkMs, b.taktMs, jetztMs)),
+        ...abzugAlarme,
       ].filter((a): a is NetzAlarm => a !== null);
       return {
         id,
