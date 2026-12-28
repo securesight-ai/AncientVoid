@@ -65,6 +65,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
         >
           <TabIcon name="uebersicht" />
         </Button>
+        {sessionFrame.chatEntry?.()}
         <div class="session-top-main">
           <div class="session-top-titlerow">
             {record.handoverFrom && (
