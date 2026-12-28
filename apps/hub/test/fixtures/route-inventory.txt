@@ -130,6 +130,7 @@ GET /api/player/tabs
 GET /api/player/visstream
 GET /api/projects
 GET /api/push
+GET /api/quota-accounts
 GET /api/ready
 GET /api/release-notes
 GET /api/release-notes/detail
@@ -312,6 +313,7 @@ HEAD /api/player/tabs
 HEAD /api/player/visstream
 HEAD /api/projects
 HEAD /api/push
+HEAD /api/quota-accounts
 HEAD /api/ready
 HEAD /api/release-notes
 HEAD /api/release-notes/detail
