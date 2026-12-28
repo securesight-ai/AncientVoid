@@ -52,6 +52,7 @@ export function ChatAppearanceSheet({
   const [theme, setTheme] = useState<ChatThemeChoice>(() => appearance.theme());
   const [chosen, setChosen] = useState(() => settings.get());
   const dark = theme !== "light";
+  const currentModelNotInCatalog = currentModel !== null && !(adapterInfo?.models ?? []).some((model) => model.id === currentModel);
 
   const apply = (patch: Partial<ChatAppearanceView>): void => {
     appearance.set(patch);
@@ -73,20 +74,20 @@ export function ChatAppearanceSheet({
             <select
               class="chat-runtime-select"
               aria-label={tChat("chat.settings_model")}
-              value={chosen.model ?? currentModel ?? adapterInfo?.defaultModel ?? ""}
+              value={currentModelNotInCatalog ? currentModel ?? "" : chosen.model ?? currentModel ?? adapterInfo?.defaultModel ?? ""}
+              disabled={currentModelNotInCatalog}
               onChange={(e) => {
                 const value = (e.target as HTMLSelectElement).value;
                 applyRuntime({ model: value === "" ? null : value });
               }}
             >
-              <option value="">{tChat("chat.settings_model_default")}</option>
-              {currentModel !== null && !adapterInfo?.models.some((m) => m.id === currentModel) && (
-                <option value={currentModel}>{currentModel}</option>
-              )}
-              {adapterInfo?.models.map((m) => (
+              {!currentModelNotInCatalog && <option value="">{tChat("chat.settings_model_default")}</option>}
+              {currentModelNotInCatalog && <option value={currentModel}>{currentModel}</option>}
+              {(adapterInfo?.models ?? []).map((m) => (
                 <option key={m.id} value={m.id}>{m.label ?? m.id}</option>
               ))}
             </select>
+            {currentModelNotInCatalog && <span class="chat-runtime-note">{tChat("chat.settings_model_locked")}</span>}
           </label>
           {adapterInfo !== null && adapterInfo.permissionModes.length > 0 && (
             <label class="chat-runtime-field">
@@ -109,6 +110,9 @@ export function ChatAppearanceSheet({
           )}
         </div>
         {adapterInfo === null && <div class="chat-runtime-note">{tChat("chat.settings_loading")}</div>}
+        {adapterInfo !== null && currentModelNotInCatalog === false && (adapterInfo.models ?? []).length === 0 && (
+          <div class="chat-runtime-note">{tChat("chat.settings_model_unavailable")}</div>
+        )}
       </div>
 
       <div class="chat-sheet-group">

@@ -2799,6 +2799,16 @@
       "en": "Loading adapter details …"
     },
     {
+      "key": "chat.settings_model_unavailable",
+      "de": "Dieser Adapter meldet keine wählbaren Modelle.",
+      "en": "This adapter reports no selectable models."
+    },
+    {
+      "key": "chat.settings_model_locked",
+      "de": "Das tatsächlich genutzte Modell stammt aus der Hub-Konfiguration und ist nicht im Adapterkatalog.",
+      "en": "The model actually in use comes from the hub configuration and is not in the adapter catalog."
+    },
+    {
       "key": "chat.theme_dark",
       "de": "Dunkel",
       "en": "Dark"

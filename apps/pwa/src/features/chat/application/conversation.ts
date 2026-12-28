@@ -1,6 +1,7 @@
 import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
 import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
+import { effectiveModelFromEvents } from "../domain/model.ts";
 import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
 import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
@@ -41,6 +42,8 @@ export interface ChatConversationState {
   neededApproval: boolean;
   /** Jüngste gesehene Ereignis-Nummer — die Freigabekarte lädt bei jeder Änderung nach. */
   lastSeq: number;
+  /** Das Modell, das der Harness tatsächlich gemeldet hat. */
+  effectiveModel: string | null;
   /** Ein ehrlicher Fehler als Katalogschlüssel, nie ein ausgedachter Assistententext. */
   error: { key: string; detail?: string } | null;
 }
@@ -103,6 +106,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     neededApproval: false,
     lastSeq: 0,
     history: [],
+    effectiveModel: null,
     error: null,
   };
 
@@ -130,8 +134,10 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     const missingBlob = entries.some((entry) => entry.kind === "answer" && entry.blobRef !== null);
     const fromSession = statusFromSession(state.session, "idle");
     const fromEvents = statusOf(ordered, fromSession);
+    const effectiveModel = effectiveModelFromEvents(ordered);
     set({
       entries,
+      effectiveModel,
       pending,
       neededApproval: ordered.some((event) => event.type === "gate"),
       lastSeq: ordered.length > 0 ? (ordered[ordered.length - 1]?.seq ?? 0) : 0,

@@ -1340,6 +1340,12 @@ html:has(.chat-shell) body {
   outline-offset: 2px;
 }
 
+.chat-runtime-note {
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
 .chat-scale {
   width: 100%;
   margin-top: 10px;

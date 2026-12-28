@@ -107,7 +107,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const why = ready
     ? provenanceOf({
         adapter: state.session?.adapter ?? profile?.adapter ?? null,
-        model: state.session?.model ?? profile?.model ?? null,
+        model: state.effectiveModel ?? state.session?.model ?? profile?.model ?? null,
         project: state.session?.project ?? profile?.project ?? null,
         sessionId: state.sessionId,
         sessionTitle: state.session?.title ?? null,
@@ -186,7 +186,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           onClose={() => setSheet("none")}
         />
       )}
-      {sheet === "appearance" && <ChatAppearanceSheet appearance={ports.appearance} settings={ports.settings} adapterInfo={adapterInfo} currentModel={state.session?.model ?? profile?.model ?? null} currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode} onSettings={(patch) => void ports.conversation.configure(patch)} />}
+      {sheet === "appearance" && <ChatAppearanceSheet appearance={ports.appearance} settings={ports.settings} adapterInfo={adapterInfo} currentModel={state.effectiveModel ?? state.session?.model ?? profile?.model ?? null} currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode} onSettings={(patch) => void ports.conversation.configure(patch)} />}
       {sheet === "sources" && (
         <ChatSourcesSheet sources={ready?.sources ?? []} onClose={() => setSheet("none")} />
       )}

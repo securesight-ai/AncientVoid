@@ -86,6 +86,9 @@ const de = {
   "chat.settings_mode_plan": "Plan",
   "chat.settings_model": "Modell",
   "chat.settings_model_default": "Standardmodell",
+  "chat.settings_model_locked":
+    "Das tatsächlich genutzte Modell stammt aus der Hub-Konfiguration und ist nicht im Adapterkatalog.",
+  "chat.settings_model_unavailable": "Dieser Adapter meldet keine wählbaren Modelle.",
   "chat.settings_permission": "Freigaben",
   "chat.settings_permission_default": "Hub-Standard",
   "chat.settings_runtime": "Betrieb",
@@ -209,6 +212,9 @@ const en: Record<keyof typeof de, string> = {
   "chat.settings_mode_plan": "plan",
   "chat.settings_model": "Model",
   "chat.settings_model_default": "Default model",
+  "chat.settings_model_locked":
+    "The model actually in use comes from the hub configuration and is not in the adapter catalog.",
+  "chat.settings_model_unavailable": "This adapter reports no selectable models.",
   "chat.settings_permission": "Approvals",
   "chat.settings_permission_default": "Hub default",
   "chat.settings_runtime": "Runtime",
