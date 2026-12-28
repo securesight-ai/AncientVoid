@@ -44,6 +44,25 @@ superseded_by:
   - **Result:** 0 von 15
   - **Decision:** adopted
   - **Evidence:** `apps/pwa/test/features/access/proposal-dialog.test.tsx`
+- V4 2026-12-28
+  - **Context:** `stt-modus.spec.ts`, Langdruck auf den Mikro-Knopf (BUG-0441, E2E-Fehlversuch `:206`)
+  - **Change:** die Spec hält, bis das Menü sichtbar ist, statt fest 1900 ms
+  - **Why:** zwischen Haltezeit der Spec (1900 ms) und Schwelle der App (1500 ms) liegen nur 400 ms
+  - **Hypothesis:** stockt die Seite länger, kommt das Loslassen vor dem Menü
+  - **Expected (before the test):** mit künstlich um 600 ms verspäteter Schwelle (2100 ms) ist die alte Spec rot, die neue grün; unverändert 0 Fehlschläge in 10 Läufen
+  - **Result:** verspätet: alt 5 von 6 rot, neu 6 von 6 grün; unverändert 60 von 60 grün (`--repeat-each=10`)
+  - **Decision:** adopted
+  - **Evidence:** `e2e/specs/stt-modus.spec.ts`
+
+- V5 2026-12-28
+  - **Context:** `stt-routes.test.ts`, 61 s Diktat (BUG-0441, Zeitlimit 90 s unter Last)
+  - **Change:** die Bremsschleife bekommt 20 s Frist und nennt gesendete und angekommene Bytes
+  - **Why:** ohne Frist läuft ein Stillstand stumm in das Testlimit
+  - **Hypothesis:** das Weiterreichen bleibt stehen, ohne dass der Socket schliesst
+  - **Expected (before the test):** mit angehaltenem Zähler Abbruch nach rund 20 s mit Zahlen
+  - **Result:** Abbruch nach 20,2 s, „120000 Bytes gesendet, 80000 bei der Erkennung“
+  - **Decision:** adopted (Diagnose; die Ursache unter Last bleibt offen)
+  - **Evidence:** `apps/hub/test/modules/voice/stt-routes.test.ts`
 
 ## Nicht geändert
 

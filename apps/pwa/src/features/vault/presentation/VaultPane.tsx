@@ -1,11 +1,11 @@
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
 import { filterNotes } from "../domain/filter-notes.ts";
 import { useVaultFrame } from "../application/frame-context.ts";
 import { tv } from "../i18n.ts";
 import { VaultNoteList } from "./VaultNoteList.tsx";
 import { VaultPicker } from "./VaultPicker.tsx";
-import { VaultToolbar } from "./VaultToolbar.tsx";
+import { VaultCollection } from "./VaultCollection.tsx";
 import { NoteEditor } from "./NoteEditor.tsx";
 import { pinnedFirst } from "../domain/prefs.ts";
 import { useOnline } from "./use-online.ts";
@@ -20,7 +20,6 @@ import { useVaultNotes } from "../application/use-vault-notes.ts";
 export function VaultPane({ initialFile = null }: { initialFile?: string | null }) {
   const vaultFrame = useVaultFrame();
   const [filter, setFilter] = useState("");
-  const [newName, setNewName] = useState("");
   const online = useOnline();
   const rootRef = useRef<string | null>(null);
   const editor = useVaultEditor(initialFile, online, rootRef);
@@ -32,10 +31,16 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   // EPIC-P115: der Weg nach Obsidian existiert nur für einen zugeordneten Notizen-Ordner dieses Geräts.
   const obsidian = vaultFrame.useObsidianLink(state?.root ?? null, selected ?? undefined);
 
-  const create = () => void notes.create(newName.trim(), (path) => {
-    setNewName("");
+  const create = (name: string, onDone: () => void) => void notes.create(name, (path) => {
+    onDone();
     editor.openFile(path, true);
   });
+  // Nach dem Auto-Save zeigt „zuletzt bearbeitet“ sonst die Zeit vom Öffnen.
+  const wasDirty = useRef(false);
+  useEffect(() => {
+    if (wasDirty.current && !dirty) notes.reloadFiles();
+    wasDirty.current = dirty;
+  }, [dirty]);
 
   const filtered = useMemo(() => {
     if (!files) return null;
@@ -60,18 +65,37 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   }
 
   const current = files?.find((f) => f.path === selected) ?? null;
+  const fileName = selected?.split("/").pop() ?? "";
+  const pinned = selected !== null && prefs.pins.includes(selected);
+  const edited = current ? new Date(current.modifiedAt) : null;
   return (
     <div class="vault-pane" data-testid="vault-pane">
-      <VaultToolbar state={state} newName={newName} creating={creating} filter={filter} onNewName={setNewName} onFilter={setFilter} onCreate={create} onChangeFolder={() => void editor.leaveEditor(() => notes.setPicker(true))} />
+      <VaultCollection
+        state={state}
+        count={files?.length ?? null}
+        pinned={files?.filter((f) => prefs.pins.includes(f.path)).length ?? 0}
+        creating={creating}
+        backDisabled={leaving || (editMode && dirty && !online)}
+        onBack={editor.showList}
+        onCreate={create}
+      />
       {editorError && <div class="files-error" role="alert">{editorError}</div>}
       {truncated && <div class="graph-banner">{tv("vault.list_capped")}</div>}
       <div class="vault-body">
-        <VaultNoteList files={filtered} selected={selected} filter={filter} pins={prefs.pins} onOpen={editor.openFile} />
+        <div class="vault-index">
+          <input class="vault-search" type="search" placeholder={tv("vault.search_note2")} aria-label={tv("vault.search_note")} data-testid="vault-search" value={filter} onInput={(e) => setFilter((e.target as HTMLInputElement).value)} />
+          <VaultNoteList files={filtered} selected={selected} filter={filter} pins={prefs.pins} onOpen={editor.openFile} />
+          <Button class="vault-change" variant="subtle" onClick={() => void editor.leaveEditor(() => notes.setPicker(true))}>{tv("vault.change_folder")}</Button>
+        </div>
+        {!selected && <div class="vault-none"><EmptyState text={tv("vault.nothing_open")} /></div>}
         {selected && (
-          <div class="vault-file">
+          <div class={`vault-file${pinned ? " pinned" : ""}`}>
+            <div class="vault-sheet-title">
+              <span class="vault-eyebrow">{state.label}{edited && ` · ${edited.toLocaleDateString("de-DE", { day: "numeric", month: "long" })}`}</span>
+              <h3>{fileName.replace(/\.md$/i, "")}</h3>
+              <p class="dim"><span class="vault-file-name" title={selected}>{fileName}</span>{edited && <span> · {tv("vault.edited_at", { time: edited.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) })}</span>}</p>
+            </div>
             <div class="vault-file-head">
-              <Button class="vault-back" size="sm" variant="subtle" onClick={editor.showList} disabled={leaving || (editMode && dirty && !online)}>{tv("vault.back_to_list")}</Button>
-              <strong class="vault-file-name" title={selected}>{selected.split("/").pop()}</strong>
               <Button title={tv("vault.file_in_own_window")} aria-label={tv("vault.file_in_own_window")} onClick={() => void vaultFrame.openPopout({ kind: "vault", path: selected })}>
                 <span aria-hidden="true">⧉</span><span class="vault-popout-text">{tv("vault.own_window")}</span>
               </Button>
@@ -85,7 +109,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
                     )}
                   </>
                 )}
-                <Button aria-pressed={prefs.pins.includes(selected)} onClick={() => prefs.toggle(selected)}>{tv(prefs.pins.includes(selected) ? "vault.unpin" : "vault.pin")}</Button>
+                <Button aria-pressed={pinned} onClick={() => prefs.toggle(selected)}>{tv(pinned ? "vault.unpin" : "vault.pin")}</Button>
                 <Button data-testid="vault-copy" onClick={() => void editor.copy(selected)}>{editor.copyLabel}</Button>
               </span>
             </div>
