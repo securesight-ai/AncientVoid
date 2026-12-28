@@ -1,7 +1,7 @@
 ---
 id: BUG-0326
 slug: vermittler-socket-nicht-erreichbar
-status: in-progress
+status: done
 severity: S2
 area: server
 instance: dev
@@ -64,3 +64,7 @@ keinen Eintrag.
 
 Der Container-Test lief ohne systemd und setzte den Modus nur einmal; deshalb
 blieb der Fehler unentdeckt (EPIC-000 T000.46).
+
+## Abschluss
+
+Live belegt am 28.12.2026: `ancientvoid-broker.service` läuft unter systemd mit `RuntimeDirectoryMode=0710`, `av-zugang list` des zugelassenen Kontos antwortet. Fix: #635. Die übrige Geräte-Abnahme des Vermittlers bleibt bei EPIC-000 T000.46.

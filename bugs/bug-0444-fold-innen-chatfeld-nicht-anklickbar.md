@@ -1,7 +1,7 @@
 ---
 id: BUG-0444
 slug: fold-innen-chatfeld-nicht-anklickbar
-status: in-progress
+status: done
 severity: S2
 area: pwa
 instance: dev
@@ -126,3 +126,7 @@ Offen und gemessen, **nicht** in dieser Akte behoben:
   `Archiv (24)`, `Found` je 29 px, `Actions for …` 18 px, „⟨ Liste einklappen" 27 px.
 - Die Meldung „1 windows ist no longer open" (Popout) liegt über der Kachel-Leiste und
   verdeckt die Layout-Knöpfe; Formulierung zudem wirr.
+
+## Abschluss
+
+Fix gemergt mit #1708, Issue #1707 geschlossen.
