@@ -27,7 +27,7 @@ function git(cwd, ...args) { return execFileSync("git", args, { cwd, encoding: "
 function mirrorForApply() {
   const root = join(tmp, "repo");
   mkdirSync(root, { recursive: true });
-  for (const p of [".claude", ".agents", "docs", "epics", "bugs", "scripts", "AGENTS.md", "CONTRIBUTING.md", "package.json", "setup.sh"]) {
+  for (const p of [".claude", ".agents", "docs", "sim", "epics", "bugs", "scripts", "AGENTS.md", "CONTRIBUTING.md", "package.json", "setup.sh"]) {
     const src = join(here, "..", p);
     const dest = join(root, p);
     // .claude/worktrees enthält Git-Worktrees mit node_modules - die nicht kopieren
