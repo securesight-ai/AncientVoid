@@ -1,7 +1,7 @@
 ---
 id: BUG-0486
 slug: session-offline-ohne-fuehrung
-status: in-progress
+status: done
 severity: S3
 area: pwa
 instance: dev
@@ -137,3 +137,4 @@ Zustand stehen.
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [x] `bugfix`
+- [x] Gemergt mit #1876, ausgerollt am 28.12.2026 mit `1407b4173`. Nicht am Gerät geprüft.

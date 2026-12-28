@@ -1,7 +1,7 @@
 ---
 id: BUG-0487
 slug: hub-start-haengt-in-wiederherstellung
-status: in-progress
+status: done
 severity: S2
 area: hub
 instance: live
@@ -138,4 +138,36 @@ Sekunden, Pane-ID mit PID. `tmux-polling.test.ts` misst deshalb je zwei Sekunden
 wiederverwendete Pane-ID ab.
 
 Nicht Teil der Akte: `spawn` bleibt synchron und wächst mit dem Speicher des Hubs — jeder
-andere Kindprozess (git, `send-keys` in einen tty-Worker) kostet dasselbe.
+andere Kindprozess (git, `send-keys` in einen tty-Worker) kostet dasselbe. Das Lesen des
+ganzen Logs am Ende eines Workers steht in BUG-0491.
+
+## Live-Beleg nach dem Fix
+
+Ausgerollt mit `1407b4173` am 28.12.2026, 01:08, während fünf tmux-Worker weiterliefen (Journal, UTC):
+
+```text
+00:08:41.996  adapters loaded
+00:08:42.232  session recovered   7c58e69d codex    153 ms
+00:08:42.293  session recovered   4e092f0b claude   216 ms
+00:08:42.293  session recovered   e4fc1e41 codex      0 ms
+00:08:42.402  session recovered   4a38af42 claude   323 ms
+00:08:42.450  session recovered   fd6a1d4f codex    371 ms
+00:08:42.501  session recovered   f966329e pi       270 ms
+00:08:42.777  session recovered   6c7d6a3b omp      699 ms
+00:08:42.854  session recovered   b08872cb pi       776 ms
+00:08:42.904  session recovered   3d315177 omp      611 ms
+00:08:42.914  recovery finished   pending 0
+00:08:44.546  listening
+```
+
+| Messung am Live-Hub | vorher, 27.12., 21:55 | nachher, 28.12., 01:10 |
+|---|---|---|
+| tmux-Worker | 3 | 5 |
+| RSS des Hub-Prozesses | 463 MB | 362 MB |
+| CPU des Hub-Prozesses über 10 s | 93 % eines Kerns | 7 % eines Kerns |
+| `GET /api/health`, 20 Aufrufe | Median 2 ms, Maximum 122 ms | Median 2 ms, Maximum 464 ms |
+
+Der Start dauerte von `adapters loaded` bis `listening` 2,5 s; die Zeile je Session ist neu und nennt
+Adapter, Dauer und Ausgang. Ein Minute zuvor, noch auf `b036afd3` mit denselben fünf Workern, brauchte
+der Start 4 s — bei frisch gestartetem, kleinem Hub hing er nicht. Die drei Hänger vom 27.12. sind seit
+dem Ausrollen nicht wieder aufgetreten (ein Start).

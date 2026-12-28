@@ -1,7 +1,7 @@
 ---
 id: BUG-0423
 slug: notifications-test-zweiter-timeout
-status: fixed
+status: done
 severity: S4
 area: hub
 instance: ci

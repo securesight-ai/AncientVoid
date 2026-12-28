@@ -1,7 +1,7 @@
 ---
 id: BUG-0489
 slug: zurueck-aus-session-bleibt-in-session
-status: in-progress
+status: done
 severity: S3
 area: pwa
 instance: dev
@@ -124,3 +124,7 @@ gebremste E2E-Fall; der natürliche E2E-Fall T43.3 ist es nur dort, wo der Zurü
   vor der neueren anwenden — dieselbe Session, ein älterer Stand; Ereignisstrom und Shell-Status liest die
   Session nicht aus der Route. Am breiten Layout (Kacheln) lädt der Router nicht nach (kein `hashchange`),
   der Fall entsteht dort nur über Adress-Wechsel per Link.
+
+## Auslieferung
+
+Gemergt mit #1877, ausgerollt am 28.12.2026 mit `1407b4173`. Nicht am Gerät geprüft.
