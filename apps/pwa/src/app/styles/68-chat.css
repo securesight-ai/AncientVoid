@@ -1540,6 +1540,7 @@ html:has(.chat-shell) body {
 
 .chat-history-ask {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .chat-history-actions {

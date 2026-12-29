@@ -2,7 +2,7 @@
 
 - **Status:** angenommen — Entscheid des Nutzers am 29.12.2026 nach Ansicht auf dem Testhub
 - **Date:** 2026-12-29
-- **Evidence:** [P0062](../../sim/P0062-kopf-und-eingabe-der-session.md), Entwurf [2026-12-29_sessionkopf](../mockups/2026-12-29_sessionkopf/DESIGN.md)
+- **Evidence:** [P0063](../../sim/P0063-kopf-und-eingabe-der-session.md), Entwurf [2026-12-29_sessionkopf](../mockups/2026-12-29_sessionkopf/DESIGN.md)
 - **Löst ab:** die Lauf-Leiste und ihre Handy-Zeile (Nutzerwunsch 30.11.2026), die Kontextleiste aus EPIC-P20 T20.5, das Menü „⋮“ und den Knopf „Steuern“ (EPIC-P43 T43.4/T43.5) sowie die stehende Zeile der To-do-Liste im Chat (ADR-0180)
 - **Ergänzt:** [ADR-0174](0174-arbeitsplan-der-session-faltet-der-hub-aus.md), [ADR-0181](0181-der-hub-haelt-die-to-do-liste-ehrlich.md), [ADR-0085](0085-zustellung-waehlen-und-vorgemerktes-editieren.md)
 
