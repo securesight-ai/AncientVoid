@@ -1,5 +1,12 @@
 # Stand
 
+## Zeratul-Fallback, Terminals, NetBird-Lesezugang (29.12.2026, `sim/P0068`)
+
+- Zeratul (Hermes) hat `av-evo/muse-glimmer` als Fallback außerhalb des Z.ai-Kontos. Noch nicht unter echtem Limit belegt.
+- Terminals `hivemind` und `bmax` stehen in der Hub-Konfiguration (22:47), der Hub läuft seit 22:14: wirkt erst nach einem Neustart.
+- NetBird-Lesezugang offen: Dienstnutzer mit Rolle Auditor im Dashboard anlegen, Regel per `sudo av-zugang-edit rules`.
+- Die Studio-Brücke ist mit #2059 in `main`; #2061 bringt nur noch Tests. Der lokale Commit im Release-Checkout ist damit überholt.
+
 ## EPIC-P128 abgenommen (29.12.2026)
 
 EPIC-P128 (Arbeitsplatz für parallele Sessions) ist abgenommen. Alle sechs Pakete sind gebaut und
