@@ -13,6 +13,8 @@ export interface SessionsRouteDeps {
   deps: {
     attachments?: {
       resolve(ids: readonly string[]): Promise<PromptAttachment[]>;
+      /** Gebrauch bindet den Anhang an die Sitzung — ohne Bindung räumt ihn nie jemand weg. */
+      bind(ids: readonly string[], sessionId: string): Promise<number>;
     };
     db: SessionsDb;
     settings?: {

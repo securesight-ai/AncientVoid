@@ -41,6 +41,7 @@ export * from "./access/proposal.ts";
 export * from "./sessions/identity.ts";
 export * from "./harness/inventory.ts";
 export * from "./harness/provider-error.ts";
+export * from "./sessions/compaction.ts";
 export * from "./sessions/context-usage.ts";
 export * from "./harness/spawn-shape.ts";
 export * from "./notifications/notification.ts";

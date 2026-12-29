@@ -1826,6 +1826,14 @@ html:has(.chat-shell) body {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--call) 10%, transparent), 0 8px 22px -14px var(--call);
 }
 
+/* Aufnahme läuft: der Knopf ist gleichzeitig der Stopp — rot, mit Stopp-Symbol, gleiche Größe. */
+.chat-mic.is-recording {
+  border-color: color-mix(in srgb, var(--err) 55%, transparent);
+  background: color-mix(in srgb, var(--err) 16%, var(--bg-elev));
+  color: var(--err);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 12%, transparent), 0 8px 22px -14px var(--err);
+}
+
 .chat-mic:disabled {
   opacity: 0.6;
   cursor: progress;
@@ -2249,4 +2257,45 @@ html:has(.chat-shell) body {
 @media (max-width: 639px) {
   .chat-followups-zeile { flex-direction: column; }
   .chat-followups .chat-followup { width: 100%; }
+}
+
+/* Abgelegte Gespräche: eigens darunter, eingeklappt, aber erreichbar — auch zum Löschen. */
+.chat-rail-archiv {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+
+.chat-rail-archiv-head {
+  width: 100%;
+  background: none;
+  border: 0;
+  color: var(--fg-dim);
+  font-size: 0.78rem;
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+}
+
+.chat-rail-archiv-head:hover {
+  color: var(--fg);
+}
+
+/* Vorschau eines eingefügten Bildes in der Eingabe — klein, eckig wie die Chips daneben. */
+.chat-attachment-thumb {
+  width: 26px;
+  height: 26px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+/* Die vergangene Zeit neben der Zusammenfassungs-Zeile — heller, kleiner, kein Fortschritt. */
+.chat-status-estimate {
+  color: var(--fg-dim);
+  font-size: 0.78rem;
+}
+
+.chat-status-since {
+  color: var(--fg-dim);
+  font-size: 0.78rem;
 }

@@ -16,6 +16,7 @@ export function registerSessionSteerRoutes(
   ctx: SessionsRouteDeps,
   pcLive: PcLiveLookup | undefined,
   resolveAttachments: (ids: string[]) => Promise<PromptAttachment[]>,
+  bindAttachments?: (ids: string[], sessionId: string) => Promise<void>,
 ): void {
   const { callerLabel } = ctx;
 
@@ -61,6 +62,8 @@ export function registerSessionSteerRoutes(
       try {
         const typed = { ...prompt, ...chosen };
         input = attachmentIds?.length ? { ...typed, attachments: await resolveAttachments(attachmentIds) } : typed;
+        // Gebrauch bindet: nur so fällt der Anhang, wenn das Gespräch gelöscht wird (BUG-0383, Folge).
+        if (attachmentIds?.length) await bindAttachments?.(attachmentIds, id);
       } catch (err) {
         return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Anhang fehlt" });
       }
