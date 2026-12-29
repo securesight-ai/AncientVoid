@@ -4,7 +4,7 @@
 
 Stand 2026-12-29 (Review nach 45 Commits: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `plan`
 dazubekommen, die Befehle hier bleiben. An `app/` lagen Chat-Verlauf und Vorlesen, der Eintrag „System“, der Start-Dialog mit
-Companions und die To-do-Leiste; die Schritte 1 bis 7 bleiben gleich. `tutorial-schritte.test.ts` und `erststart.spec.ts` (mobil)
+Companions, die To-do-Leiste und der Swarm-Leitstand mit Workflow-Besetzung; die Schritte 1 bis 7 bleiben gleich. `tutorial-schritte.test.ts` und `erststart.spec.ts` (mobil)
 laufen grün; am Gerät nicht nachgesehen.) Stand 2026-12-28 (Review: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `zugang`
 dazubekommen und `activity` nutzt den Session-Zugang — die hier gezeigten Befehle bleiben. An `app/` ändert
 den Erststart das Bedienprofil: die Anmeldung zeigt eine Auswahl, ein neues Gerät startet mit

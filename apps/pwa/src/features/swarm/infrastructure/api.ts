@@ -39,6 +39,8 @@ function clientFor(api: Http["api"], hostId?: string | null): SwarmClient {
       }),
     swarmDelete: (id) =>
       api<void>(P(`/api/swarms/${encodeURIComponent(id)}`), { method: "DELETE", body: "{}" }),
+    skills: project => api(P(`/api/skills?project=${encodeURIComponent(project)}`)),
+    adapterModels: id => api(P(`/api/adapters/${encodeURIComponent(id)}/models`)),
     adapters: () => api<SwarmAdapterInfo[]>(P("/api/adapters")),
     projects: () => api<{ projects: SwarmProject[] }>(P("/api/projects")),
   };

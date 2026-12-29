@@ -20,7 +20,7 @@ describe("Automationen nach Dringlichkeit (Entwurf A)", () => {
       info("pausiert mit altem Fehler", { enabled: false, last: { outcome: "failed" } }),
       info("früh", { next: "2026-01-02T00:00:00.000Z" }),
       info("rot", { next: "2026-01-05T00:00:00.000Z", last: { outcome: "timeout" } }),
-      info("unklar", { enabled: false, last: { state: "unknown", utc: "2026-01-02T00:00:00.000Z" } }),
+      info("unklar", { enabled: false, last: { state: "unknown", utc: "2025-12-31T00:00:00.000Z" } }),
     ]);
     const labels = (list: AutomationInfo[]) => list.map((i) => i.definition.label);
     expect(labels(groups.attention)).toEqual(["unklar", "rot"]);

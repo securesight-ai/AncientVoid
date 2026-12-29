@@ -11,6 +11,7 @@ export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): S
         {
           adapter: spec.adapter,
           project: spec.project,
+          ...(spec.skill && { args: { skill: spec.skill } }),
           prompt: spec.prompt,
           ...(spec.model ? { model: spec.model } : {}),
           ...(spec.workspaceMode ? { workspaceMode: spec.workspaceMode } : {}),
@@ -18,7 +19,7 @@ export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): S
         },
         actor,
         // EPIC-P97: a person's goal is held at the swarm route; the rest is the coordinator's text.
-        { allowSecrets: true },
+        { allowSecrets: true, requireSkill: !!spec.skill },
       );
       return { id: record.id };
     },

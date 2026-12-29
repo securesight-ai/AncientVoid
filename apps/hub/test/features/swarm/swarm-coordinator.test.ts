@@ -292,3 +292,10 @@ describe("Swarm — Plan tolerant lesen (EPIC-P102 T102.6)", () => {
     expect(parsePlan('```swarm\n{"tasks": [' + task + ', {"id": "T2", "tit')).toBeNull();
   });
 });
+
+it("Nur der vorgegebene Plan darf einen Skill binden", async () => {
+  const task = { ...taskPlan("T1"), skill: "neon", phase: "review" as const };
+  const { run } = await setup({ tasks: [task] });
+  expect(run.tasks[0]).toMatchObject({ skill: "neon", phase: "review" });
+  expect(parsePlan(JSON.stringify({ tasks: [task] }))).toBeNull();
+});

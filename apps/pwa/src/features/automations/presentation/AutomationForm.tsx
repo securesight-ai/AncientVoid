@@ -19,6 +19,7 @@ export function AutomationForm({ adapters, projects, swarms, editing, example = 
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  const [step, setStep] = useState(0);
   const existing = editing?.definition ?? null;
   const target = existing?.target;
   const [targetKind, setTargetKind] = useState<"session" | "swarm" | "script">(target && target.kind !== "loop" ? target.kind : "session");
@@ -46,10 +47,12 @@ export function AutomationForm({ adapters, projects, swarms, editing, example = 
   const submit = () => save({ label, targetKind, templateId, actionId, harness, model, project, workdir, scheduleKind, preset, localTime, weekdays, cron, timezone, precheckActionId, maxParallel, missedGraceMinutes, promptText });
 
   return (
-    <form key={existing?.id ?? "new"} class="automation-form" data-testid="automation-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+    <form key={existing?.id ?? "new"} class="automation-form" data-testid="automation-form" onSubmit={(e) => { e.preventDefault(); if (!existing && step < 2) setStep(step + 1); else void submit(); }}>
       <h4>{existing ? `„${existing.label}" bearbeiten` : "Neue Automation"}</h4>
       {error && <div class="files-error" role="alert">{error}</div>}
-      <fieldset>
+      {!existing && <div class="sw-rail">{[tAutomations("automations.what"), tAutomations("automations.when"), tAutomations("automations.save_step")].map((name, i) =>
+        <span key={name} aria-current={step === i ? "step" : undefined}>{name}</span>)}</div>}
+      {(existing || step === 0) && <fieldset>
         <legend>{tAutomations("automations.task")}</legend>
         <label>{tAutomations("automations.label")}
           <input value={label} onInput={(e) => setLabel(e.currentTarget.value)} maxlength={80} placeholder={tAutomations("automations.morning_briefing")} required />
@@ -95,7 +98,8 @@ export function AutomationForm({ adapters, projects, swarms, editing, example = 
         {targetKind === "session" && <label>{tAutomations(existing ? "automations.prompt_keep" : "automations.prompt")}
           <textarea rows={4} value={promptText} onInput={(e) => setPromptText(e.currentTarget.value)} placeholder={tAutomations("automations.what_run_should")} required={!existing} />
         </label>}
-      </fieldset>
+      </fieldset>}
+      {(existing || step === 1) && <>
       <fieldset>
         <legend>{tAutomations("automations.schedule")}</legend>
         <label>{tAutomations("automations.time_zone")}
@@ -133,7 +137,9 @@ export function AutomationForm({ adapters, projects, swarms, editing, example = 
         </div>
       </fieldset>
       {scheduleKind === "preset" && preset === "weekly" && <fieldset><legend>{tAutomations("automations.weekdays")}</legend>{["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"].map((day, index) => <label key={day}><input type="checkbox" checked={weekdays.includes(index)} onChange={() => setWeekdays(days => days.includes(index) ? days.filter(d => d !== index) : [...days, index].sort())} />{day}</label>)}</fieldset>}
-      <div class="automation-preview" data-testid="automation-form-preview" aria-live="polite">
+      </>}
+      {step === 2 && <strong>{label} · {targetKind} · {timezone}</strong>}
+      {(existing || step > 0) && <div class="automation-preview" data-testid="automation-form-preview" aria-live="polite">
         <strong>{tAutomations("automations.preview_title")}</strong>
         {preview.error
           ? <p role="alert">{preview.error}</p>
@@ -142,7 +148,8 @@ export function AutomationForm({ adapters, projects, swarms, editing, example = 
             : preview.occurrences.length === 0
               ? <p>{tAutomations("automations.no_occurrence")}</p>
               : <ul class="automation-occurrences">{preview.occurrences.map(o => <li key={o.utc}><time dateTime={o.utc}>{occurrenceText(o.utc, timezone.trim())}</time></li>)}</ul>}
-      </div>
+      </div>}
+      {(existing || step === 2) && <>
       <details>
         <summary>{tAutomations("automations.advanced")}</summary>
         <div class="form-grid">
@@ -158,8 +165,10 @@ export function AutomationForm({ adapters, projects, swarms, editing, example = 
         </div>
       </details>
       <p class="swarm-meta">{tAutomations("automations.new_disabled")}</p>
+      </>}
       <div class="automation-form-actions">
-        <Button variant="primary" type="submit" disabled={busy || disabled}>{existing ? "Speichern" : "Anlegen"}</Button>
+        {step > 0 && <Button type="button" disabled={busy} onClick={() => setStep(step - 1)}>{tAutomations("automations.back")}</Button>}
+        <Button variant="primary" type="submit" disabled={busy || disabled || (step > 0 && (!preview.occurrences || !!preview.error))}>{existing ? "Speichern" : step < 2 ? tAutomations("automations.next") : "Anlegen"}</Button>
         <Button onClick={onCancel}>{t("common.cancel")}</Button>
       </div>
     </form>

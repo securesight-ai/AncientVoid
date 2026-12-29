@@ -43,7 +43,12 @@ export const SwarmFrame = z.preprocess(
 export type SwarmFrame = z.infer<typeof SwarmFrame>;
 
 /** Ein Task aus dem (Koordinator- oder Menschen-)Plan. IDs sind innerhalb des Swarms eindeutig (T1, T2, …). */
+const workflowFields = {
+  phase: z.enum(["plan", "work", "review", "delivery"]).optional(),
+  skill: z.string().regex(/^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,95}$/).optional(),
+};
 export const SwarmTaskPlan = z.object({
+  ...workflowFields,
   id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/),
   title: z.string().min(1).max(200),
   prompt: z.string().min(1).max(16_000),
@@ -120,6 +125,7 @@ export const Swarm = z.object({
     z.object({
       id: z.string(),
       title: z.string(),
+      ...workflowFields,
       prompt: z.string(),
       adapter: z.string(),
       model: z.string().nullable(),

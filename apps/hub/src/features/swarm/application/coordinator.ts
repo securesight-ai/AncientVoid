@@ -12,7 +12,7 @@ export { parsePlan };
  * EPIC-P112 T112.41: UUID hinter SwarmIo (kein node:crypto hier).
  */
 export interface SwarmSessionPort {
-  create(spec: { adapter: string; project: string; prompt: string; model?: string | null; workspaceMode?: "worktree" | "direct"; title?: string }, actor: string): Promise<{ id: string }>;
+  create(spec: { adapter: string; project: string; prompt: string; model?: string | null; skill?: string; workspaceMode?: "worktree" | "direct"; title?: string }, actor: string): Promise<{ id: string }>;
   steer(sessionId: string, prompt: string, actor: string): Promise<unknown>;
   stop(sessionId: string, actor: string): Promise<unknown>;
   status(sessionId: string): Promise<string | null>;
@@ -238,7 +238,7 @@ export class SwarmCoordinator {
       const prompt = contextPacket(run, plan);
       let session: { id: string };
       try {
-        session = await this.port.create({ adapter: task.adapter, project: run.project, prompt, model: task.model, workspaceMode: "worktree", title: `${run.title} · ${task.id}` }, run.origin?.actor ?? "human");
+        session = await this.port.create({ adapter: task.adapter, project: run.project, prompt, model: task.model, ...(task.skill && { skill: task.skill }), workspaceMode: "worktree", title: `${run.title} · ${task.id}` }, run.origin?.actor ?? "human");
       } catch (err) {
         openGate(run, {
           id: this.io.randomUUID(),
