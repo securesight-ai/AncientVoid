@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { EmptyState, Field, Segmented } from "../../../shared/ui/index.ts";
 import { diensteGefiltert, type DiensteFilter, type NetzFilter } from "../domain/netz-model.ts";
 import { tNetz } from "../i18n.ts";
-import { alterText, artText, statusText, uhrzeit } from "./netz-texte.ts";
+import { alterText, analyseAuftrag, artText, statusText, uhrzeit } from "./netz-texte.ts";
 
 const KEIN = "";
 
@@ -11,7 +11,7 @@ const KEIN = "";
  * Dienste je Host (ADR-0173): Zustand, Art und Wortsuche filtern die Liste; der Host-Filter kommt von der
  * Seite. Fehlgeschlagene stehen vor laufenden — so liefert sie der Hub.
  */
-export function DiensteTab({ hosts, filter, jetztMs }: { hosts: readonly NetzDiensteHost[]; filter: NetzFilter; jetztMs: number }) {
+export function DiensteTab({ hosts, filter, jetztMs, analysiere }: { hosts: readonly NetzDiensteHost[]; filter: NetzFilter; jetztMs: number; analysiere: (auftrag: string) => void }) {
   const [status, setStatus] = useState<(typeof NETZ_DIENST_STATUS)[number] | null>(null);
   const [art, setArt] = useState<(typeof NETZ_DIENST_ARTEN)[number] | null>(null);
   const [suche, setSuche] = useState("");
@@ -33,12 +33,12 @@ export function DiensteTab({ hosts, filter, jetztMs }: { hosts: readonly NetzDie
         />
         <Field label={tNetz("netz.suche")} hideLabel value={suche} placeholder={tNetz("netz.suche_platzhalter")} onInput={setSuche} />
       </div>
-      <DiensteListe hosts={diensteGefiltert(hosts, lokal)} jetztMs={jetztMs} />
+      <DiensteListe hosts={diensteGefiltert(hosts, lokal)} jetztMs={jetztMs} analysiere={analysiere} />
     </div>
   );
 }
 
-function DiensteListe({ hosts, jetztMs }: { hosts: readonly NetzDiensteHost[]; jetztMs: number }) {
+function DiensteListe({ hosts, jetztMs, analysiere }: { hosts: readonly NetzDiensteHost[]; jetztMs: number; analysiere: (auftrag: string) => void }) {
   if (hosts.length === 0) return <EmptyState icon="▤" text={tNetz("netz.keine_dienste")} />;
   return (
     <div class="netz">
@@ -78,6 +78,11 @@ function DiensteListe({ hosts, jetztMs }: { hosts: readonly NetzDiensteHost[]; j
                         <span class="netz-status" data-status={d.status}>
                           {statusText(d.status)}
                         </span>
+                        {d.status === "failed" && (
+                          <button type="button" class="netz-los" data-testid="netz-analysieren" onClick={() => analysiere(analyseAuftrag(host, statusText(d.status), d.id, d.seit))}>
+                            {tNetz("netz.analysieren")}
+                          </button>
+                        )}
                       </td>
                       <td>{d.seit === null ? tNetz("netz.nicht_gemeldet") : alterText(d.seit, jetztMs)}</td>
                       <td class="netz-zahl">{d.ramMb === null ? tNetz("netz.nicht_gemessen") : `${d.ramMb} MB`}</td>

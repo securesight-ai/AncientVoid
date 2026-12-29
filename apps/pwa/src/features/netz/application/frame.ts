@@ -10,4 +10,6 @@ export type NetzFrame = {
   hashes: { netz: string; tab: (tab: NetzTab) => string; vaultDatei: (pfad: string) => string };
   /** Die Uhr für „seit wann“ und „vor …“ — in Tests gestellt. */
   jetzt: () => number;
+  /** „Fehler analysieren“: öffnet „Neue Session“ mit diesem Auftrag (gehört der App, nicht dem Netz). */
+  analysiere: (auftrag: string) => void;
 };

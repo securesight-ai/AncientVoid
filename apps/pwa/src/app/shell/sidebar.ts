@@ -119,7 +119,7 @@ export function parseSidebar(raw: string | null, narrow = false): SidebarPrefere
   return data.sessionsSeeded === true ? prefs : withSessions(prefs);
 }
 
-/** P0043: Stände ohne Merker holen „Sessions“ einmal unter „Start“ zurück; danach gilt wieder die eigene Wahl. */
+/** P0044: Stände ohne Merker holen „Sessions“ einmal unter „Start“ zurück; danach gilt wieder die eigene Wahl. */
 function withSessions(prefs: SidebarPreferences): SidebarPreferences {
   const order = prefs.order.filter((id) => id !== "sessions");
   order.splice(order.indexOf("dashboard") + 1, 0, "sessions");

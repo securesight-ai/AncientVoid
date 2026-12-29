@@ -10,6 +10,7 @@ import { NetzPage } from "./presentation/NetzPage.tsx";
 export interface NetzFeatureDeps {
   http: Http;
   hashes: NetzFrame["hashes"];
+  analysiere: NetzFrame["analysiere"];
 }
 
 export interface NetzFeature {
@@ -20,7 +21,7 @@ export interface NetzFeature {
 }
 
 export function createNetzFeature(deps: NetzFeatureDeps): NetzFeature {
-  const frame: NetzFrame = { api: createNetzHttpClient(deps.http), store: netzStore, hashes: deps.hashes, jetzt: () => Date.now() };
+  const frame: NetzFrame = { api: createNetzHttpClient(deps.http), store: netzStore, hashes: deps.hashes, analysiere: deps.analysiere, jetzt: () => Date.now() };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(NetzFrameContext.Provider, { value: frame }, children) as VNode;
   return { NetzPage, Provider, frame };
 }
