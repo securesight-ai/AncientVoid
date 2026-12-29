@@ -4,6 +4,7 @@
 
 Die Glocke bündelt gleiche Fehler und Warnungen je Host und Sitzung und zeigt den Lesestand vor dem Öffnen.
 Filter Alle und Neu sowie zwei Stunden Ruhe für identische In-App-Hinweise lokal geprüft (P0043 V7–V8).
+Beim Abgleich mit main erhielt diese Akte P0043. Routeninventar und 76 weitere Tests grün.
 
 Die Chat-Karte für neue API-Zugänge ist lokal für die eigene Sitzung getestet (ADR-0179).
 Die Paketprüfung ist ab Werk aus. Im aktiven Traumzyklus sind Stunde, Prüfquelle und optionales

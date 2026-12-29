@@ -103,3 +103,6 @@ superseded_by:
   - **Why:** Paralleländerung an der Routenliste und am Index.
   - **Hypothesis:** Neue Routen fehlen im Inventar.
   - **Expected (before the test):** Inventartest meldet nur fehlende neue Routen, nach Abgleich grün.
+  - **Result:** Inventar zuerst rot, nach Ergänzung von vier Einträgen 77 Tests in 10 Dateien grün. PWA-Build, check:secrets und check:commits grün.
+  - **Decision:** Inventar ergänzen und beide Akten unter getrennten Nummern erhalten.
+  - **Evidence:** apps/hub/test/route-inventory.test.ts und apps/hub/test/fixtures/route-inventory.txt.
