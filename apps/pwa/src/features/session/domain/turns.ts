@@ -184,7 +184,7 @@ function isTurnStart(e: SessionEvent): boolean {
   return e.type === "user" || kind === "session.prompt" || kind === "session.resumed";
 }
 
-function isTurnEnd(e: SessionEvent): boolean {
+export function isTurnEnd(e: SessionEvent): boolean {
   return e.payload.kind === "session.turn_end";
 }
 

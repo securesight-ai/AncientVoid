@@ -126,7 +126,6 @@ export function SessionTail(props: {
     showPreset: panes.showPreset,
     hashTick: panes.hashTick,
     setHashTick: panes.setHashTick,
-    menuRef: meta.menuRef,
     wsStatusRef,
     initialSeq,
     seqAt,

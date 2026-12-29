@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, sessionTab } from "../support/fixtures.ts";
 
 /**
  * EPIC-P92 T92.6: Ein Anhang, der kein Bild ist, öffnet den Betrachter (EPIC-P46) statt des
@@ -12,7 +12,7 @@ test.describe("Anhang im Betrachter (EPIC-P92)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await app.getByLabel("Dateien anhängen").setInputFiles({ name: "bericht.pdf", mimeType: "application/pdf", buffer: PDF });
     await app.locator(".composer-input").fill("Was steht im Bericht?");
     await app.getByRole("button", { name: "Senden" }).click();

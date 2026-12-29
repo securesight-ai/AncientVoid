@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, openHead } from "../support/fixtures.ts";
 
 async function openReadmeText(app: Page, origin: string, sessionId: string): Promise<void> {
   await app.goto(`${origin}/#/sessions/${sessionId}/datei/README.md`);
@@ -132,10 +132,10 @@ test("Eigene Statusnotiz bleibt vom Laufzeitstatus getrennt und per Touch suchba
   const id = await hub.createSession({ adapter: "codex", prompt: "Kurz" });
   await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "initial turn ended");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
-  await app.getByLabel("Weitere Aktionen", { exact: true }).click();
+  await openHead(app);
   await app.getByLabel("Fachliche Statusnotiz", { exact: true }).fill("Abnahme vom Team ausstehend");
   await app.reload();
-  await expect(app.getByLabel("Weitere Aktionen", { exact: true })).toBeVisible();
+  await expect(app.locator(".head-title")).toBeVisible();
   await app.keyboard.press("Control+k");
   await app.getByRole("combobox", { name: "Auftrag" }).fill("Abnahme vom Team");
   const noteTarget = app.getByRole("option").filter({ hasText: "eigene Arbeitsnotiz" });
@@ -144,7 +144,7 @@ test("Eigene Statusnotiz bleibt vom Laufzeitstatus getrennt und per Touch suchba
   await expect(app.getByLabel("Fachliche Statusnotiz", { exact: true })).toBeVisible();
   await expect(app.getByLabel("Fachliche Statusnotiz", { exact: true })).toBeFocused();
   await expect(app.getByLabel("Fachliche Statusnotiz", { exact: true })).toHaveValue("Abnahme vom Team ausstehend");
-  await expect(app.locator(".session-status-note")).toContainText("kein Laufzeit- oder Gate-Nachweis");
+  await expect(app.getByLabel("Fachliche Statusnotiz", { exact: true })).toHaveAttribute("placeholder", "Nur für dich, auf diesem Gerät");
   expect((await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status).toBe("idle");
 });
 

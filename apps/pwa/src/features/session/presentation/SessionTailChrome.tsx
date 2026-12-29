@@ -1,9 +1,8 @@
 import type { ComponentChildren } from "preact";
 import { t } from "../../../shared/i18n/index.ts";
 import { useViewModel } from "./use-view-model.ts";
-import { SessionSideStories } from "./SideStories.tsx";
-import { SessionTopbar } from "./SessionTopbar.tsx";
-import { SessionRunStrip } from "./SessionRunStrip.tsx";
+import { SessionHead } from "./SessionHead.tsx";
+import { NewSinceVisit, SessionNotes } from "./SessionNotes.tsx";
 import { SessionBanners } from "./SessionBanners.tsx";
 import { SessionScrollArea } from "./SessionScrollArea.tsx";
 import { SessionDockPanel } from "./SessionDockPanel.tsx";
@@ -18,12 +17,11 @@ export function SessionTailChrome(props: {
   diffWarning: ComponentChildren;
   showVerlaufFilterBar: boolean;
 }) {
-  const { status, graphFull, copyFlash, activeTab, headFolded } = useViewModel();
+  const { status, graphFull, copyFlash, activeTab } = useViewModel();
   return (
     <>
       <div
         data-tab={activeTab}
-        data-head={headFolded ? "folded" : "open"}
         class={`session-live${status === "working" ? " st-working" : status === "waiting_approval" ? " st-waiting" : ""}${graphFull ? " graph-full" : ""}`}
       >
         {copyFlash && (
@@ -32,9 +30,8 @@ export function SessionTailChrome(props: {
           </div>
         )}
         <div>
-          <SessionTopbar pc={props.pc} detach={props.detach} />
-          <SessionSideStories />
-          <SessionRunStrip />
+          <SessionHead pc={props.pc} detach={props.detach} />
+          <SessionNotes />
           <SessionBanners />
           <SessionScrollArea
             pc={props.pc}
@@ -42,6 +39,7 @@ export function SessionTailChrome(props: {
             viewKind={props.viewKind}
             diffWarning={props.diffWarning}
           />
+          <NewSinceVisit />
           <SessionDockPanel showVerlaufFilterBar={props.showVerlaufFilterBar} pc={props.pc} />
         </div>
       </div>

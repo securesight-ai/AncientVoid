@@ -49,13 +49,12 @@ export function useTailEvents(opts: {
   showPreset: (preset: FilterPreset) => void;
   hashTick: number;
   setHashTick: (fn: (n: number) => number) => void;
-  menuRef: RefObject<HTMLDetailsElement | null>;
   wsStatusRef: { current: { status: string; at: number } | null };
   initialSeq?: number;
   seqAt?: number;
 }) {
   const sessionFrame = useSessionFrame();
-  const { api, tailCache, session, tile, activeTab, setActiveTab, filter, showPreset, hashTick, setHashTick, menuRef, wsStatusRef, initialSeq, seqAt } = opts;
+  const { api, tailCache, session, tile, activeTab, setActiveTab, filter, showPreset, hashTick, setHashTick, wsStatusRef, initialSeq, seqAt } = opts;
 
   const [events, setEvents] = useState<NormalizedEvent[]>([]);
   /** ADR-0083: Teiltexte des Adapters, bis der dauerhafte Block eintrifft. Kein
@@ -296,7 +295,6 @@ export function useTailEvents(opts: {
     setTailMaxHeight,
     tailRef,
     dockRef,
-    menuRef,
     stickRef,
     awayRef,
     userInputAt,

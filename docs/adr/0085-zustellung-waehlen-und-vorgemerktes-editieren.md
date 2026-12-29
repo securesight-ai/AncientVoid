@@ -105,3 +105,10 @@ Button, und von der Größe, dass das zum Rest stimmig passt.“
 
 Nachweis in `e2e/specs/pause-queue.spec.ts`: Text ohne Emoji, eigenes `<svg>`, Chip rechts vom
 Hauptknopf (Bounding-Box) und höchstens 2 px Höhenunterschied zum Hauptknopf.
+
+## Nachtrag (2026-12-29): ein Schalter mit zwei Plätzen vor dem runden Senden-Knopf
+
+Mit [ADR-0185](0185-ein-kopf-eine-zeile.md) liegt die Eingabe in einer Karte, Senden sitzt fest an ihrer rechten Kante. Der
+Schalter steht deshalb **links** vom Senden-Knopf: Rechts davon würde Senden bei jedem beginnenden Zug zur Seite springen, und
+Abschnitt 2 verlangt, dass der Hauptknopf seine eine Stelle behält. Punkt 1 und 3 des Nachtrags vom 18.11. gelten damit nicht
+mehr; Linienzeichen, 44 px Höhe und eine Zeile am Handy bleiben.

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "2026-12-29_sessionkopf",
+  "title": "Sessionkopf · eine ruhige Zeile statt neun",
+  "created": "2026-12-29T10:44:37.360Z",
+  "brief": {
+    "goal": "Oben im Gespräch auf einen Blick sehen: Welche Session, was tut sie, wie weit ist sie, will sie etwas von mir. Alles andere auf einen Tipp.",
+    "constraints": [
+      "360 bis 1440 px, auch schmale Kacheln am PC",
+      "Farben und Schrift der App",
+      "Keine Angabe von heute geht verloren",
+      "Bewegung reduzierbar",
+      "Beispieldaten, keine Hub-Aktionen"
+    ],
+    "audience": "Menschen mit mehreren laufenden Sessions am PC und am Handy",
+    "job": "Den Zustand erkennen und eingreifen, ohne vom Gespräch abgelenkt zu werden."
+  },
+  "screens": [
+    {
+      "id": "kopf",
+      "title": "Sessionkopf",
+      "primaryAction": "Pausieren, weitermachen oder eine Frage beantworten",
+      "anatomy": [
+        "Ring: Zustand, Fortschritt und Pause in einem",
+        "Titel mit einem Satz: was gerade geschieht",
+        "Ansichten, nur die aktive trägt ihren Namen",
+        "Aufgeklappt: Aufgaben, Kontext, Kontingent, Modell, Verwaltung"
+      ],
+      "files": [
+        {
+          "path": "screens/kopf.hi.html",
+          "variant": "a",
+          "fidelity": "hi"
+        },
+        {
+          "path": "screens/kopf.b.hi.html",
+          "variant": "b",
+          "fidelity": "hi"
+        }
+      ]
+    },
+    {
+      "id": "vergleich",
+      "title": "Vorher und nachher",
+      "primaryAction": "Vergleich abspielen",
+      "anatomy": [
+        "Heutiger Kopf",
+        "In Schichten zerlegt",
+        "Neuer Kopf"
+      ],
+      "files": [
+        {
+          "path": "screens/vergleich.hi.html",
+          "variant": "a",
+          "fidelity": "hi"
+        }
+      ]
+    }
+  ],
+  "interactive": true,
+  "flow": [],
+  "gates": {
+    "overrides": []
+  },
+  "components": []
+}
