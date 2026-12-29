@@ -3249,6 +3249,11 @@
       "en": "Attach a file"
     },
     {
+      "key": "chat.attach_blind_model",
+      "de": "Dieses Modell sieht keine Bilder — die Engine meldet das so. Ein sehendes Modell antwortet auch auf Bilder.",
+      "en": "This model cannot see images — the engine reports it that way. A model that sees images answers images too."
+    },
+    {
       "key": "chat.attach_button",
       "de": "Anhängen",
       "en": "Attach"

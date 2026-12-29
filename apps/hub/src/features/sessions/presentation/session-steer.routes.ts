@@ -3,6 +3,7 @@
  */
 import { ToolPermissionRequest, type PromptAttachment, type SteerInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
+import { blindAblehnung } from "../application/bildfaehigkeit.ts";
 import type { PcLiveLookup } from "../application/ports.ts";
 import type { SessionsApi } from "../application/api.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
@@ -56,6 +57,11 @@ export function registerSessionSteerRoutes(
     let input: SteerInput;
     if (raw.kind === "prompt") {
       const { attachmentIds, model, ...prompt } = raw;
+      // Bildfähigkeit je Modell (Engine-Meldung, PR #2047): die gewählte oder die Gesprächs-Modell.
+      if (attachmentIds?.length) {
+        const blind = await blindAblehnung(ctx.deps.faehigkeiten, model ?? api.get(id)?.model);
+        if (blind) return reply.code(422).send({ ok: false, detail: blind });
+      }
       // ADR-0155 §2: `model` ist die Einmalwahl für genau diesen Zug — fehlt das Feld, bleibt der Prompt, wie er war.
       const chosen = model === undefined ? {} : { model };
       if (!prompt.text.trim() && !attachmentIds?.length) return reply.code(400).send({ error: "invalid steer input" });

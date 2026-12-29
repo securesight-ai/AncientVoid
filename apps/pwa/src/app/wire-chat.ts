@@ -34,6 +34,7 @@ import { fileHash } from "./route.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
 import { wireChatVoice } from "./wire-chat-voice.ts";
 import { isPopoutWindow } from "./windows/windows.ts";
+import type { InferenceFaehigkeiten } from "@ancientvoid/contracts";
 
 
 let lastClassicHash = "#/";
@@ -95,6 +96,7 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     showSession,
     appearance: createChatAppearancePort(),
     attachments: createChatAttachmentPort({ http: appHttp }),
+    faehigkeiten: () => appHttp.api<InferenceFaehigkeiten>("/api/inference/faehigkeiten"),
     compactions: createChatCompactionPort({ http: appHttp }),
     speech: voice.speech,
     read: voice.read,
