@@ -45,6 +45,8 @@ export type OverviewFrame = {
   renderVcsRail: (props: OverviewVcsRailProps) => ComponentChildren;
   /** EPIC-P114 T114.9: Skill-Vorschlag je Projekt, injiziert aus app/ (kein Feature→Feature-Import). */
   renderSkillSuggestions: (project: { path: string }) => ComponentChildren;
+  /** EPIC-P132: Zeile des Projektgedächtnisses je Projekt, injiziert aus app/. */
+  renderProjectMemory: (project: { path: string }) => ComponentChildren;
   api: OverviewClient;
   hashes: OverviewHashes;
   firstRun: OverviewFirstRun;

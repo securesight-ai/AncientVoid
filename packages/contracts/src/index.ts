@@ -98,6 +98,7 @@ export * from "./terminal/terminal.ts";
 export * from "./apps/desktop-apps.ts";
 export * from "./prompts/prompts.ts";
 export * from "./skills/suggestions.ts";
+export * from "./project-memory/project-memory.ts";
 export * from "./release-notes/release-notes.ts";
 export * from "./search/search.ts";
 export * from "./scan/scan.ts";

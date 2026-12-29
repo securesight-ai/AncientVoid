@@ -821,3 +821,12 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   - Netz abschalten: Der letzte Stand bleibt mit Uhrzeit stehen (AC-P131-13). Gerät, Modelle, Abweichungen
     protokollieren.
 
+### Übernommen aus EPIC-P132 (2026-12-29)
+
+- [ ] **T000.91 — P132 Projektgedächtnis: Seite und Zeile am Gerät.**
+  (Herkunft: [EPIC-P132](active/EPIC-P132-projektgedaechtnis.md) T132.4/T132.5, AC-P132-6/AC-P132-7)
+  - Projekte am Handy öffnen: Die Karte eines Projekts mit neuer Akte oder Entscheidung zeigt eine Zeile mit drei Zahlen
+    (Entscheidungen, geprüfte Ergebnisse, Alter der Statusseite), keine offenen Punkte. Ohne Neues fehlt die Zeile ganz.
+  - Zeile antippen: Die Seite „Projektgedächtnis“ zeigt vier Abschnitte untereinander und die Lücken. Danach ist die Zeile weg,
+    bis wieder etwas Neues kommt.
+  - Zeile ausschalten: keine Zeile, keine Lücke, kein Hinweis. Gerät und Abweichungen protokollieren.
