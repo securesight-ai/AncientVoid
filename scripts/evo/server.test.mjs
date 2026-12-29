@@ -150,7 +150,8 @@ createServer(async (req, res) => {
       res.write(sse({ choices: [{ index: 0, delta: { content: "Stück " + i }, finish_reason: null }] }));
     }
     while (existsSync(home + "/hold")) await new Promise((done) => setTimeout(done, 20));
-    if (mode === "usage") res.write(usageSchluss(n));
+    // Wie loom-serve: der usage-Schluss kommt nur, wenn die Anfrage darum bittet (stream_options.include_usage).
+    if (mode === "usage" && j.stream_options?.include_usage === true) res.write(usageSchluss(n));
     res.write(sse({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] }));
     return res.end("data: [DONE]\\n\\n");
   }
@@ -683,7 +684,9 @@ test("Stromzähler: eine Antwort hinterlässt ihre Zeile im Detail; prove() bean
   expect(d.sonde.health).toEqual({ status: 200, form: "json" });
   expect(d.laufend).toBeNull();
   expect(d.antworten.length).toBe(1);
-  expect(d.antworten[0]).toMatchObject({ stuecke: 5, finish: "stop", ausgabeToken: 5, eingabeToken: 120 });
+  expect(d.antworten[0]).toMatchObject({ stuecke: 5, finish: "stop", ausgabeToken: 5, eingabeToken: 120 }, "Token der Engine je Antwort — die Anfrage des Klienten fragte nicht nach usage");
+  expect((await chats()).filter((c) => c.max_tokens !== 1).at(-1).stream_options).toEqual({ include_usage: true }, "der Pool speist die Option ein, weil prove() sie belegt hat");
+  expect(answer.text, "der usage-Schluss bleibt den Werkzeugen vorenthalten").not.toContain('"usage"');
   expect(d.antworten[0].erstesNachS).toBeGreaterThan(0.03);
   expect(d.antworten[0].erstesNachS).toBeLessThan(0.5);
   expect(d.antworten[0].dauerS).toBeGreaterThan(0.2);

@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { kfdAvailable, kfdHolders } from "./kfd.mjs";
 import { plan } from "./pool.mjs";
 import { toolNames } from "./toolname.mjs";
-import { antwortZeile, stromzaehler } from "./stromzaehler.mjs";
+import { antwortZeile, ohneUsageSchluss, stromzaehler } from "./stromzaehler.mjs";
 import { liesMetriken, metrikForm, tempoAus } from "./metriken.mjs";
 
 import { entry, models } from "./catalog.mjs";
@@ -436,12 +436,20 @@ async function relay(worker, j, res, gone, again) {
   // EPIC-P131 (ADR-0184 §6): t0 ist das Absenden an die Engine — nicht das Eintreffen ihrer Kopfzeilen,
   // die manche Engines erst mit dem ersten Stück senden und die sonst die Denkzeit verschwinden ließe.
   const zaehler = ohneZaehler ? null : stromzaehler();
+  const usageEinspeisen = !!zaehler && worker.sonde?.usageStrom === "ja" && j.stream === true && j.stream_options == null;
   const upstream = await globalThis
     .fetch(worker.url + "/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // `shape` stellt das Modell auf die Kennung der Engine um: Die Wiederholung braucht den Körper unversehrt.
-      body: JSON.stringify(shape(worker, { ...j })),
+      // Meldet die Engine usage im Strom (prove() hat es belegt), bittet der Pool für den Klienten darum —
+      // und behält den Schluss für den Zähler (EPIC-P131 §3.6). Der Klient bekommt denselben Strom wie vorher.
+      body: JSON.stringify(
+        shape(worker, {
+          ...j,
+          ...(usageEinspeisen ? { stream_options: { include_usage: true } } : {}),
+        }),
+      ),
       signal: globalThis.AbortSignal.any([globalThis.AbortSignal.timeout(900000), gone]),
     })
     .catch((e) => ((error.reason = e?.message), null));
@@ -477,6 +485,8 @@ async function relay(worker, j, res, gone, again) {
   // liefert — er puffert nicht und ändert den Strom nicht (AC-P131-7).
   if (zaehler) worker.aktiv.add(zaehler);
   const zählen = (text) => zaehler?.text(text);
+  // Was an das Werkzeug geht: ohne den usage-Schluss, falls einer eingespeist wurde.
+  const weiter = (text) => (usageEinspeisen ? ohneUsageSchluss(text, zählen) : (zählen(text), text));
   // Das Ende der Antwort: die Zeile kommt in die Tafel (letzte 12), der Zähler aus der laufenden Menge.
   const abschließen = (finish) => {
     if (!zaehler) return;
@@ -490,8 +500,7 @@ async function relay(worker, j, res, gone, again) {
   let whole = false;
   // Was ohne Zeilenende blieb, kommt mit dem Ende der Antwort: Ein Körper ohne Strom endet so.
   const close = () => {
-    const last = names.push(decoder.decode()) + names.end();
-    zählen(last);
+    const last = weiter(names.push(decoder.decode()) + names.end());
     whole ||= finished(last);
     if (names.names.size) log("rename", worker.id, [...names.names].join(", "));
     if (!last) return;
@@ -501,8 +510,7 @@ async function relay(worker, j, res, gone, again) {
   };
   try {
     for await (const part of upstream.body) {
-      const text = names.push(decoder.decode(part, { stream: true }));
-      zählen(text);
+      const text = weiter(names.push(decoder.decode(part, { stream: true })));
       whole ||= finished(text);
       // Die Kopfzeilen gehen mit dem ersten Stück: Bricht die Antwort vorher ab, bleibt
       // der Grund eine Antwort mit Status statt eines einfachen Stromendes.

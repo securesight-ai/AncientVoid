@@ -400,6 +400,25 @@ test("Vorwärmen wartet auf Halogen und leitet Belegung des Pools ohne Stopp wei
 });
 
 // EPIC-P131 T131.6 (ADR-0184 §8, AC-P131-6/-9/-11): die Tafel über die Brücke.
+test("Tafel: ein Vorwärm-Auftrag durch die Brücke macht sie neugierig — „lädt“ erscheint im Sekundentakt, nicht nach zehn", async () => {
+  // Live am Evo am 29.12.2026: 4,21 s Laden, die Brücke diente 10 s lang „verfügbar“ aus dem Zwischenspeicher.
+  await start("active", "active", "", { BRIDGE_TAFEL_MS: "100", BRIDGE_TAFEL_LEERLAUF_MS: "10000" });
+  let laedt = false;
+  scenario["/status"] = () => ok(tafelVon([{ ...GEMMA, zustand: laedt ? "lädt" : "verfügbar", seit: laedt ? ISO : null }, MUSE]));
+  expect(JSON.parse((await get("/v1/status", lesend)).text).modelle[0].zustand).toBe("verfügbar");
+  expect(poolAbrufe()).toBe(1);
+  // Der Vorwärm-Auftrag hängt in der Speicherprüfung; der Pool meldet inzwischen „lädt“.
+  let freigeben;
+  scenario["/warm"] = () => new Promise((done) => { freigeben = () => done(ok({})); });
+  const warmLauf = post("/v1/warm", { model: GEMMA.id });
+  await delay(150);
+  laedt = true;
+  const waehrend = JSON.parse((await get("/v1/status", lesend)).text).modelle[0].zustand;
+  freigeben();
+  await warmLauf.catch(() => {});
+  expect(waehrend).toBe("lädt");
+  expect(poolAbrufe()).toBeGreaterThanOrEqual(2);
+});
 test("Tafel: GET /v1/status liefert die Liste hinter den drei Bedingungen — ohne Kennung oder mit Origin 403", async () => {
   await start();
   scenario["/status"] = () => ok(tafelVon([MUSE, GEMMA]));

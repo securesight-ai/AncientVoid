@@ -89,6 +89,26 @@ function siehZeile(zeile, z, jetzt) {
   sieh(j, z, jetzt);
 }
 
+/**
+ * Trennt den `usage`-Schluss einer Engine aus dem Strom (ein Stück ohne `choices`, nur Zähler): Er geht in
+ * den Zähler, nicht an das Werkzeug — die Harnesses sollen denselben Strom sehen wie ohne die Option.
+ * Alles andere bleibt bytegleich.
+ */
+export function ohneUsageSchluss(text, zählen) {
+  // Erst alles zählen — auch den usage-Schluss, er trägt die Token der Engine —, dann ihn abtrennen.
+  zählen(text);
+  if (!text.includes('"usage"')) return text;
+  return text.replace(/^data: (\{[^\n]*\})\n/gm, (ganz, json) => {
+    let stück;
+    try {
+      stück = JSON.parse(json);
+    } catch {
+      return ganz;
+    }
+    return Array.isArray(stück.choices) && stück.choices.length === 0 && stück.usage && typeof stück.usage === "object" ? "" : ganz;
+  });
+}
+
 /** Die Zeile für die Tafel: Sekunden statt Millisekunden, `null`, wo nichts gemessen wurde. */
 export function antwortZeile(z, id) {
   return {
