@@ -48,3 +48,12 @@ versioniertes JSON eines fremden Programms liest; Vertrag der Lese-API und Seite
   - **Result:** Eingetragener Skriptpfad fehlt noch im Live-Checkout; der alte Hub läuft mit dem unbekannten Schlüssel weiter. Aus dem Zweig 4 Punkte mit `powerDomain: null`, erster Takt 4 ms. Brücke auf hivemind, evo, bmax gültiges Format
   - **Decision:** adopted
   - **Evidence:** Ausgaben des Testlaufs
+
+- V4 2026-12-29
+  - **Context:** PR 2034 nach main gemergt (`51de5ff81`), ADR-0186 angenommen; `scripts/fleet-deploy.sh` auf hivemind (silenttz-server) und evo (evox2), `hostMetrics.externalSources` dort vor dem Neustart eingetragen
+  - **Change:** Rollout des gemergten Standes auf zwei Fleet-Hubs, Eintrag je Hub davor in der `hub.config.json`
+  - **Why:** Live-Nachweis, dass der Hub im Dienst die Brücke findet und die Punkte mit Verlauf führt
+  - **Expected (before the test):** je Hub vier `ext:powermeter:*`-Punkte in der Verlaufs-DB, `power:components` ohne sie, kein Fehlereintrag der Quelle im Journal
+  - **Result:** hivemind: 4 Punkte (nvidia 54,9 W, Wh heute 287,3, Kosten 0,086 EUR, Preis 29,87 ct/kWh), `power:components` 106,9 W = amdgpu 52,2 + nvidia 54,7, ohne den externen Wert. evo: 4 Punkte (amd 8,7 W), `power:components` 8,76 W = amdgpu. Kein Fehler seit dem Start; Brücke im PATH der Unit 92 ms bzw. 86 ms. omarchy nicht ausgerollt: Release-Checkout durch den uncommitteten AncientStudio-Patch schmutzig (`checkoutDirty: true`), `rollout.sh` bricht in der Vorprüfung (Exit 3)
+  - **Decision:** adopted für hivemind und evo; omarchy offen (wartet auf sauberen Release-Checkout)
+  - **Evidence:** Kopie von `~/.local/share/ancientvoid/hostmetrics.db` je Hub (Tabellen `keys`, `minutes`), `journalctl --user -u ancientvoid-hub` seit dem Start, `rollout/2026-12-29-sammel/rollout.sh --trocken` (Exit 3)
