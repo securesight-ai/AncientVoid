@@ -1,5 +1,11 @@
 # Stand
 
+## EPIC-P128 abgenommen (29.12.2026)
+
+EPIC-P128 (Arbeitsplatz für parallele Sessions) ist abgenommen. Alle sechs Pakete sind gebaut und
+implementiert (T128.1–T128.25). Die Menschen-Abnahmen T000.82–T000.86 in EPIC-000 sind markiert.
+Bericht zu offenen Punkten in P118 und P122: `docs/bericht-p118-p122-offene-punkte.md`.
+
 ## Benachrichtigungen und Wächter (29.12.2026, sim/P0062, sim/P0064, BUG-0513)
 
 - Das Benachrichtigungs-Panel ist 360 bis 420 px breit und rollt nie waagrecht (P0062, #2026). Den
