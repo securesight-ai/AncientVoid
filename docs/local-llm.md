@@ -390,3 +390,37 @@ Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
 `pi --list-models` und `opencode models`.
 Nennt der Weg-Satz `No route to host`, steht der Weg, nicht der Pool: `av-zugang check evo`
 und `netbird status -d` zeigen, ob das Mesh-Netz den Evo noch führt.
+
+### Inferenz-Seite: die Modelle des Evo (EPIC-P131)
+
+**Statistik → Inferenz** führt jedes Modell des Katalogs als eigene Quelle — Halogen und die fünf
+Modelle des Pools —, sobald der Hub die Brücke als Inferenz-Quelle kennt (`inference.engines` mit
+`kind: "pool"`, Adresse der Brücke auf dem Hub-Rechner; Eintrag in [inference-token-tempo.md](inference-token-tempo.md)).
+Voraussetzung ist, dass Pool und Brücke in der Fassung von EPIC-P131 laufen: `bash scripts/evo/install.sh`
+verteilt beide und **startet sie neu** — das unterbricht laufende Antworten; also nur ausliefern, wenn
+gerade niemand ein Modell benutzt.
+
+Je Modell zeigt die Seite den Zustand aus der Tafel des Pools und die Werte der Engine:
+
+| Zustand | Bedeutung | Was daneben steht |
+|---|---|---|
+| verfügbar | im Katalog, kein Prozess | Planwert in GiB; lädt, sobald eine Session das Modell wählt |
+| lädt | eine Anfrage wartet auf den Start | seit wann |
+| aktiv | Prozess geladen; beschäftigt oder in Leerlauf | belegter Grafikspeicher, Echtzeit-Tempo, laufende Antwort |
+| wartet | Anfrage gestellt, der Exklusiv-Slot des Pools ist besetzt | — |
+| gesperrt | letzter Start abgelehnt oder Modell mitten in der Antwort ausgefallen | Grund in wenigen Worten, der Satz der Engine in den Hinweisen |
+
+Die Zahlen kommen aus zwei Quellen (ADR-0184, „Stufenleiter“): **Tempo als „tok/s“** ist das Delta des
+Token-Zählers der Engine (`loom_serve_model_output_tokens_total`, `/metrics`), das der Pool jede Sekunde
+unter Last liest; **Zeit bis zum ersten Stück, Dauer und Ausgabe je Antwort** misst der Pool im Stromweg
+(`scripts/evo/stromzaehler.mjs`), weil die Engine sie je Antwort nicht meldet. Meldet eine Engine keinen
+Token-Zähler, steht die Zahl aus dem Stromweg als „Stücke/s“ im Hinweis — nie als „tok/s“. Vorlaufraten
+(`prefillTokS`) bleiben für Pool-Modelle leer: Auf Loom ist die Zeit bis zum ersten Stück von der Länge
+unabhängig, eine „Vorlaufrate“ daraus wäre erfunden.
+
+Fällt die Brücke aus, tragen alle Evo-Quellen denselben Satz („Modell-Dienst „Evo“ auf … meldet HTTP …“);
+Halogen als eigene Quelle bleibt unberührt. Nach einem Hub-Neustart stehen die Verteilungen aus
+`inference-requests.jsonl` wieder da; die Tafel selbst ist flüchtig (nach einem Neustart des Pools ist jedes
+Modell „verfügbar“). Was ein Endpunkt kann, zeigt vor dem Adapterbau
+`hubctl inferenz sonde --url <basis>` — die Sonde vom 29.12.2026 hat `/metrics` und `/health` von
+`loom-serve` zuerst gesehen, nachdem die Planung beides ausgeschlossen hatte.

@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.8 umgesetzt, T131.9 (Doku ohne Deployment) als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.8 umgesetzt, T131.9 zu zwei Dritteln (Doku ohne Deployment); offen: Auslieferung und Nachweis am Evo, wartet auf das Fenster. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -403,7 +403,7 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   `pool_capacity`) — ein Adapter, zwei Stufen (AC-P131-21). `inference-tracker.test.ts`: drei Modelle, Wechsel lädt → aktiv,
   Brücke weg → ein Satz für alle `evo:*` bei grünem Halogen, Perzentile aus dem Store;
   `routes.test.ts`: 404 für unbekanntes Modell mit `verfuegbare`; Recovery-Test nach Hub-Neustart.
-  Beleg (PR zu T131.7, Nummer folgt): `application/pool-adapter.ts` — `aufloesen` liest `GET /v1/status`
+  Beleg (PR #2032): `application/pool-adapter.ts` — `aufloesen` liest `GET /v1/status`
   und macht je Katalogmodell eine Tochterquelle `evo:<id>` (stabil für den Store, K7); `lese` holt das
   Detail nur für nicht „verfügbar“ (K2: kein Abruf ohne Anlass) und trägt das `pool`-Feld an der Quelle.
   `domain/loom.ts` bildet das Detail auf die Normalform ab: tok/s nur aus den Zählern der Engine
@@ -419,7 +419,7 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   Brücken-Attrappe am Test-Hub: Werte wechseln zwischen zwei Abrufen, ein Modell lädt, ein Modell nicht
   geladen, Brücke weg, Halogen bleibt, **Snapshot mit unbekannter Art rendert**. `layout.spec.ts` für
   390×844 mit sechs Chips.
-  Beleg (PR zu T131.8, Nummer folgt): `InferencePage.tsx` liest nur das Feld `pool` und die `features` —
+  Beleg (PR #2035): `InferencePage.tsx` liest nur das Feld `pool` und die `features` —
   Zeichen je Zustand am Chip (⟳ lädt, … wartet, ⛔ gesperrt), nicht geladene hinter den geladenen, als
   Tooltip der Zustand; nicht geladen zeigt „verfügbar, nicht geladen“ mit Planwert statt Helden voller
   „—“; Zustandszeile mit Grund und Speicher; `use-inference.ts` liest die Liste alle 4 s, sobald eine
@@ -437,6 +437,15 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   `hubctl inferenz sonde`), `docs/local-llm.md` (Karte, Werte, Grenzen „Stücke/s“),
   `docs/referenz-config.md`, `docs/referenz-hubctl.md`, `docs/funktionsinventar.md`. Nachweis am Evo:
   je zwei Modelle eine echte Antwort mit wandernden Werten in der App; Screenshot mit Link im Chat.
+  **Teilbeleg ohne Deployment (PR zu T131.9 Doku, Nummer folgt):** `docs/inference-token-tempo.md`
+  (Zeile „Pool (`pool`)“, Konfiguration des Pool-Eintrags, Checkliste „Eine neue Engine anbinden“ in
+  sechs Schritten), `docs/local-llm.md` (Abschnitt „Inferenz-Seite: die Modelle des Evo“: Zustände,
+  zwei Quellen der Zahlen, Stücke/s nur im Hinweis, Ausfall, Neustart), `docs/funktionsinventar.md`
+  (G115, Prüfung 29.12.), `docs/referenz-hubctl.md` (generiert, `inferenz sonde`), `referenz-config.md`
+  (generiert, unverändert). **Offen bis zum Evo-Fenster:** `install.sh` am Evo (startet Pool und Brücke
+  neu, unterbricht laufende Antworten), Nachweis mit einem echten Kaltstart und zwei echten Antworten
+  (Screenshot mit Link im Chat), Messung des Parallellaufs (`sim/P0059` V2).
+
 - [ ] **T131.10** Nach 9, Menschen-Abnahme (K2/K10). Sichtprüfung am Handy — Chips, Werte während einer Antwort, Wechsel des Modells, Alter der Tafel ohne Netz — nach P000 verschoben (Eintrag dort, §3). (T000.90)
 
 Reihenfolge: T131.1 → T131.2 → T131.3 zuerst (Grenze und Sonde, unabhängig vom Evo). Dann die Kette der
