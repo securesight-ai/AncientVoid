@@ -1004,6 +1004,226 @@ html:has(.chat-shell) body {
   color: var(--accent);
 }
 
+/* Angedockt: ein Reiter hinter der Oberkante der Eingabe, genau eine Zeile hoch. Er rollt nicht mit dem Gespräch weg. */
+.chat-plan.is-docked {
+  box-sizing: border-box;
+  width: auto;
+  max-width: 784px;
+  margin: 0 auto -16px;
+  padding-bottom: 16px;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--bg-elev);
+  animation: chat-fade 0.2s ease both;
+}
+
+.chat-plan.is-docked summary {
+  flex-wrap: nowrap;
+  padding: 4px 14px;
+  list-style: none;
+}
+
+.chat-plan.is-docked summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-plan.is-docked summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 3px 3px 0 auto;
+  border: solid var(--fg-dim);
+  border-width: 1.5px 0 0 1.5px;
+  transform: rotate(45deg);
+}
+
+.chat-plan.is-docked[open] summary::after {
+  margin-top: -3px;
+  transform: rotate(225deg);
+}
+
+.chat-plan.is-docked .chat-plan-bar,
+.chat-plan.is-docked .chat-plan-count {
+  flex: none;
+}
+
+.chat-plan.is-docked .chat-plan-now {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chat-plan.is-docked .chat-plan-list {
+  max-height: min(36vh, 320px);
+  overflow-y: auto;
+}
+
+.chat-plan.is-docked + .chat-composer {
+  position: relative;
+}
+
+/* ── Bilder und Dateien einer Antwort ── */
+.chat-image {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.5em 0;
+}
+
+.chat-image-open {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.chat-image .md-bild {
+  margin: 0;
+  border-radius: 14px;
+}
+
+.chat-image-save {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--chat-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  color: var(--fg);
+  backdrop-filter: blur(6px);
+}
+
+.chat-image-save:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chat-files {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 460px;
+  margin: 10px 0 4px;
+}
+
+.chat-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--chat-line);
+  border-radius: 16px;
+  background: var(--chat-surface-soft);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-file:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--chat-line));
+}
+
+.chat-file-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.chat-file-text {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chat-file-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-file-meta {
+  color: var(--fg-dim);
+  font-size: var(--text-sm);
+}
+
+.chat-file-save {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Großansicht: der Download ist hier ein richtiger Knopf; vergrößert lässt sich das Bild schieben. */
+.attachment-lightbox:has(.chat-zoom) .attachment-lightbox-dl {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--fg-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  text-transform: capitalize;
+}
+
+.attachment-lightbox:has(.chat-zoom) .attachment-lightbox-name {
+  color: var(--paper);
+}
+
+.chat-zoom {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.chat-zoom button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.chat-zoom img {
+  max-height: calc(100dvh - 96px);
+}
+
+.chat-zoom.is-zoomed button {
+  place-items: start;
+  width: max-content;
+  cursor: zoom-out;
+}
+
+.chat-zoom.is-zoomed img {
+  width: max(220%, 1100px);
+  max-width: none;
+  max-height: none;
+}
+
 .chat-status.is-done {
   justify-content: flex-start;
   margin: 2px 0 0;

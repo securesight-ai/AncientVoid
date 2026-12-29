@@ -18,8 +18,15 @@ test.describe("Chat: To-do-Liste", () => {
     await plan.locator("summary").click();
     await expect(plan.locator("li")).toHaveText([/Lesen/, /Ändern/, /Testen/]);
     await expect(plan.locator("li").last()).toBeVisible();
+    if (process.env.CHAT_SHOT) await app.screenshot({ path: `${process.env.CHAT_SHOT}/${test.info().project.name}-chat-todo-offen.png` });
     await expect(app.locator(".chat-question-text")).toHaveText("Bitte PLAN");
     expect(await app.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    // Offen sitzt die Zeile an der Eingabe und rollt nicht mit dem Gespräch weg.
+    await plan.locator("summary").click();
+    await expect(plan).toHaveClass(/is-docked/);
+    await app.locator(".chat-scroll").evaluate((el) => { el.scrollTop = 0; });
+    await expect(plan).toBeInViewport({ ratio: 1 });
+    expect((await plan.boundingBox())!.height).toBeLessThanOrEqual(64);
     if (process.env.CHAT_SHOT) await app.screenshot({ path: `${process.env.CHAT_SHOT}/${test.info().project.name}-chat-todo.png` });
   });
 });

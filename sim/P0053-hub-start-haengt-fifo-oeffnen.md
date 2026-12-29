@@ -37,6 +37,16 @@ superseded_by:
   - **Decision:** adopted
   - **Evidence:** `packages/workers/src/tmux-io.ts`
 
+- V3 2026-12-29
+  - **Context:** Live-Rollout von `e998acfbd` auf `7a53c6ac8`, 14 Sessions
+  - **Change:** Fix ausgerollt
+  - **Why:** Prüfung am echten Hub
+  - **Hypothesis:** dieselbe
+  - **Expected (before the test):** erster Start erreicht „bereit“ ohne Notfallpfad
+  - **Result:** `recovery finished` mit 14 von 14, kein Notfall, 40 s stabil. Ob diesmal verwaiste FIFOs vorlagen, ist nicht geprüft; ein einzelner Start widerlegt den Hänger nicht.
+  - **Decision:** adopted
+  - **Evidence:** `rollout/2026-12-29-sammel/rollout.log` im Release-Ordner
+
 **Grenze des Belegs:** Ob am 29.12. tatsächlich vier verwaiste FIFOs hingen, ist nicht mehr prüfbar (der Notfall
 beendete den tmux-Server). Der Mechanismus passt zu allen Beobachtungen. Bei einem erneuten Hänger zuerst
 `cat /proc/<hub-pid>/task/*/wchan` lesen: `wait_for_partner` = Thread hängt an einem FIFO.

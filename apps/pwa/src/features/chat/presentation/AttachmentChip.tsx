@@ -1,5 +1,4 @@
 import { useEffect, useState } from "preact/hooks";
-import type { FileLinkContext } from "../../../shared/ui/Markdown.tsx";
 import { attachmentLabel } from "../domain/attachments.ts";
 
 /**
@@ -11,19 +10,20 @@ import { attachmentLabel } from "../domain/attachments.ts";
  */
 export function AttachmentChip({
   chip,
-  files,
+  href,
+  src,
 }: {
   chip: { id: string; name: string; mimeType: string; bytes: number };
-  files: FileLinkContext | null;
+  href: string | null;
+  src?: ((attachmentId: string) => Promise<string | null>) | undefined;
 }) {
   const [vorschau, setVorschau] = useState<string | null>(null);
   const istBild = chip.mimeType.startsWith("image/");
-  const sprung = files === null ? null : `#/sessions/${files.sessionId}/anhang/${chip.id}`;
+  const sprung = href;
   useEffect(() => {
-    if (!istBild || !files?.anhangSrc) return;
+    if (!istBild || !src) return;
     let gilt = true;
-    void files
-      .anhangSrc(chip.id)
+    void src(chip.id)
       .then((quelle) => {
         if (gilt && typeof quelle === "string") setVorschau(quelle);
       })
@@ -31,7 +31,7 @@ export function AttachmentChip({
     return () => {
       gilt = false;
     };
-  }, [istBild, chip.id, files]);
+  }, [istBild, chip.id, src]);
   const text = attachmentLabel({ name: chip.name, mimeType: chip.mimeType, bytes: chip.bytes });
   if (sprung === null) return <span class="chat-chip">{text}</span>;
   return (

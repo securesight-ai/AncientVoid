@@ -240,8 +240,9 @@ const PFAD_IM_TEXT = new RegExp(String.raw`(?<![\p{L}\p{N}_@~$:/.\-])(?:\./)?${K
 /** Ein Code-Span ist ein Pfad, wenn er ganz einer ist; `:Zeile[:Spalte]` darf folgen und gehört nur zur Anzeige. */
 const PFAD_IM_CODE = new RegExp(String.raw`^(?:\./)?${KEINE_DOMAIN}(${PFAD})(?::\d+(?::\d+)?)?$`, "u");
 
-// Order matters: code spans first, so nothing inside them is parsed.
-const INLINE = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__(?![\w])|~~(?=\S)([\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])([^*]*?[^\s*])\*(?![\w*])|(?<![\w])_(?=\S)([^_]*?\S)_(?![\w])|!?\[([^\]\n]*)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"\]])/g;
+// Order matters: code spans first, so nothing inside them is parsed. Ein Linkziel mit Leerzeichen gilt nur als Datei mit Endung
+// („Bericht neu.pdf“): So schreiben es Modelle, und sonst stünde nur der Quelltext da.
+const INLINE = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__(?![\w])|~~(?=\S)([\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])([^*]*?[^\s*])\*(?![\w*])|(?<![\w])_(?=\S)([^_]*?\S)_(?![\w])|!?\[([^\]\n]*)\]\(([^)\s]+|[^)\s<>":#][^)<>":#\n]*\.[A-Za-z0-9]{1,8})\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"\]])/g;
 
 /** `pfade` aus heißt: im Label eines Links — dort entsteht kein Anker im Anker. */
 export function parseInline(text: string, pfade = true): Inline[] {
