@@ -60,6 +60,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
       ...(gatekeeper ? { gatekeeper } : {}),
     },
     aiTitles: assistantModel ?? null,
+    chatProject: config.chat?.project ?? null,
     notifier: (n) => push.notify(n),
     artifactStorage: { dataDir, attachments, importRoots: config.artifactImportRoots },
     tokens: identity.tokens,

@@ -50,6 +50,7 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
     titleModel: opts.aiTitles ?? undefined, store, persist, emitSystem, loggerWarn: (msg, fields) => logger.warn(msg, fields),
     require, live: (sessionId) => live.get(sessionId), openStopped: (sessionId) => host.openStopped(sessionId),
     chainWork: (sessionId, work) => host.queueFlow.chainWork(sessionId, work),
+    ...(opts.chatProject ? { mayRetitle: (record) => record.project === opts.chatProject } : {}),
   });
 
   // EPIC-P124 T124.4: how a session hears that a proposal ended outside its own turn (stored and probed, or rejected).
