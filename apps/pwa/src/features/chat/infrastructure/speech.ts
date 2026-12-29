@@ -19,13 +19,11 @@ export function createChatSpeechPort(deps: { dictation: ChatDictationPort }): Ch
     listen(onEvent: (event: ChatListenEvent) => void): ChatListenHandle {
       // Die Quelle wählt im Hintergrund; bis sie antwortet, gilt das Mikrofon als offen.
       onEvent({ state: "listening" });
-      const handle = dictation.listen({
-        onPartial: () => onEvent({ state: "listening" }),
-        onHeard: () => onEvent({ state: "transcribing" }),
-        onText: (text) => onEvent({ state: "text", text }),
-        onError: (_grund, code) => onEvent({ state: "error", reason: code ?? "failed" }),
+      return dictation.listen({
+        onPreview: (text) => onEvent({ state: "preview", text }),
+        onSegment: (text) => onEvent({ state: "preview", text }),
+        onEnd: (info) => onEvent({ state: "ended", ...info }),
       });
-      return handle;
     },
   };
 }

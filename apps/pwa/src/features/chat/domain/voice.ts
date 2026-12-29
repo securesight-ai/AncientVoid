@@ -17,6 +17,17 @@ export function withTranscript(draft: string, text: string): string {
   return /[\s\n]$/.test(draft) ? draft + clean : `${draft} ${clean}`;
 }
 
+/**
+ * Das mitlaufende Diktat: der getippte Grundtext bleibt, der gesprochene Teil wird bei jedem
+ * Stand neu gesetzt. Würde jede Vorschau angehängt, stünde derselbe Satz mehrfach in der Eingabe.
+ */
+export function withDictation(base: string, heard: string): string {
+  const spoken = heard.replace(/\s+/g, " ").trim();
+  if (spoken === "") return base;
+  if (base.trim() === "") return spoken;
+  return /[\s\n]$/.test(base) ? base + spoken : `${base} ${spoken}`;
+}
+
 /** Kürzt einen zu langen Text an einer Zeichengrenze (Byte-Grenze des Vertrags) und sagt, ob. */
 export function clipForReading(text: string): { text: string; truncated: boolean } {
   const encoder = new TextEncoder();
