@@ -3258,6 +3258,41 @@
       "en": "No sources in this answer."
     },
     {
+      "key": "chat.sources_laedt",
+      "de": "Quellen werden gesucht …",
+      "en": "Searching sources …"
+    },
+    {
+      "key": "chat.sources_fehler",
+      "de": "Quellen gerade nicht abrufbar.",
+      "en": "Sources unavailable right now."
+    },
+    {
+      "key": "chat.sources_hinweis",
+      "de": "Die Liste nennt erkannte Quellen, nicht alle.",
+      "en": "The list names recognised sources, not all of them."
+    },
+    {
+      "key": "chat.sources_netz_geoeffnet",
+      "de": "Im Netz geöffnet",
+      "en": "Opened on the web"
+    },
+    {
+      "key": "chat.sources_netz_treffer",
+      "de": "Nur in Suchtreffern",
+      "en": "Only in search results"
+    },
+    {
+      "key": "chat.sources_unterlagen",
+      "de": "In Unterlagen gelesen",
+      "en": "Read in your documents"
+    },
+    {
+      "key": "chat.sources_aus_antwort",
+      "de": "Links aus der Antwort",
+      "en": "Links from the answer"
+    },
+    {
       "key": "chat.file_gone",
       "de": "Die Datei ist nicht mehr da.",
       "en": "The file is no longer there."

@@ -1,3 +1,4 @@
+import type { ChatQuellen } from "@ancientvoid/contracts";
 import type { ComponentChildren } from "preact";
 import type { ApprovalRequest } from "@ancientvoid/contracts";
 import type { ChatHeadState } from "../domain/head.ts";
@@ -93,6 +94,8 @@ export interface ChatFrame {
   approvals: ChatApprovalRenderPort;
   /** Dateien und Bilder der eigenen Unterhaltung, über den bestehenden Session-Weg. */
   files: ChatFilesPort;
+  /** Quellen einer Antwort (Plan Punkt 3) — das Fenster zwischen Frage und Antwort. */
+  quellen: (sitzungsId: string, von: number, bis: number) => Promise<ChatQuellen>;
   /** Die Großansicht der App — dieselbe wie für Anhänge. */
   renderLightbox: ChatLightboxPort;
   head: ChatHeadPort;

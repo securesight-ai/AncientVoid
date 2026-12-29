@@ -11,6 +11,10 @@ import type { PcLiveLookup, ProjectPathGuard } from "../application/ports.ts";
 import type { SessionsApi } from "../application/api.ts";
 import { CreateSessionBody } from "./route-bodies.ts";
 import { internalArgsRefusal } from "../domain/technical-target.ts";
+import { quellenAusSchritten } from "../domain/quellen.ts";
+
+/** So viele Werkzeugschritte höchstens liest die Quellen-Abfrage pro Antwort. */
+const QUELLEN_SCHRITTE = 500;
 import type { SessionsRouteDeps } from "./route-deps.ts";
 import { registerSessionMutateRoutes } from "./session-mutate.routes.ts";
 import { registerSessionSteerRoutes } from "./session-steer.routes.ts";
@@ -199,6 +203,27 @@ export function registerSessionsRoutes(
     const record = api.get(id);
     if (!record) return reply.code(404).send({ error: "unknown session" });
     return api.tokenTotals(id);
+  });
+
+  /**
+   * Plan Punkt 3: Quellen zu einer Antwort — reine Auswertung des gespeicherten Verlaufs, deshalb
+   * rückwirkend auch für ältere Gespräche. Läuft nur auf Nachfrage der Fläche (`von`/`bis` sind die
+   * Ereignisfolgen um die Antwort); die Liste nennt **erkannte** Quellen, nicht alle.
+   */
+  app.get("/api/sessions/:id/sources", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const sitzung = api.get(id);
+    if (!sitzung) return reply.code(404).send({ error: "unknown session" });
+    const frageno = req.query as { von?: string; bis?: string };
+    const von = Number.parseInt(frageno.von ?? "0", 10);
+    const bis = Number.parseInt(frageno.bis ?? "", 10);
+    const ereignisse = await api.tail(id, Number.isFinite(von) ? von : 0, QUELLEN_SCHRITTE);
+    const imFenster = Number.isFinite(bis) ? ereignisse.filter((e) => e.seq <= bis) : ereignisse;
+    return quellenAusSchritten(
+      imFenster.map((e) => ({ type: e.type, payload: e.payload as Record<string, unknown> })),
+      projectRoots,
+      sitzung.project,
+    );
   });
 
   app.get("/api/sessions/:id/diff", async (req, reply) => {

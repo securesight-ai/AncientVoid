@@ -11,6 +11,7 @@
  * (abgeschaltet, 404, 501) bedeutet: der Umschalter erscheint nicht, die klassische Oberfläche
  * bleibt wie sie war.
  */
+import type { ChatQuellen } from "@ancientvoid/contracts";
 import {
   createChatCompactionPort,
   createChatAttachmentPort,
@@ -97,6 +98,8 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     appearance: createChatAppearancePort(),
     attachments: createChatAttachmentPort({ http: appHttp }),
     faehigkeiten: () => appHttp.api<InferenceFaehigkeiten>("/api/inference/faehigkeiten"),
+    quellen: (sitzungsId, von, bis) =>
+      appHttp.api<ChatQuellen>(`/api/sessions/${encodeURIComponent(sitzungsId)}/sources?von=${von}&bis=${bis}`),
     compactions: createChatCompactionPort({ http: appHttp }),
     speech: voice.speech,
     read: voice.read,
