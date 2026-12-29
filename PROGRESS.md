@@ -9,8 +9,7 @@ Aufgabe, Vorrang Aufgabe > Skill > Phase > Workflow. Skills setzt nur der Mensch
 stoppt den Worker-Start. Die Sternkarte zeigt Phasen-Bahnen mit Zustandsanimationen.
 Belegt: swarm.spec.ts 20/20 (desktop, mobile), 93 Unit-Tests, Prüfskripte grün.
 
-Offen: `funktionsinventar.spec.ts` ist auf main rot (S01, Folge von ADR-0180), Fix in #2008.
-P111 bleibt gesperrt: V2-Negativtest, V4-Restore-Test und V7 brauchen Handgriffe am NetBird-Netz,
+Offen: P111 bleibt gesperrt: V2-Negativtest, V4-Restore-Test und V7 brauchen Handgriffe am NetBird-Netz,
 V10 einen Dienstnutzer. P117 T117.18/.19 warten auf T000.62 (echte Konten und Budget).
 BUG-0515: Akten- und ADR-Nummern kollidieren zwischen parallelen Zweigen.
 

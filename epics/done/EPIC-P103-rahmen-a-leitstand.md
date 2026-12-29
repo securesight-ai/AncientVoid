@@ -342,7 +342,7 @@ Epic: EPIC-P103 Rahmen A und Leitstand — 04.12.–29.12.2026 — 29 Commits mi
 Abschluss im Swarm-Zweig ([#2007](https://github.com/securesight-ai/AncientVoid/pull/2007)). Belege am
 29.12.2026 lokal gefahren: Vitest `apps/pwa/test/app/shell/*` und `features/swarm/status.test.ts`
 24/24; Playwright (mobile + desktop) `automations`, `automations-lifecycle`, `layout`, `navigation`,
-`navigation-desktop` grün, `swarm.spec.ts` 20/20; `funktionsinventar.spec.ts` rot (siehe AC-P103-6).
+`navigation-desktop` grün, `swarm.spec.ts` 20/20; `funktionsinventar.spec.ts` grün nach #2008 (siehe AC-P103-6).
 `npm run gate` nicht lokal (breite Läufe gesperrt), CI auf #2007.
 
 ### AK-Matrix
@@ -354,7 +354,7 @@ Abschluss im Swarm-Zweig ([#2007](https://github.com/securesight-ai/AncientVoid/
 | AC-P103-3 | 🟢 erfüllt | `navigation-desktop.spec.ts` (`.status-pill`) | Statusleiste entfernt (#1276) |
 | AC-P103-4 | 🟢 erfüllt | #1271, `areas.test.ts` (`swarms`, `fabric` getrennt) | Wabe und Pyramide |
 | AC-P103-5 | 🟢 erfüllt | `layout.spec.ts` | #1277 |
-| AC-P103-6 | 🟡 teilweise | `funktionsinventar.spec.ts` | Am 29.12. rot an S01 „Reiter Chat“, auch auf sauberem `origin/main` (95e7b9195): Seit ADR-0180 hängt der Hub Vorgaben an jede Nachricht, die Attrappe zitiert die letzte Zeile. Fix steht in #2008 (`e2e/support/bin/claude`). Kein Ziel ging verloren |
+| AC-P103-6 | 🟢 erfüllt | `funktionsinventar.spec.ts` (desktop + mobile grün nach Merge von #2008, 29.12.2026) | Zwischenzeitlich rot an S01 „Reiter Chat“: Seit ADR-0180 hängt der Hub Vorgaben an jede Nachricht, die Attrappe zitierte die letzte Zeile. #2008 behob die Attrappe. Kein Ziel ging verloren |
 | AC-P103-7 | 🟢 erfüllt | `swarm.spec.ts`, `features/swarm/status.test.ts` | Statuswort und Phase getrennt |
 | AC-P103-8 | ⚪ bewusst geändert | `swarm.spec.ts` („Kompletter Ablauf über die Fläche“, „Learning-Loop bindet Modelle…“), ADR-0182 | Koordinator-Start sendet denselben Payload. Neu: Workflow und Learning-Loop senden einen Plan mit `phase` und `skill` (optionale Felder, Nutzerauftrag 29.12.) |
 | AC-P103-9 | 🟢 erfüllt | `automations.spec.ts`, `automations-lifecycle.spec.ts` | „Temporäre Session“ entfernt (T103.14) |
@@ -367,7 +367,7 @@ Abschluss im Swarm-Zweig ([#2007](https://github.com/securesight-ai/AncientVoid/
 | AC-P103-16 | 🟢 erfüllt | `swarm.spec.ts:184` | Die neue Auswahl „Planung“ machte `getByLabel("Koordinator")` mehrdeutig; die Spec wurde rot und im selben Zweig geschärft, kein Skip |
 | AC-P103-17 | 🟢 erfüllt | Kopf dieser Datei (P101-Abschluss mit #1259) | |
 
-Summe: 13 🟢 / 2 🟡 / 0 🔴 / 1 ⚪ (AC-P103-8 bewusst erweitert).
+Summe: 14 🟢 / 1 🟡 / 0 🔴 / 1 ⚪ (AC-P103-8 bewusst erweitert).
 
 ### Premortem
 
@@ -392,7 +392,7 @@ Summe: 13 🟢 / 2 🟡 / 0 🔴 / 1 ⚪ (AC-P103-8 bewusst erweitert).
 - AI-P103-1: Nummernvergabe in `sim/sim_index.py` gegen main und offene PRs prüfen — zurück als:
   [BUG-0515](../../bugs/bug-0515-akten-und-adr-nummern-kollidieren-zwischen-zweigen.md).
 - AI-P103-2: `funktionsinventar.spec.ts` nach #2008 erneut fahren und AC-P103-6 auf 🟢 setzen — zurück
-  als: PR #2008 (Attrappen lesen nur den Text des Menschen).
+  als: PR #2008 (Attrappen lesen nur den Text des Menschen). Erledigt 29.12.2026: grün, AC-P103-6 🟢.
 - AI-P103-3: Erzwungene Farben und die Swarm-Animationen am Gerät abnehmen — zurück als:
   [T000.55](../EPIC-000-testsuite-fuer-menschen.md).
 
