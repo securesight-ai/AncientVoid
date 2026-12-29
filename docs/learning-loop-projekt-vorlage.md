@@ -12,10 +12,8 @@ keine projektübergreifenden Grundregeln.
 
 ## Nachweise
 
-- Stand: `PROGRESS.md`
-- Versuche: `sim/`
-- Entscheidungen: `docs/adr/`
-- Vorgehen: `.agents/skills/`
+- Stand, Versuche, Entscheidungen: die Orte, die der Hub zu Beginn der Sitzung nennt
+- Vorgehen: Skills des Projekts (`.claude/skills`, `.agents/skills`) oder global
 
 ## Prüfwerkzeuge
 
