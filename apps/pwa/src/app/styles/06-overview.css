@@ -481,3 +481,82 @@
 /* Ziehen in der Chat-Gruppe: die Karte zeigt, dass sie angefasst werden kann. */
 .session-card[draggable="true"] { cursor: grab; }
 .session-card[draggable="true"]:active { cursor: grabbing; }
+
+/* EPIC-P132: Zeile des Projektgedächtnisses — eine Zeile, Stil der Aufgabenzeile, nur bei Neuem. */
+.pm-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 6px 0 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--bg-chip);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pm-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.pm-dot--stale {
+  background: var(--warn);
+}
+.pm-sheet {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.pm-page {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pm-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.pm-page h2,
+.pm-page h3 {
+  margin: 0;
+}
+.pm-page h3 {
+  font-size: var(--text-md);
+}
+.pm-page section {
+  display: grid;
+  gap: 4px;
+}
+.pm-page p {
+  margin: 0;
+}
+.pm-list,
+.pm-gaps ul {
+  margin: 0;
+  padding-left: 1.1em;
+  display: grid;
+  gap: 3px;
+}
+.pm-gaps {
+  padding: 8px 10px;
+  border: 1px solid var(--warn);
+  border-radius: 8px;
+}
+.pm-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}

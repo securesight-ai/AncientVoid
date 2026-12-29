@@ -46,6 +46,9 @@ Phase.
    Adapter-Isolation?
 6. **Edges** — Adapter-Crash, leere Session, Blob-Grenzen, WS-Verbindungsabbruch.
 7. **Subtasks** — vertikale Slices, je 1–4 h, testbar.
+   Jede Subtask hat einen benannten Nutzer und einen belegten Fall, sonst fällt sie weg
+   (`anti-over-engineering`); gehört sie nicht zum Kern des Werkzeugs, wird sie ein eigenes
+   (`standalone-tool-check`).
 8. **Tests** — vitest; Contract-Suite (`@ancientvoid/adapter-testkit`) wenn ein
    Adapter betroffen ist.
 
