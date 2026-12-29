@@ -165,5 +165,6 @@ function openPlan(session: LiveSession): string {
 function same(a: SessionRulesState, b: SessionRulesState | null): boolean {
   return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.plan === b.plan && a.chat === b.chat && a.planReport === b.planReport
     && a.learning?.global === b.learning?.global && a.learning?.project === b.learning?.project
-    && a.learning?.globalExists === b.learning?.globalExists && a.learning?.projectExists === b.learning?.projectExists;
+    && a.learning?.globalExists === b.learning?.globalExists && a.learning?.projectExists === b.learning?.projectExists
+    && a.learning?.places?.progress === b.learning?.places?.progress && a.learning?.places?.sim === b.learning?.places?.sim && a.learning?.places?.adr === b.learning?.places?.adr;
 }

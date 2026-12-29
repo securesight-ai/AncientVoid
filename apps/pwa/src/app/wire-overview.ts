@@ -34,6 +34,7 @@ export type WireOverviewOpts = {
   /** Übergabe-Modal aus der Übersicht: die Session-HTTP des Hosts (app/api.ts). */
   hostApi: (hostId: string | null | undefined) => HandoverApi;
   renderSkillSuggestions: OverviewFrame["renderSkillSuggestions"];
+  renderProjectMemory: OverviewFrame["renderProjectMemory"];
   openFilesRoot: OverviewFrame["openFilesRoot"];
   discovery: DiscoveryFeature;
   approvals: ApprovalsFeature;
@@ -97,6 +98,7 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
     frame: {
       chatProject,
       renderSkillSuggestions: opts.renderSkillSuggestions,
+      renderProjectMemory: opts.renderProjectMemory,
       useOpenWindows: usePanelWindows,
       useSessionsElsewhere,
       targetKey,

@@ -8,8 +8,9 @@ import type { NormalizedEvent } from "./event.ts";
  * Fassung 2 (ADR-0174): Regel zum Plan, Checkpoints und Wissensorte der Fortschrittsdatei.
  * Fassung 4 (ADR-0180): die Regel zum Plan gilt immer und steht deshalb in `PLAN_RULE`, nicht mehr in der abschaltbaren Liste.
  * Fassung 5 (ADR-0181): genau ein laufender Punkt, sofort abhaken; der Befehl hakt einzelne Punkte ab und trägt keine Beispielwörter mehr.
+ * Fassung 6 (ADR-0187): die Learning-Loop nennt, wo Stand, Versuche und Entscheidungen dieses Projekts liegen.
  */
-export const SESSION_RULES_VERSION = 5;
+export const SESSION_RULES_VERSION = 6;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";
 export const LEARNING_LOOP_PROJECT_DEFAULT = "docs/learning-loop.md";
 export const SESSION_RULES = [
@@ -80,6 +81,14 @@ export interface LearningLoopState {
   project: string;
   globalExists: boolean;
   projectExists: boolean;
+  /** ADR-0187: relativ = im Repo (gilt im Arbeitsbaum der Session), absolut = im verwalteten Bereich des Hubs. */
+  places?: LearningPlaces;
+}
+
+export interface LearningPlaces {
+  progress: string;
+  sim: string;
+  adr: string;
 }
 export type SessionRulesReason = "start" | "compaction" | "new_context" | "changed";
 
@@ -112,6 +121,11 @@ export function sessionRulesText(want: SessionRulesState, last: SessionRulesStat
         `[AncientVoid] Learning-Loop: Lies zuerst \`${want.learning.global}\` und danach \`${want.learning.project}\`.`,
         "- Die globale Datei enthält nur projektübergreifende Regeln; die Projektdatei enthält Orte, Bereiche und Werkzeuge genau dieses Projekts.",
         "- Beide zusammen sind verbindlich. Die Projektdatei ergänzt oder Präzisiert die globale Loop, ersetzt sie aber nicht.",
+        ...(want.learning.places
+          ? [
+              `- Lernorte dieses Projekts: Stand \`${want.progressFile ?? want.learning.places.progress}\`, Versuche \`${want.learning.places.sim}\`, Entscheidungen \`${want.learning.places.adr}\`. Fehlt einer, leg ihn genau dort an, nie zusätzlich im Repo.`,
+            ]
+          : []),
         want.learning.globalExists && want.learning.projectExists
           ? "- Stehen in der Projektdatei noch TODO-Zeilen, ersetze sie, sobald du die Antwort kennst."
           : "- Fehlt eine Datei, lege sie aus der Vorlage an, bevor du eine Verbesserung, Messung oder Fehlersuche fortsetzt.",
