@@ -3199,6 +3199,41 @@
       "en": "Show history"
     },
     {
+      "key": "chat.history_delete",
+      "de": "Gespräch löschen",
+      "en": "Delete conversation"
+    },
+    {
+      "key": "chat.history_delete_ask",
+      "de": "Wirklich löschen?",
+      "en": "Really delete?"
+    },
+    {
+      "key": "chat.history_delete_busy",
+      "de": "wird gelöscht …",
+      "en": "deleting …"
+    },
+    {
+      "key": "chat.history_delete_no",
+      "de": "Behalten",
+      "en": "Keep"
+    },
+    {
+      "key": "chat.history_delete_yes",
+      "de": "Löschen",
+      "en": "Delete"
+    },
+    {
+      "key": "chat.err_delete",
+      "de": "Löschen hat nicht geklappt.",
+      "en": "Deleting did not work."
+    },
+    {
+      "key": "chat.err_delete_running",
+      "de": "Dieses Gespräch arbeitet noch. Bitte zuerst stoppen, dann lässt es sich löschen.",
+      "en": "This conversation is still working. Stop it first, then delete it."
+    },
+    {
       "key": "chat.settings_close",
       "de": "Einstellungen schließen",
       "en": "Close settings"
