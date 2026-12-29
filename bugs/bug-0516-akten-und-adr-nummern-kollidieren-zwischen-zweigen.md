@@ -1,5 +1,5 @@
 ---
-id: BUG-0515
+id: BUG-0516
 slug: akten-und-adr-nummern-kollidieren-zwischen-zweigen
 status: open
 severity: S3
@@ -12,7 +12,7 @@ created: 2026-12-29
 reporter: "Claude (Retro EPIC-P103)"
 ---
 
-# BUG-0515 — Akten- und ADR-Nummern kollidieren zwischen parallelen Zweigen
+# BUG-0516 — Akten- und ADR-Nummern kollidieren zwischen parallelen Zweigen
 
 ## Gesehen
 

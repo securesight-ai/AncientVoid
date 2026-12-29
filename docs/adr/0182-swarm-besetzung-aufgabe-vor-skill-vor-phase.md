@@ -2,14 +2,14 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-29
-- **Evidence:** [P0053](../../sim/P0053-im-swarm-fehlt-eine-feste.md)
+- **Evidence:** [P0055](../../sim/P0055-im-swarm-fehlt-eine-feste.md)
 
 ## Context
 
 Ein Swarm soll für einzelne Phasen (Plan, Arbeit, Prüfung, Lieferung), Skills und Aufgaben einen
 festen Harness und ein festes Modell bekommen, etwa für den Learning-Loop-Ablauf aus ADR-0176. Bisher
 sendete das Formular immer `plan: null`, und der Koordinator entschied auch über bekannte
-Arbeitsschritte. Ein Skill-Name im Prompt löste außerdem keine Skill-Kette auf (ADR-0100). P0053
+Arbeitsschritte. Ein Skill-Name im Prompt löste außerdem keine Skill-Kette auf (ADR-0100). P0055
 V1–V2 zeigen: Der vorhandene Planvertrag trägt die Zuordnung, wenn er um `phase` und `skill`
 erweitert wird.
 

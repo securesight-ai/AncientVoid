@@ -22,6 +22,13 @@ kein neuer `z-index`, keine neue Schriftgröße. Die App-Seite füllt am Handy d
 Terminal (`52-terminal.css`, Dock-Höhe 64 px). Mitnahme aus dem Review: die Abstände der App-Zeile
 und der Sektion „Nebenläufe“ standen als Rohwerte da und nutzen jetzt die Abstandsleiter.
 
+**Prüfung 2026-12-29:** Drift-Review (105 von 100 Commits in `apps/pwa/src/`). Seit der letzten
+Berührung: System-Seite, Chat-Fläche (Verlauf links, Vorlesen, Video-Karte), To-do-Leiste, Notizen
+(T128.25) und der Swarm-Leitstand (EPIC-P103, sim/P0054/P0055). `00-tokens.css` ist unverändert,
+kein neuer Baustein, keine neue Schriftgröße. Mitnahme: die Video-Karte der Chat-Fläche trug zwei
+Farbliterale (aus #2006, BUG-0513); sie nutzt jetzt `--border` und `black`. Neu in §2 ist die Regel
+für Daueranimationen.
+
 Lebender Vertrag für jede UI-Aufgabe. Herkunft (P1.6/P43/P34/P52):
 [`2026-11-16_design-system-herkunft.md`](2026-11-16_design-system-herkunft.md).
 Tokens stehen in `apps/pwa/src/app/styles/00-tokens.css`; Bausteine in
@@ -231,6 +238,12 @@ Vollbild-Ansichten im Body-Portal liegen über Schiene, Kopf und Statusleiste.
 | Bewegung | `--motion-fast/base/slow`, `--ease-out/--ease-spring` | — |
 
 Keine neuen Zahlen außerhalb dieser Leitern.
+
+Daueranimationen (Swarm-Sternkarte, `34-swarms.css`) laufen nur in
+`@media not all and (prefers-reduced-motion: reduce)` und tragen den Zustand
+nie allein: Wort und Rahmenform (gestrichelt = wartet) bleiben ohne Bewegung
+lesbar. Ein umlaufender Verlauf läuft über einen `@property`-Winkel als
+Hintergrundschicht, nicht über ein Pseudo-Element mit eigenem `z-index`.
 
 Die Verlaufstaste im Composer übernimmt `--target`. Im mobilen Chat
 liefert die größere Taste den vertikalen Freiraum. Der Dock-Innenabstand

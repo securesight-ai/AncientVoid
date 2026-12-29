@@ -5,9 +5,9 @@ import type { ChatProfileClient } from "../application/ports.ts";
 /**
  * Chat-Fassade WP2 — Profil vom Hub (`GET /api/chat/profile`).
  *
- * Nicht erreichbar, abgeschaltet oder 501 sind für die Fläche derselbe ehrliche Zustand:
- * es gibt hier keinen Chat. Ein Werfen würde die App beim Start stören — die klassische
- * Oberfläche darf durch einen fehlenden Chat nichts verlieren.
+ * `null` heißt nur: der Hub hat geantwortet, dass es hier keinen Chat gibt (abgeschaltet,
+ * 404 oder 501 von einem Hub ohne Chat). Ein Abruf, der scheitert — Netz, 401, 5xx — wirft:
+ * Als „kein Chat“ festgehalten wären alle Einstiege bis zum Neuladen weg (BUG-0515).
  */
 export function createChatProfileClient({ api }: Http): ChatProfileClient {
   return {
@@ -15,8 +15,10 @@ export function createChatProfileClient({ api }: Http): ChatProfileClient {
       try {
         const view = await api<ChatProfileView>("/api/chat/profile");
         return view && view.enabled === true ? view : null;
-      } catch {
-        return null;
+      } catch (err) {
+        const status = (err as { status?: unknown })?.status;
+        if (status === 404 || status === 501) return null;
+        throw err;
       }
     },
   };

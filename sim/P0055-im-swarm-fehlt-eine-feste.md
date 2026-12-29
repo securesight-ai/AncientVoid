@@ -1,5 +1,5 @@
 ---
-id: P0053
+id: P0055
 title: Im Swarm fehlt eine feste Besetzung je Workflow und Arbeitsschritt
 status: solved
 area: swarm
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0053: Im Swarm fehlt eine feste Besetzung je Workflow und Arbeitsschritt
+# P0055: Im Swarm fehlt eine feste Besetzung je Workflow und Arbeitsschritt
 
 **Suspected cause:** Das Formular sendet stets plan=null. Damit entscheidet der Koordinator auch bei vorab bekannten Arbeitsschritten.
 

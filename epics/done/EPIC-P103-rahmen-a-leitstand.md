@@ -378,7 +378,7 @@ Summe: 14 🟢 / 1 🟡 / 0 🔴 / 1 ⚪ (AC-P103-8 bewusst erweitert).
 ### Erkenntnisse
 
 1. Die CSS-Ratsche fing drei Verstöße vor der CI ab: Schriftgröße in `em`, ein Breakpoint außerhalb der
-   Leiter und `z-index: -1` (sim/P0053 V2/V3). Ersatz ohne Ausnahme: `not all and (…)` und eine
+   Leiter und `z-index: -1` (sim/P0055 V2/V3). Ersatz ohne Ausnahme: `not all and (…)` und eine
    animierte Hintergrundschicht über `@property`.
 2. Die Grenze „Payload unverändert“ aus §2 hielt bis zum Nutzerauftrag für feste Besetzung. Die
    Erweiterung ist optional und steht in ADR-0182; der Koordinator-Pfad blieb gleich.
@@ -390,7 +390,7 @@ Summe: 14 🟢 / 1 🟡 / 0 🔴 / 1 ⚪ (AC-P103-8 bewusst erweitert).
 ### Action Items
 
 - AI-P103-1: Nummernvergabe in `sim/sim_index.py` gegen main und offene PRs prüfen — zurück als:
-  [BUG-0515](../../bugs/bug-0515-akten-und-adr-nummern-kollidieren-zwischen-zweigen.md).
+  [BUG-0516](../../bugs/bug-0516-akten-und-adr-nummern-kollidieren-zwischen-zweigen.md).
 - AI-P103-2: `funktionsinventar.spec.ts` nach #2008 erneut fahren und AC-P103-6 auf 🟢 setzen — zurück
   als: PR #2008 (Attrappen lesen nur den Text des Menschen). Erledigt 29.12.2026: grün, AC-P103-6 🟢.
 - AI-P103-3: Erzwungene Farben und die Swarm-Animationen am Gerät abnehmen — zurück als:

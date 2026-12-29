@@ -1,6 +1,6 @@
 # Stand
 
-## Swarm-Leitstand mit Workflow-Besetzung (29.12.2026, sim/P0052, sim/P0053, ADR-0182)
+## Swarm-Leitstand mit Workflow-Besetzung (29.12.2026, sim/P0054, sim/P0055, ADR-0182)
 
 PR #2007 (Entwurf, Branch `feat/swarm-workflow-besetzung`), nicht live. P103 ist abgeschlossen
 (Retro in `epics/done/EPIC-P103-rahmen-a-leitstand.md`, Geräteabnahme T000.55). Swarms laufen ohne
@@ -11,7 +11,15 @@ Belegt: swarm.spec.ts 20/20 (desktop, mobile), 93 Unit-Tests, Prüfskripte grün
 
 Offen: P111 bleibt gesperrt: V2-Negativtest, V4-Restore-Test und V7 brauchen Handgriffe am NetBird-Netz,
 V10 einen Dienstnutzer. P117 T117.18/.19 warten auf T000.62 (echte Konten und Budget).
-BUG-0515: Akten- und ADR-Nummern kollidieren zwischen parallelen Zweigen.
+BUG-0516: Akten- und ADR-Nummern kollidieren zwischen parallelen Zweigen.
+
+## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0054`, BUG-0516)
+
+Die Chat-Einstiege (Kopfzeile, Seitenleiste, Kachel) waren am PC laut Meldung weg. Am Live-Stand `e998acfbd`
+und auf main sind sie in frischen Profilen überall da, auch im Fenster „Bildschirm 2“ und im echten Fenster
+(Aufnahme 09:44 Uhr). Belegt ist ein Weg: Scheitert der Abruf von `/api/chat/profile` beim Start, blieben alle
+drei bis zum Neuladen weg. Jetzt bleibt der Zustand „unbekannt“ und der Abruf wird wiederholt. Offen: welches
+Fenster der Nutzer meinte.
 
 ## Chat-Flaeche: sechs Funde aus der Nutzung (29.12.2026, `sim/P0049`)
 
