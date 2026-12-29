@@ -1,9 +1,17 @@
 # Stand
 
+## Live-Stand (29.12.2026, 11:02)
+
+Der Live-Hub läuft auf `7a53c6ac8` (Sessions-Eintrag und Alt+Super, Swarm-Leitstand, Sitzungssteuerung,
+BUG-0487-Fix, Netz-Analyse, Chat-Fläche). Rollout: `kiosk-release.EzpXWt/rollout/2026-12-29-sammel`; der Hub
+startete ohne Hänger und ohne Notfall, 14 Sessions wiederhergestellt. Eine wartende Codex-Session steht danach
+auf `error` (`codex app-server` endete mit dem Neustart). evox2 und silenttz-server laufen weiter auf
+`61f03c68f`. Offen: Sichtprüfung am Gerät, dafür die App einmal neu laden.
+
 ## Hub-Start-Hänger (BUG-0487, 29.12.2026, `sim/P0053`)
 
-Ursache im Test nachgestellt: verwaiste Worker-FIFOs blockierten Nodes Threadpool. Behoben mit `O_RDWR`, noch nicht
-live. Als Nächstes: mit dem nächsten Rollout prüfen; bei erneutem Hänger zuerst die `wchan` der Hub-Threads lesen.
+Ursache im Test nachgestellt: verwaiste Worker-FIFOs blockierten Nodes Threadpool. Behoben mit `O_RDWR`, seit dem
+Rollout um 11:02 live. bei erneutem Hänger zuerst die `wchan` der Hub-Threads lesen.
 Netz-Tab: Alarme und Fehler öffnen „Neue Session“ mit Analyse-Auftrag (`sim/P0043`, PR #1995), noch nicht live.
 
 ## Session und Paketprüfung (29.12.2026, sim/P0056)
@@ -88,14 +96,6 @@ nächtliche Beobachtung steht pausiert unter „Automationen“, `netz.sollDatei
 Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
 Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
 grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
-
-## Live-Stand (29.12.2026, 01:01)
-
-Der Live-Hub läuft auf `e998acfbd` (System-Seite, Terminal-Nachladen, Harness-Versionen, EPIC-P95 mit GLM-Kontingent
-und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollout:
-`kiosk-release.EzpXWt/rollout/2026-12-29-kontingent`. Der erste Start hing wieder vor `listening` (BUG-0487, neu
-geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
-Netz-Daten der Peers in der Oberfläche.
 
 ## EPIC-P131 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, PR #1996, Go erteilt)
 
