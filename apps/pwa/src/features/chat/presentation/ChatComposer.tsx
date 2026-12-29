@@ -43,6 +43,7 @@ export function ChatComposer({
   onRemove,
   speechPhase,
   speechIssue,
+  speechNote,
   onListen,
 }: {
   draft: string;
@@ -61,6 +62,8 @@ export function ChatComposer({
   onRemove(id: string): void;
   speechPhase: ChatSpeechPhase;
   speechIssue: ChatSpeechIssue | null;
+  /** Satz für Text, der erst nach dem Absenden ankam — die Aufnahme endete, der Satz blieb. */
+  speechNote: string;
   onListen(): void;
 }) {
   const [dragging, setDragging] = useState(false);
@@ -135,6 +138,9 @@ export function ChatComposer({
       {attachNote !== "" && <p class="chat-attach-note">{attachNote}</p>}
       {speechPhase === "error" && speechIssue !== null && (
         <p class="chat-attach-note">{tChat(speechIssueText(speechIssue))}</p>
+      )}
+      {speechNote !== "" && (
+        <p class="chat-attach-note">{speechNote}</p>
       )}
       <textarea
         class="chat-input"
@@ -212,7 +218,7 @@ export function ChatComposer({
           ))}
         </div>
         <button
-          class={`chat-mic${speechPhase === "listening" ? " is-on" : ""}`}
+          class={`chat-mic${speechPhase === "listening" ? " is-on is-recording" : ""}`}
           type="button"
           aria-label={tChat(speechLabel(speechPhase))}
           aria-pressed={speechPhase === "listening"}
@@ -220,14 +226,14 @@ export function ChatComposer({
           title={tChat(speechLabel(speechPhase))}
           onClick={() => onListen()}
         >
-          <ChatIcon name="mic" />
+          <ChatIcon name={speechPhase === "listening" ? "stop" : "mic"} />
           <span class="chat-btn-label">{tChat(speechLabel(speechPhase))}</span>
         </button>
         <button
           class="chat-send"
           type="button"
           aria-label={tChat("chat.send")}
-          disabled={draft.trim() === ""}
+          disabled={draft.trim() === "" && speechPhase !== "listening"}
           onClick={() => onAsk()}
         >
           <ChatIcon name="send" />
