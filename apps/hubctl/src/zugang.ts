@@ -5,7 +5,7 @@
  *   hubctl zugang vorschlagen <sessionId> --art http --name NAME --ziel https://host[:port] --pfad /v1 --grund "…"
  */
 import type { Writable } from "node:stream";
-import { accessProposalsPath, AccessProposalCreate, AccessProposalCreateResult, AccessProposalInput, type AccessProposalInput as ProposalInput } from "@ancientvoid/contracts";
+import { sessionProposalPath, accessProposalsPath, AccessProposalCreate, AccessProposalCreateResult, AccessProposalInput, type AccessProposalInput as ProposalInput } from "@ancientvoid/contracts";
 import { api } from "./api.ts";
 import { t } from "./i18n/index.ts";
 
@@ -87,6 +87,13 @@ export async function zugangCommand(args: string[], io: ZugangIo = { out: proces
   let result: AccessProposalCreateResult;
   try {
     const body = AccessProposalCreate.parse({ sessionId, proposal: parsed.data });
+    if (!io.env.ANCIENTVOID_TOKEN && io.env.ANCIENTVOID_ACTIVITY_TOKEN) {
+      const ack = await call<{ created: boolean; state: string }>(sessionProposalPath(body.sessionId), { method: "POST", body: JSON.stringify(body.proposal) });
+      const common = { name: input.name, ziel: input.target };
+      if (ack.state === "rejected") return fail(t("zugang_abgelehnt", common));
+      io.out.write(ack.state === "stored" ? `${input.name}: stored\n` : t("zugang_created", { ...common, paths: input.paths.join(", ") }) + "\n");
+      return 0;
+    }
     result = AccessProposalCreateResult.parse(await call<unknown>(accessProposalsPath, { method: "POST", body: JSON.stringify(body) }));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

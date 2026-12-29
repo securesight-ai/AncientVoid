@@ -7,6 +7,7 @@ import { zugangCommand } from "../src/zugang.ts";
 process.env.AV_LANG = "de";
 
 type Call = { path: string; method: string | undefined; body: unknown };
+let env: NodeJS.ProcessEnv = {};
 let calls: Call[] = [];
 let answer: unknown = undefined;
 let thrown: unknown = undefined;
@@ -23,10 +24,11 @@ async function run(...args: string[]): Promise<{ code: number; out: string; err:
     if (thrown) throw thrown;
     return answer as T;
   };
-  const code = await zugangCommand([...args], { out, err, env: {}, call });
+  const code = await zugangCommand([...args], { out, err, env, call });
   return { code, out: texts[0]!, err: texts[1]! };
 }
 afterEach(() => {
+  env = {};
   answer = undefined;
   thrown = undefined;
 });
@@ -155,4 +157,12 @@ describe("hubctl zugang vorschlagen (EPIC-P124 T124.4)", () => {
     const missing = await run(...OK);
     expect(missing).toMatchObject({ code: 1, out: "", err: "404 Not Found: session_not_found\n" });
   });
+});
+
+it("schickt nur den Vorschlag über den eigenen Reporter-Pfad", async () => {
+  env = { ANCIENTVOID_ACTIVITY_TOKEN: "test" };
+  answer = { created: true, state: "open" };
+  expect((await run(...OK)).code).toBe(0);
+  expect(calls[0]?.path).toBe("/api/sessions/s-1/access-proposal");
+  expect(calls[0]?.body).not.toHaveProperty("sessionId");
 });
