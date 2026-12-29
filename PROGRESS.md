@@ -1,5 +1,15 @@
 # Stand
 
+## Chat-Fläche: Zuhören bis zum Knopfdruck, Vorschläge ohne Selbstwiederholung (29.12.2026, `sim/P0048`)
+
+Nutzerwunsch: das Mikrofon im Chat soll mitlaufen und von Hand beendet werden, und die
+Vorschlagsfragen sollen nicht die Fragen wiederholen, die die Antwort selbst schon stellt.
+Die gemeinsame Erkennung hat jetzt ein durchgehendes Zuhören (kein Zeitlimit, kein Ende beim
+ersten Stück); die Alltagsweisung schließt Selbstwiederholungen und allgemeine Angebote aus,
+und die Fläche filtert wortgleiche Wiederholungen zusätzlich heraus. Beleg: 9/9, 2/2 und 6/6
+Prüfungen plus Browsernachweis (Knopf bleibt an bis zum zweiten Drücken, Text bleibt stehen).
+
+
 ## Chat-Fläche: Nachlese der letzten Änderungen (29.12.2026, `sim/P0047`)
 
 Nach dem Zusammenführen wurde die eigene Arbeit noch einmal komplett gelesen. Drei Funde:
