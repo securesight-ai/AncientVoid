@@ -96,12 +96,12 @@ jeden Rechner, und eigene Änderungen bleiben unangetastet.
 
 ## 4. Aufgaben
 
-- [ ] **T132.1** Planung: dieses Epic, ADR-0187, Vorlagen ohne feste Repo-Pfade, AGENTS.md-Widerspruch zur `PROGRESS.md`,
+- [x] **T132.1** Planung: dieses Epic, ADR-0187, Vorlagen ohne feste Repo-Pfade, AGENTS.md-Widerspruch zur `PROGRESS.md`,
   Planprüfung in `epic-creation`/`concept-phase`. (← PM132-1)
-- [ ] **T132.2** M1: verwaltete Orte, Fassung der globalen Datei, Agententext. (← PM132-2, PM132-3)
-- [ ] **T132.3** M2: Leser, Vertrag, Route; Laufzeit an AncientVoid gemessen. (← PM132-4)
-- [ ] **T132.4** M3: Seite mit vier Abschnitten und Lücken, deutsch/englisch.
-- [ ] **T132.5** M4: Zeile auf der Projektkarte, nur bei Neuem, Schalter „aus“.
+- [x] **T132.2** M1: verwaltete Orte, Fassung der globalen Datei, Agententext. (← PM132-2, PM132-3)
+- [x] **T132.3** M2: Leser, Vertrag, Route; Laufzeit an AncientVoid gemessen. (← PM132-4)
+- [x] **T132.4** M3: Seite mit vier Abschnitten und Lücken, deutsch/englisch.
+- [x] **T132.5** M4: Zeile auf der Projektkarte, nur bei Neuem, Schalter „aus“.
 
 ## 5. Acceptance Criteria
 
