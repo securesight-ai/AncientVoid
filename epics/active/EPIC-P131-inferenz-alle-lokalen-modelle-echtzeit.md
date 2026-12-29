@@ -1,14 +1,14 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
-**Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben, Umsetzung
-beginnt mit T131.1; keine Karte umgesetzt. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+**Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
+läuft — T131.1 umgesetzt, T131.2 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
-10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** noch keine Issue (T131.1 legt sie an).
-**Abhängigkeit:** keine blockierende Vorgänger-Phase. [P129](../active/EPIC-P129-sessionstart-companions-harnesses.md)
+10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
+**Abhängigkeit:** keine blockierende Vorgänger-Phase. [P129](EPIC-P129-sessionstart-companions-harnesses.md)
 läuft parallel und berührt weder `features/inference` noch `scripts/evo`; das Gating „P129 grün vor P131“
 wird mit dem Go der Entwicklerin außer Kraft gesetzt, wie bei P117 und P118. Enger Bezug:
-[P118 — Zustand der lokalen Modelle](../active/EPIC-P118-lokale-modelle-zustand.md) teilt mit diesem Epic Quelle,
+[P118 — Zustand der lokalen Modelle](EPIC-P118-lokale-modelle-zustand.md) teilt mit diesem Epic Quelle,
 Brücke und Adapter-Art (§3.9).
 
 Startcheck für die Planung (29.12.2026) auf `main 89a6c3064`:
@@ -25,6 +25,18 @@ Startcheck für die Planung (29.12.2026) auf `main 89a6c3064`:
   davon angefasst. Die Sonde in T131.3 ist der erste echte Abruf.
 - Session-Worktrees haben kein `node_modules` (`CONTRIBUTING.md:44`): vor dem ersten Commit `npm ci`
   darin, sonst leiht der Hook die Pakete des nachhängenden Haupt-Checkouts (`sim/P0053`).
+
+Startvermerk T131.1 (29.12.2026) auf `main 94ece09fa`:
+- Offene PRs gegen `main`: #2019 (P128 abgenommen, Bericht P118/P122 — Doku; berührt die Akte P118, nicht
+  deren Code). Kein PR berührt `features/inference`, den Inferenz-Teil von `features/statistics` oder `scripts/evo`.
+- Sessions: Die Sessionliste ist mit dem Token dieser Session nicht lesbar (`hubctl sessions` → 403, ADR-0164).
+  Geprüft über die Worktrees: keiner auf `features/inference` oder `scripts/evo` (`fix/hub-start-haengt`,
+  `fix/sessions-eintrag`, `docs-stoerfall-review` arbeiten woanders).
+- P118: unverändert Planungsentwurf ohne umgesetzte Karte. Reihenfolge aus §3.9 bestätigt — P131 baut die Leitung.
+- Reihenfolge der Karten: T131.1 → T131.2 → T131.3 (Grenze und Sonde am Hub, mit Fixtures), dann
+  T131.4 → T131.8. Ein Branch und ein PR je Karte.
+- ADR-0184 (vorgeschlagen; Annahme beim Menschen), Tracker #2020, Akten `sim/P0058` (Grenze) und `sim/P0059`
+  (Evo-Sonde) mit Erwartung vor dem Test.
 
 ## 1. Ziel
 
@@ -267,11 +279,12 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
 
 ## 4. Aufgaben (Checkliste T131.m)
 
-- [ ] **T131.1** Start und ADR (K9, AC1/AC14). Startcheck am Tag des Begins (PRs, Sessions, Stand von
+- [x] **T131.1** Start und ADR (K9, AC1/AC14). Startcheck am Tag des Begins (PRs, Sessions, Stand von
   P118); Reihenfolge aus §3.9 bestätigen (durch das Go festgelegt: P131 zuerst); Tracker-Issue anlegen und
   in die Statuszeile eintragen. ADR: Grenze für alle Engines (offener `kind`, Registry, Seite aus
   `features`), Werte im Stromweg, Fragekatalog der Sonde, Wiederherstellung; je drei Fundstellen mit Zeile
-  für Registry, Pool, Brücke.
+  für Registry, Pool, Brücke. Beleg: Startvermerk oben, [ADR-0184](../../docs/adr/0184-inferenz-adapter-registry-offene-art-sonde-stromweg.md),
+  [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020), Akten `sim/P0058`, `sim/P0059`.
 - [ ] **T131.2** Nach 1, Grenze (K9, AC16/AC17/AC18). `EngineAdapter` und Registry in `application/`;
   `strata`, `halogen`, `llamacpp` als Adapter hinter der Schnittstelle, Accept-Kopf und Nebenpfade beim
   Adapter; `kind` offen in Vertrag und `config.ts`; unbekannte Art → Startfehler mit den bekannten.

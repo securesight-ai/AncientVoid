@@ -35,6 +35,8 @@ type OverviewVcsRailProps = {
 };
 
 export type OverviewFrame = {
+  /** Der Arbeitsordner der Chat-Flaeche, wenn es sie gibt: deren Unterhaltungen bekommen eine eigene Gruppe. */
+  chatProject?: () => string | null;
   useOpenWindows: () => Record<string, { id: string; target: PopoutTarget; lastSeen: number }>;
   /** EPIC-P128 T128.18: Nummer des anderen Bildschirms, auf dem eine Session zu sehen ist; Schlüssel `<host>:<id>`. */
   useSessionsElsewhere: () => ReadonlyMap<string, number>;

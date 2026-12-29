@@ -29,6 +29,19 @@ und an der Chatsteuerung bleiben erhalten.
 Offen bleiben Rollout und Live-Abnahme. Der laufende Hub weist den Vorschlag noch mit 403 ab.
 Live-Abgleich über hub-lesen erfolgreich. Von 29 Fehlern betreffen 23 den Fetch von origin/main bei voidz.
 Je zwei Meldungen betreffen Netz, Kontingent und Adapter. github-issues und paket-modell fehlen.
+## ARTEX: drei LLM-Profile angelegt, Schlüssel fehlen noch (29.12.2026, `sim/P0060`)
+
+ARTEX läuft auf `127.0.0.1:8087` (health ok). Profile: `halogen` (Flash Next,
+Schlüssel gesetzt), `glimmer` (Evo-Gateway, `muse-glimmer-1.5-30b-uncensored`)
+und `deepseek` (api.deepseek.com, `deepseek-flash`) — letztere beiden als
+Schalen ohne Schlüssel, weil der Vermittler sie nicht injizieren kann (Broker
+bindet nur `127.0.0.1`, Container erreicht die Ports nicht; `av-zugang` hat
+kein Inject-Kommando). Nächster Schritt: Schlüssel in der ARTEX-Konsole
+nachtragen. Doku `docs/pentest-seite.md` korrigiert (8087, `artex.key`,
+`llmProfile: halogen`). Kein Vermittler-Zugang für ARTEX nötig: Login ist
+Passwort→JWT, der Hub-Adapter loggt per `credentialsFile` ein. Offen: visuelle
+Live-Anzeige laufender Läufe auf der Pentest-Seite (Zwischenstatus/Fortschritt
+wird im Adapter verworfen) — Entscheidung des Nutzers ausstehend.
 
 ## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0052`, BUG-0515)
 
@@ -283,7 +296,7 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
-- EPIC-P131 (PR #1996, bereit): Go erteilt (29.12.); nächster Schritt T131.1 (Start, ADR, Tracker-Issue) im eigenen Branch.
+- EPIC-P131: Go erteilt (29.12.), #1996 gemergt. T131.1 umgesetzt (ADR-0184 vorgeschlagen — Annahme beim Menschen; #2020; Akten P0058/P0059). T131.2 Grenze (Registry, `kind` offen) läuft; ein PR je Karte.
 - `sim/P0053` (vormals P0043, viermal vergeben; P0050–P0052 waren belegt): Frische Session-Worktrees haben kein `node_modules`
   und leihen die Pakete des nachhängenden Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci`
   im Worktree hilft (6 s). Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die

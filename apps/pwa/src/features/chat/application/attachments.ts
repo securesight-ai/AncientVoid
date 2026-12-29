@@ -38,3 +38,18 @@ export function uploadAttachments(
     done({ refs, failure });
   })();
 }
+
+/**
+ * Holt die Bildadresse eines Anhangs und reicht sie weiter. Ein Fehlschlag kommt als nichts an:
+ * die Kennzeichnung des Anhangs bleibt stehen. Die Ablaufsteuerung liegt hier und nicht in der
+ * Darstellung (Architekturzahl N25).
+ */
+export function attachmentPreview(
+  src: (attachmentId: string) => Promise<string | null>,
+  attachmentId: string,
+  ready: (quelle: string | null) => void,
+): Promise<void> {
+  return src(attachmentId)
+    .then((quelle) => ready(typeof quelle === "string" ? quelle : null))
+    .catch(() => ready(null));
+}

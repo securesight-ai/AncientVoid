@@ -102,6 +102,12 @@ export interface OverviewPrefs {
   statusFilter: () => string;
   view: () => string | null;
   setView: (view: string) => void;
+  /** Reihenfolge der Gruppen, wie der Mensch sie haben will; fehlende Gruppen kommen hinten dazu. */
+  sectionOrder?: () => string[];
+  setSectionOrder?: (order: string[]) => void;
+  /** Eigene Reihenfolge der Unterhaltungen in einer Gruppe; unbekannte kommen hinten dazu. */
+  sessionOrder?: (section: string) => string[];
+  setSessionOrder?: (section: string, keys: string[]) => void;
   sectionOpen: (section: string) => boolean;
   setSectionOpen: (section: string, open: boolean) => void;
   quietChoice: () => boolean | null;

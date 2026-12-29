@@ -3,15 +3,40 @@ import { useOverviewFrame } from "../application/frame-context.ts";
 import type { OverviewSession } from "../application/ports.ts";
 import { pendingFor } from "../application/queue.ts";
 import type { OverviewModel } from "../application/useOverview.ts";
+import type { Section } from "../application/queue.ts";
 import { SessionRow } from "./SessionRow.tsx";
 
+/** Die eine Karte, die gerade gezogen wird; die andere Karte ist das Ziel. */
+const gezogen: { schlussel: string } = { schlussel: "" };
+
 /** Eine Karte mit allem, was die Übersicht über ihre Session weiß — dieselbe in der Liste und im Sessions-Modal (EPIC-P128 T128.3). */
-export function OverviewCard({ model, session: s }: { model: OverviewModel; session: OverviewSession }) {
+export function OverviewCard({ model, session: s, section }: { model: OverviewModel; session: OverviewSession; section?: Section }) {
   const { targetKey } = useOverviewFrame();
+  const own = model.sessionKey(s);
+  // In der Chat-Gruppe darf jemand die Unterhaltungen per Ziehen einordnen.
+  const ziehen =
+    section === "chat" && model.moveSessionWithin
+      ? {
+          draggable: true,
+          onDragStart: (e: DragEvent) => {
+            gezogen.schlussel = own;
+            e.dataTransfer?.setData("text/plain", own);
+          },
+          onDragOver: (e: DragEvent) => e.preventDefault(),
+          onDrop: (e: DragEvent) => {
+            e.preventDefault();
+            if (gezogen.schlussel !== "" && gezogen.schlussel !== own) model.moveSessionWithin?.("chat", gezogen.schlussel, own);
+          },
+          onDragEnd: () => {
+            gezogen.schlussel = "";
+          },
+        }
+      : undefined;
   const hostId = model.remoteHost(s.hostId);
   const key = model.sessionKey(s);
   return (
     <SessionRow
+      ziehen={ziehen}
       session={s}
       hit={model.contentHits.get(model.hitKey(s.id))}
       hosts={model.hosts ?? []}
