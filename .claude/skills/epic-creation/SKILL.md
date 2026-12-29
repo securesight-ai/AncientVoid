@@ -94,6 +94,10 @@ git worktree list
 2. **Datei anlegen** unter `epics/EPIC-Pn-<kebab-titel>.md`, Schema oben
    ausfüllen. `epics/done/EPIC-P3-adapter-flotte-sprachsuche.md` als Formatvorbild
    nehmen (Design-Details-Unterabschnitte, nummerierte AC, 4-Punkt-Premortem).
+   **Scope prüfen:** Jede Funktion in „In“ braucht einen benannten Nutzer und einen belegten Fall,
+   sonst steht sie mit Grund in „Out“ (Skill `anti-over-engineering`). Passt sie nicht in den
+   Ein-Satz-Kern des betroffenen Werkzeugs, wird sie ein eigenes kleines Werkzeug (Skill
+   `standalone-tool-check`). Beide Ergebnisse stehen im Epic.
 3. **Premortem**: mindestens 3–4 realistische Failure-Modi mit Mitigation —
    nicht generisch, sondern spezifisch für diese Phase.
 4. **`epics/README.md`** aktualisieren (neue Phase verlinken, Status).
