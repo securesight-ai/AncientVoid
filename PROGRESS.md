@@ -2,16 +2,17 @@
 
 ## Swarm-Leitstand mit Workflow-Besetzung (29.12.2026, sim/P0052, sim/P0053, ADR-0182)
 
-Arbeitsbranch, kein Rollout, nicht hochgeladen. Weiter von Codex übernommen (Arbeitsbaum 7fc24115).
-P103 T103.10–15 umgesetzt. Neu: Swarms ohne Koordinator mit Workflow oder Learning-Loop. Harness und
-Modell lassen sich je Phase, Skill oder Aufgabe festlegen, Vorrang Aufgabe > Skill > Phase > Workflow.
-Skills setzt nur der Mensch. Der Worker bekommt die echte Skill-Kette, ein fehlender Skill stoppt den
-Start. Die Sternkarte zeigt Phasen-Bahnen und animiert Zustände (Radar, Lichtlauf, Atmen, Aufleuchten,
-Zucken), bei reduzierter Bewegung ruhig. Belegt: swarm.spec.ts 20/20 (desktop, mobile), 93 Unit-Tests,
-alle Prüfskripte grün.
+PR #2007 (Entwurf, Branch `feat/swarm-workflow-besetzung`), nicht live. P103 ist abgeschlossen
+(Retro in `epics/done/EPIC-P103-rahmen-a-leitstand.md`, Geräteabnahme T000.55). Swarms laufen ohne
+Koordinator aus einem Workflow oder der Learning-Loop. Harness und Modell gelten je Phase, Skill oder
+Aufgabe, Vorrang Aufgabe > Skill > Phase > Workflow. Skills setzt nur der Mensch, ein fehlender Skill
+stoppt den Worker-Start. Die Sternkarte zeigt Phasen-Bahnen mit Zustandsanimationen.
+Belegt: swarm.spec.ts 20/20 (desktop, mobile), 93 Unit-Tests, Prüfskripte grün.
 
-Offen: P103 T103.16 (Guide und Skill `architecture-best-practices`, Retro), P111-Infrastrukturbelege
-V2/V4/V7/V10, Vergleich T000.62 vor T117.18/.19, Sichtprüfung am Gerät. Danach PR anlegen.
+Offen: `funktionsinventar.spec.ts` ist auf main rot (S01, Folge von ADR-0180), Fix in #2008.
+P111 bleibt gesperrt: V2-Negativtest, V4-Restore-Test und V7 brauchen Handgriffe am NetBird-Netz,
+V10 einen Dienstnutzer. P117 T117.18/.19 warten auf T000.62 (echte Konten und Budget).
+BUG-0515: Akten- und ADR-Nummern kollidieren zwischen parallelen Zweigen.
 
 ## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
 
