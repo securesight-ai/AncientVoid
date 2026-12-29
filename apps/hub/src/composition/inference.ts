@@ -93,3 +93,4 @@ export function wireInference(wiring: InferenceWiring): InferenceFeature {
     },
   });
 }
+
