@@ -43,20 +43,20 @@ function kahlerKennzeichner(line: string): boolean {
 }
 
 /** Die Kennzeichnung der Vorschlagszeile: ihr Text im Original, oder null, wenn keine Zeile ist. */
-function kennzeichnung(line: string): { ab: number } | null {
+function kennzeichnung(line: string): { ab: number; sicher: boolean } | null {
   const roh = line.trim();
   // Das neutrale Kennzeichen zuerst: der Markup-Schnitt unten frisst führende Winkelzeichen.
   for (const ken of NEUTRAL) {
-    if (roh.startsWith(ken)) return { ab: roh.indexOf(ken) + ken.length };
+    if (roh.startsWith(ken)) return { ab: roh.indexOf(ken) + ken.length, sicher: true };
   }
   const nackt = ohneSchmuck(roh);
   if (nackt === "") return null;
   const niedrig = nackt.toLocaleLowerCase();
   const verschiebung = roh.indexOf(nackt);
   for (const praefix of [...PREFIXES, ...NEUTRAL]) {
-    if (niedrig.startsWith(praefix)) return { ab: verschiebung + niedrig.indexOf(praefix) + praefix.length };
+    if (niedrig.startsWith(praefix)) return { ab: verschiebung + niedrig.indexOf(praefix) + praefix.length, sicher: true };
   }
-  if (LABEL_FORM.test(niedrig)) return { ab: verschiebung + niedrig.indexOf(":") + 1 };
+  if (LABEL_FORM.test(niedrig)) return { ab: verschiebung + niedrig.indexOf(":") + 1, sicher: false };
   return null;
 }
 
@@ -138,14 +138,14 @@ export function splitFollowUpLine(text: string): SplitAnswer {
     von -= 1;
   }
   const Kopf = Stuecke.length > 0 ? kennzeichnung(lines[von] ?? "") : null;
-  if (Kopf !== null) return zusammen(text, lines, von, Ende, Stuecke);
+  if (Kopf !== null) return zusammen(text, lines, von, Ende, Stuecke, Kopf.sicher);
 
   // Form 2: die Vorschläge in der letzten Zeile, die Kennzeichnung eine Zeile darüber.
   if ((lines[Ende] ?? "").includes("|")) {
     let k = Ende - 1;
     while (k >= 0 && (lines[k] ?? "").trim() === "") k -= 1;
     if (k >= 0 && kahlerKennzeichner(lines[k] ?? "")) {
-      return zusammen(text, lines, k, Ende, (lines[Ende] ?? "").split(/\s*[|;]\s*/g));
+      return zusammen(text, lines, k, Ende, (lines[Ende] ?? "").split(/\s*[|;]\s*/g), kahlerKennzeichner(lines[k] ?? ""));
     }
   }
 
@@ -154,10 +154,10 @@ export function splitFollowUpLine(text: string): SplitAnswer {
   if (line.length > MAX_LINE_CHARS) return { text, suggestions: [] };
   const Kopf2 = kennzeichnung(line);
   if (Kopf2 === null) return { text, suggestions: [] };
-  return zusammen(text, lines, Ende, Ende, line.slice(Kopf2.ab).split(/\s*[|;]\s*/g));
+  return zusammen(text, lines, Ende, Ende, line.slice(Kopf2.ab).split(/\s*[|;]\s*/g), Kopf2.sicher);
 }
 
-function zusammen(text: string, lines: string[], von: number, bis: number, Stuecke: string[]): SplitAnswer {
+function zusammen(text: string, lines: string[], von: number, bis: number, Stuecke: string[], sicher: boolean): SplitAnswer {
   // Was die Antwort selbst schon fragt, ist kein Vorschlag — es wäre dieselbe Frage zweimal.
   const body = [...lines.slice(0, von), ...lines.slice(bis + 1)].join("\n");
   const asked = normalize(body);
@@ -174,7 +174,12 @@ function zusammen(text: string, lines: string[], von: number, bis: number, Stuec
       return true;
     })
     .slice(0, MAX_SUGGESTIONS);
-  if (suggestions.length === 0) return { text, suggestions: [] };
+  if (suggestions.length === 0) {
+    // Ein klares Kennzeichen ist Beweis genug: die Zeile gehört nicht in die Antwort, auch
+    // wenn kein Stück als Vorschlag taugt (zu lang, zu kurz, Markup). Liegt die Kennzeichnung nur
+    // in einer vagen Form, bleibt die Zeile stehen — sonst verschwindet echte Antwort.
+    if (!sicher) return { text, suggestions: [] };
+  }
   const rest = [...lines.slice(0, von), ...lines.slice(bis + 1)].join("\n").trimEnd();
   return { text: rest, suggestions };
 }
