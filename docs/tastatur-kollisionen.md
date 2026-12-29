@@ -32,6 +32,7 @@ echte Konflikte (Alt+1–4, Alt+Pos1) und einen Double-Zoom-Fall
 | Alt+Pos1 (Zur Übersicht) | frei | **Startseite, reserviert** — Seite sieht das Event nicht | ja (E2E) | Firefox/Chrome-Tab: Kürzel kommt nicht an; Ausweich: Dock „Start“. In der installierten App (eigene Fenster, keine Browser-UI) wirkt es |
 | Alt+← / Alt+→ (Historie zurück/vor) | frei | Browser-Back/Forward, reserviert | ja (E2E) | **Bewusst so gebaut:** selbst wenn der Browser konsumiert, passiert genau das Gewünschte (AV-Routen sind Hash-Historie) — kein Funktionsverlust |
 | Alt+S (Sessions öffnen) | frei | Menü „Chronik“ nur in der englischen Oberfläche; die Seite gewinnt mit preventDefault | ja (E2E) | ok; wirkt auch aus dem Terminal |
+| Alt+Super antippen (Sessions öffnen) | Omarchy bindet Alt+Super nur mit dritter Taste; das bloße Antippen ist frei | frei | Unit-Test, E2E; an echter Tastatur unter Hyprland noch nicht geprüft | Zweitweg zu Alt+S. Grenze: Verschluckt der Fenstermanager die dritte Taste, sieht die Seite nur die beiden Modifikatoren; wer dabei unter 500 ms bleibt, öffnet die Übersicht mit |
 | Alt+J (nächste offene Frage) | frei | frei | ja (E2E) | ok |
 | Alt+A (Antwortfeld) | frei | Menü „Ansicht“, die Seite gewinnt | ja (E2E) | ok |
 | Alt+B (Befehl sprechen) | frei | Menü „Bearbeiten“, die Seite gewinnt | ja (E2E) | ok |

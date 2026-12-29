@@ -1,5 +1,12 @@
 # Stand
 
+## Sessions-Übersicht: fehlender Eintrag und Alt+Super (29.12.2026, `sim/P0045`)
+
+Der Eintrag „Sessions“ fehlte am PC, weil er in der gespeicherten Seitenleiste ausgeblendet war; kein
+Codefehler. Gespeicherte Stände holen ihn jetzt einmal unter „Start“ zurück (V2). Neu: Alt+Super kurz antippen öffnet die Übersicht
+(Unit- und Browser-Test). Offen: an echter Tastatur unter Hyprland prüfen, danach ausrollen. Netz: die
+nächtliche Beobachtung steht pausiert unter „Automationen“, `netz.sollDatei` ist am Live-Hub nicht gesetzt.
+
 ## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
 
 Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem

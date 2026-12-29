@@ -48,16 +48,24 @@ describe("Seitenleiste (EPIC-P128 T128.2, AC-P128-1)", () => {
   });
   it("eine eigene Anordnung ohne „System“: verborgen, wenn alle System-Seiten verborgen waren", () => {
     const own = ["dashboard", "terminal", "netz", "status", "vault"];
-    expect(parseSidebar(JSON.stringify({ v: 2, order: own, hidden: [] })).order.slice(0, 4)).toEqual(["dashboard", "terminal", "system", "netz"]);
+    expect(parseSidebar(JSON.stringify({ v: 2, order: own, hidden: [] })).order.slice(0, 5)).toEqual(["dashboard", "sessions", "terminal", "system", "netz"]);
     const hiddenAll = parseSidebar(JSON.stringify({ v: 2, order: own, hidden: ["status", "netz", "statistics", "pentest", "releasenotes", "pc"] }));
     expect(hiddenAll.hidden).toContain("system");
   });
   it("hält nur Ausgeblendetes für angepasst", () => {
     expect(parseSidebar(JSON.stringify({ order: V1_DEFAULT, hidden: ["pc"] })).hidden).toEqual(["pc"]);
   });
+  it("holt „Sessions“ einmal unter „Start“ zurück und achtet danach jede eigene Wahl (P0045)", () => {
+    const stored = { v: 2, order: ["dashboard", "new", "search", "sessions", "terminal"], hidden: ["media", "sessions"], minimized: false };
+    const first = parseSidebar(JSON.stringify(stored));
+    expect(visible(first).slice(0, 3)).toEqual(["dashboard", "sessions", "new"]);
+    expect(first.hidden).toEqual(["media"]);
+    const hiddenAgain = { ...first, hidden: [...first.hidden, "sessions"] };
+    expect(parseSidebar(serializeSidebar(hiddenAgain))).toEqual(hiddenAgain);
+  });
   it("speichert die Vorgabe nicht mit, eine eigene Wahl schon", () => {
-    expect(serializeSidebar(parseSidebar(null))).toBe('{"v":2,"minimized":false}');
-    expect(serializeSidebar(parseSidebar(null, true), true)).toBe('{"v":2,"minimized":false}');
+    expect(serializeSidebar(parseSidebar(null))).toBe('{"v":2,"sessionsSeeded":true,"minimized":false}');
+    expect(serializeSidebar(parseSidebar(null, true), true)).toBe('{"v":2,"sessionsSeeded":true,"minimized":false}');
     const all = { ...parseSidebar(null), hidden: [] };
     expect(parseSidebar(serializeSidebar(all))).toEqual(all);
   });

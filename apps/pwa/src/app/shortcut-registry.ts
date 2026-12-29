@@ -29,6 +29,8 @@ export interface ShortcutInfo {
   hidden?: boolean;
   /** Erreicht die App auch aus dem fokussierten Terminal. Alle anderen Alt-Tasten gehören dort der Shell. */
   inTerminal?: boolean;
+  /** Zusätzlich: Alt und Super zusammen kurz antippen, ohne weitere Taste. */
+  altSuperTap?: boolean;
   /** Für localOnly: wo das Kürzel wirkt (Anzeige im Cheat-Sheet). */
   where?: string;
 }
@@ -66,7 +68,7 @@ export const CATALOG: ShortcutInfo[] = [
   { id: "view.back", combo: "Alt+ArrowLeft", label: "Alt+←", description: "Zurück in der Ansichts-Historie", scope: "global" },
   { id: "view.forward", combo: "Alt+ArrowRight", label: "Alt+→", description: "Vor in der Ansichts-Historie", scope: "global" },
   // EPIC-P128 T128.12: Kollisionen und Terminalmessung in docs/tastatur-kollisionen.md.
-  { id: "sessions.open", combo: "Alt+S", label: "Alt+S", description: "Alle Sessions als Karten öffnen", scope: "global", inTerminal: true },
+  { id: "sessions.open", combo: "Alt+S", label: "Alt+S", description: "Alle Sessions als Karten öffnen (auch: Alt+Super kurz antippen)", scope: "global", inTerminal: true, altSuperTap: true },
   { id: "approvals.next", combo: "Alt+J", label: "Alt+J", description: "Zur nächsten offenen Frage oder Freigabe", scope: "global" },
   { id: "composer.focus", combo: "Alt+A", label: "Alt+A", description: "Ins Antwortfeld der gewählten Kachel", scope: "global" },
   { id: "view.new", combo: "Alt+Shift+N", label: "Alt+Umschalt+N", description: "Neue Session", scope: "global" },
@@ -205,11 +207,53 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+/** Länger gehalten ist es eher ein Griff zum Fenstermanager als ein Antippen. */
+const TAP_MS = 500;
+const held = new Set<string>();
+let armedAt: number | null = null;
+let spoiled = false;
+
+const tapModifier = (e: KeyboardEvent) => (e.key === "Alt" ? "Alt" : e.key === "Meta" || e.key === "OS" ? "Super" : null);
+
+function resetTap(): void {
+  held.clear();
+  armedAt = null;
+  spoiled = false;
+}
+
+function onTapDown(e: KeyboardEvent): void {
+  const mod = tapModifier(e);
+  if (!mod || e.ctrlKey || e.shiftKey) {
+    spoiled = true;
+    return;
+  }
+  held.add(mod);
+  if (held.size === 2 && armedAt === null) armedAt = e.timeStamp;
+}
+
+/** Erst das Loslassen zählt: so bleibt jede Kombination mit dritter Taste, was sie war. */
+function onTapUp(e: KeyboardEvent): void {
+  const mod = tapModifier(e);
+  if (!mod) return;
+  if (armedAt !== null && !spoiled && e.timeStamp - armedAt < TAP_MS) {
+    const hit = [...active.values()].find((r) => r.info.altSuperTap);
+    hit?.handler(e);
+    if (hit && e.defaultPrevented) used(hit.info.id);
+  }
+  armedAt = null;
+  held.delete(mod);
+  if (held.size === 0) spoiled = false;
+}
+
 function ensureDispatcher(): void {
   if (dispatcherInstalled || typeof window === "undefined") return;
   dispatcherInstalled = true;
   window.addEventListener("keydown", onKeydown);
   window.addEventListener("keydown", onTerminalKeydown, { capture: true });
+  window.addEventListener("keydown", onTapDown, { capture: true });
+  window.addEventListener("keyup", onTapUp, { capture: true });
+  // Wechselt der Fokus, kommt das Loslassen nie an.
+  window.addEventListener("blur", resetTap);
 }
 
 /**
