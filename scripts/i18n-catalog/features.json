@@ -3390,8 +3390,8 @@
     },
     {
       "key": "chat.drop_hint",
-      "de": "Dateien hier ablegen",
-      "en": "Drop files here"
+      "de": "Dateien hierher ziehen oder einfügen (Strg+V)",
+      "en": "Drop files here or paste them (Ctrl+V)"
     },
     {
       "key": "chat.attach_photo",
