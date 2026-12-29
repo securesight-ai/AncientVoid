@@ -1,5 +1,10 @@
 # Stand
 
+## Hub-Start-Hänger (BUG-0487, 29.12.2026, `sim/P0053`)
+
+Ursache im Test nachgestellt: verwaiste Worker-FIFOs blockierten Nodes Threadpool. Behoben mit `O_RDWR`, noch nicht
+live. Als Nächstes: mit dem nächsten Rollout prüfen; bei erneutem Hänger zuerst die `wchan` der Hub-Threads lesen.
+
 ## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0052`, BUG-0515)
 
 Die Chat-Einstiege (Kopfzeile, Seitenleiste, Kachel) waren am PC laut Meldung weg. Am Live-Stand `e998acfbd`
@@ -50,7 +55,7 @@ nächtliche Beobachtung steht pausiert unter „Automationen“, `netz.sollDatei
 
 Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
 Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
-grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
+grau statt grün. Noch nicht live.
 
 ## Live-Stand (29.12.2026, 01:01)
 
