@@ -4,7 +4,7 @@ title: Zeratul bleibt beim Z.ai-Limit stehen weil der Fallback im selben Konto l
 status: open
 area: agents
 opened: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 models: []
 adr: []
 skills: []
@@ -36,6 +36,10 @@ superseded_by:
   - **Result:** klein: 200 mit „OK“. Übergroß: 400 „input exceeds the available context size“. Die Brücke macht daraus einen Verbindungsabbruch (Ursache dort ungeklärt). Hermes-Komprimierung ist aus (`compression.enabled: false`), ein langes Gespräch passt also weiterhin nicht auf muse.
   - **Decision:** adopted (Kontextlänge); Komprimierung entscheidet der Mensch
   - **Evidence:** `agent.log` 29.12. 23:48–23:55, direkte Anfragen am Pool über `av-zugang ssh evo`
+
+## Zweiter Nebenbefund
+
+Hermes las die Freigabezeit des Providers (UTC+8) als Ortszeit und sperrte Z.ai bis 07:04 statt 00:04. Am 30.12. um 00:05 mit `hermes auth reset zai` aufgehoben. Ein Zug auf dem Hauptmodell ist danach noch nicht belegt.
 
 ## Nebenbefund
 
