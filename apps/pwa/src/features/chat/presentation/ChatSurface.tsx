@@ -7,7 +7,7 @@ import { NO_PROVENANCE, provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
 import { ohneWiederholung } from "../domain/followups.ts";
 import { speakableText, withTranscript } from "../domain/voice.ts";
-import { uploadAttachments } from "../application/attachments.ts";
+import { useChatAttachments } from "../application/use-chat-attachments.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
@@ -49,10 +49,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   /** Die Verlaufsleiste: auf dem Desktop standardmäßig offen, auf dem Handy zu, weil sie dort
    *  die Fläche bedeckt. Beides ist mit dem Verlaufs-Knopf jederzeit umschaltbar. */
   const [railOpen, setRailOpen] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
-  /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet. */
-  const [attached, setAttached] = useState<ChatAttachmentRef[]>([]);
-  const [attachNote, setAttachNote] = useState("");
-  const [uploading, setUploading] = useState(false);
+  /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet, mit Vorschau. */
+  const { attached, note, uploading, previews, pick, remove, clear } = useChatAttachments(ports.attachments);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   /** Eine frisch gestellte Frage rollt die Fläche nach — auch nach späterem Mitlesen. */
   const justAsked = useRef(false);
@@ -99,22 +97,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       const ids = attached.map((one) => one.id);
       void ports.conversation.send(text, style, ids);
       setDraft("");
-      setAttached([]);
-      setAttachNote("");
-    });
-  };
-
-  const pickFiles = (files: File[]): void => {
-    if (files.length === 0) return;
-    setUploading(true);
-    setAttachNote("");
-    uploadAttachments(ports.attachments, files, (result) => {
-      if (result.failure === "too_big") setAttachNote(tChat("chat.attach_too_big"));
-      else if (result.failure === "empty_file") setAttachNote(tChat("chat.attach_empty"));
-      else if (result.failure === "failed") setAttachNote(tChat("chat.attach_failed"));
-      if (result.refs.length > 0)
-        setAttached((prev) => dedupeAttachments([...prev, ...result.refs]));
-      setUploading(false);
+      clear();
     });
   };
 
@@ -197,16 +180,15 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         onStyle={chooseStyle}
         onAsk={ask}
         attached={attached}
-        attachNote={attachNote}
+        previews={previews}
+        attachNote={note === null ? "" : tChat(note)}
         uploading={uploading}
         canAttach={canAttach}
         canPhoto={canPhoto}
         canAudio={canAudio}
         canVideo={canVideo}
-        onPick={(files) => void pickFiles(files)}
-        onRemove={(id) =>
-          setAttached((prev) => prev.filter((one) => one.id !== id))
-        }
+        onPick={(files) => pick(files)}
+        onRemove={remove}
         speechPhase={speech.phase}
         speechIssue={speech.issue}
         speechNote={voiceNote}

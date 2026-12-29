@@ -35,7 +35,7 @@ const de = {
   "chat.copy_failed": "Kopieren ging nicht — bitte markieren.",
   "chat.customize": "Anpassen",
   "chat.customize_soon": "Das Aussehen gilt für beide Oberflächen.",
-  "chat.drop_hint": "Dateien hier ablegen",
+  "chat.drop_hint": "Dateien hierher ziehen oder einfügen (Strg+V)",
   "chat.err_create": "Die Sitzung konnte nicht angelegt werden.",
   "chat.err_delete": "Löschen hat nicht geklappt.",
   "chat.err_delete_running":
@@ -223,7 +223,7 @@ const en: Record<keyof typeof de, string> = {
   "chat.copy_failed": "Copy failed — please select the text.",
   "chat.customize": "Customise",
   "chat.customize_soon": "Appearance applies to both interfaces.",
-  "chat.drop_hint": "Drop files here",
+  "chat.drop_hint": "Drop files here or paste them (Ctrl+V)",
   "chat.err_create": "The session could not be created.",
   "chat.err_delete": "Deleting did not work.",
   "chat.err_delete_running":

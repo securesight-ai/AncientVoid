@@ -2279,3 +2279,12 @@ html:has(.chat-shell) body {
 .chat-rail-archiv-head:hover {
   color: var(--fg);
 }
+
+/* Vorschau eines eingefügten Bildes in der Eingabe — klein, eckig wie die Chips daneben. */
+.chat-attachment-thumb {
+  width: 26px;
+  height: 26px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
