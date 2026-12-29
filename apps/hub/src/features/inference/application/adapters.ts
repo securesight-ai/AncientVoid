@@ -43,7 +43,7 @@ export type AdapterRegistry = Readonly<Record<string, EngineAdapter>>;
 const STRATA_ACCEPT = "application/json";
 const PROM_ACCEPT = "text/plain; version=0.0.4";
 
-export const strataAdapter: EngineAdapter = {
+const strataAdapter: EngineAdapter = {
   art: "strata",
   // Strata liefert auf „text/plain“ seine Prometheus-Exposition statt des JSON-Snapshots
   // (im Live-Betrieb gegen die Engine beobachtet).
@@ -82,8 +82,8 @@ function promAdapter(art: "llamacpp" | "halogen", nebenPfade: readonly string[],
   };
 }
 
-export const halogenAdapter: EngineAdapter = promAdapter("halogen", ["/health", "/cache"], PROM_ACCEPT);
-export const llamacppAdapter: EngineAdapter = promAdapter("llamacpp", [], PROM_ACCEPT);
+const halogenAdapter: EngineAdapter = promAdapter("halogen", ["/health", "/cache"], PROM_ACCEPT);
+const llamacppAdapter: EngineAdapter = promAdapter("llamacpp", [], PROM_ACCEPT);
 
 /** Die Standard-Registry. Weitere Arten kommen als eigener Adapter dazu — nicht als Zweig im Tracker. */
 export const STANDARD_ADAPTER: AdapterRegistry = {
