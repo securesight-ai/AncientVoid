@@ -62,6 +62,9 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
   const lastIds = useRef<Record<string, number | null>>({});
 
   const toast = (t: Toast) => {
+    // sim/P0064: bei offenem Panel steht die Meldung schon in der Liste; ein Toast
+    // käme sonst nach dem Schließen verspätet hoch.
+    if (panelOpen.current) return;
     setToasts((prev) => [t, ...prev].slice(0, 4));
     setTimeout(() => setToasts((prev) => prev.filter((x) => x.key !== t.key)), TOAST_MS[t.level]);
   };

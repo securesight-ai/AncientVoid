@@ -1,6 +1,7 @@
 import { accessMigrations } from "../features/access/infrastructure/migrations.ts";
 import { approvalsMigrations } from "../features/approvals/infrastructure/migrations.ts";
 import { attachmentsMigrations } from "../features/attachments/infrastructure/migrations.ts";
+import { chatMigrations } from "../features/chat/infrastructure/migrations.ts";
 import { desktopMigrations } from "../features/desktop/infrastructure/migrations.ts";
 import { diagnosticsMigrations } from "../features/diagnostics/infrastructure/migrations.ts";
 import { fleetMigrations } from "../features/fleet/infrastructure/migrations.ts";
@@ -49,4 +50,5 @@ export const MIGRATIONS: Migration[] = assemble([
   sessionsMigrations,
   statisticsMigrations,
   workspaceMigrations,
+  chatMigrations,
 ]);

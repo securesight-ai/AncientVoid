@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -95,6 +95,26 @@ describe("BUG-0383: Session löschen räumt Anhänge", () => {
     expect(zeilen(session.id)).toEqual([]);
     expect(attachments.get(id)).toBeUndefined();
     expect(vorliegen(id)).toEqual([false, false]);
+  });
+
+  it("nimmt einen gebrauchten Nutzer-Upload mit der Sitzung mit (BUG-0383, Folge)", async () => {
+    const session = await sessions.create({ adapter: "rec", project: dir, workspaceMode: "direct" });
+    // Wie die Chat-Fläche: erst hochladen — da gibt es die Sitzung noch gar nicht — und dann gebrauchen.
+    const upload = await attachments.save(Buffer.from("Ein Bild vom Garten\n"), "notiz.txt", "text/plain");
+    await attachments.settled(upload.id);
+    expect(attachments.get(upload.id)?.id).toBe(upload.id);
+    expect(await attachments.bind([upload.id], session.id)).toBe(1);
+
+    // Gebraucht ist gebraucht: eine andere Sitzung hängt den Anhang nicht um.
+    const zweite = join(dir, "zweiter-ordner");
+    mkdirSync(zweite);
+    const andere = await sessions.create({ adapter: "rec", project: zweite, workspaceMode: "direct" });
+    expect(await attachments.bind([upload.id], andere.id)).toBe(0);
+
+    expect(await sessions.stop(session.id)).toEqual({ ok: true });
+    expect(await sessions.delete(session.id)).toEqual({ ok: true });
+    expect(attachments.get(upload.id)).toBeUndefined();
+    expect(existsSync(attachments.pathOf(upload.id))).toBe(false);
   });
 
   it("BUG-0384: widerruft das Bridge-Token der Session", async () => {

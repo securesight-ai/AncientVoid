@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, viewBar } from "../support/fixtures.ts";
 
 /**
  * BUG-0099: Als installierte App (Omarchy-Web-App / PWA-Fenster) scrollt
@@ -157,14 +157,15 @@ test("Einstiegsprofil verschiebt Werkzeuge nach Mehr und bleibt pro Gerät erhal
   const id = await hub.createSession({ adapter: "dummy", prompt: "Profile prüfen" });
   await app.goto(`${hub.origin}/#/sessions/${id}`);
   await app.reload();
-  await expect(app.locator(".subtabs-more-wrap")).toBeVisible();
+  const bar = await viewBar(app);
+  await expect(bar.locator(".subtabs-more-wrap")).toBeVisible();
   await expect(app.getByRole('navigation', { name: 'Ansichten' }).getByRole('button', { name: 'Git', exact: true })).toHaveCount(0);
-  await app.locator(".subtabs-more-wrap > button").click();
+  await bar.locator(".subtabs-more-wrap > button").click();
   await expect(app.getByRole("menuitem", { name: "Git", exact: true })).toBeVisible();
   await app.goto(`${hub.origin}/#/einstellungen`);
   await app.getByLabel("Bedienprofil").selectOption("coding");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
-  await expect(app.getByRole('navigation', { name: 'Ansichten' }).getByRole('button', { name: 'Git', exact: true })).toBeVisible();
+  await expect((await viewBar(app)).getByRole("button", { name: "Git", exact: true })).toBeVisible();
   await app.goto(`${hub.origin}/#/einstellungen`);
   await app.getByLabel("Bedienprofil").selectOption("full");
   await app.reload();

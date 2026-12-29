@@ -5,31 +5,32 @@ import { CHAT_STYLE_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
 import { NO_PROVENANCE, provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
+import { ohneWiederholung } from "../domain/followups.ts";
 import { speakableText, withTranscript } from "../domain/voice.ts";
-import { uploadAttachments } from "../application/attachments.ts";
+import { useChatAttachments } from "../application/use-chat-attachments.ts";
+import { useChatCompactions } from "../application/use-chat-compactions.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
 import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
-import { ChatSurfaceTools } from "./ChatSurfaceTools.tsx";
+import { ChatHead } from "./ChatHead.tsx";
 import { ChatHistoryRail } from "./ChatHistoryRail.tsx";
 import { ChatFrame } from "./ChatFrame.tsx";
 export { ChatNotice } from "./ChatFrame.tsx";
 import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatEmpty } from "./ChatEmpty.tsx";
-import { ChatIcon } from "./ChatIcon.tsx";
 import { chatFileLinks, ChatZoomImage } from "./ChatFiles.tsx";
-import { ChatPlan } from "./ChatPlan.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 import { useChatRuntime } from "../application/use-chat-runtime.ts";
 import { ChatRuntimeSheet } from "./ChatRuntimeSheet.tsx";
-import { useChatSpeech } from "../application/use-chat-speech.ts";
+import { useChatVoice } from "../application/use-chat-voice.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
+import { angebot } from "../domain/denkaufwand.ts";
 
 
 /**
@@ -50,19 +51,16 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   /** Die Verlaufsleiste: auf dem Desktop standardmäßig offen, auf dem Handy zu, weil sie dort
    *  die Fläche bedeckt. Beides ist mit dem Verlaufs-Knopf jederzeit umschaltbar. */
   const [railOpen, setRailOpen] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
-  /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet. */
-  const [attached, setAttached] = useState<ChatAttachmentRef[]>([]);
-  const [attachNote, setAttachNote] = useState("");
-  const [uploading, setUploading] = useState(false);
+  /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet, mit Vorschau. */
+  const { attached, note, uploading, previews, pick, remove, clear } = useChatAttachments(ports.attachments);
+  // Die gemessenen Verdichtungsläufe des Hub — die Grundlage, wenn eine Zahl genannt wird.
+  const { grundlagen } = useChatCompactions(ports.compactions);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   /** Eine frisch gestellte Frage rollt die Fläche nach — auch nach späterem Mitlesen. */
   const justAsked = useRef(false);
   const gateCount = useRef(0);
-  const speech = useChatSpeech(ports.speech, {
-    onAppend: (text) => setDraft((prev) => withTranscript(prev, text)),
-    onField: (text) => setDraft(text),
-    base: () => draftRef.current,
-  });
+  /** Mikrofon: Zuhören, Hinweis auf zu spät Gekommenes, Ende bei Chatwechsel. */
+  const { speech, voiceNote, absenden } = useChatVoice(ports.speech, sessionId, draftRef, setDraft);
   const read = useChatRead(ports.read);
   const copy = useChatCopy(ports.clipboard);
   const saving = useChatFiles(ports.files, state.sessionId);
@@ -89,7 +87,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     justAsked.current = false;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     if (nearBottom || arrived || asked) el.scrollTop = el.scrollHeight;
-  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length, state.plan === null]);
+  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
 
   const chooseStyle = (next: ChatStyle): void => {
     setStyle(next);
@@ -97,26 +95,13 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   };
 
   const ask = (): void => {
-    if (draft.trim() === "") return;
-    justAsked.current = true;
-    const ids = attached.map((one) => one.id);
-    void ports.conversation.send(draft, style, ids);
-    setDraft("");
-    setAttached([]);
-    setAttachNote("");
-  };
-
-  const pickFiles = (files: File[]): void => {
-    if (files.length === 0) return;
-    setUploading(true);
-    setAttachNote("");
-    uploadAttachments(ports.attachments, files, (result) => {
-      if (result.failure === "too_big") setAttachNote(tChat("chat.attach_too_big"));
-      else if (result.failure === "empty_file") setAttachNote(tChat("chat.attach_empty"));
-      else if (result.failure === "failed") setAttachNote(tChat("chat.attach_failed"));
-      if (result.refs.length > 0)
-        setAttached((prev) => dedupeAttachments([...prev, ...result.refs]));
-      setUploading(false);
+    // Die Aufnahme endet immer mit; was sie noch liefert, gehört in dieselbe Frage.
+    absenden((text) => {
+      justAsked.current = true;
+      const ids = attached.map((one) => one.id);
+      void ports.conversation.send(text, style, ids);
+      setDraft("");
+      clear();
     });
   };
 
@@ -128,10 +113,9 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const canVideo = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
+  /** Die zuletzt gestellte Frage — „Erklär es genauer" direkt danach wäre kein Fortschritt. */
+  const letzteFrage = [...state.entries].reverse().find((entry) => entry.kind === "question")?.text ?? "";
   const openSession = state.sessionId;
-  const { plan } = state;
-  /** Solange etwas offen ist, sitzt die To-do-Zeile an der Eingabe; fertig wandert sie ins Gespräch. */
-  const planOpen = plan !== null && plan.done < plan.total;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
   const why = ready
@@ -172,6 +156,9 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           permissionModes={currentHarness?.permissionModes ?? []}
           loading={runtime.loading}
           onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
+          currentEffort={state.session?.effort ?? null}
+          efforts={angebot(currentHarness?.models ?? [], state.effectiveModel ?? state.session?.model ?? null, state.session?.effort ?? null)}
+          onEffort={(effort) => void ports.conversation.configure({ effort })}
           onModel={(model) => void ports.conversation.configure({ model })}
           onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
         />
@@ -180,17 +167,19 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   return (
     <ChatFrame
       scrollRef={scrollRef}
-      tools={
-        <ChatSurfaceTools
-          sheet={sheet}
+      head={
+        <ChatHead
+          state={state}
           railOpen={railOpen}
           runtimeLabel={runtime.display.label}
+          canInterrupt={state.profile?.enabled === true && state.profile.capabilities.interrupt}
+          saving={saving}
+          onStop={() => void ports.conversation.stop()}
           onHistory={toggleHistory}
           onAppearance={() => setSheet(sheet === "appearance" ? "none" : "appearance")}
           onRuntime={() => setSheet(sheet === "runtime" ? "none" : "runtime")}
         />
       }
-      dock={plan !== null && planOpen && <ChatPlan plan={plan} docked />}
       footer={<ChatComposer
         draft={draft}
         style={style}
@@ -198,23 +187,24 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         onStyle={chooseStyle}
         onAsk={ask}
         attached={attached}
-        attachNote={attachNote}
+        previews={previews}
+        attachNote={note === null ? "" : tChat(note)}
         uploading={uploading}
         canAttach={canAttach}
         canPhoto={canPhoto}
         canAudio={canAudio}
         canVideo={canVideo}
-        onPick={(files) => void pickFiles(files)}
-        onRemove={(id) =>
-          setAttached((prev) => prev.filter((one) => one.id !== id))
-        }
+        onPick={(files) => pick(files)}
+        onRemove={remove}
         speechPhase={speech.phase}
         speechIssue={speech.issue}
+        speechNote={voiceNote}
         onListen={() => speech.toggle()}
       />}
       rail={railOpen && (
         <ChatHistoryRail
           rows={state.history}
+          archiv={state.archiv}
           openSessionId={sessionId}
           onOpen={(id) => ports.showSession(id)}
           onCollapse={() => setRailOpen(false)}
@@ -236,32 +226,27 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         <ChatEmpty onPick={setDraft} />
       ) : (
         <>
-          <div class="chat-thread-head">
-            <span class="chat-thread-title">{tChat("chat.thread")}</span>
-            <button
-              class="chat-new"
-              type="button"
-              onClick={() => ports.newChat()}
-            >
-              <ChatIcon name="plus" />
-              <span>{tChat("chat.new_chat")}</span>
-            </button>
-          </div>
           <ChatThread
             entries={state.entries}
             pending={state.pending}
             live={state.live}
             status={state.status}
+          zusammenfassung={
+            state.compactingSince
+              ? { seit: state.compactingSince, grundlagen, adapter: state.session?.adapter ?? "", model: state.effectiveModel ?? "" }
+              : null
+          }
             busy={isBusy(state.status)}
             loading={state.loading}
             sources={ready?.sources ?? []}
-            followUps={ready?.followUps ?? []}
+            followUps={ready === null ? [] : ohneWiederholung(ready.followUps, letzteFrage, tChat("chat.fu_deeper"))}
             canInterrupt={
               state.profile?.enabled === true &&
               state.profile.capabilities.interrupt
             }
             why={why}
             onFollowUp={(prompt) => {
+              speech.stopListening();
               setDraft("");
               void ports.conversation.send(prompt, style);
             }}
@@ -277,7 +262,6 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             read={read}
             onSpeak={(seq, text) => read.toggle(seq, speakableText(text))}
           />
-          {plan !== null && !planOpen && <ChatPlan plan={plan} />}
           {gate.items.length > 0 && (
             <div class="chat-approvals">
               {gate.items.map((req) => (

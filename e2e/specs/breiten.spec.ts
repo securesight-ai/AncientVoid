@@ -13,7 +13,7 @@ const WIDTHS = [
 ];
 
 const CONTROL_SEL =
-  ".topbar button, .dock button, .card-decision button, .nyx-sheet button, .session-topbar button, .composer button, .tool-pane button, .settings-page button, .settings-page select, .form-field select, .form-field button, .settings-page input:not([type=checkbox]):not([type=radio]):not([type=range]), .form-field input:not([type=checkbox]):not([type=radio]):not([type=range]), .ui-sheet button, .ui-sheet select, .ui-sheet input:not([type=checkbox]):not([type=radio]):not([type=range])";
+  ".topbar button, .dock button, .card-decision button, .nyx-sheet button, .head button, .composer button, .tool-pane button, .settings-page button, .settings-page select, .form-field select, .form-field button, .settings-page input:not([type=checkbox]):not([type=radio]):not([type=range]), .form-field input:not([type=checkbox]):not([type=radio]):not([type=range]), .ui-sheet button, .ui-sheet select, .ui-sheet input:not([type=checkbox]):not([type=radio]):not([type=range])";
 
 /** Sichtbare Bedienelemente, die den Rand überragen oder kleiner als `min` sind. */
 function problems(page: Page, min: number, scope = "html"): Promise<{ overflow: number; cut: string[]; small: string[] }> {
@@ -61,7 +61,7 @@ test.describe("Schriftskala 0,85/1/1,3 (EPIC-P63 T63.4)", () => {
       if (scale > 1) for (let i = 0; i < Math.round((scale - 1) / 0.05); i++) await more.click();
       const settings = await problems(app, 30);
       await app.goto(`${hub.origin}/#/sessions/${id}`);
-      await expect(app.locator(".session-top-title").first()).toBeVisible();
+      await expect(app.locator(".head-name b").first()).toBeVisible();
       const session = await problems(app, 30);
       for (const [view, p] of [["Einstellungen", settings], ["Session", session]] as const) {
         if (p.overflow > 0) found.push(`Skala ${scale} ${view}: ${p.overflow}px horizontal`);
@@ -96,7 +96,7 @@ test.describe("Vier Breiten (EPIC-P43 AC-P43-6 / EPIC-P50 T50.6)", () => {
       const nyx = await problems(app, min, ".nyx-sheet");
       await app.keyboard.press("Escape");
       await app.goto(`${hub.origin}/#/sessions/${id}`);
-      await expect(app.locator(".session-top-title").first()).toBeVisible();
+      await expect(app.locator(".head-name b").first()).toBeVisible();
       if (w === 412) await expect(app.locator("#app > .session-live")).toHaveCSS("transform", "none");
       const session = await problems(app, min);
       for (const [view, p] of [["Start", start], ["Nyx", nyx], ["Session", session]] as const) {

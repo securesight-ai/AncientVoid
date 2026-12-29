@@ -30,67 +30,6 @@ export function estimateText(est: RunEstimate | null, elapsedMs: number): string
   return tSession("session.estimate_left", { left: formatMinutes(remaining), median: formatMinutes(est.medianMs), p80: formatMinutes(est.p80Ms), basis });
 }
 
-/** Die typische Zugdauer dieser Session — der Server-Median vor dem des (gekappten) Client-Fensters (BUG-0167). */
-function typicalTurnMs(progress: RunProgress, estimate: RunEstimate | null): number | null {
-  return estimate?.sessionMedianMs ?? progress.medianTurnMs;
-}
-
-export interface SummaryChip {
-  text: string;
-  /** warn/err färben den Text wie die Detailzeile (Kontext ≥ 50/70 %, Kontingent ≥ 90/100 %). */
-  level: "ok" | "warn" | "err" | null;
-  /** Freier Text: kürzt sich auf den Platz der Zeile. */
-  clip?: true;
-}
-
-const pace = (ms: number): SummaryChip => ({ text: tSession("session.turn_median_short", { med: formatMinutes(ms) }), level: null });
-
-/**
- * Nutzerwunsch 30.11.2026: am Handy fasst eine Zeile zusammen, was im Kopf sonst über vier bis
- * sechs Zeilen umbricht — Laufzeit oder Plan, Restzeit, Kontextfüllung, und das Kontingent nur,
- * wenn es knapp wird. Die ganzen Sätze stehen einen Antipp weiter in den Details; nichts davon
- * wird erfunden (ADR-0032): ohne Zahl kein Chip. Reihenfolge = Wichtigkeit beim Blick.
- */
-export function runSummary(input: {
-  progress: RunProgress | null;
-  /** ADR-0174: der Plan der Session — er steht auch da, wenn gerade kein Zug läuft. */
-  plan?: SessionPlan | null;
-  estimate: RunEstimate | null;
-  fill: number | null;
-  windowTokens: number | null;
-  quota: QuotaSummary;
-  /** Letzte Auswahl, wenn sonst nichts da ist — damit die Details erreichbar bleiben. */
-  fallback?: string | null;
-}): SummaryChip[] {
-  const { progress, estimate, fill, windowTokens, quota } = input;
-  const chips: SummaryChip[] = [];
-  const plan = input.plan ? planCounts(input.plan.tasks) : null;
-  const running = input.plan?.tasks.find((task) => task.status === "in_progress");
-  if (plan?.percent != null && progress?.percent == null) chips.push({ text: `☑ ${plan.done}/${plan.total}`, level: null });
-  if (progress) {
-    // Mit Plan trägt der Balken den Fortschritt; der Zähler reicht, die Prozentzahl steht in den Details.
-    if (progress.percent !== null) chips.push({ text: `${progress.done}/${progress.total}`, level: null });
-    else chips.push({ text: tSession("session.running_short", { elapsed: formatMinutes(progress.elapsedMs) }), level: null });
-    if (progress.etaMs !== null) chips.push({ text: tSession("session.eta_short", { eta: formatMinutes(progress.etaMs) }), level: null });
-    else if (estimate?.state === "ok" && estimate.medianMs !== null && estimate.p80Ms !== null) {
-      if (progress.elapsedMs > estimate.p80Ms) chips.push({ text: tSession("session.overrun_short"), level: "warn" });
-      else chips.push({ text: tSession("session.eta_short", { eta: formatMinutes(Math.max(0, estimate.medianMs - progress.elapsedMs)) }), level: null });
-    } else {
-      const typical = typicalTurnMs(progress, estimate);
-      if (typical !== null) chips.push(pace(typical));
-    }
-  }
-  if (running) chips.push({ text: `▶ ${running.title}`, level: null, clip: true });
-  const ctxKnown = fill !== null && windowTokens !== null && windowTokens > 0;
-  if (ctxKnown) {
-    const level = contextLevel(fill, windowTokens);
-    chips.push({ text: tSession("session.context_pct_short", { pct: Math.round((fill / windowTokens) * 100) }), level });
-  } else if (fill !== null) chips.push({ text: tSession("session.context_tokens_dyn", { n: compactTokens(fill) }), level: null });
-  if (quota.level === "warn" || quota.level === "err") chips.push({ text: quota.short, level: quota.level });
-  if (chips.length === 0 && input.fallback) chips.push({ text: input.fallback, level: null });
-  return chips;
-}
-
 const WINDOW_LABELS: Record<string, string> = { five_hour: "5h", seven_day: "7d" };
 
 export interface QuotaSummary {

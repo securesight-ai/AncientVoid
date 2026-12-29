@@ -3,8 +3,8 @@
   "entries": [
     {
       "key": "chat.followups_label",
-      "de": "Passt dazu",
-      "en": "Good follow-ups"
+      "de": "Weiterfragen",
+      "en": "Ask next"
     },
     {
       "key": "notifications.all_groups",
@@ -1379,6 +1379,11 @@
       "en": "To the chat interface"
     },
     {
+      "key": "app.chat_simple",
+      "de": "Einfacher Chat",
+      "en": "Simple chat"
+    },
+    {
       "key": "approvals.allow",
       "match": "Erlauben",
       "de": "Erlauben",
@@ -2549,6 +2554,81 @@
       "en": "Appearance applies to both interfaces."
     },
     {
+      "key": "chat.head_appearance",
+      "de": "Aussehen",
+      "en": "Appearance"
+    },
+    {
+      "key": "chat.head_appearance_hint",
+      "de": "Farbe, Schrift, hell oder dunkel",
+      "en": "Colour, font, light or dark"
+    },
+    {
+      "key": "chat.head_assistant",
+      "de": "Assistent",
+      "en": "Assistant"
+    },
+    {
+      "key": "chat.head_classic",
+      "de": "Profi-Ansicht",
+      "en": "Pro view"
+    },
+    {
+      "key": "chat.head_classic_hint",
+      "de": "Alle Werkzeuge und Sessions",
+      "en": "All tools and sessions"
+    },
+    {
+      "key": "chat.head_done_at",
+      "de": "Fertig um {time}",
+      "en": "Done at {time}"
+    },
+    {
+      "key": "chat.head_files",
+      "de": "Dateien",
+      "en": "Files"
+    },
+    {
+      "key": "chat.head_left",
+      "de": "Noch {n} offen",
+      "en": "{n} still open"
+    },
+    {
+      "key": "chat.head_look",
+      "de": "Ansehen",
+      "en": "Review"
+    },
+    {
+      "key": "chat.head_new",
+      "de": "Neue Unterhaltung",
+      "en": "New conversation"
+    },
+    {
+      "key": "chat.head_no_files",
+      "de": "Hier sammeln sich Dateien aus diesem Gespräch.",
+      "en": "Files from this conversation will collect here."
+    },
+    {
+      "key": "chat.head_no_tasks",
+      "de": "Bei größeren Aufträgen siehst du hier die einzelnen Schritte.",
+      "en": "For bigger requests you will see the steps here."
+    },
+    {
+      "key": "chat.head_ready",
+      "de": "Womit kann ich helfen?",
+      "en": "How can I help?"
+    },
+    {
+      "key": "chat.head_settings",
+      "de": "Einstellungen",
+      "en": "Settings"
+    },
+    {
+      "key": "chat.head_tasks",
+      "de": "Aufgaben",
+      "en": "Tasks"
+    },
+    {
       "key": "chat.headline",
       "de": "Wie kann ich Ihnen weiterhelfen?",
       "en": "How can I help you?"
@@ -2647,11 +2727,6 @@
       "key": "chat.surface_classic",
       "de": "Agentic Coding — bisherige Oberfläche öffnen",
       "en": "Agentic Coding — open the previous interface"
-    },
-    {
-      "key": "chat.surface_classic_short",
-      "de": "Agentic Coding",
-      "en": "Agentic Coding"
     },
     {
       "key": "chat.status_idle",
@@ -2854,16 +2929,6 @@
       "en": "No sources in this answer."
     },
     {
-      "key": "chat.plan_count",
-      "de": "{done} von {total} erledigt",
-      "en": "{done} of {total} done"
-    },
-    {
-      "key": "chat.plan_all_done",
-      "de": "Alles erledigt",
-      "en": "All done"
-    },
-    {
       "key": "chat.file_gone",
       "de": "Die Datei ist nicht mehr da.",
       "en": "The file is no longer there."
@@ -2902,26 +2967,6 @@
       "key": "chat.image_zoom",
       "de": "Näher heran",
       "en": "Zoom in"
-    },
-    {
-      "key": "chat.plan_now",
-      "de": "Gerade: {title}",
-      "en": "Now: {title}"
-    },
-    {
-      "key": "chat.plan_state_done",
-      "de": "Erledigt",
-      "en": "Done"
-    },
-    {
-      "key": "chat.plan_state_running",
-      "de": "In Arbeit",
-      "en": "In progress"
-    },
-    {
-      "key": "chat.plan_state_open",
-      "de": "Offen",
-      "en": "Open"
     },
     {
       "key": "chat.pending",
@@ -3264,6 +3309,11 @@
       "en": "One moment …"
     },
     {
+      "key": "chat.voice_late",
+      "de": "Das kam nach dem Senden an — es steht jetzt in der Eingabe.",
+      "en": "That arrived after sending — it is in the input now."
+    },
+    {
       "key": "chat.listen_transcribing",
       "de": "Ich erkenne, was Sie gesagt haben …",
       "en": "Recognising what you said …"
@@ -3340,8 +3390,8 @@
     },
     {
       "key": "chat.drop_hint",
-      "de": "Dateien hier ablegen",
-      "en": "Drop files here"
+      "de": "Dateien hierher ziehen oder einfügen (Strg+V)",
+      "en": "Drop files here or paste them (Ctrl+V)"
     },
     {
       "key": "chat.attach_photo",
@@ -11339,12 +11389,6 @@
       "en": "Background session — live on the PC with"
     },
     {
-      "key": "session.background_work_active",
-      "match": "Hintergrundarbeit aktiv ·",
-      "de": "Hintergrundarbeit aktiv ·",
-      "en": "Background work active ·"
-    },
-    {
       "key": "session.base",
       "match": "Basis",
       "de": "Basis",
@@ -12098,6 +12142,191 @@
       "en": "has changed the\n                        draft:"
     },
     {
+      "key": "session.head_background",
+      "de": "{n} Aufgaben laufen im Hintergrund",
+      "en": "{n} tasks running in the background"
+    },
+    {
+      "key": "session.head_background_one",
+      "de": "Eine Aufgabe läuft im Hintergrund",
+      "en": "One task running in the background"
+    },
+    {
+      "key": "session.head_beside",
+      "de": "Nebenbei",
+      "en": "Alongside"
+    },
+    {
+      "key": "session.head_context",
+      "de": "Kontext",
+      "en": "Context"
+    },
+    {
+      "key": "session.head_context_used",
+      "de": "{pct} % belegt",
+      "en": "{pct} % used"
+    },
+    {
+      "key": "session.head_context_free",
+      "de": "{free} von {window} frei",
+      "en": "{free} of {window} free"
+    },
+    {
+      "key": "session.head_continue",
+      "de": "Weitermachen",
+      "en": "Continue"
+    },
+    {
+      "key": "session.head_continue_text",
+      "de": "Mach bitte weiter.",
+      "en": "Please continue."
+    },
+    {
+      "key": "session.head_count",
+      "de": "{done} von {total}",
+      "en": "{done} of {total}"
+    },
+    {
+      "key": "session.head_details",
+      "de": "Sitzungsdetails",
+      "en": "Session details"
+    },
+    {
+      "key": "session.head_done_since",
+      "de": "Fertig, {ago}",
+      "en": "Done, {ago}"
+    },
+    {
+      "key": "session.head_eta",
+      "de": "Noch etwa {eta}",
+      "en": "About {eta} left"
+    },
+    {
+      "key": "session.head_eta_soon",
+      "de": "Gleich fertig",
+      "en": "Almost done"
+    },
+    {
+      "key": "session.head_from",
+      "de": "Fortgesetzt aus",
+      "en": "Continued from"
+    },
+    {
+      "key": "session.head_glance",
+      "de": "Auf einen Blick",
+      "en": "At a glance"
+    },
+    {
+      "key": "session.head_no_plan",
+      "de": "Für diesen Auftrag gibt es keine Aufgabenliste.",
+      "en": "There is no task list for this request."
+    },
+    {
+      "key": "session.head_offline",
+      "de": "Keine Verbindung",
+      "en": "No connection"
+    },
+    {
+      "key": "session.head_note",
+      "de": "Notiz",
+      "en": "Note"
+    },
+    {
+      "key": "session.head_note_hint",
+      "de": "Nur für dich, auf diesem Gerät",
+      "en": "Only for you, on this device"
+    },
+    {
+      "key": "session.head_origin",
+      "de": "Ursprung",
+      "en": "Origin"
+    },
+    {
+      "key": "session.head_plan_done",
+      "de": "{n} erledigt",
+      "en": "{n} done"
+    },
+    {
+      "key": "session.head_quota",
+      "de": "Kontingent",
+      "en": "Quota"
+    },
+    {
+      "key": "session.head_quota_free",
+      "de": "{pct} % frei",
+      "en": "{pct} % left"
+    },
+    {
+      "key": "session.head_quota_reset",
+      "de": "{window}, neu um {at}",
+      "en": "{window}, resets {at}"
+    },
+    {
+      "key": "session.head_ready_open",
+      "de": "Bereit, noch {n} offen",
+      "en": "Ready, {n} still open"
+    },
+    {
+      "key": "session.head_running",
+      "de": "Seit {elapsed}",
+      "en": "For {elapsed}"
+    },
+    {
+      "key": "session.head_show_request",
+      "de": "Ansehen",
+      "en": "Review"
+    },
+    {
+      "key": "session.head_state_of",
+      "de": "Projektstand",
+      "en": "Project state"
+    },
+    {
+      "key": "session.head_suggest",
+      "de": "Titel vorschlagen",
+      "en": "Suggest title"
+    },
+    {
+      "key": "session.head_tasks",
+      "de": "Aufgaben",
+      "en": "Tasks"
+    },
+    {
+      "key": "session.head_tight",
+      "de": "Wird knapp",
+      "en": "Running low"
+    },
+    {
+      "key": "session.head_tokens",
+      "de": "Tokens",
+      "en": "Tokens"
+    },
+    {
+      "key": "session.head_views_open",
+      "de": "Ansicht wechseln",
+      "en": "Switch view"
+    },
+    {
+      "key": "session.head_window",
+      "de": "Eigenes Fenster",
+      "en": "Own window"
+    },
+    {
+      "key": "session.head_window_5h",
+      "de": "5 Stunden",
+      "en": "5 hours"
+    },
+    {
+      "key": "session.head_window_7d",
+      "de": "Woche",
+      "en": "Week"
+    },
+    {
+      "key": "session.head_works_with",
+      "de": "Arbeitet mit",
+      "en": "Works with"
+    },
+    {
       "key": "session.hide_controls",
       "match": "Steuerung ausblenden",
       "de": "Steuerung ausblenden",
@@ -12502,24 +12731,6 @@
       "en": "M"
     },
     {
-      "key": "session.head_fold",
-      "match": "Kopfbereich einklappen",
-      "de": "Kopfbereich einklappen",
-      "en": "Collapse header"
-    },
-    {
-      "key": "session.head_unfold",
-      "match": "Kopfbereich aufklappen",
-      "de": "Kopfbereich aufklappen",
-      "en": "Expand header"
-    },
-    {
-      "key": "session.more_actions",
-      "match": "Weitere Aktionen",
-      "de": "Weitere Aktionen",
-      "en": "More actions"
-    },
-    {
       "key": "session.more_than_200_commits",
       "match": "Mehr als 200 Commits seit",
       "de": "Mehr als 200 Commits seit",
@@ -12606,15 +12817,6 @@
       "match": "Dieser Adapter setzt ohne natives Resume fort — Weitermachen sendet eine Fortsetzungsnachricht.",
       "de": "Dieser Adapter setzt ohne natives Resume fort — Weitermachen sendet eine Fortsetzungsnachricht.",
       "en": "This adapter continues without native resume — Continue sends a continuation message."
-    },
-    {
-      "key": "session.no_plan_suffix",
-      "match": " · ohne Plan kein Fortschritt messbar",
-      "de": " · ohne Plan kein Fortschritt messbar",
-      "en": " · without a plan no progress measurable",
-      "only": [
-        "SkillRecommendCard.tsx"
-      ]
     },
     {
       "key": "session.no_report",
@@ -12788,12 +12990,6 @@
       "en": "— only the most recent are grouped."
     },
     {
-      "key": "session.open_activity",
-      "match": "offene Aktivität",
-      "de": "offene Aktivität",
-      "en": "open activity"
-    },
-    {
       "key": "session.open_driver_chat",
       "match": "Treiber-Chat öffnen",
       "de": "Treiber-Chat öffnen",
@@ -12892,11 +13088,6 @@
       "key": "session.cost_short",
       "de": "{cost} $",
       "en": "${cost}"
-    },
-    {
-      "key": "session.danger",
-      "de": "Gefahr",
-      "en": "Danger"
     },
     {
       "key": "session.pause",
@@ -13219,20 +13410,9 @@
       "en": "Review notes"
     },
     {
-      "key": "session.run_details_hint",
-      "de": "Lauf, Kontext und Tokens ein- und ausklappen",
-      "en": "Toggle run, context and token details"
-    },
-    {
       "key": "session.running_short",
       "de": "seit {elapsed}",
       "en": "running {elapsed}"
-    },
-    {
-      "key": "session.running_since",
-      "match": "läuft seit",
-      "de": "läuft seit",
-      "en": "running since"
     },
     {
       "key": "session.runs_in_own_window",
@@ -13737,6 +13917,11 @@
       ]
     },
     {
+      "key": "session.steer_word",
+      "de": "lenken",
+      "en": "steer"
+    },
+    {
       "key": "session.stop",
       "match": "Stop",
       "de": "Stop",
@@ -14029,16 +14214,6 @@
       "key": "session.tool_image_show",
       "de": "Vorschau laden",
       "en": "Load preview"
-    },
-    {
-      "key": "session.turn_median",
-      "match": "` · Zug hier meist ${formatMinutes(progress.medianTurnMs)} (${progress.turnCount} gelaufen)`",
-      "de": " · Zug hier meist {med} ({count} gelaufen)",
-      "en": " · typically {med} per turn here ({count} run)",
-      "params": {
-        "formatMinutes(progress.medianTurnMs)": "med",
-        "progress.turnCount": "count"
-      }
     },
     {
       "key": "session.turn_median_short",
@@ -20664,6 +20839,86 @@
       "key": "team.since",
       "de": "Seit",
       "en": "Since"
+    },
+    {
+      "key": "chat.history_archived",
+      "de": "Abgelegte Gespräche",
+      "en": "Archived chats"
+    },
+    {
+      "key": "chat.status_compacting",
+      "de": "Zusammenfassung wird erstellt …",
+      "en": "Summarizing the conversation …"
+    },
+    {
+      "key": "chat.status_seconds",
+      "de": "seit {n} Sekunden",
+      "en": "for {n} seconds"
+    },
+    {
+      "key": "chat.status_minutes",
+      "de": "seit {n} Minuten",
+      "en": "for {n} minutes"
+    },
+    {
+      "key": "chat.status_still_seconds",
+      "de": "noch ca. {n} Sekunden",
+      "en": "about {n} seconds left"
+    },
+    {
+      "key": "chat.status_still_minutes",
+      "de": "noch ca. {n} Minuten",
+      "en": "about {n} minutes left"
+    },
+    {
+      "key": "chat.status_over",
+      "de": "dauert etwas länger als üblich",
+      "en": "taking longer than usual"
+    },
+    {
+      "key": "chat.effort",
+      "de": "Denkaufwand",
+      "en": "Thinking effort"
+    },
+    {
+      "key": "chat.effort_default",
+      "de": "Standard des Modells",
+      "en": "Model default"
+    },
+    {
+      "key": "chat.effort_none",
+      "de": "ohne",
+      "en": "off"
+    },
+    {
+      "key": "chat.effort_low",
+      "de": "wenig",
+      "en": "low"
+    },
+    {
+      "key": "chat.effort_medium",
+      "de": "mittel",
+      "en": "medium"
+    },
+    {
+      "key": "chat.effort_high",
+      "de": "hoch",
+      "en": "high"
+    },
+    {
+      "key": "chat.effort_xhigh",
+      "de": "sehr hoch",
+      "en": "very high"
+    },
+    {
+      "key": "chat.effort_max",
+      "de": "höchster",
+      "en": "maximum"
+    },
+    {
+      "key": "chat.effort_hint",
+      "de": "Gilt ab dem nächsten Antwortzug dieses Gesprächs.",
+      "en": "Applies from the next answer of this conversation."
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "../support/fixtures.ts";
+import { expect, test, openHead, closeHead } from "../support/fixtures.ts";
 import { repoRoot, type TestHub } from "../support/hub.ts";
 import { standIn } from "../support/stand-in.ts";
 
@@ -74,7 +74,10 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
     await app.getByRole("button", { name: "Starten" }).click();
     await expect(app).toHaveURL(/#\/sessions\//, { timeout: 15_000 });
     const id = app.url().split("/sessions/")[1]!.split(/[?#]/)[0]!;
-    const badge = app.locator(".session-top-meta .loop-badge");
+    const badge = async (text: string) => {
+      await expect((await openHead(app)).locator(".loop-badge")).toHaveText(text);
+      await closeHead(app);
+    };
     const live = app.getByTestId("loop-live");
 
     // Zug 1 läuft: Nummer, Limit, laufende Uhr und der Grund, warum noch keine Aufgabe da ist.
@@ -85,10 +88,10 @@ test.describe("Ralph im Hub (EPIC-P54)", () => {
 
     // Pause mitten im Zug: sofort sichtbar — nicht erst, wenn der Zug endet.
     await app.getByRole("button", { name: "Pausieren" }).click();
-    await expect(badge).toHaveText("Loop · ralph-hub · pausiert");
+    await badge("Loop · ralph-hub · pausiert");
     await expect(live).toContainText("Der laufende Zug endet noch");
     await app.getByRole("button", { name: "Weiter" }).click();
-    await expect(badge).toHaveText("Loop · ralph-hub");
+    await badge("Loop · ralph-hub");
     await expect(app.getByRole("button", { name: "Pausieren" })).toBeVisible();
 
     // Der Lauf geht weiter: nach dem Zug-Ende die Review, dann wartet er auf die Abnahme.

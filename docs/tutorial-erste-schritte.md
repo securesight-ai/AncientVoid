@@ -171,6 +171,20 @@ Mit **Stop** beendest du den Lauf.
 Geschafft. Der Übungsagent verlangt keine Freigaben; das siehst du erst mit
 einem echten Agenten (Schritt „Weiter“).
 
+### Was die Chat-Fläche dabei zeigt
+
+- **Weiterfragen**: Unter einer fertigen Antwort stehen drei Vorschläge, so formuliert,
+  wie du sie selbst schreiben würdest. Ein Tipfen sendet den Vorschlag; ein schon
+  getippter Text bleibt in der Eingabe stehen. Passt zu einer Antwort nichts, bleiben die
+  Knöpfe weg — es gibt sie nicht als Lückenfüller.
+- **Verlauf und Ablage**: Die Leiste links zeigt deine Gespräche dieses Arbeitsplatzes.
+  Abgelegte Gespräche stehen darunter eingeklappt („Abgelegte Gespräche · 3“) — auch sie
+  kannst du von dort löschen. Am ✕ einer Zeile fragt die Fläche nach; erst das zweite
+  Tipfen löscht.
+- **Mikrofon**: Beim Senden endet die Aufnahme. Kommt die Erkennung zu spät, wandert der
+  Satz mit einem Hinweis zurück in die Eingabe und wird **nie** von selbst abgeschickt.
+  Ein ✕ am Mikrofon-Knopf bricht die Aufnahme ab, ohne etwas zu senden.
+
 **Zurück auf dem Handy.** Der Zurück-Knopf der Browser-Leiste oder die
 Handy-Wischgeste führt über die Seiten zurück, die du wirklich besucht
 hast: aus einer Sitzung zurück in die Übersicht, von dort zurück auf die

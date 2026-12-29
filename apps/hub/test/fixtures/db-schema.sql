@@ -7,6 +7,7 @@
 CREATE INDEX idx_approvals_session ON approvals(session_id);
 CREATE INDEX idx_approvals_status ON approvals(status);
 CREATE INDEX idx_checkout_tenants_session ON checkout_tenants (session_id);
+CREATE INDEX idx_compaction_runs_pair ON compaction_runs (harness, model, started_at DESC);
 CREATE INDEX idx_operations_state ON operations(state);
 CREATE INDEX idx_sessions_adapter ON sessions(adapter);
 CREATE INDEX idx_sessions_status ON sessions(status);
@@ -26,6 +27,7 @@ CREATE TABLE approvals ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, class TE
 CREATE TABLE attachments ( id TEXT PRIMARY KEY, name TEXT NOT NULL, mime_type TEXT NOT NULL, bytes INTEGER NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL, extraction TEXT NOT NULL , origin TEXT, session_id TEXT, source_path TEXT);
 CREATE TABLE checkout_leases ( checkout_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, generation INTEGER NOT NULL, acquired_at TEXT NOT NULL );
 CREATE TABLE checkout_tenants ( checkout_id TEXT NOT NULL, session_id TEXT NOT NULL, acquired_at TEXT NOT NULL, PRIMARY KEY (checkout_id, session_id) );
+CREATE TABLE compaction_runs ( session_id TEXT NOT NULL, started_at TEXT NOT NULL, harness TEXT NOT NULL, adapter TEXT NOT NULL DEFAULT '', model TEXT NOT NULL, seconds REAL NOT NULL, ok INTEGER NOT NULL, recorded_at TEXT NOT NULL, UNIQUE (session_id, started_at) );
 CREATE TABLE config ( key TEXT PRIMARY KEY, value TEXT NOT NULL );
 CREATE TABLE desktop_actions ( id TEXT PRIMARY KEY, companion TEXT NOT NULL, created_at TEXT NOT NULL, state TEXT NOT NULL, text TEXT );
 CREATE TABLE device_tokens ( token_hash TEXT PRIMARY KEY, label TEXT NOT NULL, created_at TEXT NOT NULL, last_used_at TEXT , capabilities TEXT);
