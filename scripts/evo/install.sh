@@ -35,7 +35,7 @@ node --input-type=module -e '
     test -s "$dir/model.json" || { echo "Modelkarte fehlt: $dir" >&2; exit 1; }
     test -z "$(find "$dir" -xtype l -print -quit)" || { echo "Toter Symlink in $dir" >&2; exit 1; }
   done'
-tar cf - catalog.mjs server.mjs pool.mjs kfd.mjs ancientvoid-models.service | av-zugang ssh evo '
+tar cf - catalog.mjs server.mjs pool.mjs kfd.mjs toolname.mjs ancientvoid-models.service | av-zugang ssh evo '
   set -e
   mkdir -p ~/.local/lib/ancientvoid-models ~/.config/systemd/user
   cd ~/.local/lib/ancientvoid-models

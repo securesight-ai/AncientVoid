@@ -8,6 +8,17 @@ und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollou
 geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
 Netz-Daten der Peers in der Oberfläche, Netz-Umbau mit „Fehler analysieren“-Modal.
 
+## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
+
+Muse Glimmer schrieb den Werkzeugnamen mit Namensraum (`bash.bash`, je nach Prompt 8 von 8), pi kannte
+ihn nicht, und jede Session stoppte am ersten Aufruf. Der Pool löst den Namen jetzt an der
+Werkzeugliste der Anfrage auf und schreibt `evo rename` ins Journal (Issue #1989). Der Pool auf dem
+Evo läuft mit dem Fix: 8 von 8 `bash`, pi führt `bash` und `read` aus. Der Zugang `evo` stand am
+29.12.2026 wieder (`av-zugang check evo` OK, 00:31 Uhr); `evo-securesight` und `evo-qwen` sind nicht
+neu geprüft. Offen: Die Brücke auf dem Hub-Rechner steht noch auf dem 26.12.2026 —
+`bash scripts/evo/install.sh` holt sie auf main. Die zwei betroffenen Sessions neu starten statt
+fortsetzen: Ihre Historie enthält die Fehlaufrufe.
+
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 
 Chat-Sitzungen (Adapter und Projekt aus `chat` in `hub.config.json`) bekommen keinen
