@@ -11,6 +11,7 @@ import type { ChatAnswer, ChatEntry, ChatQuestion } from "../domain/transcript.t
 import { attachmentLabel } from "../domain/attachments.ts";
 import { shownTime } from "./moment.ts";
 import type { ChatReadProblem, ChatReadView } from "../application/use-chat-read.ts";
+import { AttachmentChip } from "./AttachmentChip.tsx";
 import { ChatFileCards } from "./ChatFiles.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
 
@@ -43,6 +44,9 @@ export interface ChatThreadProps {
   onFollowUp(prompt: string): void;
   onStop(): void;
   onSources(): void;
+  /** Ein Anhang der Frage: Adresse zum Öffnen und Bild für die Vorschau. */
+  attachmentHref: (attachmentId: string) => string;
+  attachmentSrc?: (attachmentId: string) => Promise<string | null>;
   /** Dateien und Bilder der eigenen Unterhaltung — Pfade in der Antwort werden lebendig. */
   links: ((files: readonly ChatFile[]) => FileLinkContext) | null;
   saving: ChatFilesView;
@@ -190,21 +194,26 @@ function Answer({
         </details>
       ) : null}
       {(answer.suggestions.length > 0 || followUps.length > 0) && (
-        <div class="chat-followups">
+        <div class="chat-followups" role="group" aria-label={tChat("chat.followups_label")}>
+          <span class="chat-followups-label">{tChat("chat.followups_label")}</span>
           {/* Die eigenen Vorschläge des Modells passen zum Gesagten; die festen Knöpfe sind der
               Ausweich, wenn das Modell keine gesetzt hat. */}
-          {answer.suggestions.map((suggestion) => (
-            <button class="chat-followup" type="button" onClick={() => onFollowUp(suggestion)} key={suggestion}>
-              {suggestion}
-            </button>
-          ))}
-          {answer.suggestions.length === 0
-            ? followUps.map((id) => (
-                <button class="chat-followup" type="button" onClick={() => onFollowUp(tChatDynamic(`chat.fu_${id}`))} key={id}>
-                  {tChatDynamic(`chat.fu_${id}`)}
-                </button>
-              ))
-            : null}
+          <span class="chat-followups-zeile">
+            {answer.suggestions.map((suggestion) => (
+              <button class="chat-followup" type="button" onClick={() => onFollowUp(suggestion)} key={suggestion}>
+                <span class="chat-followup-text">{suggestion}</span>
+                <span class="chat-followup-pfeil" aria-hidden="true" />
+              </button>
+            ))}
+            {answer.suggestions.length === 0
+              ? followUps.map((id) => (
+                  <button class="chat-followup" type="button" onClick={() => onFollowUp(tChatDynamic(`chat.fu_${id}`))} key={id}>
+                    <span class="chat-followup-text">{tChatDynamic(`chat.fu_${id}`)}</span>
+                    <span class="chat-followup-pfeil" aria-hidden="true" />
+                  </button>
+                ))
+              : null}
+          </span>
         </div>
       )}
     </div>
@@ -225,7 +234,7 @@ export function ChatThread(props: ChatThreadProps) {
             {entry.attachments.length > 0 && (
               <div class="chat-chips">
                 {entry.attachments.map((chip) => (
-                  <Chip key={chip.id} chip={chip} />
+                  <AttachmentChip key={chip.id} chip={chip} href={props.attachmentHref(chip.id)} src={props.attachmentSrc} />
                 ))}
               </div>
             )}

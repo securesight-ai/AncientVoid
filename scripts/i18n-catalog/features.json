@@ -2,6 +2,11 @@
   "area": "features",
   "entries": [
     {
+      "key": "chat.followups_label",
+      "de": "Passt dazu",
+      "en": "Good follow-ups"
+    },
+    {
       "key": "notifications.all_groups",
       "de": "Alle · {n}",
       "en": "All · {n}"

@@ -7,6 +7,7 @@ import { useCardDialog } from "./use-card-dialog.ts";
 import { compareByActivity, sessionsForOverview } from "./session-list.ts";
 import { leavesEmptyArchive } from "../domain/archive-view.ts";
 import { compareQueue, pendingFor, quietOpen, SECTION_ORDER, SECTION_TITLE, sectionOf, type Section } from "./queue.ts";
+import { applyOrder, movedOrder } from "../domain/manual-order.ts";
 import { totalCostText } from "../domain/metrics.ts";
 import { projectName } from "../domain/project-name.ts";
 import { filterWithHits, hitKey, hitsBySession, type ContentHit } from "../domain/content-hits.ts";
@@ -26,8 +27,8 @@ export const OVERVIEW_VIEW_TITLE: Record<(typeof OVERVIEW_VIEWS)[number], string
   hosts: t("common.hosts"),
 };
 
-function section(display: OverviewDisplay, seen: OverviewShell["seen"], s: OverviewSession): Section {
-  return sectionOf(display, s, seen.isUnseen(seen.key(s.hostId ?? "", s.id), s.lastSeq));
+function section(display: OverviewDisplay, seen: OverviewShell["seen"], s: OverviewSession, chatProject: string | null): Section {
+  return sectionOf(display, s, seen.isUnseen(seen.key(s.hostId ?? "", s.id), s.lastSeq), chatProject);
 }
 
 function sessionKey(seen: OverviewShell["seen"], s: OverviewSession): string {
@@ -174,38 +175,68 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     [sessions, override, deleted],
   );
   const cardDialog = useCardDialog(withOverride, deleted, (s) => sessionKey(overviewFrame.shell.seen, s));
+  // Der Ordner der Chat-Flaeche: Unterhaltungen darin bekommen ihre eigene Gruppe.
+  const chatProject = overviewFrame.chatProject?.() ?? null;
+
+  // Re-render when someone set a new order by dragging.
+  const [orderRevision, setOrderRevision] = useState(0);
   const visible = useMemo(() => {
     const base = sessionsForOverview(withOverride, showArchived)
       .filter((s) => (hostFilter ? (s.hostId ?? "local") === hostFilter : true))
       .filter((s) =>
         showArchived ||
         (statusFilter === "waiting"
-          ? section(overviewFrame.display, overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
+          ? section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject) === "braucht" /* i18n-ignore: Daten-Key */
           : statusFilter === "active"
-            ? section(overviewFrame.display, overviewFrame.shell.seen, s) === "aktiv" /* i18n-ignore: Daten-Key */ ||
-              section(overviewFrame.display, overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
+            ? section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject) === "aktiv" /* i18n-ignore: Daten-Key */ ||
+              section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject) === "braucht" /* i18n-ignore: Daten-Key */
             : true),
       );
     return filterWithHits(base, (x) => matchesSession(x, query.trim()), contentHits);
-  }, [withOverride, showArchived, query, statusFilter, hostFilter, contentHits, readRevision]);
+  }, [withOverride, showArchived, query, statusFilter, hostFilter, contentHits, readRevision, chatProject]);
   const sorted = useMemo(() => [...visible].sort(compareByActivity), [visible]);
   const selectedVisible = sorted.filter((s) => selected.has(sessionKey(overviewFrame.shell.seen, s)));
   const [decided, setDecided] = useState<Set<string>>(new Set());
   const open = useMemo(() => approvals.filter((a) => !decided.has(a.id)), [approvals, decided]);
   const sections = useMemo(() => {
-    const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], fertig: [], zuletzt: [] };
-    for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.display, overviewFrame.shell.seen, s)].push(s);
+    const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], chat: [], fertig: [], zuletzt: [] };
+    for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject)].push(s);
     out.braucht.sort(compareQueue((s) => (remoteHost(s.hostId) ? null : (pendingFor(open, s.id)?.timeoutAt ?? null))));
+    // A hand-made order (drag and drop) wins in the chat group; see domain/manual-order.ts.
+    out.chat = applyOrder(out.chat, overviewFrame.prefs.sessionOrder?.("chat") ?? [], (x) => sessionKey(overviewFrame.shell.seen, x));
     return out;
-  }, [sorted, showArchived, open]);
+  }, [sorted, showArchived, open, chatProject, orderRevision]);
+
+  const moveSessionWithin = (key: Section, gezogen: string, ziel: string) => {
+    const stellen = sections[key].map((x) => sessionKey(overviewFrame.shell.seen, x));
+    const nachher = movedOrder(stellen, gezogen, ziel);
+    if (nachher.join("|") === stellen.join("|")) return;
+    overviewFrame.prefs.setSessionOrder?.(key, nachher);
+    setOrderRevision((n) => n + 1);
+  };
   const [quietChoice, setQuietChoiceState] = useState<boolean | null>(() => overviewFrame.prefs.quietChoice());
   const setQuietChoice = (open: boolean) => {
     overviewFrame.prefs.setQuietChoice(open);
     setQuietChoiceState(open);
   };
-  const counts = { braucht: sections.braucht.length, aktiv: sections.aktiv.length, pins: sections.pins.length, fertig: sections.fertig.length, zuletzt: sections.zuletzt.length };
+  const counts = SECTION_ORDER.reduce((alle, key) => ({ ...alle, [key]: sections[key].length }), {} as Record<Section, number>);
   const quietShown = quietOpen(quietChoice ?? (embedded ? true : null), counts, showArchived || query.trim() !== "" || hostFilter !== null || statusFilter === "recent");
   const [collapsed, setCollapsed] = useState(() => new Set(SECTION_ORDER.filter((key) => !overviewFrame.prefs.sectionOpen(key))));
+  // Die Gruppenreihenfolge: gespeichert, fehlende Gruppen hinten an, unbekannte vorn weg.
+  const [sectionOrder, setSectionOrderState] = useState<Section[]>(() => {
+    const gespeichert = overviewFrame.prefs.sectionOrder?.() ?? [];
+    const bekannte = SECTION_ORDER.filter((key) => gespeichert.includes(key));
+    return [...bekannte, ...SECTION_ORDER.filter((key) => !bekannte.includes(key))];
+  });
+  const moveSection = (key: Section, richtung: -1 | 1) => {
+    const aktuell = sectionOrder.indexOf(key);
+    const ziel = aktuell + richtung;
+    if (aktuell === -1 || ziel < 0 || ziel >= sectionOrder.length) return;
+    const nachste = [...sectionOrder];
+    [nachste[aktuell], nachste[ziel]] = [nachste[ziel]!, nachste[aktuell]!];
+    setSectionOrderState(nachste);
+    overviewFrame.prefs.setSectionOrder?.(nachste);
+  };
   const foldedSection = (key: Section) => !showArchived && !query.trim() && (key === "zuletzt" ? !quietShown : collapsed.has(key));
   const toggleSection = (key: Section) => {
     if (key === "zuletzt") return setQuietChoice(!quietShown);
@@ -337,6 +368,9 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     setQuietChoice,
     counts,
     foldedSection,
+    sectionOrder,
+    moveSection,
+    moveSessionWithin,
     toggleSection,
     moved,
     todayCost,

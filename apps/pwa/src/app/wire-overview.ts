@@ -41,6 +41,23 @@ export type WireOverviewOpts = {
 };
 
 /** Einmal aus wirePwaFrame; liefert die Übersicht (Dashboard, Statusfilter). */
+/** Der Ordner der Chat-Flaeche: einmal geholt, dann behalten; ein Fehlversuch wird erneut versucht. */
+let chatOrdner: string | null | undefined;
+function chatProject(): string | null {
+  if (chatOrdner === undefined) {
+    void appHttp
+      .api<{ project: string }>("/api/chat/profile")
+      .then((profil) => {
+        chatOrdner = profil.project;
+      })
+      .catch(() => {
+        chatOrdner = undefined;
+      });
+    return null;
+  }
+  return chatOrdner;
+}
+
 export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
   return createOverviewFeature({
     api: createOverviewHttpClient(appHttp),
@@ -78,6 +95,7 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
     },
     display: sessionDisplay,
     frame: {
+      chatProject,
       renderSkillSuggestions: opts.renderSkillSuggestions,
       useOpenWindows: usePanelWindows,
       useSessionsElsewhere,

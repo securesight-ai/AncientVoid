@@ -513,3 +513,8 @@ a[href] {
   border-radius: 6px;
   font-size: var(--text-xs);
 }
+
+/* Die eigene Reihenfolge der Gruppen: zwei kleine Knöpfe am Gruppennamen. */
+.section-move { margin-left: auto; display: inline-flex; gap: 4px; }
+.section-move button { min-width: 26px; padding: 0 6px; font-size: 13px; line-height: 1.4; }
+

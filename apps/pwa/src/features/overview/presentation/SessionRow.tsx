@@ -37,7 +37,10 @@ export function SessionRow({
   onDialog,
   hit,
   selection,
+  ziehen,
 }: {
+  /** Ziehen und Loslassen in einer Gruppe, die das erlaubt (Chat-Gruppe der Übersicht). */
+  ziehen?: Record<string, unknown>;
   inWindow: boolean;
   tileNo: number | undefined;
   /** EPIC-P128 T128.18: liegt auf einem anderen Bildschirm; Wählen tauscht sie hierher. */
@@ -112,6 +115,7 @@ export function SessionRow({
   ];
   return (
     <div
+      {...ziehen}
       ref={cardRef}
       class={`card session-card ${glow}${unseen ? " unseen" : ""}${isLast ? " last-active" : ""}${moved ? " mv-wander" : ""}${actionsOpen ? " actions-open" : ""}`}
       aria-current={isLast ? "true" : undefined}

@@ -267,6 +267,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             }}
             onSources={() => setSheet("sources")}
             links={openSession === null ? null : (files) => chatFileLinks(openSession, ports.files, files, saving, image.show)}
+            attachmentHref={(id) => `#/sessions/${openSession ?? ""}/anhang/${id}`}
+            attachmentSrc={openSession === null ? undefined : (id) => ports.files.attachmentUrl(id)}
             saving={saving}
             onStop={() => void ports.conversation.stop()}
             copiedSeq={copy.copiedSeq}
