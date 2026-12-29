@@ -14,6 +14,7 @@ import type { ChatReadProblem, ChatReadView } from "../application/use-chat-read
 import { AttachmentChip } from "./AttachmentChip.tsx";
 import { ChatFileCards } from "./ChatFiles.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { ChatStatusText } from "./ChatStatusText.tsx";
 import { splitFollowUpLine } from "../domain/followup-line.ts";
 
 function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {
@@ -35,6 +36,8 @@ export interface ChatThreadProps {
   /** Der Teiltext, der gerade schon feststeht — die wachsende Antwort. */
   live: ChatLive;
   status: ChatStatusId;
+  /** Seit wann die Zusammenfassung läuft; `null`, wenn gerade keine läuft. */
+  compactingSince?: string | null;
   busy: boolean;
   loading: boolean;
   sources: ChatSource[];
@@ -222,7 +225,7 @@ function Answer({
 }
 
 export function ChatThread(props: ChatThreadProps) {
-  const { entries, pending, live, status, busy, loading, sources, followUps, canInterrupt, why } = props;
+  const { entries, pending, live, status, compactingSince, busy, loading, sources, followUps, canInterrupt, why } = props;
   let lastAnswer = -1;
   for (let i = 0; i < entries.length; i += 1) if (entries[i]?.kind === "answer") lastAnswer = i;
   return (
@@ -281,7 +284,7 @@ export function ChatThread(props: ChatThreadProps) {
             {live.text !== "" ? null : loading ? (
               <span>{tChat("chat.loading")}</span>
             ) : (
-              <span>{tChatDynamic(`chat.status_${status}`)}</span>
+              <ChatStatusText status={status} seit={compactingSince ?? null} />
             )}
             {busy && canInterrupt && (
               <button class="chat-stop" type="button" onClick={() => props.onStop()}>

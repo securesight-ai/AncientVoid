@@ -224,6 +224,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             pending={state.pending}
             live={state.live}
             status={state.status}
+          compactingSince={state.compactingSince}
             busy={isBusy(state.status)}
             loading={state.loading}
             sources={ready?.sources ?? []}
