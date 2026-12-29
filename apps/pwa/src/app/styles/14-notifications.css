@@ -162,7 +162,8 @@
    * (ui-sheet--modal): Rand, Ecke und Schatten aus einem Vokabular. */
   width: min(420px, calc(100vw / var(--ui-zoom) - 24px));
   max-height: min(70vh, calc(100dvh / var(--ui-zoom) - env(safe-area-inset-top) - 68px));
-  overflow-y: auto;
+  /* Nutzerwunsch 29.12.2026: nie ein waagrechter Rollbalken — Inhalte brechen um. */
+  overflow: hidden auto;
   overscroll-behavior: contain;
   background: var(--bg-elev);
   border: 1px solid var(--border);
@@ -250,6 +251,8 @@
 .notif-item {
   display: grid;
   gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   text-align: left;
   background: var(--bg);
   border: 1px solid var(--bg-chip);
@@ -266,6 +269,7 @@
 .notif-item-main {
   display: grid;
   gap: 2px;
+  min-width: 0;
   text-align: left;
   background: none;
   border: none;
@@ -474,9 +478,9 @@ a[href] {
   margin: 0;
   padding: 0;
 }
-.notif-analysis { font-size: var(--text-sm); overflow-wrap: anywhere; }
+.notif-analysis { font-size: var(--text-sm); overflow-wrap: anywhere; min-width: 0; }
 .notif-analysis summary { padding-block: 8px; cursor: pointer; color: var(--accent); }
-.notif-analysis textarea { width: 100%; margin-top: 6px; font: inherit; }
+.notif-analysis textarea { width: 100%; max-width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; }
 .notif-analysis > .package-finding {
   border-top: 1px solid var(--bg-chip);
   padding-block: 12px 4px;
@@ -513,8 +517,4 @@ a[href] {
   border-radius: 6px;
   font-size: var(--text-xs);
 }
-
-/* Die eigene Reihenfolge der Gruppen: zwei kleine Knöpfe am Gruppennamen. */
-.section-move { margin-left: auto; display: inline-flex; gap: 4px; }
-.section-move button { min-width: 26px; padding: 0 6px; font-size: 13px; line-height: 1.4; }
 

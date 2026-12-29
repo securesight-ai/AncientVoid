@@ -100,10 +100,15 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       const bar = bellRef.current?.closest(".topbar")?.getBoundingClientRect();
       const rect = bar ?? bellRef.current?.getBoundingClientRect();
       if (rect) {
-        const width = Math.min(rect.width / zoom, window.innerWidth / zoom - 16);
+        // Nutzerfund 29.12.2026 (sim/P0062 V2): eine schmale Listenspalte
+        // (Tablet ~200 px) quetschte das Panel bis zur Unlesbarkeit. Mindestens
+        // 360 px, höchstens 420 px und nie über den Bildschirmrand hinaus.
+        const viewport = window.innerWidth / zoom;
+        const width = Math.min(Math.max(rect.width / zoom, 360), 420, viewport - 16);
+        const left = Math.min(Math.max(8, rect.left / zoom), viewport - 8 - width);
         setPanelPos({
           top: `${Math.round(rect.bottom / zoom + 8)}px`,
-          left: `${Math.max(8, Math.round(rect.left / zoom))}px`,
+          left: `${Math.round(Math.max(8, left))}px`,
           width: `${Math.round(width)}px`,
         });
       }
