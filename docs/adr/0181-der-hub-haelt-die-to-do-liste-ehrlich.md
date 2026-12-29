@@ -25,6 +25,10 @@ mit einer Prüfung vor dem Aufhören. Diese Wege stecken dort in der jeweiligen 
 4. **Der Hub ändert die Liste nie selbst** und rät keinen Fortschritt (ADR-0174). Ob ein Punkt wirklich fertig ist, weiß er nicht.
 5. **Die Karte bekommt den Stand vom Hub** (`planProgress` in der Sitzungsliste) und zeigt ihn, solange etwas offen ist. Die
    Leiste in der Session bleibt offen oder zu, wie der Mensch sie zuletzt gelassen hat.
+6. **Kein offener Punkt verschwindet still** (Nachtrag 29.12.2026, P0050 V3). Nennt eine Meldung über `hubctl plan` nur bekannte
+   Punkte, bleiben die übrigen stehen. Bringt sie neue mit und lässt offene weg, gilt sie nicht, und die Antwort nennt die
+   fehlenden; mit `[-]` streicht der Agent einen Punkt ausdrücklich. Eigene Aufgaben-Werkzeuge kann der Hub nicht abweisen: Dort
+   nennt er die verlorenen Punkte einmal im laufenden Zug, nur bei Adaptern mit `midTurnInput`.
 
 ## Verworfen
 

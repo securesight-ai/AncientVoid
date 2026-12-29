@@ -120,11 +120,19 @@ it("führt Vorschläge für einen Zugang: lesen, von einem Agenten annehmen, abl
     expect((await app.inject({ method: "GET", url: accessProposalsPath })).statusCode).toBe(401);
     expect((await app.inject({ method: "POST", url: accessProposalsPath, payload: { sessionId: record.id, proposal: github } })).statusCode).toBe(401);
 
+    const own = { authorization: `Bearer ${tokens.issue("reporter:" + record.id).token}` };
+    const submission = { method: "POST" as const, headers: own, url: `/api/sessions/${record.id}/access-proposal`, payload: github };
+    expect((await app.inject({ ...submission, headers: { authorization: `Bearer ${tokens.issue("fleet:other").token}` } })).statusCode).toBe(403);
+    expect((await app.inject({ ...submission, url: "/api/sessions/fremd/access-proposal" })).statusCode).toBe(403);
+    expect((await app.inject({ ...submission, payload: { ...github, sessionId: "fremd" } })).statusCode).toBe(400);
+    expect((await app.inject({ method: "GET", headers: own, url: accessProposalsPath })).statusCode).toBe(403);
     const created = await app.inject(post({ sessionId: record.id, proposal: github }));
     expect(created.statusCode).toBe(200);
     const answer = AccessProposalCreateResult.parse(created.json());
     expect(answer).toMatchObject({ ok: true, created: true, record: { state: "open", origin: "agent", secret: "GITHUB_API_TOKEN", check: "/repos", sessions: [record.id] } });
     expect((await app.inject(post({ sessionId: record.id, proposal: github }))).json()).toMatchObject({ ok: true, created: false, record: { repeats: 2, state: "open" } });
+
+    expect((await app.inject(submission)).json()).toEqual({ created: false, state: "open" });
 
     // Was kein Vorschlag ist, kommt nicht an: ohne Grund, mit einem Wert, mit klarem HTTP, für eine Session, die es nicht gibt.
     const refusedCases: [object, number, string][] = [
@@ -150,7 +158,7 @@ it("führt Vorschläge für einen Zugang: lesen, von einem Agenten annehmen, abl
     await expect.poll(async () => (await store.replay(record.id)).some((event) => event.payload.kind === "access.proposal")).toBe(true);
     const list = await app.inject({ method: "GET", url: accessProposalsPath, headers });
     expect(list.statusCode).toBe(200);
-    expect(list.json()).toMatchObject([{ id: answer.record.id, state: "open", repeats: 2, name: "github-api", target: "https://api.github.com" }]);
+    expect(list.json()).toMatchObject([{ id: answer.record.id, state: "open", repeats: 3, name: "github-api", target: "https://api.github.com" }]);
     expect(list.body).not.toContain("Geheim-4711");
 
     const reject = { method: "POST" as const, headers, url: accessProposalRejectPath(answer.record.id) };

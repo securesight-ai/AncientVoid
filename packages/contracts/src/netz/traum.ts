@@ -51,3 +51,31 @@ export const NetzTraeumeReport = z.object({
     .max(100),
 });
 export type NetzTraeumeReport = z.infer<typeof NetzTraeumeReport>;
+
+export const paketCheckPath = "/api/netz/traum/pakete";
+export const paketRepo = "securesight-ai/AncientVoid";
+const optionen = z.object({
+  enabled: z.boolean(),
+  stunde: z.number().int().min(0).max(23),
+  quelle: z.enum(["lokal", "osv"]),
+  modell: z.string().max(100).regex(/^[a-zA-Z0-9._:/-]*$/),
+});
+export const PaketCheck = optionen.extend({
+  datum: z.string().nullable(),
+  checkedAt: z.string().nullable(),
+  failed: z.boolean(),
+  issues: z.array(z.object({
+    id: z.string(), paket: z.string(), hinweis: z.string(), seit: z.string(),
+    entscheidung: z.union([z.literal("nein"), z.literal("unklar"), z.number().int().positive()]).optional(),
+  })),
+  erklaerung: z.string().optional(),
+});
+export type PaketCheck = z.infer<typeof PaketCheck>;
+export const PaketCheckUpdate = z.union([
+  optionen.partial().strict(),
+  z.object({ id: z.string(), seit: z.string(), ja: z.boolean() }).strict(),
+]);
+export type PaketCheckUpdate = z.infer<typeof PaketCheckUpdate>;
+export function paketTitel(issue: PaketCheck["issues"][number]): string {
+  return `npm: ${issue.paket} · ${issue.hinweis}`;
+}

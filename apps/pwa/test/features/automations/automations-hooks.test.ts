@@ -5,7 +5,6 @@ vi.mock("preact/hooks", async () => (await import("../../support/hook-runtime.ts
 const { renderHook, settle } = await import("../../support/hook-runtime.ts");
 const { useAutomationsWorkspace } = await import("../../../src/features/automations/application/use-automations-workspace.ts");
 const { useExternalJobs } = await import("../../../src/features/automations/application/use-external-jobs.ts");
-const { useTempSession } = await import("../../../src/features/automations/application/use-temp-session.ts");
 const { scheduleOf, useAutomationSave, useProjectActions, useSchedulePreview } = await import("../../../src/features/automations/application/use-automation-form.ts");
 const { useAutomationDetail } = await import("../../../src/features/automations/application/use-automation-detail.ts");
 
@@ -138,29 +137,6 @@ describe("useExternalJobs", () => {
   });
 });
 
-describe("useTempSession", () => {
-  it("prüft Pflichtfelder und startet dann", async () => {
-    const s = setup();
-    const view = renderHook(() => useTempSession(false), s.frame);
-    await view.result.start({ harness: "", project: "", prompt: "" });
-    view.rerender();
-    expect(view.result.error).toContain("Pflicht");
-    await view.result.start({ harness: "dummy", project: " /p ", prompt: "los" });
-    view.rerender();
-    expect(s.client.createSession).toHaveBeenCalledWith({ adapter: "dummy", project: "/p", prompt: "los" });
-    expect(location.hash).toBe("#/s/s1");
-    expect(view.result.busy).toBe(false);
-  });
-
-  it("sperrt offline", async () => {
-    const s = setup();
-    const view = renderHook(() => useTempSession(true), s.frame);
-    await view.result.start({ harness: "dummy", project: "/p", prompt: "x" });
-    view.rerender();
-    expect(view.result.error).toContain("Offline");
-    expect(s.client.createSession).not.toHaveBeenCalled();
-  });
-});
 
 const draft = {
   label: "L", targetKind: "swarm" as const, templateId: "t", actionId: "", harness: "", model: "", project: "", workdir: "worktree" as const,

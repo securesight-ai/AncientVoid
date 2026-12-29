@@ -64,7 +64,7 @@ export function createHubLauncher(deps: HubAutomationDeps, signal: AbortControll
       const source = deps.swarm?.store.get(id);
       if (!source || source.tasks.length === 0) return null;
       return SwarmStart.parse({ title: source.title, goal: source.goal, project: source.project, frame: source.frame,
-        plan: { tasks: source.tasks.map(t => ({ id: t.id, title: t.title, prompt: t.prompt, adapter: t.adapter, model: t.model, dependsOn: t.dependsOn })) } });
+        plan: { tasks: source.tasks.map(t => ({ id: t.id, phase: t.phase, skill: t.skill, title: t.title, prompt: t.prompt, adapter: t.adapter, model: t.model, dependsOn: t.dependsOn })) } });
     },
     async launch(definition, text, claimKey, kind) {
       try {

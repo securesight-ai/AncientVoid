@@ -164,7 +164,7 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
   // sind keine Absturzmeldung.
   if (event.type !== "system") return null;
   const exited = /process exited with code (\d+)/.exec(event.summary);
-  if (exited) {
+  if (exited && Number(exited[1]) > 0) {
     return { level: "error", title: `${where} · ${ctx.adapter} abgebrochen (Code ${exited[1]})`, detail: "Der Provider-Prozess endete mit einem Fehler. Details im Verlauf.", kind: "process.exit", messageKey: "notification.process_exit", params: { project: where, adapter: ctx.adapter, code: exited[1]! } };
   }
   return null;

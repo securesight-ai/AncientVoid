@@ -155,6 +155,7 @@ const LEAD =
   /^(?:(?:hallo|hi|hey|moin|servus)\b[,!.\s]*|(?:bitte|please)\s+|(?:kannst|könntest|würdest) du(?: mir)?(?: bitte)?\s+|(?:can|could|would) you(?: please)?\s+|ich (?:würde|möchte|will|brauche|hätte)(?: gern(?:e)?)?(?: bitte)?\s+|i(?:'d| would) like(?: you)? to\s+|mir sagen[,:\s]+|sagen[,:]\s+)/i;
 
 export interface SessionCreateOptions {
+  requireSkill?: boolean;
   workInProject?: boolean;
   /** EPIC-P97 T97.3: do not hold a start prompt containing a secret. */
   allowSecrets?: boolean;

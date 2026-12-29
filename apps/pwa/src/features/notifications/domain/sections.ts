@@ -31,6 +31,7 @@ export interface SectionItem {
  * Taxonomie wie der action-Glow, urgency.ts), dann Erfolge (Fertig), Rest. */
 export function sectionOf(n: SectionItem, pending: ReadonlySet<string>): SectionKey {
   if (n.level === "error") return "errors";
+  if (n.kind === "netz.pakete") return "questions";
   if (MAIN_SYNC_ACTION_KINDS.has(n.kind)) return "questions";
   if (APPROVAL_KINDS.has(n.kind) && pending.has(`${n.hostId ?? ""}#${n.sessionId}`)) return "questions";
   if (n.level === "success") return "done";

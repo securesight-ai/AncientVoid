@@ -1,4 +1,5 @@
 
+import { useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 
 import { remoteHost } from "../../../shared/session/host.ts";
@@ -30,6 +31,7 @@ import { useSessionFrame } from "../application/frame-context.ts";
 
 
 export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { open: boolean } }) {
+  const [editing, setEditing] = useState(false);
   const sessionFrame = useSessionFrame();
   const v = useViewModel();
   const {
@@ -61,7 +63,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
   const composerDa = showReply;
 
   return !tile?.only ? (
-    <div class="dock-stack" ref={dockRef}>
+    <div class="dock-stack" data-retract={showReply && !controlsFolded && !providerFailure && !agentQuestion && !reply && !replyAttachments.length ? "" : undefined} ref={dockRef}>
       <div class="chat-dock-head">
         {(activeTab === "chat" || activeTab === "verlauf") && (
           <ChatLevelSwitch
@@ -113,7 +115,16 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
         </div>
       )}
       {!controlsFolded && (showReply || status !== "stopped") && (
-        <div class="dock-actions">
+        <div
+          class="dock-actions"
+          data-editing={editing || undefined}
+          onFocusIn={event => {
+            if (event.target instanceof Element && event.target.matches(".composer-input")) setEditing(true);
+          }}
+          onFocusOut={event => {
+            if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setEditing(false);
+          }}
+        >
           {replyError && (
             <div class="reply-error">
               {replyError}

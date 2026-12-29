@@ -411,7 +411,7 @@ Entscheidungstore bleiben offen), Doku-Pflege.
 ### Übernommen aus EPIC-P103 (2026-12-04)
 
 - [ ] **T000.55 — P103 Rahmen A und Leitstand am Gerät.**
-  (Herkunft: [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md))
+  (Herkunft: [EPIC-P103](done/EPIC-P103-rahmen-a-leitstand.md))
   Handy, Tablet und PC: Handy-Dock Start · Dateibaum · ＋ · Terminal · Mehr
   (Nutzerentscheid 21.12.2026), Mehr-Sheet in den Gruppen Agenten ·
   Wissen · System · Konto (ohne Sessions-Knopf), Status-Pille geöffnet (Verbindung, Flotte, Freigaben, Glocke),

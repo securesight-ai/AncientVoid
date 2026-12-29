@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { useNotificationsFrame } from "../application/frame-context.ts";
 import { useNotificationFeed } from "../application/use-notification-feed.ts";
-import type { FleetNotification } from "../domain/merge.ts";
+import { groupNotifications, type FleetNotification } from "../domain/merge.ts";
 import { SECTION_KEYS, defaultExpanded, sectionOf, type SectionKey } from "../domain/sections.ts";
 import { urgencyOf } from "../domain/urgency.ts";
 import { NotificationPanel } from "./NotificationPanel.tsx";
@@ -66,13 +66,16 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
     });
   }, [open]);
 
-  const unread = items.filter((n) => n.id > (read[n.hostId ?? ""] ?? 0)).length;
+  const [beforeOpen, setBeforeOpen] = useState(read);
+  const groups = groupNotifications(items);
+  const rows = groups.map(group => group[0]!);
+  const unread = rows.filter((n) => n.id > (read[n.hostId ?? ""] ?? 0)).length;
 
   /** EPIC-P64 T64.2: höchste offene Dringlichkeit steuert den Glow der Glocke. */
   const urgency = urgencyOf(items, read, pendingApprovals);
 
   const sections: Record<SectionKey, FleetNotification[]> = { errors: [], questions: [], done: [], rest: [] };
-  for (const n of items) sections[sectionOf(n, pendingApprovals)].push(n);
+  for (const n of rows) sections[sectionOf(n, pendingApprovals)].push(n);
   const toggleSection = (key: SectionKey) =>
     setExpanded((prev) => {
       const next: Record<SectionKey, boolean> = { ...prev };
@@ -109,6 +112,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
     // Nutzerwunsch 2026-11-18: Einklapp-Vorgabe aus dem Ungesehenen ableiten —
     // zwingend vor dem Setzen der Read-Marks, danach wäre alles gesehen.
     setExpanded(defaultExpanded(items, read, pendingApprovals));
+    setBeforeOpen(read);
     const marks = { ...read };
     for (const n of items) marks[n.hostId ?? ""] = Math.max(marks[n.hostId ?? ""] ?? 0, n.id);
     notificationsFrame.marks.save(marks);
@@ -144,7 +148,9 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       {open && <div class="notif-backdrop window-backdrop" aria-hidden="true" onClick={closePanel} />}
       {open && (
         <NotificationPanel
-          items={items}
+          items={rows}
+          counts={new Map(groups.map(group => [group[0]!.key, group.length]))}
+          fresh={new Set(rows.filter(n => n.id > (beforeOpen[n.hostId ?? ""] ?? 0)).map(n => n.key))}
           sections={sections}
           expanded={expanded}
           corner={corner}

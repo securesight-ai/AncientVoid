@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { accessInventoryPath, accessPath, accessProposalsPath, accessScanPath, AccessProposalCreate } from "@ancientvoid/contracts";
+import { accessInventoryPath, accessPath, accessProposalsPath, accessScanPath, AccessProposalInput, AccessProposalCreate } from "@ancientvoid/contracts";
 import type { AccessInventorySource, AccessProposalsSource, AccessStateSource } from "../application/ports.ts";
 
 /** Without the file or the watch, its routes answer 501. */
@@ -33,6 +33,15 @@ export function registerAccessRoutes(app: FastifyInstance, { file, watch, propos
   app.get(accessProposalsPath, async (_req, reply) => {
     if (!proposals) return reply.code(501).send({ error: "access proposals not configured" });
     return proposals.list();
+  });
+  // Session-ID ausschließlich aus dem vom Reporter geprüften Pfad. Keine fremden Kartendaten zurückgeben.
+  app.post<{ Params: { sessionId: string } }>("/api/sessions/:sessionId/access-proposal", async (req, reply) => {
+    const input = AccessProposalInput.safeParse(req.body);
+    if (!input.success) return reply.code(400).send({ error: "invalid_proposal" });
+    if (!proposals?.entryReady()) return reply.code(400).send({ error: "entry_not_ready" });
+    if (!sessionExists(req.params.sessionId)) return reply.code(404).send({ error: "session_not_found" });
+    const { created, record } = await proposals.propose(req.params.sessionId, input.data);
+    return { created, state: record.state };
   });
   app.post(accessProposalsPath, async (req, reply) => {
     if (!proposals) return reply.code(501).send({ error: "access proposals not configured" });

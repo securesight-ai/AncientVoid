@@ -4,6 +4,7 @@
 import {
   compactionSettingsPath,
   promptEnhancerSettingsPath,
+  paketCheckPath, type PaketCheck,
   sessionRulesSettingsPath,
   type CompactionSettings,
   type EndpointEntryView,
@@ -107,6 +108,8 @@ export function createSettingsHttpClient({ api, token }: Http): SettingsClient {
       api<CompactionSettings>(compactionSettingsPath, { method: "PUT", body: JSON.stringify(settings) }),
     formatters: () => api<FormatterView>("/api/settings/formatters"),
     saveFormatters: (body) => api<FormatterView>("/api/settings/formatters", { method: "PUT", body: JSON.stringify(body) }),
+    paketModelle: () => api<string[]>(paketCheckPath + "?modelle=1"),
+    paketCheck: update => api<PaketCheck | null>(paketCheckPath, update === undefined ? {} : { method: "PUT", body: JSON.stringify(update) }),
     sessionRules: () => api<SessionRulesView>(sessionRulesSettingsPath),
     saveSessionRules: (body) =>
       api<SessionRulesView>(sessionRulesSettingsPath, { method: "PUT", body: JSON.stringify(body) }),

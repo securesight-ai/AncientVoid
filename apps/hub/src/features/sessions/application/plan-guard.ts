@@ -2,13 +2,15 @@
  * ADR-0181: der Hub hält die To-do-Liste ehrlich — für jedes Harness gleich.
  *
  * Gemessen (sim/P0050): 180 Werkzeugaufrufe, vier Aktualisierungen, am Ende zehn Punkte auf „läuft“. Eine Regel am Anfang
- * reicht nicht. Deshalb zwei Erinnerungen, beide mit dem aktuellen Stand der Liste:
+ * reicht nicht. Deshalb drei Erinnerungen:
  *  - **während der Arbeit**, wenn die Liste zu viele Werkzeuge lang stillsteht oder es keine gibt. Nur wo der Adapter
  *    Nachrichten im laufenden Zug annimmt (`midTurnInput`);
+ *  - **sofort**, wenn eine neu geschriebene Liste offene Punkte verloren hat (Aufgaben-Werkzeuge ersetzen immer die ganze Liste);
  *  - **vor dem Zugende**, wenn Punkte offen sind. Der Zug gilt erst danach als beendet, also auch Meldung und Status.
  * Der Hub ändert die Liste nie selbst. Der Stand hier ist flüchtig: Nach einem Neustart zählt er von vorn.
  */
-import { isLoopAdapter, isPlanTool, planCounts, planList, planToolName, SESSION_PLAN_REMINDER, SESSION_PLAN_UPDATED, type Ack, type EmittedEvent, type NormalizedEvent } from "@ancientvoid/contracts";
+import { isLoopAdapter, isPlanTool, planCounts, planList, planToolName, SESSION_PLAN_REMINDER, SESSION_PLAN_UPDATED, type Ack, type EmittedEvent, type NormalizedEvent, type SessionTask } from "@ancientvoid/contracts";
+import { lostTasks } from "../domain/session-plan.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 
 /** So viele Werkzeugaufrufe ohne neuen Stand lösen eine Erinnerung aus; jede ignorierte verdoppelt den Abstand, höchstens vierfach. */
@@ -30,6 +32,8 @@ interface Watch {
   doneAtCheck: number;
   /** Der nächste kurze Text ist die Quittung auf die Prüfung am Zugende. */
   awaitingReceipt: boolean;
+  /** Der letzte gesehene Stand; er überdauert eine neue Nachricht des Menschen. */
+  tasks?: readonly SessionTask[];
 }
 const fresh = (): Watch => ({ since: 0, tools: 0, ignored: 0, kept: false, askedForList: false, checks: 0, doneAtCheck: -1, awaitingReceipt: false });
 
@@ -62,6 +66,9 @@ export class PlanGuard {
   observe(session: LiveSession, events: readonly NormalizedEvent[]): void {
     if (session.technical === true || isLoopAdapter(session.record.adapter)) return;
     const watch = this.watch(session);
+    const tasks = session.plan?.plan?.tasks ?? [];
+    const lost = lostTasks(watch.tasks ?? [], tasks);
+    if (session.plan !== undefined) watch.tasks = tasks;
     for (const event of events) {
       if (event.type === "user") Object.assign(watch, fresh());
       else if (event.payload.kind === SESSION_PLAN_UPDATED) Object.assign(watch, { since: 0, ignored: 0, kept: true });
@@ -70,9 +77,13 @@ export class PlanGuard {
         watch.tools++;
       }
     }
-    if (watch.since < PLAN_REMIND_AFTER * Math.min(4, 2 ** watch.ignored)) return;
+    if (lost.length === 0 && watch.since < PLAN_REMIND_AFTER * Math.min(4, 2 ** watch.ignored)) return;
     if (session.record.status !== "working" || session.mainTurnIdle === true || !session.handle || !this.deps.midTurn(session)) return;
-    const { running, open } = planCounts(session.plan?.plan?.tasks ?? []);
+    if (lost.length > 0) {
+      const text = `${HEAD} Aus deiner To-do-Liste sind offene Punkte verschwunden:\n${lost.map((t) => `- ${t.title}`).join("\n")}\nGehören sie noch zum Auftrag, nimm sie wieder auf. Hast du sie bewusst gestrichen, ignoriere das. Arbeite danach normal weiter, ohne darauf zu antworten.${this.how(session)}`;
+      return void this.remind(session, text, { reason: "lost", open: lost.length });
+    }
+    const { running, open } = planCounts(tasks);
     const missing = running + open === 0;
     if (missing && (watch.kept || watch.askedForList)) return;
     const { since } = watch;
