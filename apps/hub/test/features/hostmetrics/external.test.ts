@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createExternalSource } from "../../../src/features/hostmetrics/application/external.ts";
+import { createExternalHostCollector, createExternalSource } from "../../../src/features/hostmetrics/application/external.ts";
 import { sumComponentPower } from "../../../src/features/hostmetrics/domain/power.ts";
+import { hostmetricsConfig } from "../../../src/features/hostmetrics/infrastructure/config.ts";
+import { HostMetricsHistoryStore } from "../../../src/features/hostmetrics/infrastructure/history.ts";
 import { externalCommand } from "../../../src/features/hostmetrics/infrastructure/probes.ts";
+import { createHostMetricsService } from "../../../src/features/hostmetrics/application/service.ts";
 
 /** ADR-0186: externe Messprogramme. */
 
@@ -58,5 +61,40 @@ describe("externe Messquelle", () => {
 
   it("meldet ein fehlendes Programm", async () => {
     await expect(externalCommand(["/nicht/da"])).rejects.toThrow("ENOENT");
+  });
+});
+
+/** Ergänzung 29.12.2026: `host` am Eintrag macht die Quelle zum eigenen Host (bmax hinter ssh). */
+describe("externe Quelle mit host", () => {
+  it("ist ein eigener Host der Art external, nicht Teil des Hub-Hosts", async () => {
+    const { src } = source(async () => readings(9.7));
+    await src.read();
+    await settle();
+    const service = createHostMetricsService({
+      history: new HostMetricsHistoryStore(":memory:"),
+      nowMs: () => Date.now(),
+      logger: { warn: () => undefined },
+      sources: [{ id: "bmax", label: "bmax", kind: "external", intervalSec: 60, collector: createExternalHostCollector(src, () => Date.now()) }],
+    });
+    await service.tick("bmax");
+    expect(service.hosts()).toMatchObject([{ id: "bmax", label: "bmax", kind: "external" }]);
+    expect(service.detail("bmax")?.sample?.points).toMatchObject([{ key: "ext:pm:pc:w", source: "pm", value: 9.7, powerDomain: null }]);
+  });
+
+  it("meldet den Fehler der Quelle im Muster, ohne Punkte", async () => {
+    const failing = { name: "pm", read: async () => Promise.reject(new Error("spawn ENOENT")) };
+    const sample = await createExternalHostCollector(failing, () => 0).collect();
+    expect(sample.points).toEqual([]);
+    expect(sample.errors).toEqual([{ source: "pm", error: "spawn ENOENT" }]);
+    expect(sample.ts).toBe("1970-01-01T00:00:00.000Z");
+  });
+
+  it("Config: host optional, klein geschrieben, eindeutig und keine sshHost-ID", () => {
+    const schema = hostmetricsConfig.hostMetrics;
+    expect(schema.safeParse({ externalSources: [{ id: "powermeter-bmax", command: ["node", "x.mjs"], host: "bmax" }] }).success).toBe(true);
+    expect(schema.safeParse({ externalSources: [{ id: "a", command: ["x"], host: "Bmax" }] }).success).toBe(false);
+    expect(schema.safeParse({ externalSources: [{ id: "a", command: ["x"], host: "bmax" }, { id: "b", command: ["x"], host: "bmax" }] }).success).toBe(false);
+    expect(schema.safeParse({ sshHosts: [{ id: "nas", target: "u@h" }], externalSources: [{ id: "a", command: ["x"], host: "nas" }] }).success).toBe(false);
+    expect(schema.safeParse({ sshHosts: [{ id: "nas", target: "u@h" }], externalSources: [{ id: "a", command: ["x"] }] }).success).toBe(true);
   });
 });

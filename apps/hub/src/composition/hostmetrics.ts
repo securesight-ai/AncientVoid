@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
 import type { HubConfig } from "./config.ts";
-import { createExternalSource } from "../features/hostmetrics/application/external.ts";
+import { createExternalHostCollector, createExternalSource } from "../features/hostmetrics/application/external.ts";
 import { createHostCollector } from "../features/hostmetrics/application/collector.ts";
 import { createHostMetricsService, type HostMetricsService } from "../features/hostmetrics/application/service.ts";
 import { createSshHostCollector } from "../features/hostmetrics/application/ssh-host.ts";
@@ -37,6 +37,9 @@ export function wireHostMetricsService(
   }
   if (history.recoveredFrom) io.logger.error("host metrics history was corrupt and has been set aside", { path: history.recoveredFrom });
   const nowMs = () => Date.now();
+  // Eintrag ohne `host` hängt am eigenen Hub-Host (ADR-0186); mit `host` wird er ein eigener Host der Art external.
+  const external = (s: { id: string; intervalSec: number; command: string[] }) =>
+    createExternalSource({ id: s.id, intervalSec: s.intervalSec, nowMs, run: () => externalCommand(s.command) });
   return createHostMetricsService({
     history,
     nowMs,
@@ -49,9 +52,12 @@ export function wireHostMetricsService(
         intervalSec: config.hostMetrics.intervalSec,
         collector: createHostCollector(
           { files: localFiles(), nowMs, nvidiaSmi, statfs: statfsBytes },
-          config.hostMetrics.externalSources.map((s) => createExternalSource({ id: s.id, intervalSec: s.intervalSec, nowMs, run: () => externalCommand(s.command) })),
+          config.hostMetrics.externalSources.filter((s) => !s.host).map(external),
         ),
       },
+      ...config.hostMetrics.externalSources.flatMap((s) =>
+        s.host ? [{ id: s.host, label: s.host, kind: "external" as const, intervalSec: s.intervalSec, collector: createExternalHostCollector(external(s), nowMs) }] : [],
+      ),
       ...config.hostMetrics.sshHosts.map((h) => ({
         id: h.id,
         label: h.label ?? h.id,

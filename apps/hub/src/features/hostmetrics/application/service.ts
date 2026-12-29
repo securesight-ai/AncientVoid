@@ -6,7 +6,8 @@ import { summarizeHost } from "../domain/summary.ts";
 export interface HostMetricsSource {
   id: string;
   label: string;
-  kind: "hub" | "ssh";
+  /** `hub`: eigener Rechner · `ssh`: Host ohne Hub, Sonde über ssh (NAS) · `external`: fremdes Messprogramm hinter `host`. */
+  kind: "hub" | "ssh" | "external";
   intervalSec: number;
   collector: HostCollector;
 }

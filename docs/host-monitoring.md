@@ -67,6 +67,23 @@ powermeter (Stromkosten, Netzwerk-Steckdosen): der Logger läuft weiter selbst
 Ein anderer Datenordner: `"--data", "~/pfad"` anhängen. Ist `powermeter` nicht im `PATH` des
 Hub-Dienstes: `"--", "/voller/pfad/powermeter"` anhängen.
 
+**Rechner ohne Hub** (bmax, Windows): die Brücke liest die zwei Kommandos über ssh, geparst wird im Hub —
+dort braucht es kein Node. `host` hängt die Werte an diesen Rechner (eigene Zeile der Art *external*),
+sonst erschiene seine Leistung als Leistung des Hub-Rechners:
+
+```json
+"hostMetrics": { "externalSources": [
+  { "id": "powermeter", "command": ["node", "<repo>/scripts/messquellen/powermeter.mjs"] },
+  { "id": "powermeter-bmax", "host": "bmax",
+    "command": ["node", "<repo>/scripts/messquellen/powermeter.mjs", "--ssh", "silenttz@192.168.178.10",
+                "--identity", "/home/<konto>/.ssh/ancientvoid_powermeter_bmax"] }] }
+```
+
+`host` muss eindeutig sein und darf keine `sshHosts`-ID sein (der Hub lehnt die Config sonst ab). Der Schlüssel
+auf dem anderen Rechner ist per `command=` auf `report --json` und `export --since "…"` beschränkt
+(`from=`, `no-pty`, keine Weiterleitung; Muster wie bei `sshHosts`, ADR-0011: nur der Pfad, nie der Schlüssel).
+Ein Fehler von ssh, eine leere Ausgabe oder die Zeitgrenze (15 s je Kommando) stehen in `errors` der Quelle.
+
 ## Verlauf
 
 `hostmetrics.db` im Datenverzeichnis: Minuten 7 Tage, Viertelstunden 90 Tage, Tages-kWh

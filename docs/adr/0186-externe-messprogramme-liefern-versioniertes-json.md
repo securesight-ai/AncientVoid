@@ -28,6 +28,14 @@ Sie als Module samt Oberfläche herauszulösen braucht einen Plugin-Weg, den es 
 Nicht Teil dieser Entscheidung: Engine-Anbindungen (dafür [ADR-0184](0184-inferenz-adapter-registry-offene-art-sonde-stromweg.md))
 und eigene Oberflächen fremder Module (EPIC-P44).
 
+## Ergänzung (29.12.2026, Auftrag des Eigentümers): `host` am Eintrag
+
+Punkt „Sie hängen am eigenen Host, auch wenn das Programm andere Geräte misst“ gilt weiter — mit einer
+benannten Ausnahme: Ein Eintrag mit `host` (z. B. `bmax`, ein Rechner ohne Hub, den die Brücke über ssh liest)
+wird im Hub ein eigener Host der Art `external`. Sonst erschiene die Leistung eines anderen Rechners als
+Leistung des eigenen. Der Hub kennt weiterhin nur das Format; der ssh-Weg liegt in der Brücke, der Schlüssel
+dort ist per `command=` auf die zwei Lese-Kommandos beschränkt. Sie zählen weiter in keiner Summe.
+
 ## Folgen
 
 Ein neues Messprogramm braucht eine Brücke und einen Konfigurationseintrag, keine Änderung an Hub,
