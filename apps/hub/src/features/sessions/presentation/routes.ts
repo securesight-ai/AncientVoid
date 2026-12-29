@@ -3,6 +3,7 @@
  * Steer/Queue → session-steer.routes.ts; Mutationen → session-mutate.routes.ts.
  */
 import type { DraftRepository } from "../application/ports.ts";
+import { blindAblehnung } from "../application/bildfaehigkeit.ts";
 import { ActivityReport, deriveSessionStand, LOOP_ARG, loopAdapterId, PULL_REQUEST_NOT_MEASURED, WORK_STATE_NOT_MEASURED } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
@@ -145,6 +146,11 @@ export function registerSessionsRoutes(
     try {
       await catalogRootFor(body.project);
       const { attachmentIds, ...spec } = body;
+      // Bildfähigkeit je Modell: die Engine meldet sie (PR #2047). Ein blindes Modell bekommt kein Bild.
+      if (attachmentIds?.length) {
+        const blind = await blindAblehnung(ctx.deps.faehigkeiten, spec.model);
+        if (blind) return reply.code(422).send({ error: blind });
+      }
       const attachments = attachmentIds?.length ? await resolveAttachments(attachmentIds) : undefined;
       const record = await api.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req) });
       if (attachmentIds?.length) await bindAttachments(attachmentIds, record.id);
