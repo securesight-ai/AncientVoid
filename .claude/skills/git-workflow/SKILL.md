@@ -77,7 +77,7 @@ pro Aufgabe (Hard Rules).
 
 ### 2. Pre-Commit Checks
 
-Frischer Worktree: zuerst `npm ci` (`sim/P0053`).
+Frischer Worktree: zuerst `npm ci` (`sim/P0063`).
 
 Dieselben Gates wie [`gates`](../gates/SKILL.md): `npm test && npm run lint
 && npm run typecheck`. Lokale Hooks: `.githooks/commit-msg` (Notation) und

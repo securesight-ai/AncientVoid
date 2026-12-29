@@ -24,7 +24,7 @@ Startcheck für die Planung (29.12.2026) auf `main 89a6c3064`:
 - Der Zugang `evo` und die Werte des Evo sind nur über den Vermittler erreichbar; dieser Plan hat nichts
   davon angefasst. Die Sonde in T131.3 ist der erste echte Abruf.
 - Session-Worktrees haben kein `node_modules` (`CONTRIBUTING.md:44`): vor dem ersten Commit `npm ci`
-  darin, sonst leiht der Hook die Pakete des nachhängenden Haupt-Checkouts (`sim/P0053`).
+  darin, sonst leiht der Hook die Pakete des nachhängenden Haupt-Checkouts (`sim/P0063`).
 
 Startvermerk T131.1 (29.12.2026) auf `main 94ece09fa`:
 - Offene PRs gegen `main`: #2019 (P128 abgenommen, Bericht P118/P122 — Doku; berührt die Akte P118, nicht
