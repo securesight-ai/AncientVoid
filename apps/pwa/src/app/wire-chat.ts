@@ -12,6 +12,7 @@
  * bleibt wie sie war.
  */
 import {
+  createChatCompactionPort,
   createChatAttachmentPort,
   createChatFeature,
   createChatHarnessPort,
@@ -25,7 +26,7 @@ import {
   createChatTail,
   type ChatFeature,
 } from "../features/chat/index.ts";
-import type { ChatApprovalRenderPort, ChatLightboxPort } from "../features/chat/application/frame.ts";
+import type { ChatApprovalRenderPort, ChatHeadPort, ChatLightboxPort } from "../features/chat/application/frame.ts";
 import type { ChatDictationPort } from "../features/chat/application/ports.ts";
 import { appHttp } from "../shared/session/http.ts";
 import { createConversationFiles } from "../features/session/infrastructure/conversation-files.ts";
@@ -61,7 +62,7 @@ function showSession(sessionId: string): void {
   location.hash = `#/chat/${sessionId}`;
 }
 
-export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: ChatDictationPort, renderLightbox: ChatLightboxPort): ChatFeature {
+export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: ChatDictationPort, renderLightbox: ChatLightboxPort, head: ChatHeadPort): ChatFeature {
   const profile = createChatProfileClient(appHttp);
   const voice = wireChatVoice(appHttp, dictation);
   return createChatFeature({
@@ -69,6 +70,7 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     // Dateien und Bilder der Unterhaltung: derselbe Weg, den die klassische Fläche nutzt.
     files: createConversationFiles(appHttp, fileHash),
     renderLightbox,
+    head,
     draft: createDraftStore(),
     style: createChatStyleStore(),
     settings: createChatSettingsStore(),
@@ -93,6 +95,7 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     showSession,
     appearance: createChatAppearancePort(),
     attachments: createChatAttachmentPort({ http: appHttp }),
+    compactions: createChatCompactionPort({ http: appHttp }),
     speech: voice.speech,
     read: voice.read,
     clipboard: voice.clipboard,

@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, openHead } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -155,14 +155,13 @@ test.describe("Sitzungsstand (EPIC-P123 T123.5)", () => {
   test("Session-Kopf: „Erledigt“ setzen und wieder aufheben", async ({ app, hub }) => {
     const id = await start(hub, hub.beta, "Kopf-Arbeit");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    const menu = app.locator(".session-menu summary");
     const toggle = app.getByTestId("session-done-toggle");
     const doneAt = async () => (await hub.api<{ doneAt: string | null }>(`/api/sessions/${id}`)).body.doneAt;
-    await menu.click();
+    await openHead(app);
     await expect(toggle).toHaveText(/^(Erledigt|Mark done)$/);
     await toggle.click();
     await hub.until(async () => (await doneAt()) !== null, "erledigt gesetzt");
-    if (!(await toggle.isVisible())) await menu.click();
+    await openHead(app);
     await expect(toggle).toHaveText(/^(Erledigt aufheben|Undo done)$/);
     await toggle.click();
     await hub.until(async () => (await doneAt()) === null, "erledigt aufgehoben");

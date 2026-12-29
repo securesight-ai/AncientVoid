@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, statusPill, dockGo, openQuiet, seeAll, sessionTab, cardAction, hostedRunner } from "../support/fixtures.ts";
+import { test, expect, statusPill, dockGo, openQuiet, seeAll, sessionTab, cardAction, hostedRunner, expectHeadFacts } from "../support/fixtures.ts";
 
 /** BUG-0176: Der Klick auf „Starten“ darf nicht ins laufende Einwachsen des
  * Arbeitsort-Feldes fallen (Vorschau-Antwort verschiebt das Formular unterm
@@ -23,14 +23,14 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
 
     await expect(app).toHaveURL(/#\/sessions\//);
     const id = decodeURIComponent(app.url().split("#/sessions/")[1]!);
-    await expect(app.locator(".session-topbar")).toContainText("alpha");
-    await expect(app.locator(".session-topbar")).toContainText("opencode · e2e/fake-model");
+    await expectHeadFacts(app, "alpha");
+    await expectHeadFacts(app, "opencode · e2e/fake-model");
     // 2026-10-26: host and model are always visible — the model from the
     // registration's default (hub.ts configures model for the e2e opencode),
     // the host from the fleet's own label (this machine's real hostname).
     const fleet = await hub.api<{ hosts: { hostId: string; self: boolean; label?: string }[] }>("/api/fleet");
     const selfLabel = fleet.body.hosts.find((h) => h.self)?.label;
-    await expect(app.locator(".session-topbar")).toContainText(selfLabel ?? "dieser Rechner");
+    await expectHeadFacts(app, selfLabel ?? "dieser Rechner");
     await sessionTab(app, "Details");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Fasse die README zusammen · Session ses_e2e_/)).toBeVisible();
     // Zwischentexte zeigt nur die Stufe „Verlauf“ verlässlich: „Details“ klappt sie weg, sobald der Zug beendet ist.
@@ -92,7 +92,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await app.getByLabel("Adapter").selectOption("opencode");
     await app.getByPlaceholder("Refactore den Auth-Flow…").fill("Mein Startprompt");
     await startWhenPreviewSettled(app);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Mein Startprompt/)).toBeVisible();
     const id = decodeURIComponent(app.url().split("#/sessions/")[1]!);
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "idle");
@@ -153,8 +153,8 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await openQuiet(app);
     await expect(app.locator(".section-zuletzt .session-card [data-testid=session-project]")).toHaveText(["alpha", "beta"]);
     await app.locator(".section-zuletzt .session-card").filter({ hasText: "alpha" }).locator(".session-open").click();
-    await expect(app.locator(".session-topbar")).toContainText("alpha");
-    await expect(app.locator(".session-topbar")).toContainText("dummy");
+    await expectHeadFacts(app, "alpha");
+    await expectHeadFacts(app, "dummy");
   });
 
   // BUG-0489: Der Router lädt die Session unter ihrer Adresse. Ging es währenddessen zurück,
@@ -202,7 +202,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await app.locator(".session-open").click();
     await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
     await app.reload();
-    await expect(app.locator(".session-topbar")).toContainText("dummy");
+    await expectHeadFacts(app, "dummy");
     await app.goBack();
     await expect(app.locator(".dashboard")).toBeVisible();
   });
@@ -217,14 +217,14 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await hub.createSession({ adapter: "dummy", prompt: "Nadel Beta" });
     await expect(app.locator(".session-card")).toHaveCount(2);
     await app.locator(".session-card").filter({ hasText: "Nadel Alpha" }).locator(".session-open").click();
-    await expect(app.locator(".session-topbar")).toContainText("Nadel Alpha");
+    await expect(app.locator(".head")).toContainText("Nadel Alpha");
     const overviewBtn = app.getByLabel("Zur Übersicht");
-    await expect(overviewBtn.locator(".tab-icon")).toBeVisible();
+    await expect(overviewBtn.locator(".head-icon")).toBeVisible();
     await sessionTab(app, "Suche");
     await app.locator(".search-input").fill("Nadel Beta");
     await app.locator(".search-form button[type=submit]").click();
     await app.locator(".hit-group-title").filter({ hasText: "Nadel Beta" }).click();
-    await expect(app.locator(".session-topbar")).toContainText("Nadel Beta");
+    await expect(app.locator(".head")).toContainText("Nadel Beta");
     await overviewBtn.click();
     await expect(app.locator(".dashboard")).toBeVisible();
   });
@@ -292,7 +292,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     const first = await hub.createSession({ adapter: "opencode", prompt: "Erste Session" });
     const second = await hub.createSession({ adapter: "opencode", prompt: "Zweite Session" });
     await app.goto(`${hub.origin}/#/sessions/${first}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Erste Session/)).toBeVisible();
     await app.evaluate((id) => ((globalThis as unknown as { location: { hash: string } }).location.hash = `#/sessions/${id}`), second);
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Zweite Session/)).toBeVisible();
@@ -313,7 +313,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
   test("ein Denkschritt am Längenlimit erscheint im Chat (T5.9)", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Denk nur LIMIT" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.getByText(/am Längenlimit aufgehört\. 3900 Tokens gingen ins Denken/)).toBeVisible();
   });
 
@@ -468,7 +468,7 @@ test("Gelesenes wechselt in der offenen Übersicht ohne weiteres Hub-Ereignis na
   await expect(app.locator(".section-braucht .session-card")).toContainText("Lesestand prüfen");
   const other = await app.context().newPage();
   await other.goto(`${hub.origin}/#/sessions/${id}`);
-  await expect(other.locator(".session-top-title")).toHaveText("Lesestand prüfen");
+  await expect(other.locator(".head-name b")).toHaveText("Lesestand prüfen");
   await expect(app.locator(".section-braucht .session-card")).toHaveCount(0);
   await app.getByTestId("status-filter").click();
   await expect(app.locator(".section-zuletzt .session-card")).toContainText("Lesestand prüfen");

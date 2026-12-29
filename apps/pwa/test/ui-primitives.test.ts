@@ -2,6 +2,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+// BUG-0513: Der Wächter liest Quellen per Dateisystem und hängt so an keinem Import. Der Glob
+// macht sie zu Abhängigkeiten, damit `vitest --changed` (PR-CI) ihn bei jeder PWA-Änderung fährt.
+// Nicht eager: es wird nichts geladen, nur der Abhängigkeitsgraph kennt die Dateien.
+void import.meta.glob(["../src/**/*.{css,ts,tsx}", "./css-ratchet.json"], { query: "?raw" });
+
 /**
  * EPIC-P63 T63.0/AC-P63-4 — Ratchet über rohe UI-Klassen: Flächen, die der
  * Bausteinsatz aus `shared/ui/` (Button, Chip, Card, EmptyState, Sheet)

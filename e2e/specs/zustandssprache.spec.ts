@@ -52,7 +52,7 @@ test.describe("Zustandssprache (EPIC-P43 T43.2)", () => {
     await openStart(app, hub.origin);
     await expect(card(app, "README").locator(".status")).toHaveText("fertig", { timeout: 20_000 });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".session-topbar .status")).toHaveText("bereit");
+    await expect(app.locator(".head")).toHaveAttribute("data-state", /done|quiet/);
     // Der Lesezeiger wandert nach 1,5 s (T8.6).
     await app.waitForTimeout(2000);
     await app.goto(`${hub.origin}/#/`);

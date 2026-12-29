@@ -80,17 +80,15 @@ export function WorkspaceTile({
       )}
     </>
   );
-  const headEnd = (
-    <>
-      {onPopout && (
+  const popoutButton = onPopout && (
         <button type="button" class="tile-popout" aria-label={`Kachel ${index + 1} in eigenem Fenster öffnen`} title={t("common.open_in_window")} onClick={() => onPopout()}>
           ⧉
         </button>
-      )}
+  );
+  const headEnd = (
       <button type="button" class="tile-close" aria-label={`Kachel ${index + 1} schließen`} title={tApp("app.close_tile_altw")} onClick={(e) => { e.stopPropagation(); onClose(); }}>
         ×
       </button>
-    </>
   );
   return (
     <section
@@ -103,6 +101,7 @@ export function WorkspaceTile({
       {tileRef && !session && (!tileRef.content || tileRef.content.kind === "session") && (
         <div class="tile-head">
           {headStart}
+          {popoutButton}
           {headEnd}
         </div>
       )}
@@ -123,7 +122,7 @@ export function WorkspaceTile({
           </Button>
         </div>
       ) : session ? (
-        <SessionTail key={`${tileRef.sessionId}@${tileRef.hostId ?? ""}`} session={session} onNavigate={onNavigate} onArchived={onClose} {...(tileRef?.content?.kind === "session" ? { workspaceTab: tileRef.content.tab, ...(tileRef.content.file ? { initialFile: tileRef.content.file } : {}), ...(tileRef.content.code ? { initialCode: tileRef.content.code } : {}), ...(tileRef.content.seq !== undefined ? { initialSeq: tileRef.content.seq, ...(tileRef.content.seqAt !== undefined ? { seqAt: tileRef.content.seqAt } : {}) } : {}) } : {})} tile={{ active, compact, head: { start: headStart, end: headEnd } }} />
+        <SessionTail key={`${tileRef.sessionId}@${tileRef.hostId ?? ""}`} session={session} onNavigate={onNavigate} onArchived={onClose} {...(tileRef?.content?.kind === "session" ? { workspaceTab: tileRef.content.tab, ...(tileRef.content.file ? { initialFile: tileRef.content.file } : {}), ...(tileRef.content.code ? { initialCode: tileRef.content.code } : {}), ...(tileRef.content.seq !== undefined ? { initialSeq: tileRef.content.seq, ...(tileRef.content.seqAt !== undefined ? { seqAt: tileRef.content.seqAt } : {}) } : {}) } : {})} tile={{ active, compact, head: { start: headStart, end: headEnd, popout: onPopout ? () => onPopout() : undefined } }} />
       ) : (
         <EmptyState class="tile-empty dim" text={t("common.loading_dots")} />
       )}

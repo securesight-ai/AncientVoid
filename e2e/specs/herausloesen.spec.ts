@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { test, expect, sessionTab, clickClosing } from "../support/fixtures.ts";
+import { test, expect, sessionTab, clickClosing, openHead, closeHead } from "../support/fixtures.ts";
 import { manifestProject } from "../support/workspace-project.ts";
 import type { TestHub } from "../support/hub.ts";
 
@@ -15,15 +15,14 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
     await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
     await app.locator(".split-list .session-card").filter({ hasText: prompt }).locator(".session-open").click();
     const tile = app.locator('[data-tile="1"]');
-    await expect(tile.locator(".session-topbar")).toBeVisible();
+    await expect(tile.locator(".head")).toBeVisible();
     return tile;
   }
 
   async function detach(context: BrowserContext, app: Page, name: string): Promise<Page> {
     if (name !== "Warteschlange") {
       const tile = app.locator('[data-tile="1"]');
-      await expect(tile.locator(".tile-popout:visible, .detach-btn:visible")).toHaveCount(1);
-      await tile.locator(".session-menu summary").click();
+      await openHead(tile);
     }
     const popupP = context.waitForEvent("page");
     await app.getByRole("button", { name: `${name} in eigenem Fenster öffnen` }).click();
@@ -36,14 +35,15 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
     const tile = await openTile(app, hub, "Lege eine DATEI an");
     await sessionTab(tile, "Änderungen");
     await expect(tile.locator(".changes-head")).toContainText("1 Datei");
-    await expect(tile.locator(".session-menu .detach-btn")).toHaveCount(1);
+    await expect((await openHead(tile)).locator(".detach-btn")).toHaveCount(1);
+    await closeHead(tile);
 
     const popup = await detach(context, app, "Änderungen");
     expect(popup.url()).toContain("view=changes");
     expect(popup.url()).not.toMatch(/token/i);
     await expect(popup.locator(".changes-head")).toContainText("1 Datei");
     // Genau die Ansicht: keine Reiter, kein Antwortfeld, kein Session-Menü.
-    await expect(popup.locator(".tile-tabs, .dock-stack, .session-menu")).toHaveCount(0);
+    await expect(popup.locator(".head-views, .dock-stack, .head-actions")).toHaveCount(0);
 
     const placeholder = tile.locator(".detached-placeholder");
     await expect(placeholder).toContainText("Änderungen läuft in einem eigenen Fenster.");

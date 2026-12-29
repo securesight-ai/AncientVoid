@@ -3,7 +3,7 @@ import { appendFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { Page } from "@playwright/test";
-import { test, expect, openQuiet } from "../support/fixtures.ts";
+import { test, expect, openQuiet, sessionTab } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 import { apiCached, storedOnDevice, underServiceWorker } from "../support/offline.ts";
 import { phone } from "../support/phone.ts";
@@ -80,7 +80,7 @@ test.describe("Zweitmeinung @tablet @desktop", () => {
     await writeFile(join(hub.alpha, "so-b.txt"), "zweite Änderung\n");
     await exec("git", ["-C", hub.alpha, "add", "so-b.txt"]);
     await open(app, hub.origin, id);
-    await app.locator(".subtabs-wrap").getByRole("button", { name: /^Änderungen/ }).click();
+    await sessionTab(app, "Änderungen");
     const diff = app.getByTestId("diff-review");
     await expect(diff).toBeVisible();
 

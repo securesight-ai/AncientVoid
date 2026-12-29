@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { sessionControl, test, expect, openApprovals, sessionTab } from "../support/fixtures.ts";
+import { sessionControl, test, expect, openApprovals, sessionTab, expectHeadFacts, openHead, closeHead } from "../support/fixtures.ts";
 
 test.describe("Harness-Parität (EPIC-P7)", () => {
   test("T7.1: Modell aus dem Katalog des Harness wählen, nur wo der Harness eines nimmt", async ({ app, hub }) => {
@@ -16,7 +16,7 @@ test.describe("Harness-Parität (EPIC-P7)", () => {
     await model.selectOption("opencode/big-pickle");
     await app.getByPlaceholder("Refactore den Auth-Flow…").fill("Hallo");
     await app.getByRole("button", { name: "Starten" }).click();
-    await expect(app.locator(".session-topbar")).toContainText("opencode · opencode/big-pickle");
+    await expectHeadFacts(app, "opencode · opencode/big-pickle");
     const id = decodeURIComponent(app.url().split("#/sessions/")[1]!);
     expect((await hub.api<{ model: string | null }>(`/api/sessions/${id}`)).body.model).toBe("opencode/big-pickle");
   });
@@ -24,9 +24,9 @@ test.describe("Harness-Parität (EPIC-P7)", () => {
   test("cursor-agent: Antwort kommt im Chat an, Modellkatalog füllt das Startformular", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "cursor", prompt: "Hallo" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Hallo · cursor/)).toBeVisible();
-    await expect(app.locator(".run-strip .run-tokens")).toContainText("42 Tokens erzeugt · 1.542 Tokens verarbeitet");
+    await expectHeadFacts(app, "42 Tokens erzeugt · 1.542 Tokens verarbeitet");
     // native Fortsetzung: Follow-up läuft auf derselben chatId
     await app.getByPlaceholder("Antworten…").fill("Nochmal");
     await app.getByRole("button", { name: "Senden" }).click();
@@ -41,13 +41,13 @@ test.describe("Harness-Parität (EPIC-P7)", () => {
     await model.selectOption("claude-sonnet-5");
     await app.getByPlaceholder("Refactore den Auth-Flow…").fill("Hallo Sonnet");
     await app.getByRole("button", { name: "Starten" }).click();
-    await expect(app.locator(".session-topbar")).toContainText("cursor · claude-sonnet-5");
+    await expectHeadFacts(app, "cursor · claude-sonnet-5");
   });
 
   test("Cursor erklärt einen Anmeldefehler vor der ersten nativen Session", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "cursor", prompt: "CURSOR_ANMELDUNG" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".tail-scroll").getByText(/Anmeldung beim Provider fehlgeschlagen/)).toBeVisible();
   });
 
@@ -92,14 +92,14 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("T7.2: Claude fragt vor dem Tool — erst nach „Erlauben“ läuft es, mit Kosten", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Bitte WERKZEUG" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card).toContainText("Bash");
     await expect(card.locator(".tool-input")).toHaveText("echo hallo-ancientvoid");
     // T7.9: the gatekeeper's label (rules only in this hub) — a hint, no decision.
     await expect(card.locator(".assessment")).toContainText("Laya: unauffällig");
     await expect(card.locator(".assessment")).toContainText("Regeln");
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "waiting_approval");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "waiting_approval");
     expect((await hub.events(id)).filter((e) => e.type === "tool_result")).toHaveLength(0);
     await card.getByRole("button", { name: "Erlauben" }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Bitte WERKZEUG · Claude .* · Ausgabe hallo-ancientvoid/)).toBeVisible();
@@ -158,9 +158,9 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
       await expect(card).toHaveCount(0);
       const [approval] = (await hub.api<{ status: string }[]>("/api/approvals?status=rejected")).body;
       expect(approval).toMatchObject({ status: "rejected" });
-      await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+      await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
 
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       await app.getByPlaceholder("Antworten…").fill("Und weiter");
       await app.getByRole("button", { name: "Senden" }).click();
       await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Und weiter/)).toBeVisible();
@@ -189,7 +189,7 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await expect(toast).toBeVisible();
     await expect(toast).toContainText("überlastet");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".event.provider-error")).toContainText("claude: Serverfehler beim Provider");
     await app.getByPlaceholder("Antworten…").fill("Jetzt wieder");
     await app.getByRole("button", { name: /^(Senden|Weiter)$/ }).click();
@@ -199,25 +199,26 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("T7.2: „Ablehnen“ — das Tool läuft nicht, Claude erfährt wer und warum", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Bitte WERKZEUG" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await app.locator(".session-approvals .approval-card").getByRole("button", { name: "Ablehnen" }).click();
     await expect(app.getByText(/nicht ausgeführt: Abgelehnt von e2e\. Nicht ausführen\./)).toBeVisible();
     const results = (await hub.events(id)).filter((e) => e.type === "tool_result");
     expect(results).toHaveLength(1);
     expect(results[0]!.payload.isError).toBe(true);
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
   });
 
   test("T7.2: eine Rückfrage von Claude am Handy beantworten", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Bitte FRAGE MITPLAN" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card.locator(".question-text")).toHaveText("Welche Farbe soll das Logo haben?");
     await expect(card.locator(".badge.question")).toHaveText("Rückfrage");
     await expect(card.locator(".question-free")).toHaveCount(0);
-    // Der Plan steht in der zusammengeklappten Lauf-Zeile (seit dem 30.11.2026, 15-run-strip.css).
-    await expect(app.locator(".run-summary")).toContainText("1/2");
+    // Der Plan steht im aufgeklappten Kopf (ADR-0185).
+    await expect((await openHead(app)).getByTestId("session-plan")).toContainText("1 erledigt");
+    await closeHead(app);
     await expect(card.getByRole("button", { name: "Antworten" })).toBeDisabled();
     await card.getByRole("button", { name: "Grün" }).click();
     await expect(card.getByRole("button", { name: "Antworten" })).toBeEnabled();
@@ -228,13 +229,13 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("BUG-0240: native Kontextfenster für Claude und Codex erscheinen in Prozent", async ({ app, hub }) => {
     const claude = await hub.createSession({ adapter: "claude", prompt: "KONTEXT" });
     await app.goto(`${hub.origin}/#/sessions/${claude}`);
-    await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".run-strip")).toContainText("Kontext 12 % · frei 880 von 1.000");
-    await expect(app.locator(".run-strip")).toContainText("Ausgabelimit 300 Tokens");
+    await sessionTab(app, "Chat");
+    await expectHeadFacts(app, "12 % belegt", "880 von 1.000 frei");
+    await expectHeadFacts(app, "Ausgabelimit 300 Tokens");
     const codex = await hub.createSession({ adapter: "codex", prompt: "KONTEXT" });
     await app.goto(`${hub.origin}/#/sessions/${codex}`);
-    await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".run-strip")).toContainText("Kontext 50 % · frei 100 von 200");
+    await sessionTab(app, "Chat");
+    await expectHeadFacts(app, "50 % belegt", "100 von 200 frei");
   });
 
   test("BUG-0316: Claude zeigt die Verdichtung und danach die neu gemessene Füllung", async ({ app, hub }) => {
@@ -249,14 +250,15 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await expect(app.locator(".tail-scroll .event.assistant")).toContainText("Der Kontext ist fast voll.");
     await expect(app.locator(".turn-kontext")).toContainText("Kontext verdichtet");
     // Weder die Messung von vorher (94 %) noch die Zugsumme (400 %) gelten weiter.
-    await expect(app.locator(".run-strip .run-tokens")).toContainText("Kontextfenster 1.000 Tokens");
-    await expect(app.locator(".run-strip .run-tokens")).not.toContainText("%");
+    await expectHeadFacts(app, "Kontextfenster 1.000 Tokens");
+    await expect((await openHead(app)).locator(".run-tokens")).not.toContainText("%");
+    await closeHead(app);
     await app.getByPlaceholder("Antworten…").fill("KONTEXT");
     await app.getByRole("button", { name: "Senden" }).click();
-    await expect(app.locator(".run-strip")).toContainText("Kontext 12 % · frei 880 von 1.000");
+    await expectHeadFacts(app, "12 % belegt", "880 von 1.000 frei");
     await app.reload();
-    await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".run-strip")).toContainText("Kontext 12 % · frei 880 von 1.000");
+    await sessionTab(app, "Chat");
+    await expectHeadFacts(app, "12 % belegt", "880 von 1.000 frei");
   });
 
   test("BUG-0317: ein gescheiterter Cursor-Katalog nennt den Grund und lässt das Modell frei eintippen", async ({ app }) => {
@@ -271,8 +273,8 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("BUG-0242: ACP usage_update erscheint mit seiner nativen Fenstergröße", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "NATIVER_KONTEXT" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".run-strip")).toContainText("Kontext 25 % · frei 135 von 180");
+    await sessionTab(app, "Chat");
+    await expectHeadFacts(app, "25 % belegt", "135 von 180 frei");
   });
 
   test.describe("Resetzeiten in Berlin", () => {
@@ -281,8 +283,8 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     test("ACP zeigt die UTC+8-Reset-Zeit in der Browser-Zeitzone", async ({ app, hub }) => {
       const id = await hub.createSession({ adapter: "acp", prompt: "KONTINGENT_1308" });
       await app.goto(`${hub.origin}/#/sessions/${id}`);
-      await app.getByRole("button", { name: "Chat" }).click();
-      await expect(app.locator(".run-strip .run-quota")).toHaveText("5 h: erschöpft · frei ab 01.12.2026, 01:24:19");
+      await sessionTab(app, "Chat");
+      await expectHeadFacts(app, "5 h: erschöpft · frei ab 01.12.2026, 01:24:19");
     });
   });
 
@@ -291,19 +293,20 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Details");
     await expect(app.locator(".tail-scroll .turn-kontext")).toContainText("Kontext verdichtet");
-    await expect(app.locator(".run-strip")).not.toContainText("Kontext 94 %");
+    await expect((await openHead(app)).locator(".head-facts")).not.toContainText("94 %");
+    await closeHead(app);
     await app.getByPlaceholder("Antworten…").fill("NATIVER_KONTEXT");
     await app.getByRole("button", { name: "Senden" }).click();
-    await expect(app.locator(".run-strip")).toContainText("Kontext 25 % · frei 135 von 180");
+    await expectHeadFacts(app, "25 % belegt", "135 von 180 frei");
     await app.reload();
-    await app.getByRole("button", { name: "Chat" }).click();
-    await expect(app.locator(".run-strip")).toContainText("Kontext 25 % · frei 135 von 180");
+    await sessionTab(app, "Chat");
+    await expectHeadFacts(app, "25 % belegt", "135 von 180 frei");
   });
 
   test("BUG-0237: ACP erlaubt Antworten ohne optionale Freitextfelder", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Bitte FRAGE" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const card = app.locator(".session-approvals .approval-card");
     await card.getByRole("button", { name: "Schnell" }).click();
     await expect(card.getByRole("button", { name: "Antworten" })).toBeEnabled();
@@ -314,10 +317,10 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("AC-P21-4: eine offene Frage überlebt einen Reload, danach erreicht die Antwort den Harness", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Bitte FRAGE" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".session-approvals .approval-card .question-text")).toHaveText("Welche Farbe soll das Logo haben?");
     await app.reload();
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card.locator(".question-text")).toHaveText("Welche Farbe soll das Logo haben?");
     await card.getByRole("button", { name: "Grün" }).click();
@@ -328,7 +331,7 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("T21.4: ein ACP-Formular (elicitation) wird zum Fragen-Dialog, die Antwort passt zum Schema", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Bitte FRAGE" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card.locator(".question-text")).toHaveText(["Strategie", "Teile", "Sicher?", "Anzahl"]);
     await expect(card.locator(".question-header").first()).toHaveText("Wie soll es weitergehen?");
@@ -351,7 +354,7 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("T21.2: Rate-Limit wird erkannt, die Arbeit geht mit einem Tipp an einen anderen Provider", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Baue die Suche um FEHLER" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const bar = app.locator(".handover-bar");
     await expect(bar).toContainText("Rate-Limit des Providers");
     await bar.getByRole("button", { name: /An andere Session übergeben/ }).click();
@@ -369,7 +372,7 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await expect(app).toHaveURL(new RegExp(`#/sessions/(?!${id})`));
     await sessionTab(app, "Verlauf");
     await expect(app.locator(".tail-scroll")).toContainText("Übernommen von acp");
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Mach mit der Suche weiter, die Tests fehlen noch\./)).toBeVisible();
 
     // Die Ausgangssession zeigt, wohin die Arbeit ging, und das Banner verschwindet.
@@ -423,7 +426,7 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("T21.2: der Übergabetext lässt sich auf Klick vom Ziel-Modell straffen und wieder zurücknehmen", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Baue die Suche um FEHLER" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const bar = app.locator(".handover-bar");
     await bar.getByRole("button", { name: /An andere Session übergeben/ }).click();
     const tighten = bar.getByRole("button", { name: "Mit Modell straffen" });
@@ -453,12 +456,12 @@ test.describe("ACP-Harness (T7.2)", () => {
     await sessionTab(app, "Details");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card.locator(".tool-input")).toHaveText("echo hallo-acp");
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "waiting_approval");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "waiting_approval");
     await card.getByRole("button", { name: "Erlauben" }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Bitte WERKZEUG · ACP · Ausgabe hallo-acp \(allow-once\)/)).toBeVisible();
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
     // Prompt usage is cumulative. This harness reports no context in this turn.
-    await expect(app.locator(".run-strip .run-tokens")).toHaveText("12 Tokens erzeugt · 42 Tokens verarbeitet");
+    await expectHeadFacts(app, "12 Tokens erzeugt · 42 Tokens verarbeitet");
     await expect(app.locator(".tail-scroll .turn-stats").first()).toContainText("12 Tokens erzeugt · 42 verarbeitet");
     await expect(app.locator(".tail-scroll .turn-stats").first()).not.toContainText("Kontext");
     await app.getByPlaceholder("Antworten…").fill("Noch eine Frage");
@@ -472,8 +475,9 @@ test.describe("ACP-Harness (T7.2)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
     // Die Modellansage kennt die Fenstergröße. Der Füllstand braucht eine Messung.
-    await expect(app.locator(".run-strip .run-tokens")).toContainText("1.000.000");
-    await expect(app.locator(".run-strip .run-tokens")).not.toContainText("%");
+    await expectHeadFacts(app, "1.000.000");
+    await expect((await openHead(app)).locator(".run-tokens")).not.toContainText("%");
+    await closeHead(app);
   });
 
   test("Startformular: Modellkatalog als Dropdown, konfigurierter Default vorausgewählt (Factory-Muster)", async ({ app, hub }) => {
@@ -488,14 +492,14 @@ test.describe("ACP-Harness (T7.2)", () => {
     await app.getByRole("button", { name: "Starten" }).click();
     // the topbar names the adapter id and the session's model — the
     // preselected default, since the form sent no other choice.
-    await expect(app.locator(".session-topbar")).toContainText("acp · lokal/klein");
+    await expectHeadFacts(app, "acp · lokal/klein");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Hallo · ACP · Modell \["lokal","klein"\]/)).toBeVisible();
   });
 
   test("eine Eingabe während eines laufenden Zugs bleibt in der Hub-Queue und Stop verwirft sie (BUG-0033)", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Arbeite LANGSAM" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     // Die UI bietet während des Zugs nur Vormerken an; der Adapter-Pfad (BUG-0033) wird direkt über die Steer-Route geprüft.
     await expect(app.getByRole("button", { name: "Senden" })).toHaveCount(0);
     await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "Zwischendurch!" } });
@@ -504,7 +508,7 @@ test.describe("ACP-Harness (T7.2)", () => {
     const before = (await hub.events(id)).filter((e) => e.payload.kind === "session.queued");
     expect(before).toHaveLength(1);
     await sessionControl(app, "Stop");
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "stopped");
     const queued = await hub.api<unknown[]>(`/api/sessions/${id}/queue`);
     expect(queued.body).toHaveLength(0);
     expect((await hub.events(id)).filter(e => e.type === "assistant")).toHaveLength(0);
@@ -513,14 +517,14 @@ test.describe("ACP-Harness (T7.2)", () => {
   test("eine wartende ACP-Eingabe wird nach Abschluss des ersten Zugs genau einmal zugestellt", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Bitte WERKZEUG" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card.locator(".tool-input")).toHaveText("echo hallo-acp");
     await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "Danach die zweite Aufgabe" } });
     await expect(app.locator(".queue-list")).toContainText("Danach die zweite Aufgabe");
     await card.getByRole("button", { name: "Erlauben" }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Danach die zweite Aufgabe · ACP/)).toBeVisible();
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
     const answers = (await hub.events(id)).filter(e => e.type === "assistant");
     expect(answers).toHaveLength(2);
     expect(String(answers[0]?.payload.text)).toContain("Bitte WERKZEUG");
@@ -539,7 +543,7 @@ test.describe("ACP-Harness (T7.2)", () => {
       await hub.restart();
       await hub.until(async () => (await hub.events(id)).some((e) => e.payload.kind === "session.recovered"), "recovered");
       await app.goto(`${hub.origin}/#/sessions/${id}`);
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       await app.getByPlaceholder("Antworten…").fill("Nach dem Absturz");
       await app.getByRole("button", { name: "Senden" }).click();
       await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Nach dem Absturz · ACP/)).toBeVisible();
@@ -557,12 +561,12 @@ test.describe("Codex app-server (T7.2)", () => {
     await app.getByLabel("Modell").selectOption("gpt-6-astra");
     await app.getByPlaceholder("Refactore den Auth-Flow…").fill("Bitte WERKZEUG");
     await app.getByRole("button", { name: "Starten" }).click();
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card.locator(".tool-input")).toHaveText("echo hallo-codex");
     await card.getByRole("button", { name: "Erlauben" }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Bitte WERKZEUG · Codex · Ausgabe hallo-codex \(accept\)/)).toBeVisible();
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
     await app.goto(hub.origin);
     await app.locator(".nyx-button").click();
     await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
@@ -576,7 +580,7 @@ test.describe("Codex app-server (T7.2)", () => {
   test("eine Codex-Rückfrage wird am Handy beantwortet", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "codex", prompt: "FRAGE" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card.locator(".question-text")).toHaveText("Welche Farbe?");
     await card.getByRole("button", { name: "Rot" }).click();
@@ -590,7 +594,7 @@ test.describe("pi im Browser (BUG-0065)", () => {
   test("der Verlauf zeigt Thinking, Tool-Aufruf, Tool-Ergebnis und Antwort", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "pi", prompt: "Wie viele Zeilen hat notiz.txt?" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".tail-scroll").getByText("Antwort auf: Wie viele Zeilen hat notiz.txt? · pi · notiz.txt hat 2 Zeilen.")).toBeVisible();
     await sessionTab(app, "Verlauf");
     await expect(app.locator(".event.thinking")).toHaveCount(2);
@@ -637,7 +641,7 @@ test.describe("Tokens und Kontext je Session (ADR-0032)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     // Stand-in: zwei Antworten, 1.092 + 1.132 Tokens (verarbeitet), je 35 geschrieben;
     // Füllung 53 + 1.057 Cache. ADR-0084: beide Zahlen stehen beschriftet da.
-    await expect(app.locator(".run-strip .run-tokens")).toHaveText("70 Tokens erzeugt · 2.224 Tokens verarbeitet · Kontext 1 % · frei 129.962 von 131.072");
+    await expectHeadFacts(app, "70 Tokens erzeugt · 2.224 Tokens verarbeitet", "1 % belegt", "129.962 von 131.072 frei");
     // BUG-0184: die Zahl kommt vom Hub, der Client summt nicht selbst — und es ist
     // nicht der quadratisch aufaddierte Kontext.
     const totals = (await hub.api<{ generated: number | null; processed: number | null; usageEvents: number }>(`/api/sessions/${id}/tokens`)).body;
@@ -655,7 +659,7 @@ test.describe("Tokens und Kontext je Session (ADR-0032)", () => {
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     // Füllung 53 + 1.057 Cache = 1.110; pi nennt 131.1K → 131.100, also 129.990 frei.
-    await expect(app.locator(".run-strip .run-tokens")).toHaveText("70 Tokens erzeugt · 2.224 Tokens verarbeitet · Kontext 1 % · frei 129.990 von 131.100");
+    await expectHeadFacts(app, "70 Tokens erzeugt · 2.224 Tokens verarbeitet", "1 % belegt", "129.990 von 131.100 frei");
   });
 
   test("pi RPC verdichtet bei 70 % und veröffentlicht danach die neue Kontextmessung", async ({ app, hub }) => {
@@ -663,13 +667,14 @@ test.describe("Tokens und Kontext je Session (ADR-0032)", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.payload.kind === "pi.early_compaction" && e.payload.success === true), "Compaction");
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".run-strip .run-tokens")).toContainText("1.000.000");
-    await expect(app.locator(".run-strip .ctx-bar")).toHaveCount(0);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await expectHeadFacts(app, "1.000.000");
+    await expect((await openHead(app)).locator(".head-meter")).toHaveCount(0);
+    await closeHead(app);
+    await sessionTab(app, "Chat");
     await app.getByPlaceholder("Antworten…").fill("Weiter");
     await app.getByRole("button", { name: "Senden" }).click();
     await expect(app.getByText("Antwort: Weiter", { exact: true })).toBeVisible();
-    await expect(app.locator(".run-strip .ctx-bar")).toHaveAttribute("aria-valuenow", "10");
+    await expectHeadFacts(app, "10 % belegt");
     expect((await hub.events(id)).filter((e) => e.payload.kind === "pi.early_compaction")).toHaveLength(1);
   });
 
@@ -677,7 +682,8 @@ test.describe("Tokens und Kontext je Session (ADR-0032)", () => {
   test("ohne Meldung des Providers schweigt die Statuszeile zum Kontext, der Bericht sagt es ausdrücklich", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".run-strip")).not.toContainText("Kontext");
+    await expect((await openHead(app)).locator(".run-tokens")).toHaveCount(0);
+    await closeHead(app);
     await sessionTab(app, "Bericht");
     await expect(app.locator(".kv-row").filter({ hasText: "Kontextfenster" })).toContainText("keine Meldung");
   });

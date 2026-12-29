@@ -1,4 +1,4 @@
-import { expect, test } from "../support/fixtures.ts";
+import { expect, test, sessionTab } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 import type { TestHub } from "../support/hub.ts";
 
@@ -12,7 +12,7 @@ async function chatMitLink(app: Page, hub: TestHub, url: string): Promise<void> 
   const id = await hub.createSession({ adapter: "opencode", prompt: url });
   await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort mit Link");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
-  await app.getByRole("button", { name: "Chat" }).click();
+  await sessionTab(app, "Chat");
   await expect(app.getByRole("link", { name: url })).toBeVisible();
 }
 

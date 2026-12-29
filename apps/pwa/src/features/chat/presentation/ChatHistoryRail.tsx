@@ -21,20 +21,70 @@ import { ChatIcon } from "./ChatIcon.tsx";
  */
 export interface ChatHistoryRailProps {
   rows: ChatHistoryRow[];
+  /** Die abgelegten Gespräche — eigens darunter, ausklappbar und ebenso löschbar. */
+  archiv: ChatHistoryRow[];
   openSessionId: string | null;
   onOpen(sessionId: string): void;
   onCollapse(): void;
 }
 
-export function ChatHistoryRail({ rows, openSessionId, onOpen, onCollapse }: ChatHistoryRailProps) {
+export function ChatHistoryRail({ rows, archiv, openSessionId, onOpen, onCollapse }: ChatHistoryRailProps) {
   const ports = useChatFrame();
   /** Die Zeile, deren Löschung nachgefragt wird; `null` = keine. */
   const [askId, setAskId] = useState<string | null>(null);
+  /** Ob die abgelegten Gespräche aufgeklappt sind. */
+  const [archivOffen, setArchivOffen] = useState(false);
   /** Das Gespräch, das gerade gelöscht wird, und der Weg dorthin (gewartet wird außerhalb). */
   const { removingId, remove } = useChatRemove(ports.conversation, (sessionId, ok) => {
     // War das gelöschte Gespräch offen, steht danach ein leeres bereit.
     if (ok && sessionId === openSessionId) ports.newChat();
   });
+
+  /** Eine Liste von Gesprächszeilen — dieselbe Zeile für laufende und abgelegte Gespräche. */
+  const Zeilen = (list: ChatHistoryRow[]) => (
+    <ul class="chat-history">
+      {list.map((row) => (
+        <li key={row.id} class="chat-history-item">
+          <button
+            class={`chat-history-row${row.id === openSessionId ? " is-on" : ""}`}
+            type="button"
+            onClick={() => onOpen(row.id)}
+          >
+            <span class="chat-history-title">{row.title}</span>
+            <span class="chat-history-meta">
+              {removingId === row.id ? tChat("chat.history_delete_busy") : shownAgo(row.updatedAt)}
+            </span>
+          </button>
+          {askId === row.id ? (
+            <span class="chat-history-confirm">
+              <span class="chat-history-ask">{tChat("chat.history_delete_ask")}</span>
+              <span class="chat-history-actions">
+                <button class="chat-history-yes" type="button" onClick={() => {
+                  setAskId(null);
+                  remove(row.id);
+                }}>
+                  {tChat("chat.history_delete_yes")}
+                </button>
+                <button class="chat-history-no" type="button" onClick={() => setAskId(null)}>
+                  {tChat("chat.history_delete_no")}
+                </button>
+              </span>
+            </span>
+          ) : (
+            <button
+              class="chat-history-delete"
+              type="button"
+              aria-label={tChat("chat.history_delete")}
+              title={tChat("chat.history_delete")}
+              onClick={() => setAskId(row.id)}
+            >
+              <ChatIcon name="close" />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <aside class="chat-rail" aria-label={tChat("chat.history")}>
@@ -53,48 +103,20 @@ export function ChatHistoryRail({ rows, openSessionId, onOpen, onCollapse }: Cha
       {rows.length === 0 ? (
         <p class="chat-rail-empty">{tChat("chat.history_empty")}</p>
       ) : (
-        <ul class="chat-history">
-          {rows.map((row) => (
-            <li key={row.id} class="chat-history-item">
-              <button
-                class={`chat-history-row${row.id === openSessionId ? " is-on" : ""}`}
-                type="button"
-                onClick={() => onOpen(row.id)}
-              >
-                <span class="chat-history-title">{row.title}</span>
-                <span class="chat-history-meta">
-                  {removingId === row.id ? tChat("chat.history_delete_busy") : shownAgo(row.updatedAt)}
-                </span>
-              </button>
-              {askId === row.id ? (
-                <span class="chat-history-confirm">
-                  <span class="chat-history-ask">{tChat("chat.history_delete_ask")}</span>
-                  <span class="chat-history-actions">
-                    <button class="chat-history-yes" type="button" onClick={() => {
-                      setAskId(null);
-                      remove(row.id);
-                    }}>
-                      {tChat("chat.history_delete_yes")}
-                    </button>
-                    <button class="chat-history-no" type="button" onClick={() => setAskId(null)}>
-                      {tChat("chat.history_delete_no")}
-                    </button>
-                  </span>
-                </span>
-              ) : (
-                <button
-                  class="chat-history-delete"
-                  type="button"
-                  aria-label={tChat("chat.history_delete")}
-                  title={tChat("chat.history_delete")}
-                  onClick={() => setAskId(row.id)}
-                >
-                  <ChatIcon name="close" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        Zeilen(rows)
+      )}
+      {archiv.length > 0 && (
+        <div class="chat-rail-archiv">
+          <button
+            class="chat-rail-archiv-head"
+            type="button"
+            aria-expanded={archivOffen}
+            onClick={() => setArchivOffen(!archivOffen)}
+          >
+            {tChat("chat.history_archived")} · {archiv.length}
+          </button>
+          {archivOffen && Zeilen(archiv)}
+        </div>
       )}
     </aside>
   );

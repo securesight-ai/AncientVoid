@@ -7,7 +7,6 @@ import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 
 import { escapeForRegExp } from "./escape-for-regexp.ts";
 
-import { fitSessionMenu } from "./fit-session-menu.ts";
 
 import { loadOlderEvents } from "./tail-load-older.ts";
 
@@ -46,7 +45,6 @@ export function useTailScrollJump(opts: {
   setTailMaxHeight: (n: number | null) => void;
   tailRef: RefObject<HTMLDivElement | null>;
   dockRef: RefObject<HTMLDivElement | null>;
-  menuRef: RefObject<HTMLDetailsElement | null>;
   stickRef: { current: boolean };
   awayRef: { current: boolean };
   userInputAt: { current: number };
@@ -231,7 +229,6 @@ export function useTailScrollJump(opts: {
 
   useEffect(() => {
     const measure = () => {
-      fitSessionMenu(o.menuRef.current);
       const tail = o.tailRef.current;
       const dock = o.dockRef.current;
       if (!tail || !dock) return;

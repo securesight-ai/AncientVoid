@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect, sessionTab } from "../support/fixtures.ts";
+import { test, expect, sessionTab, openHead, closeHead } from "../support/fixtures.ts";
 
 /**
  * EPIC-P38 T38.5 (ADR-0057): Arbeitsort „eigener Worktree“ / „Projekt direkt“.
@@ -33,7 +33,8 @@ test.describe("Session-Arbeitsort (EPIC-P38)", () => {
     await choice.getByRole("radio", { name: "Arbeitsort direkt im Ordner" }).check();
     await expect(app.getByTestId("workplace-detail")).toContainText("alpha");
     await app.getByRole("button", { name: "Starten" }).click();
-    await expect(app.locator(".session-top-meta .workplace-badge")).toHaveAttribute("data-mode", "direct");
+    await expect((await openHead(app)).locator(".workplace-badge")).toHaveAttribute("data-mode", "direct");
+    await closeHead(app);
     const [first] = await hub.sessions();
     const id = first!.id;
     expect((await hub.api<{ path: string }>(`/api/sessions/${id}/workplace`)).body.path).toBe(hub.alpha);

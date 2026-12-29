@@ -16,6 +16,7 @@ const ICONS = {
   chevron: ["M6 9l6 6 6-6"],
   chevronLeft: ["M15 6l-6 6 6 6"],
   mic: ["M9 8a3 3 0 0 1 6 0v4a3 3 0 0 1-6 0zM6 12a6 6 0 0 0 12 0M12 18v3M9 21h6"],
+  stop: ["M9 9h6v6H9z"],
   send: ["M5 12l14-7-4 14-3-5-7-2z"],
   copy: ["M9 9h10v10H9zM5 15V5h10"],
   speaker: ["M4 10h4l6-4v12l-6-4H4zM17 9a4 4 0 0 1 0 6"],

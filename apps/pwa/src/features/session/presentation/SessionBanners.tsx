@@ -1,7 +1,5 @@
 
 
-import { fmtDateTime } from "../../../shared/i18n/format.ts";
-
 import { remoteHost } from "../../../shared/session/host.ts";
 
 import { InterruptedBanner } from "./InterruptedBanner.tsx";
@@ -25,7 +23,7 @@ export function SessionBanners() {
   const {
     session, api, events, status, record, refreshRecord, setAutoResumeOnLimit, resumeSession, archiveAndLeave,
     leaveArchived, stop, adapterResume, recoveryHandover, setRecoveryHandover,
-    factoryLink, loopView, observerOnly, activeBackground, setReplyError,
+    factoryLink, loopView, observerOnly, setReplyError,
     activeTab, lastPrompt, stickRef, awayRef, userInputAt, tailRef,
     chat, recoveredPrompt, shownModel,
   } = v;
@@ -75,22 +73,6 @@ export function SessionBanners() {
           }}
         />
       )}
-      {(status === "working" || status === "waiting_approval") && activeBackground.length > 0 && (
-        <div class="dim">
-          <p role="status">
-            {tSession("session.background_work_active")} {activeBackground.length} {tSession("session.open_activity")}
-            {activeBackground.length === 1 ? "" : "en"}
-          </p>
-          <ul aria-label={tSession("session.active_background_tasks")}>
-            {activeBackground.map(({ id, label, startedAt }: { id: string; label: string; startedAt: string }) => (
-              <li key={id}>
-                {label} {tSession("session.since_dash")}{" "}
-                <time dateTime={startedAt}>{fmtDateTime(startedAt, { dateStyle: "short", timeStyle: "short" })}</time>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       {loopView && (
         <LoopPanel
           sessionId={session.id}
@@ -111,6 +93,7 @@ export function SessionBanners() {
       {activeTab === "chat" && lastPrompt && (
         <PinnedPrompt
           event={lastPrompt}
+          tail={tailRef}
           onJump={() => {
             stickRef.current = false;
             awayRef.current = true;

@@ -1,6 +1,7 @@
 import type { InferenceApi, InferenceSnapshot, InferenceSourceEntry, InferenceSourceList } from "@ancientvoid/contracts";
 import { type EngineReading, type RequestRecord } from "../domain/engine.ts";
 import { type AdapterHolen, adapterPruefen, type AdapterRegistry, registryMit, type Quelle } from "./adapters.ts";
+import { createEngineModelle } from "./engine-modelle.ts";
 import { createRequestStore, type RequestStore } from "./store.ts";
 import { perfOf } from "../domain/perf.ts";
 import { DienstAntwortFehler, dienstSatz, dienstZustand, hostOf } from "../domain/modell-dienst.ts";
@@ -46,7 +47,7 @@ export interface InferenceTrackerOptions {
   adapter?: AdapterRegistry;
 }
 
-export type InferenceTracker = Pick<InferenceApi, "sources" | "snapshot" | "start" | "stop" | "tickNow">;
+export type InferenceTracker = Pick<InferenceApi, "sources" | "snapshot" | "start" | "stop" | "tickNow" | "faehigkeiten">;
 
 const HISTORY_LIMIT = 120;
 const REQUEST_LIMIT = 12;
@@ -71,6 +72,12 @@ export function createInferenceTracker(
     opts.storeFile ?? "inference-requests.jsonl",
     { maxAgeH: windowHours },
   );
+  const modelle = createEngineModelle({
+    engines: engines.map((e, i) => ({ id: e.id ?? `${e.kind}-${i + 1}`, url: e.url, apiKeyFile: e.apiKeyFile ?? "" })),
+    httpGet: (url, init) => deps.httpGet(url, init),
+    readFile: (path) => deps.readFile(path),
+    now: () => deps.now().getTime(),
+  });
   const quellen: Quelle[] = engines.map((e, i) => ({
     id: e.id ?? `${e.kind}-${i + 1}`,
     kind: e.kind,
@@ -146,6 +153,7 @@ export function createInferenceTracker(
         }
       }
     },
+    faehigkeiten: () => modelle.ansicht(),
     sources(): InferenceSourceList {
       const quellenListe: InferenceSourceEntry[] = quellen.slice(0, 16).map((q) => ({
         id: q.id,

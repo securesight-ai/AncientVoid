@@ -21,4 +21,12 @@ export interface AttachmentApi {
   text(id: string): Promise<string | null>;
   reextract(id: string): Promise<AttachmentRecord | undefined>;
   resolve(ids: readonly string[]): Promise<PromptAttachment[]>;
+  /**
+   * Ein hochgeladener Anhang bekommt seine Sitzung (BUG-0383, Folge).
+   *
+   * Ohne Bindung trägt er keine Sitzung und fällt deshalb bei `deleteSession` nicht weg —
+   * er liegt für immer. Bereits gebundene bleiben, wie sie sind: eine Datei, die schon zu
+   * einer Sitzung gehört, wird nicht umgehängt.
+   */
+  bind(ids: readonly string[], sessionId: string): Promise<number>;
 }

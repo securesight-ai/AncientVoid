@@ -5,6 +5,7 @@ import {
   type ChatStyle,
 } from "../domain/start.ts";
 import { attachmentLabel } from "../domain/attachments.ts";
+import { pasteFiles } from "../domain/paste-files.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import type { ChatSpeechPhase } from "../application/use-chat-speech.ts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
@@ -32,6 +33,7 @@ export function ChatComposer({
   onDraft,
   onStyle,
   onAsk,
+  previews,
   attached,
   attachNote,
   uploading,
@@ -43,6 +45,7 @@ export function ChatComposer({
   onRemove,
   speechPhase,
   speechIssue,
+  speechNote,
   onListen,
 }: {
   draft: string;
@@ -50,6 +53,8 @@ export function ChatComposer({
   onDraft(text: string): void;
   onStyle(next: ChatStyle): void;
   onAsk(): void;
+  /** Kleine Vorschaubilder der gleich gesendeten Anhänge, je Anhang-Id (Bild-Einfügen). */
+  previews?: Record<string, string>;
   attached: ChatAttachmentRef[];
   attachNote: string;
   uploading: boolean;
@@ -61,6 +66,8 @@ export function ChatComposer({
   onRemove(id: string): void;
   speechPhase: ChatSpeechPhase;
   speechIssue: ChatSpeechIssue | null;
+  /** Satz für Text, der erst nach dem Absenden ankam — die Aufnahme endete, der Satz blieb. */
+  speechNote: string;
   onListen(): void;
 }) {
   const [dragging, setDragging] = useState(false);
@@ -110,6 +117,14 @@ export function ChatComposer({
         const files = [...(e.dataTransfer?.files ?? [])];
         if (files.length > 0) onPick(files);
       }}
+      onPaste={(e) => {
+        if (!canAttach) return;
+        // Nur Dateien werden herausgenommen; reiner Text bleibt dem Eingabefeld.
+        const files = pasteFiles(e.clipboardData);
+        if (files.length === 0) return;
+        e.preventDefault();
+        onPick(files);
+      }}
     >
       {dragging && canAttach && (
         <p class="chat-drop-hint">{tChat("chat.drop_hint")}</p>
@@ -118,7 +133,11 @@ export function ChatComposer({
         <div class="chat-attachments">
           {attached.map((one) => (
             <span class="chat-attachment" key={one.id}>
-              <ChatIcon name="attach" />
+              {previews?.[one.id] ? (
+                <img class="chat-attachment-thumb" src={previews[one.id]} alt="" />
+              ) : (
+                <ChatIcon name="attach" />
+              )}
               {attachmentLabel(one)}
               <button
                 class="chat-attachment-remove"
@@ -135,6 +154,9 @@ export function ChatComposer({
       {attachNote !== "" && <p class="chat-attach-note">{attachNote}</p>}
       {speechPhase === "error" && speechIssue !== null && (
         <p class="chat-attach-note">{tChat(speechIssueText(speechIssue))}</p>
+      )}
+      {speechNote !== "" && (
+        <p class="chat-attach-note">{speechNote}</p>
       )}
       <textarea
         class="chat-input"
@@ -212,7 +234,7 @@ export function ChatComposer({
           ))}
         </div>
         <button
-          class={`chat-mic${speechPhase === "listening" ? " is-on" : ""}`}
+          class={`chat-mic${speechPhase === "listening" ? " is-on is-recording" : ""}`}
           type="button"
           aria-label={tChat(speechLabel(speechPhase))}
           aria-pressed={speechPhase === "listening"}
@@ -220,14 +242,14 @@ export function ChatComposer({
           title={tChat(speechLabel(speechPhase))}
           onClick={() => onListen()}
         >
-          <ChatIcon name="mic" />
+          <ChatIcon name={speechPhase === "listening" ? "stop" : "mic"} />
           <span class="chat-btn-label">{tChat(speechLabel(speechPhase))}</span>
         </button>
         <button
           class="chat-send"
           type="button"
           aria-label={tChat("chat.send")}
-          disabled={draft.trim() === ""}
+          disabled={draft.trim() === "" && speechPhase !== "listening"}
           onClick={() => onAsk()}
         >
           <ChatIcon name="send" />
