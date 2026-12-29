@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { HARNESS_CATALOG, probeHarnesses, type ProbeRunner } from "../application/inventory.ts";
+import type { AccountQuotaReader } from "../application/account-quota.ts";
+import { HARNESS_CATALOG, onceEach, probeHarnesses, probePrograms, programOf, type ProbeRunner } from "../application/inventory.ts";
 import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type Adapter, type CustomModel, type ModelOption } from "@ancientvoid/contracts";
 
 /** Adapter-Register-Port (P112 T112.10) — Form lokal; die Implementierung bindet composition. */
@@ -13,6 +14,8 @@ interface HarnessAdapterRegistry {
   get(id: string): HarnessAdapterEntry | undefined;
   list(): HarnessAdapterEntry[];
 }
+
+const registration = (a: HarnessAdapterEntry) => ({ id: a.id, adapterId: a.adapter.id, ...(a.config ? { config: a.config } : {}) });
 
 /** Adapters, model catalog, quota and harness inventory (ADR-0004, ADR-0012, ADR-0018). */
 /**
@@ -44,6 +47,7 @@ export interface HarnessContextDeps {
   deps: {
     registry: HarnessAdapterRegistry;
     probeRunner?: ProbeRunner;
+    accountQuota?: AccountQuotaReader;
   };
   sessions: {
     getAdapterUsage(adapterId: string): { quota?: unknown; observedAt?: string } | null;
@@ -56,6 +60,8 @@ export interface HarnessRouteDeps {
 }
 
 export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextDeps, harness: HarnessRouteDeps): void {
+  // EPIC-P95: Konten, die der Hub selbst abfragt; höchstens alle fünf Minuten (AC-P95-9).
+  app.get("/api/quota-accounts", async () => ({ accounts: (await ctx.deps.accountQuota?.list()) ?? [] }));
   const { deps, sessions } = ctx;
 
   app.get("/api/adapters", async () =>
@@ -63,7 +69,8 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextD
     deps.registry.list().filter((a) => !isLoopAdapter(a.id)).map((a) => ({
       id: a.id,
       // EPIC-P128 T128.7: zwei Konten desselben Programms haben zwei Ids; die PWA ordnet sie darüber dem Inventar zu.
-      harness: a.adapter.id,
+      // ACP-Registrierungen heißen im Adapter alle „acp“; ihr Programm steht im Preset.
+      harness: programOf(registration(a)).harness ?? a.adapter.id,
       version: a.adapter.version,
       capabilities: a.capabilities,
       // BUG-0061: server-side truth (registration, not id guessing) so the
@@ -169,17 +176,19 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextD
   });
 
   // Auch zwei offene Fenster teilen eine laufende Versionsprüfung.
-  let inventory: { until: number; request: ReturnType<typeof probeHarnesses> } | undefined;
+  let inventory: { until: number; request: Promise<{ items: Awaited<ReturnType<typeof probeHarnesses>>; programs: Awaited<ReturnType<typeof probePrograms>> }> } | undefined;
   app.get("/api/inventory", async (req, reply) => {
     // Die Sonde kommt aus der Verdrahtung (wireHarness): presentation darf die
     // process-I/O-Haelfte in infrastructure nicht selbst anfassen.
     if (!deps.probeRunner) return reply.code(501).send({ error: "keine Sonde verdrahtet" });
     if (!inventory || inventory.until <= Date.now()) {
-      const request = probeHarnesses(HARNESS_CATALOG, deps.probeRunner);
+      const runner = onceEach(deps.probeRunner);
+      const adapters = deps.registry.list().filter((a) => !isLoopAdapter(a.id)).map(registration);
+      const request = Promise.all([probeHarnesses(HARNESS_CATALOG, runner), probePrograms(adapters, runner)]).then(([items, programs]) => ({ items, programs }));
       const entry = { until: Infinity, request };
       inventory = entry;
       void request.then(() => { entry.until = Date.now() + 30_000; }, () => { inventory = undefined; });
     }
-    return { items: await inventory.request };
+    return await inventory.request;
   });
 }

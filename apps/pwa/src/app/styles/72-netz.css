@@ -50,6 +50,8 @@
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  /* Jede Karte so hoch wie ihr Inhalt — sonst zieht eine volle Nachbarkarte leere Fläche mit. */
+  align-items: start;
 }
 .netz-karte {
   display: grid;
@@ -92,6 +94,9 @@
   background: var(--ok);
   align-self: center;
 }
+.netz-ampel[data-level="unbekannt"] {
+  background: var(--fg-dim);
+}
 .netz-ampel[data-level="warn"] {
   background: var(--warn);
 }
@@ -121,6 +126,54 @@
   display: grid;
   gap: 2px;
   font-size: 0.92rem;
+}
+.netz-probleme {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+/* Ein Fehler ist als Ganzes anklickbar: Er führt in die vorbereitete Analyse-Session. */
+.netz-problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--target);
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+.netz-problem:hover,
+.netz-problem:focus-visible {
+  border-color: var(--accent);
+}
+.netz-problem-los {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.86rem;
+}
+.netz-los {
+  display: block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  min-height: var(--target);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
 }
 .netz-warum {
   color: var(--accent);

@@ -70,7 +70,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
     if (connections) connections.registerRoutes(app, { callerLabel, services: deps.reportServices ?? [], deps: { tokens: deps.tokens, forgeTokens: deps.forgeTokens } });
     else registerUnwiredConnectionRoutes(app);
-    registerHarnessRoutes(app, { deps: { registry: deps.registry, probeRunner: routeDeps.probeRunner }, sessions },
+    registerHarnessRoutes(app, { deps: { registry: deps.registry, probeRunner: routeDeps.probeRunner, ...(deps.accountQuota ? { accountQuota: deps.accountQuota } : {}) }, sessions },
       connections ? { models: connections.api.models, pi: connections.api } : {});
   }
   wireBrowser({ service: deps.browser }).registerRoutes(app, { deps: { ...(deps.attachments ? { attachments: deps.attachments } : {}) }, sessions, callerLabel });

@@ -11,7 +11,8 @@ const inventory = (...ids: string[]) => ({ items: ids.map((id) => ({ id, version
 function client(over: Record<string, unknown> = {}) {
   return {
     health: vi.fn(), inventory: vi.fn(async () => inventory("claude", "aider")), catalog: vi.fn(async () => ({ models: [] })),
-    endpoints: vi.fn(async () => [endpoint]), probeEndpoint: vi.fn(async () => endpoint), engines: vi.fn(async () => ({ quellen: [] })), ...over,
+    endpoints: vi.fn(async () => [endpoint]), probeEndpoint: vi.fn(async () => endpoint), engines: vi.fn(async () => ({ quellen: [] })), accounts: vi.fn(async () => []),
+    hosts: vi.fn(async () => ({ generatedAt: "", hosts: [] })), powerHistory: vi.fn(async () => ({ key: "", range: "", stepSec: 0, points: [], days: [] })), ...over,
   };
 }
 const ADAPTERS = [adapter("konto-a", "claude"), adapter("konto-b", "claude")];
@@ -60,6 +61,32 @@ describe("useProviders", () => {
     const result = await load(view);
     expect(result.providers.map((p) => p.id)).toEqual(["konto-a", "konto-b"]);
     expect(result.providers.flatMap((p) => p.facts).filter((f) => f.state === "ok")).toEqual([]);
+    view.unmount();
+  });
+
+  it("nimmt die Version des Programms, das die Registrierung startet, nie die des Adapters (T128.7)", async () => {
+    const adapters = [adapter("hermes", "hermes"), adapter("zweites-konto", "opencode"), adapter("cursor-clip", "cursor-clip")];
+    const api = client({
+      inventory: vi.fn(async () => ({
+        items: [{ id: "hermes", version: "3.14" }, { id: "opencode", version: "2.6.6" }],
+        programs: [
+          { adapterId: "hermes", harness: "hermes", command: "/opt/venv/bin/hermes", version: "1.1.1", note: "Probe: 1.1.1." },
+          { adapterId: "zweites-konto", harness: "opencode", command: "opencode", version: "2.6.6", note: "Probe: 2.6.6." },
+          { adapterId: "cursor-clip", harness: null, command: null, version: null, note: "Probe: no binary for this target." },
+        ],
+      })),
+    });
+    const view = renderHook(() => useProviders(adapters, NO_USAGE, "hub", true), { api });
+    await load(view);
+    await view.result.refresh(); // die Versionsabfrage läuft erst auf „Neu prüfen“
+    view.rerender();
+    const result = await load(view);
+    const reach = (id: string) => result.providers.find((p) => p.id === id)?.facts.find((f) => f.field === "reach");
+    expect(reach("hermes")).toMatchObject({ state: "ok", params: { version: "1.1.1" } });
+    expect(reach("zweites-konto")).toMatchObject({ state: "ok", params: { version: "2.6.6" } });
+    expect(result.providers.find((p) => p.id === "zweites-konto")?.harness).toBe("opencode");
+    expect(reach("cursor-clip")).toMatchObject({ state: "unknown", text: "status.reach_no_probe" });
+    expect(reach("cursor-clip")?.params).toBeUndefined();
     view.unmount();
   });
 });

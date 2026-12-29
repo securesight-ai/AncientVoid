@@ -44,13 +44,13 @@ const ENGINE_STALE_MS = 120_000;
 
 const isOld = (at: string, now: number, limit: number) => now - Date.parse(at) > limit;
 
-function programFact(version: string, inventory: Sourced<InventoryAnswer | null>): ProviderFact {
+function programFact(inventory: Sourced<InventoryAnswer | null>): ProviderFact {
   const base = { field: "reach", source: "status.source_probe", at: inventory.state === "ok" ? inventory.at : null } as const;
   if (inventory.state === "idle") return { ...base, state: "unknown", text: "status.verdict_unchecked" };
   if (inventory.state === "loading") return { ...base, state: "loading", text: "status.fact_loading" };
   if (inventory.state === "failed") return { ...base, state: "unknown", text: "status.reach_probe_failed" };
-  // Eingebaute Adapter ohne eigenes Programm stehen nicht im Inventar.
-  if (!inventory.value) return { ...base, state: "unknown", text: "status.reach_no_probe", params: { version }, at: null };
+  // Adapter ohne eigenes Programm (sie lesen nur vorhandene Sitzungen). Die Version des Adapter-Moduls ist keine Programmversion.
+  if (!inventory.value) return { ...base, state: "unknown", text: "status.reach_no_probe", at: null };
   return inventory.value.version
     ? { ...base, state: "ok", text: "status.reach_program", params: { version: inventory.value.version } }
     : { ...base, state: "bad", text: "status.reach_program_missing" };
@@ -98,9 +98,9 @@ function programAuthFact(catalog: Sourced<CatalogAnswer>, usage: UsageAnswer | u
   return { field: "auth", state: "unknown", text: "status.auth_not_reported", source: "status.source_none", at: null };
 }
 
-export function programFacts(input: { version: string; inventory: Sourced<InventoryAnswer | null>; catalog: Sourced<CatalogAnswer>; usage: UsageAnswer | undefined; now: number }): ProviderFact[] {
+export function programFacts(input: { inventory: Sourced<InventoryAnswer | null>; catalog: Sourced<CatalogAnswer>; usage: UsageAnswer | undefined; now: number }): ProviderFact[] {
   return [
-    programFact(input.version, input.inventory),
+    programFact(input.inventory),
     programAuthFact(input.catalog, input.usage, input.now),
     modelsFact(input.catalog),
     ...quotaFacts(input.usage, input.now),
@@ -137,6 +137,26 @@ export function endpointFacts(endpoint: EndpointAnswer, now: number): ProviderFa
       : { field: "models", state: "unknown", text: "status.models_none_configured", source: "status.source_settings", unit: "status.unit_models", at: null },
     { field: "quota", state: "unsupported", text: "status.quota_unsupported", source: "status.source_none", at: null },
   ];
+}
+
+/** EPIC-P95 T95.2/T95.4: Anbieterkonto, das der Hub selbst abfragt — Fenster oder Guthaben, nie beides erfunden. */
+export function accountFacts(
+  account: { observedAt: string | null; error: string | null; windows: { id: string; utilization: number; resetsAt: string }[]; balances: { currency: string; total: string }[]; available: boolean | null },
+  now: number,
+): ProviderFact[] {
+  const source = "status.source_account" as const;
+  const at = account.observedAt;
+  const old = at !== null && isOld(at, now, STALE_MS);
+  const reach: ProviderFact = account.error
+    ? { field: "reach", state: at === null ? "bad" : "warn", text: "status.reach_account_error", params: { reason: account.error }, source, at }
+    : { field: "reach", state: old ? "stale" : "ok", text: "status.reach_account", source, at };
+  if (account.balances.length > 0) {
+    const state = account.available === false ? "bad" : old ? "stale" : "ok";
+    return [reach, ...account.balances.map((b): ProviderFact => ({ field: "quota", period: b.currency, state, text: "status.balance", params: { amount: b.total, currency: b.currency }, source, at }))];
+  }
+  if (account.windows.length === 0) return [reach, { field: "quota", state: "unknown", text: "status.quota_unmeasured", source, at }];
+  const quota = quotaFacts({ supported: true, quota: { windows: account.windows }, observedAt: at }, now);
+  return [reach, ...quota.map((fact): ProviderFact => ({ ...fact, source }))];
 }
 
 /** Lokale Engine aus dem Inferenz-Tracker. Den Zustand je Modell liefert erst EPIC-P118. */
@@ -176,7 +196,7 @@ export function verdictOf(kind: ProviderKind, facts: ProviderFact[]): Verdict {
   return "unchecked";
 }
 
-export type ProviderKind = "program" | "endpoint" | "engine";
+export type ProviderKind = "program" | "endpoint" | "engine" | "account";
 export interface ProviderEntry<A = unknown> {
   /** Eindeutig je Rechner, Art und Konto: zwei Konten desselben Programms bleiben zwei Einträge. */
   key: string;

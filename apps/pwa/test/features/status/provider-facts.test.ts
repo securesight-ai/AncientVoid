@@ -5,7 +5,7 @@ const NOW = Date.parse("2026-12-28T12:00:00.000Z");
 const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
 const ok = <T,>(value: T): Sourced<T> => ({ state: "ok", value, at: at(0) });
 const usage = (utilization: number, observed: number, resets: number, extra: Partial<UsageAnswer> = {}): UsageAnswer => ({ supported: true, quota: { windows: [{ id: "five_hour", utilization, resetsAt: at(resets) }] }, observedAt: at(observed), ...extra });
-const program = (over: Partial<Parameters<typeof programFacts>[0]> = {}) => programFacts({ version: "1.0", inventory: ok({ version: "2.1" }), catalog: ok({ models: [{ id: "a" }] }), usage: usage(0.2, -1, 60), now: NOW, ...over });
+const program = (over: Partial<Parameters<typeof programFacts>[0]> = {}) => programFacts({ inventory: ok({ version: "2.1" }), catalog: ok({ models: [{ id: "a" }] }), usage: usage(0.2, -1, 60), now: NOW, ...over });
 const fact = (facts: ProviderFact[], field: ProviderFact["field"]) => facts.find((f) => f.field === field)!;
 
 describe("Provider-Angaben (AC-P128-5): fehlend, alt, nicht unterstützt und gemessene Null bleiben verschieden", () => {

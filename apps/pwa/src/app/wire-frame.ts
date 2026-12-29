@@ -10,7 +10,7 @@ import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireSearchFeature } from "./wire-search.ts";
 import { wireNotificationsFeature } from "./wire-notifications.ts";
 import { wireFilesFeature } from "./wire-files.ts";
-import { wireNewSessionFeature } from "./wire-new-session.ts";
+import { openAnalysis, wireNewSessionFeature } from "./wire-new-session.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
 import { providerCollector, type FrameProvider } from "./frame-providers.ts";
 import { wireApprovalsFeature } from "./wire-approvals.ts";
@@ -303,6 +303,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   // EPIC-P110 T110.8: das Netz-Cockpit; die Adressen seiner Reiter gehören dem Router.
   use(createNetzFeature({
     http: appHttp,
+    analysiere: openAnalysis,
     hashes: { netz: pageHash("netz"), tab: netzTabHash, vaultDatei: vaultFileHash },
   }));
   use(createTeamFeature({ api: createTeamHttpClient(appHttp) }));

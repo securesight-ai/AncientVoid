@@ -1,5 +1,30 @@
 # Stand
 
+## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
+
+Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
+Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
+grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
+
+## Live-Stand (29.12.2026, 01:01)
+
+Der Live-Hub läuft auf `e998acfbd` (System-Seite, Terminal-Nachladen, Harness-Versionen, EPIC-P95 mit GLM-Kontingent
+und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollout:
+`kiosk-release.EzpXWt/rollout/2026-12-29-kontingent`. Der erste Start hing wieder vor `listening` (BUG-0487, neu
+geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
+Netz-Daten der Peers in der Oberfläche.
+
+## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
+
+Muse Glimmer schrieb den Werkzeugnamen mit Namensraum (`bash.bash`, je nach Prompt 8 von 8), pi kannte
+ihn nicht, und jede Session stoppte am ersten Aufruf. Der Pool löst den Namen jetzt an der
+Werkzeugliste der Anfrage auf und schreibt `evo rename` ins Journal (Issue #1989). Der Pool auf dem
+Evo läuft mit dem Fix: 8 von 8 `bash`, pi führt `bash` und `read` aus. Der Zugang `evo` stand am
+29.12.2026 wieder (`av-zugang check evo` OK, 00:31 Uhr); `evo-securesight` und `evo-qwen` sind nicht
+neu geprüft. Offen: Die Brücke auf dem Hub-Rechner steht noch auf dem 26.12.2026 —
+`bash scripts/evo/install.sh` holt sie auf main. Die zwei betroffenen Sessions neu starten statt
+fortsetzen: Ihre Historie enthält die Fehlaufrufe.
+
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 
 Chat-Sitzungen (Adapter und Projekt aus `chat` in `hub.config.json`) bekommen keinen
@@ -19,18 +44,10 @@ Nicht hochgeladen: main ist lokal drei Schritte voraus und vier zurück.
 Seitenleiste: ein Eintrag „System“ für Provider-Status, Netz, Statistik, Pentest, Release-Notes und PC (PR #1977).
 Terminal-Ladefehler nach Hub-Update behoben (`sim/P0036`, PR #1971, gemergt). Harness-Versionen je Adapter aus dem
 echten Programm (PR #1973). Netz zeigt Platten- und Swap-Werte der Peers aus deren Host-Metriken (PR #1974, gemergt);
-evox2 und silenttz-server laufen noch auf 58b43d75 ohne `/api/netz/abzug`, ihr Update steht aus.
+Die Peers sind seit dem 29.12. aktualisiert.
 EPIC-P95 abgeschlossen für claude/codex und lokale Engines (`sim/P0040`, ADR-0178): Kontingentbalken mit Rest und
 Neustart, Stand überlebt Hub-Neustart (`<dataDir>/usage-snapshots.json`), Ø-Strom 5 h/7 d je Engine-Rechner.
-Offen: GLM und DeepSeek (`sim/P0041`) warten auf zwei Vermittler-Regeln vom Menschen; Netz-Umbau mit
-„Fehler analysieren“-Modal ist noch nicht begonnen.
-
-## Live-Stand (28.12.2026, 21:21)
-
-Der Live-Hub läuft auf `07181401e`; alles unten zu Routing, Plan-Lesen, BUG-0501, Sessions-Modal und Neustart-Verhalten
-ist damit ausgeliefert. Rollout: `kiosk-release.EzpXWt/rollout/2026-12-28-bugs-p102` (6 Sessions wiederhergestellt,
-Health über Loopback, Tailscale und NetBird 200). Offen: Test von Menschenhand. Unabhängig davon antwortet Halogen auf
-:18099 nicht.
+Seit 29.12.: GLM-Kontingent und DeepSeek-Guthaben als eigene Karten (`accountQuota` in der Hub-Config, `sim/P0041`);
 
 ## EVO (28.12.2026, P0029 V5/V6)
 

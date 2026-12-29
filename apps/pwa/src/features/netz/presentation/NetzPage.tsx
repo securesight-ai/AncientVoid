@@ -25,7 +25,7 @@ function tabAusHash(base: string): NetzTab | null {
  * Hinweis: unvollständig ist nicht beruhigend.
  */
 export function NetzPage() {
-  const { hashes, jetzt } = useNetzFrame();
+  const { hashes, jetzt, analysiere } = useNetzFrame();
   const [tab, setTab] = useState<NetzTab | null>(() => tabAusHash(hashes.netz));
   useEffect(() => {
     const onHash = () => setTab(tabAusHash(hashes.netz));
@@ -61,9 +61,9 @@ export function NetzPage() {
       {zustand.fehler && <p class="netz-fehler" role="alert">{tNetz("netz.nicht_lesbar", { grund: zustand.fehler })}</p>}
       {!zustand.wert && !zustand.fehler && <EmptyState icon="▤" text={tNetz("netz.laedt")} />}
 
-      {zustand.wert && tab === null && <UebersichtTab hosts={hosts} jetztMs={jetztMs} vaultDatei={hashes.vaultDatei} />}
+      {zustand.wert && tab === null && <UebersichtTab hosts={hosts} jetztMs={jetztMs} vaultDatei={hashes.vaultDatei} analysiere={analysiere} />}
       {zustand.wert && tab === "hardware" && <HardwareTab hosts={hosts} dienste={dienste.wert} diensteFehler={dienste.fehler} jetztMs={jetztMs} vaultDatei={hashes.vaultDatei} />}
-      {zustand.wert && tab === "dienste" && <DiensteTab hosts={dienste.wert?.hosts ?? []} filter={filter} jetztMs={jetztMs} />}
+      {zustand.wert && tab === "dienste" && <DiensteTab hosts={dienste.wert?.hosts ?? []} filter={filter} jetztMs={jetztMs} analysiere={analysiere} />}
       {zustand.wert && tab === "backups" && <BackupsTab hosts={hosts} jetztMs={jetztMs} />}
       {zustand.wert && tab === "datenorte" && (
         <DatenorteTab klasse={klasse} setKlasse={setKlasse} report={datenorte.wert} fehler={datenorte.fehler} filter={filter} jetztMs={jetztMs} vaultDatei={hashes.vaultDatei} />
