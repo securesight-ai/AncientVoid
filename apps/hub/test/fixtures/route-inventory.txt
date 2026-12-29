@@ -27,6 +27,7 @@ GET /api/access
 GET /api/access/inventory
 GET /api/access/proposals
 GET /api/adapters
+GET /api/adapters/:id/copies
 GET /api/adapters/:id/models
 GET /api/adapters/:id/usage
 GET /api/aimetrics
@@ -227,6 +228,7 @@ HEAD /api/access
 HEAD /api/access/inventory
 HEAD /api/access/proposals
 HEAD /api/adapters
+HEAD /api/adapters/:id/copies
 HEAD /api/adapters/:id/models
 HEAD /api/adapters/:id/usage
 HEAD /api/aimetrics
@@ -545,6 +547,7 @@ POST /api/sessions/:id/evaluation
 POST /api/sessions/:id/files/feedback/preview
 POST /api/sessions/:id/files/feedback/send
 POST /api/sessions/:id/focus
+POST /api/sessions/:id/followups
 POST /api/sessions/:id/forge/feedback
 POST /api/sessions/:id/forge/feedback/preview
 POST /api/sessions/:id/forge/link

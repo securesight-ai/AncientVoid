@@ -29,3 +29,12 @@ export interface ChatQuellen {
   /** Zahl der geprüften Werkzeugschritte — die Fläche zeigt, wie breit gesucht wurde. */
   schritte: number;
 }
+
+/**
+ * Antwort auf die Zusatzanfrage (Plan Schritt 9): die Weiterfragen und, wenn es keine gibt, der Grund
+ * in Alltagssprache-Schlagworten — damit die Fläche weiß, dass nichts fehlt, sondern nichts zu holen war.
+ */
+export interface ChatFolgefragen {
+  folgefragen: string[];
+  grund: string | null;
+}

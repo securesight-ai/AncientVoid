@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AccountQuotaReader } from "../application/account-quota.ts";
 import { HARNESS_CATALOG, onceEach, probeHarnesses, probePrograms, programOf, type ProbeRunner } from "../application/inventory.ts";
-import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type Adapter, type CustomModel, type ModelOption } from "@ancientvoid/contracts";
+import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type Adapter, type CustomModel, type ModelOption, type SessionRecord } from "@ancientvoid/contracts";
 
 /** Adapter-Register-Port (P112 T112.10) — Form lokal; die Implementierung bindet composition. */
 interface HarnessAdapterEntry {
@@ -51,6 +51,9 @@ export interface HarnessContextDeps {
   };
   sessions: {
     getAdapterUsage(adapterId: string): { quota?: unknown; observedAt?: string } | null;
+    /** Plan Schritt 9: die gespeicherten Gespräche mit ihren Harness-Kennern — damit eine Kopie einem
+     * Gespräch zugeordnet werden kann, ohne dass die Route in die Sitzungsspeichertechnik greift. */
+    list(): SessionRecord[];
   };
 }
 
@@ -88,6 +91,24 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextD
   // sagt der PWA, welche); nur Adapter mit Modellwahl (`modelChoice: "start"`) bekommen sie angezeigt.
   // EPIC-P106 T106.71 (D1): kein Feature-Import — das Modellregister kommt über die Composition.
   const custom = harness.models;
+  /**
+   * Plan Schritt 9 (Punkt 2, Teil 2): welche Gesprächskopien dieser Harness auf dem Rechner hält und
+   * welche davon zu einem Gespräch dieses Hubs gehören. Die Liste ist der erste Auftrag — gelöscht wird
+   * danach höchstens, was genannt wurde. Adapter ohne diese Fähigkeit nennen nichts, das ist kein Fehler.
+   */
+  app.get("/api/adapters/:id/copies", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const registered = deps.registry.get(id);
+    if (!registered) return reply.code(404).send({ error: "unknown adapter" });
+    const halten = registered.adapter.conversationCopies;
+    if (!halten) return { adapterId: id, kopien: [], grund: "adapter-zeigt-kopien-nicht" };
+    const eigene = new Map(
+      sessions.list().filter((s) => s.nativeSessionId !== null && s.nativeSessionId !== undefined).map((s) => [s.nativeSessionId as string, s.id]),
+    );
+    const kopien = (await halten.call(registered.adapter)).map((k) => ({ ...k, hubSitzung: eigene.get(k.native) ?? null }));
+    return { adapterId: id, kopien, grund: null };
+  });
+
   const modelCache = new Map<string, { at: number; models: ModelOption[] | null }>();
   app.get("/api/adapters/:id/models", async (req, reply) => {
     const { id } = req.params as { id: string };

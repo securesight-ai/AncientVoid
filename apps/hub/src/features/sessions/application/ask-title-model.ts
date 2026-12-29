@@ -14,7 +14,7 @@ const SYSTEM = `Du vergibst Titel für Coding-Sessions in einer Übersicht. Antw
  * EPIC-P106 T106.4: Hintergrundanfrage durch die Modell-Pforte — Technik, aus inference
  * kopiert (ADR-0146: Technik wird je Nutzer kopiert), damit sessions inference nicht importiert.
  */
-function hintergrundAnfrage<T>(pforte: InferenzPforte | undefined, modell: string | undefined, url: string, inhaber: string, warum: string, fn: () => Promise<T>): Promise<T> {
+export function hintergrundAnfrage<T>(pforte: InferenzPforte | undefined, modell: string | undefined, url: string, inhaber: string, warum: string, fn: () => Promise<T>): Promise<T> {
   if (!pforte) return fn();
   const endpoint = modell != null && pforte.schluessel(modell) != null ? modell : url;
   return pforte.durchlassen({ endpoint, inhaber, priorität: "hintergrund", warum, promptToken: null, maxToken: null }, fn);

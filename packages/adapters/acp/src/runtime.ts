@@ -4,6 +4,7 @@ import { type Ack, type Adapter, type AdapterContext, type HealthReport, type Mo
 import { spawnArgv } from "@ancientvoid/contracts";
 import { probeModelCatalog } from "./catalog.ts";
 import { run } from "./config.ts";
+import { gespraechsKopien, vergissGespraech } from "./kopien.ts";
 import type { AcpCore, AgentSession } from "./config.ts";
 import { createTurns } from "./turns.ts";
 import { createSessions } from "./sessions.ts";
@@ -179,6 +180,13 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
       ctx.emit({ type: "system", summary: `${label}: Agent startet mit dem nächsten Prompt`, payload: { kind: "acp.dormant" } });
       return { sessionId };
     },
+
+    ...(cfg.conversationCopies
+      ? {
+          conversationCopies: async () => gespraechsKopien(cfg.conversationCopies!.ordner),
+          forgetConversation: async (kenner: string) => vergissGespraech(cfg.conversationCopies!, kenner, async (befehl, argumente) => run(befehl, argumente)),
+        }
+      : {}),
 
     async stop(handle: SessionHandle): Promise<void> {
       dormant.delete(handle.sessionId);

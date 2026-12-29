@@ -12,6 +12,7 @@ import type { SessionsApi } from "../application/api.ts";
 import { CreateSessionBody } from "./route-bodies.ts";
 import { internalArgsRefusal } from "../domain/technical-target.ts";
 import { quellenAusSchritten } from "../domain/quellen.ts";
+import { sitzungRuht } from "../domain/folgefragen-zeilen.ts";
 
 /** So viele Werkzeugschritte höchstens liest die Quellen-Abfrage pro Antwort. */
 const QUELLEN_SCHRITTE = 500;
@@ -224,6 +225,20 @@ export function registerSessionsRoutes(
       projectRoots,
       sitzung.project,
     );
+  });
+
+  /**
+   * Plan Schritt 9: eine Zusatzanfrage, wenn eine Antwort keine Weiterfragen nennt. Sie läuft nur auf
+   * Nachfrage der Fläche, nur bei ruhender Sitzung (Vorrang für Menschenzüge) und höchstens einmal je
+   * Antwort. Ohne konfiguriertes Hilfsmodell ist die Antwort schlicht unvollständig — nichts versagt.
+   */
+  app.post("/api/sessions/:id/followups", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const sitzung = api.get(id);
+    if (!sitzung) return reply.code(404).send({ error: "unknown session" });
+    if (!sitzungRuht(sitzung.status)) return { folgefragen: [], grund: "sitzung-beschaeftigt" };
+    const holen = ctx.deps.folgefragen;
+    return holen ? await holen(id, await api.tail(id, 0, QUELLEN_SCHRITTE)) : { folgefragen: [], grund: "kein-hilfsmodell" };
   });
 
   app.get("/api/sessions/:id/diff", async (req, reply) => {
