@@ -2263,3 +2263,7 @@ html:has(.chat-shell) body {
     width: 100%;
   }
 }
+
+/* Anhänge in einer Frage: kleine Vorschau, Klick öffnet den Anhang. */
+.chat-attach { display: inline-flex; align-items: center; gap: 8px; }
+.chat-attach-vorschau { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bg-chip); }

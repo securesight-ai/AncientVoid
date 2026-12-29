@@ -9,6 +9,7 @@ import type { ChatAnswer, ChatEntry, ChatQuestion } from "../domain/transcript.t
 import { attachmentLabel } from "../domain/attachments.ts";
 import { shownTime } from "./moment.ts";
 import type { ChatReadProblem, ChatReadView } from "../application/use-chat-read.ts";
+import { AttachmentChip } from "./AttachmentChip.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
 
 function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {
@@ -218,7 +219,7 @@ export function ChatThread(props: ChatThreadProps) {
             {entry.attachments.length > 0 && (
               <div class="chat-chips">
                 {entry.attachments.map((chip) => (
-                  <Chip key={chip.id} chip={chip} />
+                  <AttachmentChip key={chip.id} chip={chip} files={props.files} />
                 ))}
               </div>
             )}
