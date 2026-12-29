@@ -136,7 +136,7 @@ test.describe("Netz-Cockpit (EPIC-P110) @desktop", () => {
     await expect(karten).toHaveCount(4);
     await expect(karten.nth(0)).toHaveAttribute("data-level", "crit");
     await expect(karten.nth(0)).toContainText("Platte voll");
-    await expect(karten.nth(0)).toContainText("96.4 %");
+    await expect(karten.nth(0)).toContainText("96 %");
     await expect(karten.nth(0)).toContainText(/seit \d+ d/);
     await expect(karten.nth(1)).toHaveAttribute("data-level", "warn");
     // Was nicht gelesen wurde, steht da — „nicht gemeldet“ statt 0.
@@ -145,6 +145,19 @@ test.describe("Netz-Cockpit (EPIC-P110) @desktop", () => {
     // Der Warum-Link führt in die Notiz des Hosts — nur wo die Soll-Datei ihn nennt.
     await expect(karten.nth(0).getByTestId("netz-warum")).toHaveAttribute("href", "#/notizen/datei/30_hosts/omarchy.md");
     await expect(karten.nth(1).getByTestId("netz-warum")).toHaveCount(0);
+  });
+
+  test("ein Klick auf einen Fehler öffnet „Neue Session“ mit Analyse-Auftrag; ein zweiter ersetzt ihn", async ({ app }) => {
+    await stellBereit(app, { zustand: ZUSTAND, dienste: DIENSTE });
+    await dockGo(app, "Netz");
+    const auftrag = app.locator(".composer-input");
+    await app.getByTestId("netz-host").nth(1).getByTestId("netz-analysieren").click();
+    await expect(app).toHaveURL(/#\/neu$/);
+    await expect(auftrag).toHaveValue(/Bugfix-Analyse[\s\S]*hivemind[\s\S]*Platte voll[\s\S]*\/srv/);
+    await app.evaluate(() => (location.hash = "#/netz/dienste"));
+    await app.getByTestId("netz-dienst").getByTestId("netz-analysieren").click();
+    await expect(auftrag).toHaveValue(/tot\.service/);
+    await expect(auftrag).not.toHaveValue(/\/srv/);
   });
 
   test("der Host-Filter wählt einen Host, gilt auf jedem Reiter und übersteht einen Reload (P66)", async ({ app }) => {
