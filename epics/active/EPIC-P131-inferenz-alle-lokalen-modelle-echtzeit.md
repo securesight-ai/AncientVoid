@@ -437,14 +437,28 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   `hubctl inferenz sonde`), `docs/local-llm.md` (Karte, Werte, Grenzen „Stücke/s“),
   `docs/referenz-config.md`, `docs/referenz-hubctl.md`, `docs/funktionsinventar.md`. Nachweis am Evo:
   je zwei Modelle eine echte Antwort mit wandernden Werten in der App; Screenshot mit Link im Chat.
-  **Teilbeleg ohne Deployment (PR zu T131.9 Doku, Nummer folgt):** `docs/inference-token-tempo.md`
+  **Teilbeleg ohne Deployment (PR #2037, gemergt):** `docs/inference-token-tempo.md`
   (Zeile „Pool (`pool`)“, Konfiguration des Pool-Eintrags, Checkliste „Eine neue Engine anbinden“ in
   sechs Schritten), `docs/local-llm.md` (Abschnitt „Inferenz-Seite: die Modelle des Evo“: Zustände,
   zwei Quellen der Zahlen, Stücke/s nur im Hinweis, Ausfall, Neustart), `docs/funktionsinventar.md`
   (G115, Prüfung 29.12.), `docs/referenz-hubctl.md` (generiert, `inferenz sonde`), `referenz-config.md`
-  (generiert, unverändert). **Offen bis zum Evo-Fenster:** `install.sh` am Evo (startet Pool und Brücke
-  neu, unterbricht laufende Antworten), Nachweis mit einem echten Kaltstart und zwei echten Antworten
-  (Screenshot mit Link im Chat), Messung des Parallellaufs (`sim/P0059` V2).
+  **Auslieferung am Evo (29.12.2026, 22:10–22:18 MEZ, Fenster des Nutzers):** `bash scripts/evo/install.sh`
+  aus `fix/evo-install-module` (main + Fixes): Pool und Brücke neu, Tafel live — fünf Modelle „verfügbar“
+  mit Planwert und Kontext. Drei Funde beim Ausliefern, alle behoben: (1) `install.sh` vergaß
+  `stromzaehler.mjs` und `metriken.mjs` — der Pool wäre beim Import gestorben (PR #2053, gemergt, mit
+  Wächter `install.test.mjs`); (2) die Brücke diente im Leerlauf-Takt den alten Stand — bei 4,21 s
+  Kaltstart war „lädt“ nie sichtbar (PM118-1), jetzt frisch bei Auftrag; live: „lädt“ ab +1,44 s, bereit
+  nach 5,95 s; (3) `ausgabeToken` je Antwort war `null`, obwohl `usage_strom: ja` — loom-serve meldet
+  `usage` nur auf Anfrage; der Pool speist `stream_options.include_usage` ein und trennt den Schluss
+  ab (§3.6), live: Gemma 50/25, Muse 94/154 Token (PR #2054). **Messung** (`sim/P0059` V2, Erwartung
+  vorab; [Messlauf](../../docs/messlauf/2026-12-29-evo-tafel-live.md)): Kaltstart Gemma 4,21 s / 3,15 s,
+  Muse 5,95 s / 3,63 s; zwei Antworten zugleich — unabhängige Zähler, 82,4 und 78,4 tok/s im letzten
+  Fenster, `aktiv` je Modell ≤ 1, Phase idle → execute → idle, Zeilen mit Token je Antwort.
+  **Offen:** Der Live-Hub steht noch vor T131.2–T131.8 — der Rollout ist blockiert durch uncommittete
+  Arbeit einer anderen Session im Live-Checkout (`kiosk-release.EzpXWt/AncientVoid`: `features/apps/
+  …studio.ts`, `studio.routes.ts`, `policy-operations.ts`; `runtimeDirty: true`), und das Rollout-Skript
+  bricht bei unsauberem Checkout ab. Bis dahin: Nachweis „in der App“ mit Screenshot (AC-P131-15) und
+  der Eintrag `kind: "pool"` in der Live-Konfiguration.
 
 - [ ] **T131.10** Nach 9, Menschen-Abnahme (K2/K10). Sichtprüfung am Handy — Chips, Werte während einer Antwort, Wechsel des Modells, Alter der Tafel ohne Netz — nach P000 verschoben (Eintrag dort, §3). (T000.90)
 
