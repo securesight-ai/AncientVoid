@@ -37,4 +37,11 @@ describe("chat: die Vorschlagszeile des Modells (domain)", () => {
     const got = splitFollowUpLine("An answer.\nFollow-ups: Which one first? | What does it cost?");
     expect(got.suggestions).toEqual(["Which one first?", "What does it cost?"]);
   });
+
+  it("verwirft eine Vorschlagsfrage, die die Antwort selbst schon gestellt hat", () => {
+    const text = "Der Filter sitzt hinten am Rad.\n\nWie oft solltest du ihn wechseln?\n\nFolgefragen: Wie oft solltest du ihn wechseln? | Was kostet ein neuer Filter?";
+    const split = splitFollowUpLine(text);
+    expect(split.suggestions).toEqual(["Was kostet ein neuer Filter?"]);
+    expect(split.text).not.toContain("Folgefragen:");
+  });
 });

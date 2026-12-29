@@ -15,6 +15,14 @@ const PREFIXES = ["folgefragen:", "folgefrage:", "vorschläge:", "vorschlage:", 
 /** Wie lang eine Zeile höchstens sein darf, damit sie noch als Vorschlagszeile durchgeht. */
 const MAX_LINE_CHARS = 640;
 
+/** Vergleichbar machen: Kleinbuchstaben, Zwischenräume und Zeichensetzung weg. */
+const normalize = (value: string): string =>
+  value
+    .toLocaleLowerCase()
+    .replace(/[?.!,:;„""'"()\-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 const clean = (raw: string): string => {
   const piece = raw.trim().replace(/^[-*·]\s*/, "").replace(/^["„]|["“]$/g, "").trim();
   if (piece.length < 3 || piece.length > MAX_SUGGESTION_CHARS) return "";
@@ -45,16 +53,20 @@ export function splitFollowUpLine(text: string): SplitAnswer {
   const prefix = PREFIXES.find((p) => lowered.startsWith(p));
   if (!prefix) return { text, suggestions: [] };
   const parts = line.slice(prefix.length);
+  // Was die Antwort selbst schon fragt, ist kein Vorschlag — es wäre dieselbe Frage zweimal.
+  const body = [...lines.slice(0, index), ...lines.slice(index + 1)].join("\n");
+  const asked = normalize(body);
   const seen = new Set<string>();
   const suggestions = parts
     .split(/\s*\|\s*/g)
     .map(clean)
     .filter((piece) => {
       if (piece === "") return false;
-      const key = piece.toLocaleLowerCase();
+      const key = normalize(piece);
+      if (key.length > 3 && asked.includes(key)) return false;
+      if (seen.has(piece.toLocaleLowerCase())) return false;
       // Dieselbe Frage zweimal zu zeigen ist Rauschen — und gibt der Fläche zwei gleiche Knöpfe.
-      if (seen.has(key)) return false;
-      seen.add(key);
+      seen.add(piece.toLocaleLowerCase());
       return true;
     })
     .slice(0, MAX_SUGGESTIONS);
