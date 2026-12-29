@@ -5,6 +5,7 @@ import { CHAT_STYLE_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
 import { NO_PROVENANCE, provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
+import { ohneWiederholung } from "../domain/followups.ts";
 import { speakableText, withTranscript } from "../domain/voice.ts";
 import { uploadAttachments } from "../application/attachments.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
@@ -126,6 +127,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const canVideo = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
+  /** Die zuletzt gestellte Frage — „Erklär es genauer" direkt danach wäre kein Fortschritt. */
+  const letzteFrage = [...state.entries].reverse().find((entry) => entry.kind === "question")?.text ?? "";
   const openSession = state.sessionId;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
@@ -241,7 +244,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             busy={isBusy(state.status)}
             loading={state.loading}
             sources={ready?.sources ?? []}
-            followUps={ready?.followUps ?? []}
+            followUps={ready === null ? [] : ohneWiederholung(ready.followUps, letzteFrage, tChat("chat.fu_deeper"))}
             canInterrupt={
               state.profile?.enabled === true &&
               state.profile.capabilities.interrupt

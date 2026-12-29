@@ -14,6 +14,7 @@ import type { ChatReadProblem, ChatReadView } from "../application/use-chat-read
 import { AttachmentChip } from "./AttachmentChip.tsx";
 import { ChatFileCards } from "./ChatFiles.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { splitFollowUpLine } from "../domain/followup-line.ts";
 
 function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {
   if (problem.reason === "unavailable") return "chat.read_unavailable";
@@ -264,9 +265,11 @@ export function ChatThread(props: ChatThreadProps) {
           <span class="chat-pending">{tChat("chat.pending")}</span>
         </div>
       ))}
-      {live.text !== "" && (
+      {/* Die Vorschlagszeile des Modells bleibt beim Schreiben verborgen; die Knöpfe kommen
+          erst mit der fertigen Antwort, damit niemand eine halbe Zeile tippt. */}
+      {splitFollowUpLine(live.text).text !== "" && (
         <div class="chat-entry chat-answer is-live">
-          <Markdown class="chat-answer-text" text={live.text} fileLinks={props.links?.([])} />
+          <Markdown class="chat-answer-text" text={splitFollowUpLine(live.text).text} fileLinks={props.links?.([])} />
         </div>
       )}
       {(() => {
