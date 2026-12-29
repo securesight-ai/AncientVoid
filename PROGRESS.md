@@ -8,6 +8,15 @@ und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollou
 geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
 Netz-Daten der Peers in der Oberfläche, Netz-Umbau mit „Fehler analysieren“-Modal.
 
+## EPIC-P130 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, PR #1996 Entwurf)
+
+Nutzerauftrag: die Inferenz-Seite soll neben Halogen die Modelle des Evo erkennen und ihre Echtzeitwerte zeigen.
+Planungsentwurf, acht Karten, kein Code. Befund am `main 89a6c3064`: Vertrag, Konfiguration und Tracker kennen
+nur `strata`, `halogen`, `llamacpp`; die Quellen entstehen fest aus der Konfiguration. `loom-serve` meldet keine
+Tempo- oder Zeitwerte (Messlauf 23.12.), deshalb misst der Pool, was er weiterleitet. Brücke (`GET /v1/status`
+mit Zwischenspeicher — jeder Abruf ist ein Vermittler-Start), Vertrag und Tracker-Art `pool` teilt sich das Epic
+mit P118; welche zuerst baut, legt T130.1 fest. Menschen-Abnahme T000.90. Wartet auf das Go der Entwicklerin.
+
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
 Muse Glimmer schrieb den Werkzeugnamen mit Namensraum (`bash.bash`, je nach Prompt 8 von 8), pi kannte
@@ -152,6 +161,10 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
+- EPIC-P130 (PR #1996, Entwurf): Go der Entwicklerin und Reihenfolge mit P118 (T130.1) offen.
+- `sim/P0043`: Frische Session-Worktrees haben kein `node_modules` und leihen die Pakete des nachhängenden
+  Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci` im Worktree hilft (6 s);
+  der Hinweis steht nur in `CONTRIBUTING.md:44`, nicht in den Skills `gates`/`git-workflow` (eigener PR, Kontextdatei).
 - Der produktive Hub läuft noch `live/main-1228c`; er braucht einen Neustart/Auslieferung auf main,
   damit Session-Plan und dynamische Startzeiten dort sichtbar werden.
 - Der Wächter setzt `automerge` auf jeden PR, der kein Entwurf ist, auch in den Kreuzfreigabe-Bereichen
