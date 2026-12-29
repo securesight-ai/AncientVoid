@@ -2288,3 +2288,9 @@ html:has(.chat-shell) body {
   border-radius: 4px;
   border: 1px solid var(--border);
 }
+
+/* Die vergangene Zeit neben der Zusammenfassungs-Zeile — heller, kleiner, kein Fortschritt. */
+.chat-status-since {
+  color: var(--fg-dim);
+  font-size: 0.78rem;
+}

@@ -20844,6 +20844,21 @@
       "key": "chat.history_archived",
       "de": "Abgelegte Gespräche",
       "en": "Archived chats"
+    },
+    {
+      "key": "chat.status_compacting",
+      "de": "Zusammenfassung wird erstellt …",
+      "en": "Summarizing the conversation …"
+    },
+    {
+      "key": "chat.status_seconds",
+      "de": "seit {n} Sekunden",
+      "en": "for {n} seconds"
+    },
+    {
+      "key": "chat.status_minutes",
+      "de": "seit {n} Minuten",
+      "en": "for {n} minutes"
     }
   ]
 }

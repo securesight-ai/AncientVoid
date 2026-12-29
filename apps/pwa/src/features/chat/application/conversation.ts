@@ -3,7 +3,7 @@ import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import type { ChatHistoryRow } from "../domain/history.ts";
 import { createHistoryStore } from "./history-store.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
-import { isBusy, NO_WORK, statusFromSession, statusOf, workOf, type ChatStatusId, type ChatWork } from "../domain/status.ts";
+import { compactingSince, isBusy, NO_WORK, statusFromSession, statusOf, workOf, type ChatStatusId, type ChatWork } from "../domain/status.ts";
 import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
 import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
 import { chatPlanOf, type ChatPlan } from "../domain/plan.ts";
@@ -42,14 +42,13 @@ export interface ChatConversationState {
   /** Eigene Fragen, die der Hub noch nicht bestätigt hat — sie stehen sofort in der Fläche. */
   pending: ChatQuestion[];
   status: ChatStatusId;
+  /** Seit wann die Zusammenfassung läuft; fehlt das Feld, läuft keine. */ compactingSince?: string | null;
   /** Was der letzte Zug nachweislich getan hat — für „Woher diese Antwort?“. */
   work: ChatWork;
   loading: boolean;
   /** true, wenn eine ausgelagerte Antwort (K5) nicht vollständig geladen werden konnte. */
   incomplete: boolean;
-  history: ChatHistoryRow[];
-  /** Die abgelegten Gespräche — sichtbar, damit sie gelöscht werden können. */
-  archiv: ChatHistoryRow[];
+  history: ChatHistoryRow[]; archiv: ChatHistoryRow[];
   /** Brauchte diese Sitzung auf dem Weg eine Freigabe? (Herkunft, nicht Werkzeugprotokoll.) */
   neededApproval: boolean;
   /** Jüngste gesehene Ereignis-Nummer — die Freigabekarte lädt bei jeder Änderung nach. */
@@ -157,7 +156,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     set({
       entries,
       plan: chatPlanOf(ordered),
-      effectiveModel,
+      effectiveModel, compactingSince: fromEvents === "compacting" ? compactingSince(ordered) : null,
       work: workOf(ordered),
       pending,
       neededApproval: ordered.some((event) => event.type === "gate"),
