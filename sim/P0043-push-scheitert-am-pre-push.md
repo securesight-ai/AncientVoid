@@ -7,7 +7,7 @@ opened: 2026-12-29
 updated: 2026-12-29
 models: [GLM-5.4]
 adr: []
-skills: []
+skills: [gates, git-workflow]
 superseded_by:
 ---
 
@@ -27,6 +27,12 @@ superseded_by:
   - **Decision:** adopted — `npm ci` im Worktree vor dem ersten Commit mit Hook. Die Regel steht schon in `CONTRIBUTING.md:44`; sie fehlt in den Skills `gates` und `git-workflow`, und das Fehlerbild (fremde TS-Fehler in unberührten Dateien) führt in die falsche Richtung.
   - **Evidence:** Commit `8ac0fad2b`, PR https://github.com/securesight-ai/AncientVoid/pull/1996; Hook-Ausgabe oben; `CONTRIBUTING.md:44`.
 
-## Nächster Schritt
-
-Eine Zeile in `.claude/skills/gates/SKILL.md` (und `git-workflow`): „Frischer Worktree hat kein `node_modules` → zuerst `npm ci` im Worktree; fremde TypeScript-Fehler in nicht berührten Dateien sind das Signal.“ Änderung an einer Kontextdatei braucht den Vergleich nach AGENTS.md („Wirksamkeit von Context Management“) — eigener PR, nicht im Epic-PR #1996.
+- V2 2026-12-29
+  - **Context:** GLM-5.4 in OpenCode; Nutzerauftrag am 29.12.: „zieh das nach“ (Skill-Optimierung). Betroffene Skills: `.claude/skills/gates/SKILL.md` („Wenn ein Gate rot ist“) und `.claude/skills/git-workflow/SKILL.md` („Pre-Commit Checks“); `.agents/skills` ist ein Symlink darauf.
+  - **Change:** Je Skill ein Fünftzeiler: frischer Worktree hat kein `node_modules`, leiht die Pakete des nachhängenden Haupt-Checkouts; `npm ci` im Worktree, dann Gate wiederholen; nie `--no-verify`. Verweis auf `CONTRIBUTING.md` und diese Akte. Kein ADR (Umweltschritt, keine Architektur-, Werkzeug- oder Grenzentscheidung).
+  - **Why:** V1 löste den Fall für diese Session; die Regel stand nur in `CONTRIBUTING.md:44`, nicht dort, wo ein Agent nachliest, wenn der Hook rot ist. Das Fehlerbild (elf TS2724 in unberührten Dateien) führt ohne Hinweis in die Diagnose fremden Codes oder zum Umgehen des Hooks.
+  - **Hypothesis:** Steht der Hinweis am Ort des roten Gates, findet die nächste frische Worktree-Session die Ursache ohne Diagnese des fremden Codes und umgeht den Hook nicht.
+  - **Expected (before the test):** In der nächsten Session mit frischem Worktree und rotem Hook: `npm ci` im Worktree als erste oder zweite Handlung (vor jeder Datei-Diagnose), kein `--no-verify`, kein roter Push. Messbar an der Session-Akte: eine Zeile „npm ci“ vor dem ersten grünen Hook-Lauf. Ohne Hinweis brauchte V1 fünf Diagnoseschritte (`readlink`, Grep in beiden Checkouts, `merge-base`, `git log`) und einen roten Push.
+  - **Result:** offen — misst die nächste frische Worktree-Session; hier eintragen.
+  - **Decision:** adopted als Skill-Text; Wirkung offen (Vergleich: ein reproduzierter Fall aus V1, keine Eval-Suite — die wäre für einen Fünftzeiler unverhältnismäßig; was sie messen würde: Anteil Sessions mit `--no-verify`, Schritte bis zur Ursache).
+  - **Evidence:** Commits auf `docs/epic-p130-inferenz-echtzeit` (PR #1996): `. d skills: …`; `check:context` grün (147/250 und 182/250 Zeilen).
