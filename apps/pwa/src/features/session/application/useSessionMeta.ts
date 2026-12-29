@@ -195,6 +195,15 @@ export function useSessionMeta(opts: {
     await refreshRecord();
   };
 
+  /** Fortsetzen mit einem Tipp im Kopf; was schiefgeht, steht an der Eingabe. */
+  const resumeFromHead = async () => {
+    try {
+      await resumeSession();
+    } catch (err) {
+      setReplyError(err instanceof Error ? err.message : tSession("session.resume_failed"));
+    }
+  };
+
   /** Aus dem Unterbrechungs-Banner archivieren und die Ansicht verlassen. */
   const archiveAndLeave = async () => {
     const updated = await api.setArchived(session.id, true);
@@ -214,6 +223,7 @@ export function useSessionMeta(opts: {
     refreshRecord,
     setAutoResumeOnLimit,
     resumeSession,
+    resumeFromHead,
     archiveAndLeave,
     deleteSession,
     record,

@@ -357,8 +357,7 @@
 }
 /* Der 44-px-Reserve der Topbar (unten) bedarf es nicht, wenn die Glocke
  * selbst in der Topbar liegt. */
-.app-page:has(.notif-bell.flow) .topbar,
-.app-page:has(.notif-bell.flow) .session-topbar .session-top-actions {
+.app-page:has(.notif-bell.flow) .topbar {
   padding-right: 0;
 }
 /* EPIC-P64 T64.4: die 44-px-Glocke macht die Topbar der schmalen

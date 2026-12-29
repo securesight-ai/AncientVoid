@@ -239,103 +239,6 @@
   }
 }
 
-/* Vier Reiter und „Mehr“. */
-.subtabs-wrap button .tab-count {
-  margin-left: 4px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--bg-chip);
-  color: var(--fg);
-  font-size: var(--text-xs);
-  letter-spacing: 0;
-}
-
-.subtabs-more-wrap {
-  position: relative;
-  display: flex;
-  flex: 1;
-}
-
-.subtabs-more {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 4px);
-  z-index: var(--z-overlay);
-  display: grid;
-  min-width: 200px;
-  padding: var(--space-1);
-  background: var(--bg-elev);
-  border: 1px solid var(--bg-chip);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-elev);
-}
-
-.subtabs-wrap .subtabs-more button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  justify-content: flex-start;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: var(--text-sm);
-  color: var(--fg);
-}
-
-.subtabs-wrap .subtabs-more button.active {
-  color: var(--accent);
-}
-
-.subtabs-wrap .subtabs-more .tab-icon {
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  color: var(--fg-dim);
-}
-
-/* Handy und Tablet: die Reiter stehen in der festen .dock-stack, die scrollt und damit alles
- * abschneidet, was über sie hinausragt — das Menü wird deshalb ein Blatt am unteren Rand. */
-.subtabs-wrap:not(.tile-tabs) .subtabs-more {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  min-width: 0;
-  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right, 0px)) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)) max(var(--space-3), env(safe-area-inset-left, 0px));
-  border-radius: var(--radius) var(--radius) 0 0;
-}
-
-/* Im PC-Kachelkopf öffnet das Menü unter „Mehr“, rechtsbündig. */
-.tile-tabs .subtabs-more-wrap {
-  flex: none;
-  position: relative;
-}
-
-.tile-tabs:has(.subtabs-more) {
-  position: relative;
-  z-index: var(--z-dock);
-}
-
-/* BUG-0200: der Kachelkopf steht mit `--z-sticky` (10) unter der Steuerung `.dock-stack`
- * (20) — und weil er einen Stapelkontext bildet, kommt kein Menuepunkt darin ueber die
- * Steuerung hinweg, gleichgueltig wie hoch sein eigener z-Wert ist. Gemessen im
- * Funktionsinventar (PC-Form, zweite Kachel): Menupunkt gefunden, sichtbar, stabil — aber
- * `dock-toggle` und die Meldungen ueber der Eingabe fangen die Zeigerereignisse ab. Also
- * den Kopf erheben, solange dort ein Menue geoeffnet ist. */
-.session-topbar:has(.subtabs-more),
-.session-topbar:has(.session-menu[open]) {
-  z-index: var(--z-sheet);
-}
-
-.tile-tabs .subtabs-more {
-  top: calc(100% + 4px);
-  right: 0;
-  left: auto;
-  bottom: auto;
-}
-
 /* Änderungen: der Bericht als Abschnitt unter dem Diff. */
 .changes-report {
   margin-top: var(--space-5);
@@ -411,7 +314,12 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+/* Liegt über dem Gespräch: So rückt nichts, wenn der Streifen kommt oder geht. */
 .pinned-prompt {
+  position: absolute;
+  z-index: var(--z-sticky);
+  right: 0;
+  left: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -445,22 +353,6 @@
   overflow-wrap: anywhere;
   color: var(--warn);
   font-size: var(--text-sm);
-}
-
-/* A narrow grid card must not place its menu behind the neighboring session list. */
-.tile .tile-tabs:has(.subtabs-more),
-.tile .tile-tabs .subtabs-more-wrap {
-  position: static;
-}
-.tile .tile-tabs .subtabs-more {
-  left: 0;
-  right: auto;
-  width: 240px;
-  min-width: 0;
-  max-width: 100%;
-  max-height: 60vh;
-  overflow-y: auto;
-  box-sizing: border-box;
 }
 
 /* EPIC-P92 (features/session/Artifacts.tsx): die Ergebnisse eines Zugs — eine Zeile Karten unter

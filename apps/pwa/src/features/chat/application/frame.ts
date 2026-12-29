@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { ApprovalRequest } from "@ancientvoid/contracts";
+import type { ChatHeadState } from "../domain/head.ts";
 import type { ChatConversation } from "./conversation.ts";
 import type {
   ChatAppearancePort,
@@ -35,6 +36,28 @@ export interface ChatFilesPort {
 
 export type ChatLightboxPort = (props: { title: string; onClose: () => void; download: { href: string; name: string }; children: ComponentChildren }) => ComponentChildren;
 
+/** Der gemeinsame Kopf: gebaut im Session-Feature, von der App gereicht. */
+interface ChatHeadProps {
+  state: ChatHeadState;
+  percent: number | null;
+  mark?: ComponentChildren;
+  action?: { label: string; run: () => void } | undefined;
+  title: string;
+  live: string;
+  count?: { done: number; total: number } | null;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  ask?: ComponentChildren;
+  views?: ComponentChildren;
+  lead: ComponentChildren;
+  children: ComponentChildren;
+}
+
+export interface ChatHeadPort {
+  Bar: (props: ChatHeadProps) => ComponentChildren;
+  Plan: (props: { tasks: readonly { id: string; title: string; status: string }[] }) => ComponentChildren;
+}
+
 export interface ChatFrame {
   profile: ChatProfileClient;
   draft: ChatDraftStore;
@@ -64,4 +87,5 @@ export interface ChatFrame {
   files: ChatFilesPort;
   /** Die Großansicht der App — dieselbe wie für Anhänge. */
   renderLightbox: ChatLightboxPort;
+  head: ChatHeadPort;
 }

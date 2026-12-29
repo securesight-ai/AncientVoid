@@ -27,3 +27,8 @@
 
 - Die Zeiten, Zahlen und Namen sind Beispiele.
 - Schrift ist Inter wie in der App, eingebettet als Datei des Satzes.
+
+## Dateien
+
+Die Screens teilen sich `kopf.css`, `kopf.js` und `inter.css` in diesem Ordner. Umgesetzt ist die Zeile in
+`apps/pwa/src/features/session/presentation/HeadBar.tsx`.

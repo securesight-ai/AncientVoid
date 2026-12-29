@@ -11,16 +11,14 @@ import type { ChatAttachmentRef } from "../application/ports.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
 import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
-import { ChatSurfaceTools } from "./ChatSurfaceTools.tsx";
+import { ChatHead } from "./ChatHead.tsx";
 import { ChatHistoryRail } from "./ChatHistoryRail.tsx";
 import { ChatFrame } from "./ChatFrame.tsx";
 export { ChatNotice } from "./ChatFrame.tsx";
 import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatEmpty } from "./ChatEmpty.tsx";
-import { ChatIcon } from "./ChatIcon.tsx";
 import { chatFileLinks, ChatZoomImage } from "./ChatFiles.tsx";
-import { ChatPlan } from "./ChatPlan.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 import { useChatRuntime } from "../application/use-chat-runtime.ts";
@@ -89,7 +87,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     justAsked.current = false;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     if (nearBottom || arrived || asked) el.scrollTop = el.scrollHeight;
-  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length, state.plan === null]);
+  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
 
   const chooseStyle = (next: ChatStyle): void => {
     setStyle(next);
@@ -129,9 +127,6 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
 
   const ready = ports.conversation.ready();
   const openSession = state.sessionId;
-  const { plan } = state;
-  /** Solange etwas offen ist, sitzt die To-do-Zeile an der Eingabe; fertig wandert sie ins Gespräch. */
-  const planOpen = plan !== null && plan.done < plan.total;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
   const why = ready
@@ -180,17 +175,19 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   return (
     <ChatFrame
       scrollRef={scrollRef}
-      tools={
-        <ChatSurfaceTools
-          sheet={sheet}
+      head={
+        <ChatHead
+          state={state}
           railOpen={railOpen}
           runtimeLabel={runtime.display.label}
+          canInterrupt={state.profile?.enabled === true && state.profile.capabilities.interrupt}
+          saving={saving}
+          onStop={() => void ports.conversation.stop()}
           onHistory={toggleHistory}
           onAppearance={() => setSheet(sheet === "appearance" ? "none" : "appearance")}
           onRuntime={() => setSheet(sheet === "runtime" ? "none" : "runtime")}
         />
       }
-      dock={plan !== null && planOpen && <ChatPlan plan={plan} docked />}
       footer={<ChatComposer
         draft={draft}
         style={style}
@@ -236,17 +233,6 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         <ChatEmpty onPick={setDraft} />
       ) : (
         <>
-          <div class="chat-thread-head">
-            <span class="chat-thread-title">{tChat("chat.thread")}</span>
-            <button
-              class="chat-new"
-              type="button"
-              onClick={() => ports.newChat()}
-            >
-              <ChatIcon name="plus" />
-              <span>{tChat("chat.new_chat")}</span>
-            </button>
-          </div>
           <ChatThread
             entries={state.entries}
             pending={state.pending}
@@ -275,7 +261,6 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             read={read}
             onSpeak={(seq, text) => read.toggle(seq, speakableText(text))}
           />
-          {plan !== null && !planOpen && <ChatPlan plan={plan} />}
           {gate.items.length > 0 && (
             <div class="chat-approvals">
               {gate.items.map((req) => (

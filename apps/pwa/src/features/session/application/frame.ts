@@ -65,6 +65,7 @@ export type HubStatus = {
   sessions: SessionRecord[];
   hosts: FleetHost[];
   pendingApprovals: number;
+  approvals: ApprovalRequest[];
   questionSessions: string[];
   adapters: AdapterInfo[];
   usage: Record<string, AdapterUsage>;

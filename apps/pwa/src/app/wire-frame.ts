@@ -56,6 +56,7 @@ import { createVcsFeature } from "../features/vcs/index.ts";
 import { createVcsHttpClient } from "../features/vcs/infrastructure/api.ts";
 import { wireOverviewFeature } from "./wire-overview.ts";
 // Chat-Fassade WP2: der Frame der Chat-Fläche gehört an die App-Wurzel (T112.126).
+import { HeadBar, HeadPlan } from "../features/session/presentation/HeadBar.tsx";
 import { wireChatFeature } from "./wire-chat.ts";
 import { chatDictation } from "./chat-dictation.ts";
 import { SessionChatEntry } from "./SessionChatEntry.tsx";
@@ -372,6 +373,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       // Der Chat hört über dasselbe wie das Diktat — Quelle, Wahl und Gründe bleiben eins (ADR-0094).
       chatDictation(stt),
       (props) => h(attachments.LightboxShell, props),
+      { Bar: (props) => h(HeadBar, props), Plan: (props) => h(HeadPlan, props) },
     ),
   );
   chatFeature = chat;
