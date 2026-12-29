@@ -23,7 +23,7 @@ import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 import { useChatRuntime } from "../application/use-chat-runtime.ts";
 import { ChatRuntimeSheet } from "./ChatRuntimeSheet.tsx";
-import { useChatSpeech } from "../application/use-chat-speech.ts";
+import { useChatVoice } from "../application/use-chat-voice.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
@@ -56,11 +56,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   /** Eine frisch gestellte Frage rollt die Fläche nach — auch nach späterem Mitlesen. */
   const justAsked = useRef(false);
   const gateCount = useRef(0);
-  const speech = useChatSpeech(ports.speech, {
-    onAppend: (text) => setDraft((prev) => withTranscript(prev, text)),
-    onField: (text) => setDraft(text),
-    base: () => draftRef.current,
-  });
+  /** Mikrofon: Zuhören, Hinweis auf zu spät Gekommenes, Ende bei Chatwechsel. */
+  const { speech, voiceNote, absenden } = useChatVoice(ports.speech, sessionId, draftRef, setDraft);
   const read = useChatRead(ports.read);
   const copy = useChatCopy(ports.clipboard);
   const saving = useChatFiles(ports.files, state.sessionId);
@@ -95,13 +92,15 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   };
 
   const ask = (): void => {
-    if (draft.trim() === "") return;
-    justAsked.current = true;
-    const ids = attached.map((one) => one.id);
-    void ports.conversation.send(draft, style, ids);
-    setDraft("");
-    setAttached([]);
-    setAttachNote("");
+    // Die Aufnahme endet immer mit; was sie noch liefert, gehört in dieselbe Frage.
+    absenden((text) => {
+      justAsked.current = true;
+      const ids = attached.map((one) => one.id);
+      void ports.conversation.send(text, style, ids);
+      setDraft("");
+      setAttached([]);
+      setAttachNote("");
+    });
   };
 
   const pickFiles = (files: File[]): void => {
@@ -207,6 +206,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         }
         speechPhase={speech.phase}
         speechIssue={speech.issue}
+        speechNote={voiceNote}
         onListen={() => speech.toggle()}
       />}
       rail={railOpen && (
@@ -248,6 +248,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             }
             why={why}
             onFollowUp={(prompt) => {
+              speech.stopListening();
               setDraft("");
               void ports.conversation.send(prompt, style);
             }}
