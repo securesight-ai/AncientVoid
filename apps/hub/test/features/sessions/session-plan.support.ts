@@ -11,7 +11,7 @@ import { SettingsStore } from "../../../src/features/sessions/infrastructure/set
 import { createSessionManager } from "../../support/session-manager.ts";
 
 /** Ein Hub mit einem Adapter, dessen Ereignisse der Test schreibt; `boot` startet ihn auf denselben Daten neu. */
-export async function planSetup(cleanups: (() => Promise<void>)[], { rules = false, planReport = false } = {}) {
+export async function planSetup(cleanups: (() => Promise<void>)[], { rules = false, planReport = false, midTurn = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "av-plan-"));
   cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const contexts = new Map<string, AdapterContext>();
@@ -19,7 +19,7 @@ export async function planSetup(cleanups: (() => Promise<void>)[], { rules = fal
   const adapter: Adapter = {
     id: "plan",
     version: "0.0.1",
-    capabilities: () => ({ reasoning: false, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: "none", features: basicFeatures(planReport ? { planReport: true } : {}) }),
+    capabilities: () => ({ ...(midTurn ? { midTurnInput: true } : {}), reasoning: false, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: "none", features: basicFeatures(planReport ? { planReport: true } : {}) }),
     start: async (spec, ctx) => {
       contexts.set(ctx.sessionId, ctx);
       received.push(spec.prompt ?? "");
@@ -50,7 +50,7 @@ export async function planSetup(cleanups: (() => Promise<void>)[], { rules = fal
     cleanups.push(close);
     return { sessions, store, db, registry, close };
   };
-  return { dir, received, boot, emit: (id: string, ...events: EmittedEvent[]) => events.forEach((e) => contexts.get(id)!.emit(e)) };
+  return { dir, received, boot, turn: (id: string, state: "working" | "idle") => void contexts.get(id)!.turn!(state), emit: (id: string, ...events: EmittedEvent[]) => events.forEach((e) => contexts.get(id)!.emit(e)) };
 }
 
 export type PlanHub = ReturnType<Awaited<ReturnType<typeof planSetup>>["boot"]>;

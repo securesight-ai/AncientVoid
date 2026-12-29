@@ -228,7 +228,7 @@ describe("Checkpoints und Fortschrittsdatei (ADR-0153, ADR-0174)", () => {
     const hub = t.boot();
     const id = await create(hub, t.dir);
     await hub.sessions.steer(id, { kind: "prompt", text: "Weiter" });
-    expect(t.received[0]).toContain(`hubctl plan ${id} "[x] Fertig" "[/] Läuft" "[ ] Offen"`);
+    expect(t.received[0]).toContain(`hubctl plan ${id} --done 1`);
     expect(t.received[0]).not.toContain("Regeln für diese Session");
     expect(t.received[1]).toBe("Weiter");
     t.emit(id, { type: "system", summary: "verdichtet", payload: { kind: "plan.compaction_end" } });

@@ -7,8 +7,9 @@ import type { NormalizedEvent } from "./event.ts";
  * laufende Sessions bekommen ihn dann mit der nächsten Nachricht neu.
  * Fassung 2 (ADR-0174): Regel zum Plan, Checkpoints und Wissensorte der Fortschrittsdatei.
  * Fassung 4 (ADR-0180): die Regel zum Plan gilt immer und steht deshalb in `PLAN_RULE`, nicht mehr in der abschaltbaren Liste.
+ * Fassung 5 (ADR-0181): genau ein laufender Punkt, sofort abhaken; der Befehl hakt einzelne Punkte ab und trägt keine Beispielwörter mehr.
  */
-export const SESSION_RULES_VERSION = 4;
+export const SESSION_RULES_VERSION = 5;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";
 export const LEARNING_LOOP_PROJECT_DEFAULT = "docs/learning-loop.md";
 export const SESSION_RULES = [
@@ -20,7 +21,7 @@ export const SESSION_RULES = [
 ] as const;
 /** ADR-0180: gilt in jeder Session, unabhängig von `sessionRules.enabled`. */
 export const PLAN_RULE =
-  "Hat die Arbeit mehrere Schritte, lege vor dem ersten Schritt eine To-do-Liste in deinem Aufgaben-Werkzeug an und halte den Status nach jedem Schritt aktuell. Für eine Frage oder einen einzelnen Schritt brauchst du keine.";
+  "Hat die Arbeit mehrere Schritte, lege vor dem ersten Schritt eine To-do-Liste in deinem Aufgaben-Werkzeug an. Genau ein Punkt läuft. Ist er fertig, hake ihn sofort ab, bevor du den nächsten beginnst, nie mehrere gesammelt am Ende. Für eine Frage oder einen einzelnen Schritt brauchst du keine.";
 
 export const sessionRulesSettingsPath = "/api/settings/session-rules";
 export const PROGRESS_FILE_DEFAULT = "PROGRESS.md";
@@ -82,8 +83,12 @@ export interface LearningLoopState {
 }
 export type SessionRulesReason = "start" | "compaction" | "new_context" | "changed";
 
-/** Der fertige Aufruf, mit dem ein Agent seinen ganzen Plan meldet (ADR-0174). */
-export const planCall = (report: { command: string; sessionId: string }): string => `\`${report.command} plan ${report.sessionId} "[x] Fertig" "[/] Läuft" "[ ] Offen"\``;
+/**
+ * Wie ein Agent ohne Aufgaben-Werkzeug seine Liste meldet (ADR-0174, ADR-0181). Platzhalter statt Beispielwörter: „Fertig“,
+ * „Läuft“ und „Offen“ übernahm ein Modell wörtlich als Punkte.
+ */
+export const planCall = (report: { command: string; sessionId: string }): string =>
+  `anlegen mit \`${report.command} plan ${report.sessionId} "[/] <erster Punkt>" "[ ] <zweiter Punkt>" "[ ] <weitere>"\`, danach nach jedem Punkt nur noch \`${report.command} plan ${report.sessionId} --done 1\` (hakt Punkt 1 ab und startet den nächsten)`;
 
 /**
  * Der Text für den Agenten; leer, wenn nichts zu sagen ist. `report`: der fertige Aufruf von hubctl samt
@@ -136,10 +141,10 @@ export function sessionRulesText(want: SessionRulesState, last: SessionRulesStat
   if (want.chat) return parts.join("\n\n");
   if (call && want.planReport) {
     parts.push(
-      `[AncientVoid] To-do-Liste: Dieses Harness hat kein Aufgaben-Werkzeug. Hat die Arbeit mehrere Schritte, zeig deinen Plan mit diesem Befehl, vor dem ersten Schritt und nach jedem weiteren, immer mit allen Schritten: ${call}. Für eine Frage oder einen einzelnen Schritt brauchst du keinen.`,
+      `[AncientVoid] To-do-Liste: Dieses Harness hat kein Aufgaben-Werkzeug. Hat die Arbeit mehrere Schritte, führe sie über die Shell: ${call}. Genau ein Punkt läuft; hake ihn sofort ab, bevor du den nächsten beginnst. Für eine Frage oder einen einzelnen Schritt brauchst du keinen.`,
     );
   } else if (want.plan) {
-    parts.push(`[AncientVoid] To-do-Liste: ${PLAN_RULE}${call ? ` Hast du kein Aufgaben-Werkzeug, melde den ganzen Plan so: ${call}` : ""}`);
+    parts.push(`[AncientVoid] To-do-Liste: ${PLAN_RULE}${call ? ` Hast du kein Aufgaben-Werkzeug: ${call}.` : ""}`);
   }
   return parts.join("\n\n");
 }

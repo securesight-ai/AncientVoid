@@ -24,7 +24,7 @@ export const CHAT_FACE_LINES = [
  * fertige Befehl zum Melden, `only` sagt, dass das Harness kein eigenes Werkzeug hat.
  */
 export function chatFaceText(plan: { call?: string | undefined; only?: boolean } = {}): string {
-  const how = plan.call && plan.only ? `mit diesem Befehl, jedes Mal mit allen Punkten: ${plan.call}` : `in deinem Aufgaben-Werkzeug${plan.call ? `, ohne ein solches mit ${plan.call}` : ""}`;
-  const todo = `Soll der Mensch etwas mit zwei oder mehr Schritten oder Teilen bekommen, ist dein allererster Schritt die To-do-Liste, ${how}. Hake jeden Punkt ab, sobald er fertig ist. Der Mensch sieht die Liste neben dem Gespräch: Benenne die Punkte in Alltagssprache.`;
+  const how = plan.call && plan.only ? `über die Shell: ${plan.call}` : `in deinem Aufgaben-Werkzeug${plan.call ? `, ohne ein solches ${plan.call}` : ""}`;
+  const todo = `Soll der Mensch etwas mit zwei oder mehr Schritten oder Teilen bekommen, ist dein allererster Schritt die To-do-Liste, ${how}. Genau ein Punkt läuft; hake ihn sofort ab, bevor du den nächsten beginnst. Der Mensch sieht die Liste neben dem Gespräch: Benenne die Punkte in Alltagssprache.`;
   return [CHAT_FACE_HEAD, ...[todo, ...CHAT_FACE_LINES].map((line) => `- ${line}`)].join("\n");
 }
