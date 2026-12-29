@@ -77,7 +77,7 @@ jeden Rechner, und eigene Änderungen bleiben unangetastet.
   Statusseite älter als die neueste Akte.
 - **neu seit dem letzten Hinschauen:** Zeitpunkt je Gerät und Projekt im Browser (localStorage), gesetzt beim Öffnen der Seite.
   Kein Hub-Zustand, also kein Recovery-Pfad nötig (K7).
-- Gelesen wird beim Aufruf, ohne gespeicherten Index. Erwartung vor der Messung: AncientVoid (67 Akten, 185 ADRs) unter 50 ms.
+- Gelesen wird beim Aufruf, ohne gespeicherten Index. Erwartung vor der Messung: AncientVoid (67 Akten, 185 ADRs) unter 50 ms; gemessen 63–111 ms, weil `git log` allein ~60 ms braucht (sim/P0066).
 
 ### 3.5 Bausteine
 
