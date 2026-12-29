@@ -8,8 +8,10 @@
  */
 import { copyIntoShelf } from "./clipboard-copy.ts";
 import {
+  createBrowserVoicePort,
   createChatReadAloudPort,
   createChatSpeechPort,
+  withDeviceVoice,
 } from "../features/chat/index.ts";
 import type { ChatClipboardPort, ChatDictationPort } from "../features/chat/application/ports.ts";
 import type { Http } from "../shared/session/http.ts";
@@ -21,7 +23,8 @@ export function wireChatVoice(http: Http, dictation: ChatDictationPort): {
 } {
   return {
     speech: createChatSpeechPort({ dictation }),
-    read: createChatReadAloudPort({ http }),
+    // Kein Sprachdienst am Hub heißt kein stummer Knopf: die Geräte-Stimme liest vor.
+    read: withDeviceVoice(createChatReadAloudPort({ http }), createBrowserVoicePort()),
     clipboard: { copy: (text) => copyIntoShelf(text, "text") },
   };
 }

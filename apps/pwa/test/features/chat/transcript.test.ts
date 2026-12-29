@@ -95,7 +95,7 @@ describe("chat: Statuszeile (domain)", () => {
     const base = [ev(1, "user", { kind: "session.prompt", text: "Frage" })];
     expect(statusOf(base)).toBe("sending");
     expect(statusOf([...base, ev(2, "thinking", { text: "…" })])).toBe("thinking");
-    expect(statusOf([...base, ev(2, "tool_use", { name: "read" })])).toBe("working");
+    expect(statusOf([...base, ev(2, "tool_use", { name: "read" })])).toBe("reading");
     expect(statusOf([...base, ev(2, "assistant", { text: "Antwort" })])).toBe("writing");
     expect(statusOf([...base, ev(2, "assistant", { text: "Antwort" }), ev(3, "system", { kind: "session.turn_end" })])).toBe("done");
     expect(statusOf([...base, ev(2, "system", { kind: "session.interrupted" })])).toBe("interrupted");

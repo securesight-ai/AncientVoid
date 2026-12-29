@@ -49,4 +49,10 @@ export interface ChatFrame {
   clipboard: ChatClipboardPort;
   /** WP4: Freigabekarte (Render-Port) — Chat baut keine eigene Freigabe-/Passkey-Logik. */
   approvals: ChatApprovalRenderPort;
+  /**
+   * Dateien und Bilder der eigenen Unterhaltung: ein genannter Pfad wird klickbar, ein Bild
+   * erscheint in der Antwort. Die App reicht den bestehenden Session-Weg durch — das Chat-
+   * feature baut sich keinen eigenen Datei-Zugang.
+   */
+  files(sessionId: string): import("../../../shared/ui/Markdown.tsx").FileLinkContext | null;
 }

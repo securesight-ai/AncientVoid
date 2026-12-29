@@ -213,3 +213,64 @@ describe("SessionTitles.suggestFocus", () => {
     expect(seen).toEqual([stopped]);
   });
 });
+
+describe("SessionTitles: der kurze Satz aus dem Inhalt nach einer Pause", () => {
+  const VORHIN = new Date(Date.UTC(2026, 11, 29, 6, 0)).toISOString();
+  const JETZT = new Date(Date.UTC(2026, 11, 29, 9, 0)).toISOString();
+  const davor = new Date(Date.UTC(2026, 11, 29, 8, 55)).toISOString();
+
+  const events = (zuletzt: string, zuerst = VORHIN) =>
+    [
+      { type: "user", ts: zuerst, payload: { text: "Wie lüfte ich richtig?" } },
+      { type: "user", ts: zuletzt, payload: { text: "Und im Winter?" } },
+      { type: "assistant", ts: JETZT, payload: { text: "Kurze, mehrmalige Stöße statt Dauer kippen." } },
+    ] as unknown as NormalizedEvent[];
+
+  const laufend = (record: Record<string, unknown>) => ({ record, aiTitleTried: true, titlePrompt: null }) as unknown as LiveSession;
+
+  const titelbringer = (titel: string) =>
+    (async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: titel } }] }) })) as unknown as typeof fetch;
+
+  function bauen(over: Partial<SessionTitlesDeps> = {}) {
+    const gemeldet: string[] = [];
+    const titel = new SessionTitles({
+      titleModel: { url: "http://m", model: "x", fetch: titelbringer("Lüften im Winter") },
+      store: { replay: async () => [] } as unknown as EventLog,
+      persist: (r) => gemeldet.push(`persist:${r.title}`),
+      emitSystem: async (_s, kind, payload) => { gemeldet.push(`${kind}:${String(payload.title)}`); },
+      loggerWarn: () => undefined,
+      require: () => ({}) as SessionRecord,
+      live: () => undefined,
+      openStopped: () => undefined,
+      chainWork: (_id, work) => work(),
+      ...over,
+    });
+    return { titel, gemeldet };
+  }
+
+  it("lässt einen automatisch gesetzten Satz in Ruhe, solange niemand lange weg war", async () => {
+    const session = laufend({ id: "s1", title: "Lüften", titleSource: "ai", focus: null, handoverFrom: null });
+    const { titel, gemeldet } = bauen({ mayRetitle: () => true });
+    titel.maybeTitleWithModel(session, events(JETZT, davor));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(gemeldet).toEqual([]);
+    expect(session.record.title).toBe("Lüften");
+  });
+
+  it("gibt der Unterhaltung nach einer halben Stunde Pause einen neuen Satz", async () => {
+    const session = laufend({ id: "s1", title: "Lüften", titleSource: "ai", focus: null, handoverFrom: null });
+    const { titel, gemeldet } = bauen({ mayRetitle: () => true });
+    titel.maybeTitleWithModel(session, events(JETZT));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(gemeldet).toEqual(["persist:Lüften im Winter", "session.titled:Lüften im Winter"]);
+  });
+
+  it("ein von Menschen gesetzter Name wird nie überschrieben", async () => {
+    const session = laufend({ id: "s1", title: "Mein Lüftungsplan", titleSource: "user", focus: null, handoverFrom: null });
+    const { titel, gemeldet } = bauen({ mayRetitle: () => true });
+    titel.maybeTitleWithModel(session, events(JETZT));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(gemeldet).toEqual([]);
+    expect(session.record.title).toBe("Mein Lüftungsplan");
+  });
+});

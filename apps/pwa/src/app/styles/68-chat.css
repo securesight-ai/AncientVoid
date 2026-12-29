@@ -844,6 +844,21 @@ html:has(.chat-shell) body {
   opacity: 0.72;
 }
 
+/* Zeit an der Blase — klein und hell, aber da: wann ist das gesagt worden? */
+.chat-when {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--text-xs);
+  color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.chat-answer .chat-when {
+  margin: 0 0 6px;
+  text-align: left;
+}
+
 .chat-question-text,
 .chat-answer-text {
   margin: 0;
@@ -1123,6 +1138,32 @@ html:has(.chat-shell) body {
   border-left: 2px solid var(--accent);
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 8%, var(--bg-elev));
+}
+
+/* Was der Zug getan hat — knapp, in Alltagsworten, direkt unter der Überschrift. */
+.chat-why-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chat-why-did {
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--chat-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+  font-size: var(--text-xs);
+}
+
+.chat-why-tech {
+  margin-top: 8px;
+}
+
+.chat-why-tech summary {
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+  cursor: pointer;
 }
 
 .chat-why-row {

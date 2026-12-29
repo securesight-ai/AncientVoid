@@ -109,6 +109,8 @@ export interface SessionsOptions {
   workspaceApprovals?: ApprovalGate | null | undefined;
   /** Ehemals enableAiTitles. */
   aiTitles?: TitleModelConfig | null | undefined;
+  /** Der Ordner der Chat-Flaeche: deren Unterhaltungen bekommen ihren kurzen Satz nach einer Pause neu. */
+  chatProject?: string | null;
   /** Ehemals onNotification — erster Listener. */
   notifier?: Notifier | ((n: HubNotification) => unknown) | null | undefined;
   artifacts?: ArtifactSammler | null | undefined;
