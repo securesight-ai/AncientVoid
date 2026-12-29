@@ -153,7 +153,7 @@
 .sw-core svg { width: min(32%,100px); flex: none; color: var(--accent); filter: drop-shadow(0 0 7px var(--beam)); }
 .sw-core div, .sw-node { display: grid; gap: 5px; }
 .sw-core small, .sw-node small { color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
-.sw-core strong { font-size: 1.2em; }
+.sw-core strong { font-size: var(--text-lg); }
 .sw-core span, .sw-node span { font-size: var(--text-sm); color: var(--fg-dim); }
 .sw-network { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: 20px 10px; border-top: 1px solid var(--beam); padding-top: 16px; }
 .sw-node {
@@ -188,7 +188,7 @@
 @keyframes sw-pulse { 50% { box-shadow: 0 0 0 6px transparent,0 0 16px var(--signal); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .sw-node[data-tone=working]::after { animation: none; } }
 @media (forced-colors: active) { .sw-rail [aria-current] { outline: 2px solid Highlight; } }
-@media (min-width: 1024px) {
+@media not all and (max-width: 1023px) {
   .swarms-pane:not(.automations-pane) { position: relative; }
   .swarms-pane:not(.automations-pane) .swarms-list:has(+ .swarm-detail) { flex: 0 0 32%; min-width: 242px; }
   .swarms-pane:not(.automations-pane) .swarm-detail { flex: 1 1 0; }
@@ -198,5 +198,88 @@
     .sw-back + .swarms-list:not(:has(> [role])) { display: none; }
     .sw-back + .swarms-list:has(> [role]) { margin-top: 46px; }
     .sw-back ~ .swarm-detail { margin-top: 46px; }
+  }
+}
+
+.sw-flow, .sw-stage, .sw-rule { display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.sw-flow { grid-template-columns: minmax(0, 1fr); }
+.sw-flow :is(input:not([type=checkbox]), select, textarea) { width: 100%; box-sizing: border-box; }
+.sw-stage, .sw-rule { padding: 12px; border-radius: 3px 14px; background: var(--bg); }
+.sw-stage {
+  border-inline-start: 2px solid var(--accent);
+  background: linear-gradient(115deg, color-mix(in srgb,var(--accent) 10%,transparent), transparent);
+}
+.sw-stage > strong, .sw-rule small { color: var(--accent); }
+.sw-stage > span { white-space: pre-wrap; }
+.sw-flow summary { padding: 12px; background: var(--bg-chip); cursor: pointer; }
+.sw-flow .swarm-adapter { justify-self: start; min-height: 28px; }
+.sw-flow .sw-rule > button { justify-self: end; }
+.sw-flow .swarm-new-row { flex-wrap: wrap; }
+.sw-flow .swarm-new-row label { flex: 1 1 125px; }
+.sw-flow small { line-height: 1.5; }
+@container (min-width: 660px) {
+  .sw-flow:has(.sw-rule) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .sw-flow > :not(.sw-stage) { grid-column: 1 / -1; }
+}
+@media not all and (prefers-reduced-motion: reduce) {
+  .sw-sky[data-live=on] .sw-core circle { transform-origin: center; animation: sw-orbit 36s linear infinite; }
+  .sw-sky[data-live=on] .sw-core circle + circle { animation: sw-orbit 16s linear infinite reverse; }
+  .sw-node[data-tone=working]::before {
+    border: 0; width: 2px;
+    background: linear-gradient(transparent, var(--signal), transparent) 0 0 / 100% 50% no-repeat;
+    animation: sw-transfer 1.8s ease-in infinite;
+  }
+  .sw-node { transition: transform .18s ease-out; }
+  .sw-node:hover { transform: translateY(-2px); }
+  @keyframes sw-orbit { to { transform: rotate(360deg); } }
+  @keyframes sw-transfer { from { background-position: 0 -100%; } to { background-position: 0 200%; } }
+}
+
+/* P0045: Phasen-Bahnen — ein Workflow wird als Strom Plan → Arbeit → Prüfung → Lieferung sichtbar. */
+@property --sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.sw-sky { --sweep: 0deg; }
+.sw-lanes {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 18px 14px;
+  border-top: 1px solid var(--beam); padding-top: 12px;
+}
+.sw-lane { position: relative; display: grid; align-content: start; gap: 22px; min-width: 0; }
+.sw-lane h5 {
+  display: flex; justify-content: space-between; margin: 0 0 -4px; padding-bottom: 6px;
+  font-size: var(--text-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
+  border-bottom: 1px dashed var(--beam);
+}
+.sw-lane h5 span { color: var(--fg-dim); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.sw-skill { font-size: var(--text-xs); color: var(--fg-dim) !important; text-transform: none !important; letter-spacing: .02em !important; }
+.sw-node[data-tone=waiting] { border-style: dashed; }
+@media not all and (prefers-reduced-motion: reduce) {
+  /* Radar-Schwenk, solange der Swarm lebt: eigene Hintergrundschicht, Winkel über @property. */
+  .sw-sky[data-live=on] {
+    background:
+      conic-gradient(from var(--sweep), transparent 0 82%, color-mix(in srgb, var(--accent) 12%, transparent) 97%, transparent),
+      radial-gradient(ellipse at 50% 0%, color-mix(in srgb,var(--accent) 16%, transparent), transparent 68%),
+      radial-gradient(color-mix(in srgb,var(--accent) 20%,transparent) .8px, transparent 1px) center / 16px 16px var(--bg);
+    animation: sw-radar 9s linear infinite;
+  }
+  @keyframes sw-radar { to { --sweep: 360deg; } }
+  /* Lichtlauf über laufende Knoten. */
+  .sw-node[data-tone=working] {
+    background:
+      linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--signal) 16%, transparent) 50%, transparent 70%) -200% 0 / 200% 100% no-repeat,
+      linear-gradient(120deg, color-mix(in srgb, var(--signal) 9%, transparent), transparent), var(--bg-elev);
+    animation: sw-sweep 2.8s ease-in-out infinite;
+  }
+  .sw-node[data-tone=waiting] { animation: sw-breathe 3.2s ease-in-out infinite; }
+  .sw-node[data-tone=ok] { animation: sw-ignite .9s ease-out 1; }
+  .sw-node[data-tone=err] { animation: sw-glitch .45s steps(2, end) 2; }
+  @keyframes sw-sweep { to { background-position: 200% 0, 0 0, 0 0; } }
+  @keyframes sw-breathe { 50% { border-color: color-mix(in srgb, var(--signal) 18%, transparent); } }
+  @keyframes sw-ignite {
+    from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 70%, transparent), 0 0 26px var(--signal); }
+    to { box-shadow: 0 0 0 10px transparent, 0 0 0 transparent; }
+  }
+  @keyframes sw-glitch {
+    25% { transform: translateX(-2px); clip-path: inset(10% 0 40% 0); }
+    50% { transform: translateX(2px); clip-path: inset(50% 0 5% 0); }
+    75% { transform: translateX(-1px); clip-path: none; }
   }
 }

@@ -1,14 +1,17 @@
 # Stand
 
-## Swarm-Leitstand (29.12.2026, sim/P0043)
+## Swarm-Leitstand mit Workflow-Besetzung (29.12.2026, sim/P0044, sim/P0045, ADR-0179)
 
-Arbeitsbranch, kein Rollout. P103 T103.10–15 umgesetzt. Der Leitstand zeigt Plan,
-Aufgaben, Zustände, Abhängigkeiten und Lieferungen. Die Partnerkarte unter Einstellungen
-zeigt P83-Kopplungen. P117 T117.22 in zwölf Browserfällen belegt.
+Arbeitsbranch, kein Rollout, nicht hochgeladen. Weiter von Codex übernommen (Arbeitsbaum 7fc24115).
+P103 T103.10–15 umgesetzt. Neu: Swarms ohne Koordinator mit Workflow oder Learning-Loop. Harness und
+Modell lassen sich je Phase, Skill oder Aufgabe festlegen, Vorrang Aufgabe > Skill > Phase > Workflow.
+Skills setzt nur der Mensch. Der Worker bekommt die echte Skill-Kette, ein fehlender Skill stoppt den
+Start. Die Sternkarte zeigt Phasen-Bahnen und animiert Zustände (Radar, Lichtlauf, Atmen, Aufleuchten,
+Zucken), bei reduzierter Bewegung ruhig. Belegt: swarm.spec.ts 20/20 (desktop, mobile), 93 Unit-Tests,
+alle Prüfskripte grün.
 
-Offen bleiben P103 T103.16, die Infrastrukturbelege V2/V4/V7/V10 für P111 und
-der Vergleich T000.62 vor T117.18/.19. Kein automatischer Anbieterwechsel.
-Belege und Versuche stehen in sim/P0043 und den drei Epics.
+Offen: P103 T103.16 (Guide und Skill `architecture-best-practices`, Retro), P111-Infrastrukturbelege
+V2/V4/V7/V10, Vergleich T000.62 vor T117.18/.19, Sichtprüfung am Gerät. Danach PR anlegen.
 
 ## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
 

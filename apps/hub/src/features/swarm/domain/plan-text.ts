@@ -28,7 +28,7 @@ export function parsePlan(text: string): SwarmPlan | null {
     for (const json of [candidate, repairJson(candidate)]) {
       try {
         const parsed = SwarmPlan.safeParse(JSON.parse(json));
-        if (parsed.success) return parsed.data;
+        if (parsed.success && !parsed.data.tasks.some(task => task.skill)) return parsed.data;
       } catch {
         // nächster Kandidat
       }
@@ -43,6 +43,7 @@ export function planError(text: string): string {
   if (!candidate) return "kein ```swarm-Block und kein Objekt mit `tasks`";
   try {
     const parsed = SwarmPlan.safeParse(JSON.parse(repairJson(candidate)));
+    if (parsed.data?.tasks.some(task => task.skill)) return "Nur Menschen dürfen Skills vorgeben.";
     const issue = parsed.error?.issues[0];
     return issue ? `${issue.path.join(".") || "Plan"}: ${issue.message}` : "Plan nicht lesbar";
   } catch (error) {

@@ -7,6 +7,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   const base = createDummy(config);
   return {
     ...base,
+    capabilities() {
+      const caps = base.capabilities();
+      return { ...caps, features: { ...caps.features, modelChoice: "start" } };
+    },
     async steer(handle, input, ctx) {
       const ack = await base.steer(handle, input, ctx);
       if (ack.ok && input.kind === "prompt") {

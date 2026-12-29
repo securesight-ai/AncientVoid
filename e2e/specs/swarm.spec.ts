@@ -1,3 +1,4 @@
+import type { Swarm } from "@ancientvoid/contracts";
 import { test, expect } from "../support/fixtures.ts";
 
 /** EPIC-P40/EPIC-P60 (ADR-0064, ADR-0077), EPIC-P83 (ADR-0123): Agenten-Swarms gegen einen echten Hub —
@@ -132,6 +133,44 @@ test.describe("Agenten-Swarms (EPIC-P40/P60/P83) @desktop @tablet", () => {
     await expect(app.getByTestId("swarm-detail")).toContainText("Redirect-Swarm");
   });
 
+  test("Learning-Loop bindet Modelle vor dem Start pro Skill und Aufgabe", async ({ app, hub }) => {
+    await app.goto(`${hub.origin}/#/swarms`);
+    await app.getByRole("button", { name: "Neuer Swarm", exact: true }).click();
+    const form = app.getByTestId("swarm-new");
+    await form.getByLabel("Titel").fill("Atlas der Leere");
+    await form.locator("textarea").fill("Prüfe die Übergabe zwischen den Phasen.");
+    await form.getByLabel("Projekt").selectOption({ label: "alpha" });
+    await form.getByRole("button", { name: "Weiter" }).click();
+    await form.getByLabel("Planung").selectOption("learning");
+    await form.getByLabel("Harness").selectOption("dummy");
+    await form.getByLabel("Modell").fill("atlas");
+    const steps = form.getByTestId("workflow-step");
+    await expect(steps).toHaveCount(4);
+    for (const i of [0, 3]) await steps.nth(i).getByLabel("Skill").fill("neon");
+    for (const i of [1, 2]) await steps.nth(i).getByLabel("Skill").clear();
+    await form.locator("summary").click();
+    const skill = form.locator("details .sw-rule").first();
+    await skill.getByRole("checkbox").check();
+    await skill.getByLabel("Modell").fill("luna");
+    await expect(steps.last()).toContainText("luna");
+    await steps.last().getByRole("checkbox").check();
+    await steps.last().getByLabel("Modell").fill("nova");
+    await form.locator("summary").click();
+    await expect.poll(() => form.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await form.getByRole("button", { name: "Weiter" }).click();
+    await expect(form.locator(".sw-stage").last()).toContainText("nova");
+    await form.getByRole("button", { name: "Swarm starten", exact: true }).click();
+    await expect(app.getByTestId("swarm-node")).toHaveCount(4);
+    const runs = await hub.api<Swarm[]>("/api/swarms");
+    const run = runs.body.find(r => r.title === "Atlas der Leere")!;
+    expect(run.coordinatorSessionId).toBeNull();
+    expect(run.tasks.map(task => task.model)).toEqual(["luna", "atlas", "atlas", "nova"]);
+    expect(run.tasks[0]?.dispatches[0]?.model).toBe("luna");
+    const events = await hub.events(run.tasks[0]!.dispatches[0]!.sessionId);
+    expect(events.some(e => e.payload.kind === "session.skill_chain" && e.summary.includes("neon"))).toBe(true);
+    await expect(app.getByTestId("swarm-delivery")).toHaveCount(4, { timeout: 45000 });
+  });
+
   test("Kompletter Ablauf über die Fläche: anlegen, Rückfrage beantworten, stoppen (AC-P60-6)", async ({ app, hub }) => {
     await app.goto(`${hub.origin}/#/swarms`);
     await app.getByRole("button", { name: "Neuer Swarm", exact: true }).click();
@@ -142,7 +181,7 @@ test.describe("Agenten-Swarms (EPIC-P40/P60/P83) @desktop @tablet", () => {
     await form.getByRole("button", { name: "Weiter" }).click();
     await form.locator("label").filter({ hasText: "dummy" }).locator("input").check();
     // Koordinator dummy liefert keinen lesbaren Plan ⇒ genau eine Rückfrage (fail loud).
-    await form.getByLabel("Koordinator").selectOption("dummy");
+    await form.locator("label").filter({ hasText: /^Koordinator/ }).locator("select").selectOption("dummy");
     await form.getByRole("button", { name: "Weiter" }).click();
     await form.getByRole("button", { name: "Swarm starten", exact: true }).click();
     await expect(form).toHaveCount(0);

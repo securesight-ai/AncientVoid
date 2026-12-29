@@ -15,7 +15,7 @@ export function PhaseRail({ swarm }: { swarm: Swarm }) {
 export function Constellation({ swarm }: { swarm: Swarm }) {
   const { shell } = useSwarmFrame();
   const coordinator = swarm.frame.coordinatorAdapter;
-  return <section class="sw-sky">
+  return <section class="sw-sky" data-live={swarm.status === "planning" || swarm.tasks.some(t => t.status === "running") ? "on" : "off"}>
     <div class="sw-core">
       <svg viewBox="-54 -54 108 108" aria-hidden="true" fill="none" stroke="currentColor">
         <circle r="50" strokeDasharray="1 5" />
@@ -32,20 +32,28 @@ export function Constellation({ swarm }: { swarm: Swarm }) {
         <span>{swarm.tasks.filter(t => t.status === "running").length} {tSwarm("swarm.active")} · {swarm.frame.maxParallel} {tSwarm("swarm.parallel_limit")}</span>
       </div>
     </div>
-    {swarm.tasks.length > 0 && <div class="sw-network">
-      {swarm.tasks.map(task => {
-        const actor = task.dispatches.at(-1) ?? task;
-        return <button key={task.id} type="button" class="sw-node" data-testid="swarm-node"
-        data-tone={taskTone(task.status)} onClick={() => {
-          const card = document.getElementById("sw-task-" + task.id);
-          card?.focus({ preventScroll: true });
-          card?.scrollIntoView({ block: "nearest" });
-        }}>
-        <small><b>{task.id}</b> {task.dependsOn.length > 0 && "← " + task.dependsOn.join(", ")} · {label(task.status)}</small>
-        <strong>{task.title}</strong>
-        <span>{actor.adapter}{actor.model && " / " + actor.model}</span>
-      </button>;
-      })}
-    </div>}
+    {swarm.tasks.length > 0 && (swarm.tasks.some(t => t.phase)
+      ? <div class="sw-lanes">{Object.entries(phases()).map(([id, name]) => {
+        const lane = swarm.tasks.filter(t => (t.phase ?? "work") === id);
+        return lane.length > 0 && <div key={id} class="sw-lane" data-phase={id}>
+          <h5>{name} <span>{lane.filter(t => t.status === "done").length}/{lane.length}</span></h5>
+          {lane.map(task => <Node key={task.id} task={task} />)}
+        </div>;
+      })}</div>
+      : <div class="sw-network">{swarm.tasks.map(task => <Node key={task.id} task={task} />)}</div>)}
   </section>;
+}
+
+function Node({ task }: { task: Swarm["tasks"][number] }) {
+  const actor = task.dispatches.at(-1) ?? task;
+  return <button type="button" class="sw-node" data-testid="swarm-node" data-tone={taskTone(task.status)} onClick={() => {
+    const card = document.getElementById("sw-task-" + task.id);
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "nearest" });
+  }}>
+    <small><b>{task.id}</b> {task.dependsOn.length > 0 && "← " + task.dependsOn.join(", ")} · {label(task.status)}</small>
+    {task.skill && <small class="sw-skill">✦ {task.skill}</small>}
+    <strong>{task.title}</strong>
+    <span>{actor.adapter}{actor.model && " / " + actor.model}</span>
+  </button>;
 }

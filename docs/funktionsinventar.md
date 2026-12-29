@@ -136,7 +136,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G48 | Factory-Lauf | Neue Session → Loop „Factory“ | — | spec:factory.spec.ts |
 | G49 | Gefundene Session übernehmen oder beobachten | Entdeckt | — | spec:discovery.spec.ts |
 | G50 | Video analysieren und in Session verwenden | Analyse (bis #775: Medien) | — | spec:media.spec.ts |
-| G51 | **Beta:** Swarms in drei Schritten anlegen, Phasen verfolgen und Rückfragen beantworten | Swarms | — | spec:swarm.spec.ts |
+| G51 | **Beta:** Swarms in drei Schritten anlegen, Phasen verfolgen und Rückfragen beantworten; ohne Koordinator mit Workflow oder Learning-Loop, Harness und Modell je Phase, Skill oder Aufgabe festlegen | Swarms | — | spec:swarm.spec.ts |
 | G52 | Notiz anlegen, lesen, bearbeiten | Notizen | — | spec:vault.spec.ts |
 | G53 | Automation in drei Schritten anlegen, Tagesvorschau, pausieren, jetzt senden | Automationen | — | spec:automations.spec.ts |
 | G54 | Flotte: Sessions anderer Hosts | Start bzw. Hosts | — | spec:fleet.spec.ts |

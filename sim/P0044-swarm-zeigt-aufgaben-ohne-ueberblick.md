@@ -1,5 +1,5 @@
 ---
-id: P0043
+id: P0044
 title: Swarm zeigt Aufgaben ohne Überblick über alle Akteure
 status: solved
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0043: Swarm zeigt Aufgaben ohne Überblick über alle Akteure
+# P0044: Swarm zeigt Aufgaben ohne Überblick über alle Akteure
 
 **Suspected cause:** Die Liste trennt Status und Phase nicht, im Detail fehlt die Zuordnung der Sessions zum Aufgabenfluss.
 

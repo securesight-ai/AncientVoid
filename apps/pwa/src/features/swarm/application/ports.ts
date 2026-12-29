@@ -4,6 +4,7 @@ import type { SwarmDisplayInput } from "../domain/status.ts";
 
 /** Adapter-Felder, die die Swarm-UI braucht. */
 export interface SwarmAdapterInfo {
+  capabilities?: { features: { modelChoice: "start" | "none" } };
   id: string;
 }
 
@@ -27,6 +28,8 @@ export interface SwarmClient {
   swarmCancel(id: string, reason: string): Promise<Swarm>;
   swarmArchive(id: string, archived: boolean): Promise<Swarm>;
   swarmDelete(id: string): Promise<void>;
+  skills(project: string): Promise<{ items: { kind: string; name: string }[] }>;
+  adapterModels(id: string): Promise<{ models: { id: string }[] | null; customIds?: string[]; catalogError?: string }>;
   adapters(): Promise<SwarmAdapterInfo[]>;
   projects(): Promise<{ projects: SwarmProject[] }>;
 }
