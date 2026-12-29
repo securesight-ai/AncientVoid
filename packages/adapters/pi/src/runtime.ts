@@ -8,7 +8,7 @@ import { createLivePump } from "@ancientvoid/contracts";
 import { ASK_USER_PROMPT, PLAN_EXTENSION, type PiCore, type PiWorker, type SessionMeta } from "./config.ts";
 
 export function createRuntime(k: PiCore) {
-  const { cfg, env, procs, resumes, arbeiter } = k;
+  const { cfg, env, procs, resumes, arbeiter, sessionStufen } = k;
   const askArgs = cfg.askUser ? ["--append-system-prompt", ASK_USER_PROMPT] : [];
   const planArgs = cfg.planTool ? ["-e", PLAN_EXTENSION] : [];
 
@@ -40,17 +40,20 @@ export function createRuntime(k: PiCore) {
     return reconcileContextWindow(await fensterVonPi(model, log), contextWindowFor(model)) ?? undefined;
   }
 
-  function rpcArgs(model: string | undefined, resume?: { file: string; fork: boolean }): string[] {
+  function rpcArgs(sessionId: string, model: string | undefined, resume?: { file: string; fork: boolean }): string[] {
     const args = [cfg.command, "--mode", "rpc"];
     if (resume) args.push(resume.fork ? "--fork" : "--session", resume.file);
     if (model) args.push("--model", model);
+    // ADR-0158: die gewählte Denkaufwand-Stufe überlebt den Neustart des Steuerprozesses.
+    const stufe = sessionStufen.get(sessionId);
+    if (stufe) args.push("--thinking", stufe);
     return [...args, ...askArgs, ...planArgs, ...cfg.extraArgs];
   }
 
   /** Ein Steuerprozess für eine Session: starten, Protokoll an den Hub hänken,
    * die native Session-Datei festhalten (für /compact, Übernahme, Fortsetzen). */
   async function startWorker(sessionId: string, ctx: AdapterContext, meta: SessionMeta, model: string | undefined): Promise<PiWorker> {
-    const proc = await ctx.spawnWorker(rpcArgs(model, resumes.get(sessionId)), { stdin: "pipe", persistent: true, env });
+    const proc = await ctx.spawnWorker(rpcArgs(sessionId, model, resumes.get(sessionId)), { stdin: "pipe", persistent: true, env });
     return steuereProzess(sessionId, ctx, meta, proc);
   }
 

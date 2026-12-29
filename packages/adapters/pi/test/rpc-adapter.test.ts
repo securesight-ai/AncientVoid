@@ -16,13 +16,15 @@ import { createAdapter } from "../src/index.ts";
  */
 type Fake = WorkerProcess & {
   zustand: Record<string, unknown>;
+  /** Stufen, die dieser nachgebaute pi-Prozess für sein Modell nennt (pi: `get_available_thinking_levels`). */
+  stufen?: string[];
   contextUsage?: { tokens: number | null; contextWindow: number };
   compactError?: string;
   ereignis: (o: Record<string, unknown>) => void;
   gesendet: Record<string, unknown>[];
 };
 
-const BEANTWORDET = new Set(["set_model", "get_state", "get_session_stats", "abort", "compact", "prompt", "steer"]);
+const BEANTWORDET = new Set(["set_model", "set_thinking_level", "get_available_thinking_levels", "get_state", "get_session_stats", "abort", "compact", "prompt", "steer"]);
 
 function piProzess(): Fake {
   let stdout: ((chunk: string) => void) | undefined;
@@ -45,6 +47,7 @@ function piProzess(): Fake {
       queueMicrotask(() => {
         const data = typ === "get_state" ? fake.zustand
           : typ === "get_session_stats" ? { contextUsage: fake.contextUsage }
+          : typ === "get_available_thinking_levels" ? { levels: fake.stufen ?? ["off", "minimal", "low", "medium", "high"] }
           : typ === "prompt" || typ === "steer"
             ? { disposition: typ === "steer" ? "queued" : fake.zustand.isStreaming === true ? "queued" : "started" }
             : undefined;
@@ -267,6 +270,36 @@ it("Modellwechsel erreicht den laufenden RPC-Prozess zwischen Zügen", async () 
   await new Promise<void>((resolve) => setImmediate(resolve));
   expect((await adapter.steer(handle, change, ctx)).ok).toBe(true);
   expect(prozesse[0]!.gesendet).toContainEqual(expect.objectContaining({ type: "set_model", provider: "av-evo", modelId: "gemma-4-12b" }));
+});
+
+it("Denkaufwand: die gewählte Stufe erreicht den laufenden pi-Prozess", async () => {
+  const { adapter, ctx, prozesse } = sitzung("rpc");
+  const handle = await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "go" }, ctx);
+  prozesse[0]!.ereignis({ type: "agent_settled" });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect((await adapter.steer(handle, { kind: "configure", effort: "high" }, ctx)).ok).toBe(true);
+  expect(prozesse[0]!.gesendet).toContainEqual({ type: "get_available_thinking_levels", id: expect.any(String) });
+  expect(prozesse[0]!.gesendet).toContainEqual(expect.objectContaining({ type: "set_thinking_level", level: "high" }));
+});
+
+it("Denkaufwand: was pi nicht nennt, lehnt der Adapter mit den genannten Stufen ab", async () => {
+  const { adapter, ctx, prozesse } = sitzung("rpc");
+  const handle = await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "go" }, ctx);
+  prozesse[0]!.stufen = ["off", "low"];
+  prozesse[0]!.ereignis({ type: "agent_settled" });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const ergebnis = await adapter.steer(handle, { kind: "configure", effort: "max" }, ctx);
+  expect(ergebnis.ok).toBe(false);
+  expect(ergebnis.detail).toContain("off, low");
+  expect(prozesse[0]!.gesendet.some((b) => b.type === "set_thinking_level")).toBe(false);
+});
+
+it("Denkaufwand: ohne laufenden Prozess gilt die Stufe beim nächsten Start (--thinking)", async () => {
+  const { adapter, ctx, gestartet } = sitzung("rpc");
+  const handle = await adapter.start({ adapter: "pi", project: process.cwd() }, ctx);
+  expect((await adapter.steer(handle, { kind: "configure", effort: "low" }, ctx)).ok).toBe(true);
+  await adapter.steer(handle, { kind: "prompt", text: "go" }, ctx);
+  expect(gestartet[0]!.join(" ")).toContain("--thinking low");
 });
 
 it("Modellwechsel vor dem ersten Prompt erreicht den neuen Prozess", async () => {

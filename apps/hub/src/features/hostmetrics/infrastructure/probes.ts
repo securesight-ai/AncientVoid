@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { statfs } from "node:fs/promises";
+import { homedir } from "node:os";
 
 function run(command: string, args: readonly string[], timeout: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -29,4 +30,10 @@ export async function statfsBytes(path: string) {
 /** Ohne Kommando: was läuft, legt allein `command=` auf dem Zielhost fest (ADR-0117 §7). */
 export function sshProbe(target: string, identityFile: string | undefined): Promise<string> {
   return run("ssh", ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "LogLevel=ERROR", ...(identityFile ? ["-i", identityFile, "-o", "IdentitiesOnly=yes", "-o", "IdentityAgent=none"] : []), "--", target], 15_000);
+}
+
+/** ADR-0186: das konfigurierte Messprogramm, ohne Shell; `~/` meint den Heimordner. */
+export function externalCommand(command: readonly string[]): Promise<string> {
+  const [file = "", ...args] = command.map((part) => part.replace(/^~(?=\/)/, homedir()));
+  return run(file, args, 20_000);
 }
