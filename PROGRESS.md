@@ -97,18 +97,19 @@ Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen �
 Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
 grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
 
-## EPIC-P131 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, PR #1996, Go erteilt)
+## EPIC-P131 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, Go erteilt)
 
 Nutzerauftrag: die Inferenz-Seite soll neben Halogen die Modelle des Evo erkennen und ihre Echtzeitwerte zeigen;
-Nachtrag am selben Tag: Inferenz-Schicht und Sonde abgekapselt für jede künftige Engine. Go der Entwicklerin am 29.12. („für alles“); zehn Karten, kein Code, Umsetzung beginnt mit T131.1. Befund am `main 89a6c3064`: Die Seite verzweigt nirgends auf die Engine-Art; die Kopplung
-liegt im Hub (Vertrags-Enum, Config-Enum, Tracker- und `promReading`-Zweige). `loom-serve` meldet keine Tempo-
-oder Zeitwerte (Messlauf 23.12.), deshalb misst der Pool, was er weiterleitet. Design: nur der Adapter kennt seine
-Engine (Registry, `kind` offen, unbekannte Art = Startfehler, Wächter dagegen), eine Sonde mit festem
-Fragekatalog und einer Bewertung, Stufenleiter „reichste Quelle zuerst, nie erfunden“, Stromzähler als eigener
-Baustein; eine neue Engine ist Adapter + Config-Eintrag + Fixture. Brücke (`GET /v1/status` mit Zwischenspeicher —
-jeder Abruf ist ein Vermittler-Start), Vertrag und Adapter-Art `pool` teilt sich das Epic mit P118; Reihenfolge durch das Go:
-P131 baut die Leitung, P118 setzt darauf auf. Menschen-Abnahme T000.90. Vormals P130 — die Nummer war durch
-„Epics-Ordner entzerren“ vergeben; der Merge von main hatte die README-Links P120–P130 still zurückgedreht, gegen `origin/main` behoben.
+Nachtrag: Inferenz-Schicht und Sonde abgekapselt für jede künftige Engine. Befund am `main 89a6c3064`: Die Seite
+verzweigt nirgends auf die Engine-Art; die Kopplung lag im Hub. **Sonde am Evo 29.12.: `loom-serve` meldet `/metrics`
+mit Token-Zählern, Live-Zustand und TTFT-Histogramm — die Epic-Annahme war falsch; Stufe 1 gilt, echte „tok/s“**
+(`sim/P0059`). Umgesetzt: T131.1 Start/ADR-0184 (vorgeschlagen, Annahme beim Menschen; #2020), T131.2 Grenze —
+Adapter-Registry, `kind` offen, Startfehler bei unbekannter Art (`sim/P0058`), T131.3 Sonde im Vertrag +
+`hubctl inferenz sonde`, T131.4 Vertrag der Pool-Tafel (Liste 6 KB gemessen, Detail 4 KB), T131.5 Pool — Stromzähler,
+Metrik-Leser, Tafel, Sperre bei Ausfall (AC-P131-7 gemessen: `docs/messlauf/2026-12-29-p131-stromzaehler.md`),
+T131.6 Brücke `GET /v1/status` mit Zwischenspeicher und adaptivem Takt. PRs #2022, #2024, #2027, #2028, #2030 offen
+(gestapelt, in dieser Reihenfolge mergen). Suite `scripts/evo/` 65/65. Nächster Schritt T131.7 Hub-Adapter `pool` →
+T131.8 PWA. **Noch nicht deployt:** `install.sh` startet Pool und Brücke neu — erst, wenn die Modelle niemand benutzt.
 
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
@@ -283,7 +284,9 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
-- EPIC-P131: Go erteilt (29.12.), #1996 gemergt. T131.1 umgesetzt (ADR-0184 vorgeschlagen — Annahme beim Menschen; #2020; Akten P0058/P0059). T131.2 Grenze umgesetzt (Registry in `application/adapters.ts`, `kind` offen, Startfehler bei unbekannter Art; `sim/P0058` gelöst). T131.3 Sonde umgesetzt (Fragekatalog und `bewerte` im Vertrag, `hubctl inferenz sonde`, PR #2024). **Sonde am Evo 29.12.: `loom-serve` meldet `/metrics` mit Token-Zählern, Live-Zustand und TTFT-Histogramm — die Epic-Annahme war falsch; Stufe 1 gilt, echte „tok/s“** (`sim/P0059` gelöst, Design in §3.5/§3.6 nachgetragen). Nächster Schritt T131.4 Vertrag Pool → T131.5 Pool mit Metrik-Leser.
+- EPIC-P131: Go erteilt (29.12.), #1996 gemergt; T131.1–T131.6 als PRs #2021 (gemergt), #2022, #2024, #2027, #2028, #2030 offen (gestapelt). Nächster Schritt T131.7 Hub-Adapter `pool`.
+- **Deployment-Fenster am Evo:** T131.5/6 ändern Pool und Brücke; `bash scripts/evo/install.sh` startet beide neu und unterbricht laufende Antworten. Erst ausliefern, wenn `ps -C loom-serve` leer ist und der Parallellauf der anderen Session vorbei ist.
+- Parallellauf zweier Modelle (`sim/P0059` V2): im ersten Fenster (12:54–13:11 UTC) nicht beobachtet; zweites Fenster läuft. Nachgelassen wird die Messung der Echtzeit-Rate aus Zähler-Deltas am echten Evo.
 - `sim/P0053` (vormals P0043, viermal vergeben; P0050–P0052 waren belegt): Frische Session-Worktrees haben kein `node_modules`
   und leihen die Pakete des nachhängenden Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci`
   im Worktree hilft (6 s). Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die

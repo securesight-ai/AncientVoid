@@ -387,7 +387,7 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   Pool. `scripts/evo/bridge.test.mjs` mit einem Stand-in für `av-zugang`: 403 ohne Kennung und mit
   Origin, Verbote (Pfad, Anschluss, Prozess-ID), Zahl der Vermittler-Aufrufe je Minute unter Last und
   im Leerlauf.
-  Beleg (PR zu T131.6, Nummer folgt): `bridge.mjs` — `GET /v1/status` und `GET /v1/status/<id>` hinter den
+  Beleg (PR #2030): `bridge.mjs` — `GET /v1/status` und `GET /v1/status/<id>` hinter den
   drei Bedingungen; ein Pool-Aufruf liefert Liste und Details (`/status` am Socket trägt jetzt beides),
   Zwischenspeicher mit adaptivem Nachladen (1 s unter Last, 10 s leerlauf, Schalter
   `BRIDGE_TAFEL_MS`/`BRIDGE_TAFEL_LEERLAUF_MS`), gleichzeitige Leser teilen sich einen Lauf; ein frischer
