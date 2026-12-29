@@ -92,6 +92,8 @@ export function ProjectsView({
                 <span class="session-activity-text dim">{t("common.open_file_tree")}</span>
               </div>
             </button>
+            {/* EPIC-P132: wie die Skill-Vorschläge nur auf Karten mit Sitzungen — sonst liest die Übersicht jedes Projekt. */}
+            {n > 0 && overviewFrame.renderProjectMemory({ path: p.path })}
             {n > 0 && overviewFrame.renderSkillSuggestions({ path: p.path })}
           </Card>
         );

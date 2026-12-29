@@ -132,6 +132,7 @@ GET /api/player/pastes
 GET /api/player/tabs
 GET /api/player/visstream
 GET /api/projects
+GET /api/projects/memory
 GET /api/push
 GET /api/quota-accounts
 GET /api/ready
@@ -318,6 +319,7 @@ HEAD /api/player/pastes
 HEAD /api/player/tabs
 HEAD /api/player/visstream
 HEAD /api/projects
+HEAD /api/projects/memory
 HEAD /api/push
 HEAD /api/quota-accounts
 HEAD /api/ready
