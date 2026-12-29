@@ -34,6 +34,9 @@ export function createListenContinuous({ engine, mode }: Pick<SttFrame, "engine"
     let over = false;
     let browser: ContinuousSttHandle | null = null;
     let recorder: SttRecorder | null = null;
+    // Ein Stopp noch vor der Quellenwahl darf nicht verpuffen: vorgemerkt und ausgeführt,
+    // sobald die Quelle steht (sehr schnelles Drücken am Handy traf bisher eine Lücke).
+    let stopWanted = false;
     const end = (info: { reason: "stopped" | "fatal" | "restarted-out" | "no-source"; message?: string; heard: boolean; text: string }): void => {
       if (over) return;
       over = true;
@@ -66,6 +69,7 @@ export function createListenContinuous({ engine, mode }: Pick<SttFrame, "engine"
           onSegment: (text) => { if (!over) cb.onSegment?.(text); },
           onEnd: (info) => end({ ...info }),
         });
+        if (stopWanted) browser.stop();
         return;
       }
       const rec = engine.createRecorder();
@@ -76,9 +80,14 @@ export function createListenContinuous({ engine, mode }: Pick<SttFrame, "engine"
       }
       if (over) return rec.cancel();
       recorder = rec;
+      if (stopWanted) void stopLocal();
     })();
     return {
-      stop: () => { if (browser) browser.stop(); else void stopLocal(); },
+      stop: () => {
+        if (browser) browser.stop();
+        else if (recorder) void stopLocal();
+        else stopWanted = true;
+      },
       cancel: () => {
         browser?.abort();
         recorder?.cancel();

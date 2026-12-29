@@ -1,9 +1,11 @@
 import type { ComponentChildren } from "preact";
 import type { ApprovalRequest } from "@ancientvoid/contracts";
+import type { ChatHeadState } from "../domain/head.ts";
 import type { ChatConversation } from "./conversation.ts";
 import type {
   ChatAppearancePort,
   ChatAttachmentPort,
+  ChatCompactionPort,
   ChatClipboardPort,
   ChatDraftStore,
   ChatHarnessPort,
@@ -35,6 +37,30 @@ export interface ChatFilesPort {
 
 export type ChatLightboxPort = (props: { title: string; onClose: () => void; download: { href: string; name: string }; children: ComponentChildren }) => ComponentChildren;
 
+/** Der gemeinsame Kopf: gebaut im Session-Feature, von der App gereicht. */
+interface ChatHeadProps {
+  state: ChatHeadState;
+  percent: number | null;
+  mark?: ComponentChildren;
+  action?: { label: string; run: () => void } | undefined;
+  title: string;
+  live: string;
+  count?: { done: number; total: number } | null;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  ask?: ComponentChildren;
+  views?: ComponentChildren;
+  lead: ComponentChildren;
+  children: ComponentChildren;
+}
+
+export interface ChatHeadPort {
+  Bar: (props: ChatHeadProps) => ComponentChildren;
+  Actions: (props: { label: string; children: ComponentChildren }) => ComponentChildren;
+  Action: (props: { icon: "aussehen" | "assistent" | "profi"; label: string; hint: string; onClick: () => void; "data-testid"?: string }) => ComponentChildren;
+  Plan: (props: { tasks: readonly { id: string; title: string; status: string }[] }) => ComponentChildren;
+}
+
 export interface ChatFrame {
   profile: ChatProfileClient;
   draft: ChatDraftStore;
@@ -54,6 +80,8 @@ export interface ChatFrame {
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
+  /** WP5: gemessene Verdichtungsläufe — die Grundlage der Zusammenfassungs-Schätzung. */
+  compactions: ChatCompactionPort;
   /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
   speech: ChatSpeechPort;
   read: ChatReadAloudPort;
@@ -64,4 +92,5 @@ export interface ChatFrame {
   files: ChatFilesPort;
   /** Die Großansicht der App — dieselbe wie für Anhänge. */
   renderLightbox: ChatLightboxPort;
+  head: ChatHeadPort;
 }

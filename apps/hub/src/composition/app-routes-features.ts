@@ -123,7 +123,13 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   // Git-Ordner passiert beim Start — passt etwas nicht, fährt der Hub mit dem Grund hoch statt
   // später eine leere Chat-Fläche zu zeigen.
   registerChatRoutes(app, {
-    chat: wireChat({ config: deps.chat, projectRoots, registry: deps.registry }),
+    chat: wireChat({
+      config: deps.chat,
+      projectRoots,
+      registry: deps.registry,
+      db: deps.db,
+      verdichtungsQuellen: { sessions: () => deps.session.list(), events: (id) => deps.session.tail(id, 0, Number.MAX_SAFE_INTEGER) },
+    }),
   });
   registerTerminalRoutes(app, deps.terminals, defaultTerminalIo());
   wireApps().registerRoutes(app);

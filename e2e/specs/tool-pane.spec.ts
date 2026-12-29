@@ -52,7 +52,7 @@ test.describe("Werkzeugfläche am Desktop (EPIC-P34)", () => {
     await neu.getByRole("button", { name: "Starten" }).click();
     // Der Hash springt auf die neue Session, das Raster öffnet sie — und das
     // Modal geht damit von selbst zu.
-    await expect(app.locator(".split-detail .session-top-title")).toBeVisible();
+    await expect(app.locator(".split-detail .head-name b")).toBeVisible();
     await expect(neu).toHaveCount(0);
     await expect(app.locator(".tile .new-session-form")).toHaveCount(0);
   });
@@ -134,7 +134,7 @@ test.describe("Werkzeugfläche am Desktop (EPIC-P34)", () => {
     await expect(app.locator(".tool-pane")).toBeVisible();
     await card(app, "Aufgabe Eins").click();
     await expect(app.locator(".tool-pane")).toHaveCount(1);
-    await expect(app.locator(".split-detail .session-top-title")).toHaveText("Aufgabe Eins");
+    await expect(app.locator(".split-detail .head-name b")).toHaveText("Aufgabe Eins");
   });
 
   test("am Handy bleibt alles eine Seite, es gibt keine Werkzeugfläche", async ({ app }) => {

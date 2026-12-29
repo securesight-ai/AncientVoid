@@ -62,6 +62,9 @@ export function registerInferenceRoutes(app: FastifyInstance, deps: InferenceRou
 }
 
 function registerInferenceTempoRoutes(app: FastifyInstance, inference: InferenceSources | null): void {
+  // Was die laufenden Engines über ihre Modelle melden: Fenster und Bildfähigkeit je Modell.
+  app.get("/api/inference/faehigkeiten", async () => (inference === null ? { modelle: [], fehler: [], erhobenUm: null } : await inference.faehigkeiten()));
+
   app.get("/api/inference/sources", async (): Promise<InferenceSourceList> => {
     const tracker = inference;
     if (!tracker) {

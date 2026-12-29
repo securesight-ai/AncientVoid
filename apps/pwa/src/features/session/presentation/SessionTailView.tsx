@@ -40,7 +40,7 @@ export function SessionTailView() {
   const viewWindow = viewTarget ? sessionFrame.windowFor(openWindows, viewTarget) : null;
   const detach =
     !viewWindow && viewKind && viewTarget ? (
-      <sessionFrame.DetachButton target={viewTarget} onDetached={() => m.menuDo(() => {})} label={sessionFrame.viewLabel[viewKind]} />
+      <sessionFrame.DetachButton target={viewTarget} onDetached={() => {}} label={sessionFrame.viewLabel[viewKind]} />
     ) : null;
   const diffWarning =
     diffErrorId === session.id ? (

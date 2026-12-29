@@ -159,63 +159,105 @@
  * am oberen Rand des Scrollports — sonst wandert er mit dem Inhalt über
  * den Bildschirmrand (toggleTop < 0). */
 .chat-dock-head {
+  container: dockkopf / inline-size;
   display: flex;
   position: sticky;
   top: 0;
   z-index: var(--z-base);
+  align-items: center;
+  padding: 6px 12px 0;
   background: var(--bg-elev);
 }
-/* Wie viel der Chat zeigt: Überblick · Details · Alles (ChatLevelSwitch.tsx). */
+/* Wie viel der Chat zeigt: Überblick · Details · Alles (ChatLevelSwitch.tsx). Dieselbe Form wie der Zustell-Schalter. */
 .chat-level {
   display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 420px;
-  border-top: 1px solid var(--bg-chip);
+  flex: 0 1 340px;
+  min-width: min-content;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--fg) 7%, var(--bg-elev));
 }
+/* Die Taste füllt die ganze Höhe (44 px), die helle Fläche liegt schmaler darin. */
 .chat-level button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: var(--target);
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  min-width: max-content;
+  height: 44px;
+  margin-block: -4px;
   padding: 0 var(--space-2);
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 18px;
   background: none;
   color: var(--fg-dim);
   font: inherit;
   font-size: var(--text-sm);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 0.25s;
 }
-.chat-level button[aria-checked="true"] {
-  border-bottom-color: var(--accent);
-  background: var(--bg-chip);
+.chat-level button::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
+  z-index: var(--z-backdrop);
+  border-radius: 18px;
+  transition: background 0.25s;
+}
+.chat-level button:hover {
   color: var(--fg);
 }
+.chat-level button[aria-checked="true"] {
+  color: var(--fg);
+}
+.chat-level button[aria-checked="true"]::before {
+  background: var(--bg-elev);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 16%, transparent), 0 0 0 1px color-mix(in srgb, var(--fg) 7%, transparent);
+}
+/* Schmale Kachel: die drei Wörter rücken zusammen, statt sich zu überlagern. */
+@container dockkopf (max-width: 330px) {
+  .chat-level button {
+    padding: 0 5px;
+    font-size: var(--text-xs);
+  }
+}
 .chat-level + .dock-toggle {
-  flex: 1 1 44px;
+  flex: none;
+  width: 44px;
+  margin-left: auto;
+}
+.chat-level + .dock-toggle[aria-expanded="false"] {
   width: auto;
-  min-width: 44px;
 }
 @media (forced-colors: active) {
   .chat-level button[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
 }
 .dock-toggle {
-  display: block;
-  position: sticky;
-  top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   z-index: var(--z-base);
   width: 100%;
-  background: var(--bg-elev);
-  border: none;
-  border-top: 1px solid var(--bg-chip);
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
   color: var(--fg-dim);
   font: inherit;
   font-size: var(--text-sm);
-  line-height: 1;
-  padding: 4px 0;
-  min-height: 24px;
   cursor: pointer;
+}
+.dock-toggle:hover {
+  background: color-mix(in srgb, var(--fg) 7%, var(--bg-elev));
+  color: var(--fg);
+}
+.dock-toggle[aria-expanded="false"] .head-icon {
+  rotate: 180deg;
 }
 
 /* BUG-0444: Ist die Steuerung gefaltet, ist dieser Balken der einzige Weg zurück zum Chatfeld.
@@ -262,21 +304,6 @@
 /* Die Auswahl bleibt beim Wechsel vom Textfeld zu einem Menü erreichbar. */
 .dock-actions:not([data-editing]) .composer .session-configure:not(:has(.reply-error)) {
   display: none;
-}
-.chat-level {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 3px;
-  background: var(--bg-elev);
-}
-.chat-level button {
-  flex: 1 1 auto;
-  border: 0;
-  border-radius: var(--radius);
-}
-.chat-level button[aria-checked="true"] {
-  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
-  color: var(--accent);
 }
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   .dock-stack[data-retract]:has(.chat-level):not(:hover, :focus-within, :has(.session-approvals, .queue-list, .reply-error, .draft-conflict, .expanded, [aria-modal="true"])) {

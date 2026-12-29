@@ -1,3 +1,4 @@
+import type { HeadItem } from "../../features/session/application/frame.ts";
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../../shared/i18n/index.ts";
@@ -80,22 +81,13 @@ export function PhoneWindowControls() {
  * Im Session-Kopf ist am Handy kein Platz für zwei weitere Knöpfe (Pause, Stop und ⋮ teilen sich die
  * Zeile mit Titel und Zustand) — dort steht das Ablegen als erster Eintrag im ⋮-Menü.
  */
-export function PhoneWindowMenuItem({ run }: { run: (fn: () => void) => void }) {
+export function PhoneWindowMenuItem({ item }: { item: HeadItem }) {
   const phone = usePhone();
   const { windows } = useWindows();
   if (!phone) return null;
-  if (windows.active === null) {
-    return (
-      <button type="button" onClick={() => run(pinCurrent)}>
-        ⧉ {tApp("windows.pin")}
-      </button>
-    );
-  }
-  return (
-    <button type="button" onClick={() => run(() => setSwitcherOpen(true))}>
-      {tApp("windows.open_switcher", { count: windows.windows.length })}
-    </button>
-  );
+  return windows.active === null
+    ? item(tApp("windows.pin"), pinCurrent)
+    : item(tApp("windows.open_switcher", { count: windows.windows.length }), () => setSwitcherOpen(true));
 }
 
 /** Verkleinerte Momentaufnahme des Fensters; die Skalierung folgt der Kartenbreite. */

@@ -17,10 +17,13 @@ export function useChatRemove(
 
   const remove = (sessionId: string): void => {
     setRemovingId(sessionId);
-    void conversation.removeSession(sessionId).then((ack) => {
-      setRemovingId(null);
-      onRemoved(sessionId, ack.ok);
-    });
+    void conversation
+      .removeSession(sessionId)
+      .then((ack) => onRemoved(sessionId, ack.ok))
+      // Auch ein Netzwerkfehler darf nicht „wird gelöscht …" stehen lassen: der Knopf ist
+      // wieder frei, und die Fläche meldet, dass nichts gelöscht wurde.
+      .catch(() => onRemoved(sessionId, false))
+      .finally(() => setRemovingId(null));
   };
 
   return { removingId, remove };

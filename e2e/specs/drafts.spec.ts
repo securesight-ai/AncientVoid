@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
-import { test, expect, dockGo } from "../support/fixtures.ts";
+import { test, expect, dockGo, expectHeadFacts, sessionTab } from "../support/fixtures.ts";
 
 const repoRoot = resolve(import.meta.dirname, "../..");
 
@@ -56,7 +56,7 @@ test.describe("Entwürfe (T8.4, AC-P8-4)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await app.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: hub.origin });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
 
     const answer = app.locator(".tail-scroll .event.assistant").first();
     await answer.getByRole("button", { name: "Kopieren" }).click();
@@ -73,7 +73,7 @@ test.describe("Entwürfe (T8.4, AC-P8-4)", () => {
     await expect(app.getByPlaceholder("Refactore den Auth-Flow…")).toHaveValue("Halb geschrieben");
     await app.getByLabel("Adapter").selectOption("opencode");
     await app.getByRole("button", { name: "Starten" }).click();
-    await expect(app.locator(".session-topbar")).toContainText("opencode");
+    await expectHeadFacts(app, "opencode");
     await app.getByLabel("Zur Übersicht").click();
     await app.getByRole("button", { name: "Neue Session" }).click();
     await expect(app.getByLabel("Adapter")).toHaveValue("opencode");

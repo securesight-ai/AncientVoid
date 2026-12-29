@@ -1,35 +1,39 @@
-/** Symbole der Zustellwahl (ADR-0085, Nachtrag 18.11.): Linienzeichen statt Emoji —
- *  das Emoji ⏳/⚡ wurde geräteabhängig farbig und wirkte neben dem Formknopf wie ein
- *  Rest aus Chat-Apps. Linienbreite und Strichenden folgen dem Zeichen-Idiom des
- *  Composers (siehe features/composer/Composer.tsx). */
-const CHOICE_GLYPH = {
-  viewBox: "0 0 24 24",
-  width: 18,
-  height: 18,
-  fill: "none",
-  stroke: "currentColor",
-  "stroke-width": 1.8,
-  "stroke-linecap": "round",
-  "stroke-linejoin": "round",
-  "aria-hidden": true,
+import { tSession } from "../i18n.ts";
+
+/** Zeichen der Zustellwahl und des Sendeknopfs (ADR-0085, Nachtrag 18.11.): Linien statt Emoji, auf jedem Gerät gleich. */
+const PATHS = {
+  warten: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 7.800V12l2.900 1.800",
+  lenken: "M13 3.500 6 13.300h4.800L10 20.500l7.200-10H12.400z",
+  senden: "M12 18.500v-13M6.300 11.200 12 5.500l5.700 5.700",
 } as const;
 
-/** Warte-Zeit: die Meldung geht am Zugende raus. Uhrlinien (Kreis + Zeiger) sind bei 16 px
- *  eindeutiger als eine Sanduhr — die gefuellte Sanduhr las sich im Screenshot wie ein Pokal. */
-export function WaitGlyph() {
+export function DeliveryGlyph({ name }: { name: keyof typeof PATHS }) {
   return (
-    <svg {...CHOICE_GLYPH}>
-      <circle cx="12" cy="12" r="8.2" />
-      <path d="M12 7.3V12l3.3 2" />
+    <svg class="composer-glyph" data-glyph={name} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
     </svg>
   );
 }
 
-/** Blitz: die Meldung lenkt jetzt in den laufenden Zug. */
-export function BoltGlyph() {
+/**
+ * Wann die Nachricht ankommt: am Zugende oder sofort in den laufenden Zug. Ein Schalter mit zwei Plätzen; der gewählte trägt
+ * sein Wort, der andere bleibt als Zeichen sichtbar, damit klar ist, dass es ihn gibt.
+ */
+export function DeliverySwitch({ now, onToggle }: { now: boolean; onToggle: () => void }) {
   return (
-    <svg {...CHOICE_GLYPH}>
-      <path d="M13 3 6.5 13h4L9.5 21 17 10.5h-4.2L13 3Z" />
-    </svg>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={now}
+      class="delivery-choice"
+      data-testid="delivery-toggle"
+      data-now={now}
+      aria-label={now ? tSession("session.delivery_steer_now") : tSession("session.delivery_wait")}
+      title={now ? tSession("session.steer_now_hint") : tSession("session.wait_hint")}
+      onClick={onToggle}
+    >
+      <span class={now ? "" : "is-on"}><DeliveryGlyph name="warten" />{!now && <b>{tSession("session.at_turn_end")}</b>}</span>
+      <span class={now ? "is-on" : ""}><DeliveryGlyph name="lenken" />{now && <b>{tSession("session.steer_word")}</b>}</span>
+    </button>
   );
 }

@@ -16,4 +16,6 @@ export interface ChatRouteDeps {
 export function registerChatRoutes(app: FastifyInstance, { chat }: ChatRouteDeps): void {
   app.get("/api/chat/profile", async () => chat.profile());
   app.get("/api/chat/startups", async () => chat.startups());
+  // Gemessene Verdichtungsläufe — eine Lese-Antwort wie das Profil, keine Wirkung.
+  app.get("/api/chat/compactions", async () => chat.compactions());
 }
