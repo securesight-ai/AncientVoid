@@ -1,4 +1,4 @@
-import { expect, test } from "../support/fixtures.ts";
+import { expect, openHead, test } from "../support/fixtures.ts";
 
 /**
  * Chat-Fassade WP2 — die Fläche hängt an einem einzigen Hub-Profil (`GET /api/chat/profile`).
@@ -14,8 +14,8 @@ test.describe("Chat-Fassade WP2 — Fläche ohne Hub-Profil", () => {
     await app.evaluate(() => {
       location.hash = "#/chat";
     });
-    await expect(app.getByText("Dieser Hub bietet keinen Chat an.")).toBeVisible();
-    await expect(app.getByRole("heading", { name: "Was möchten Sie wissen?", exact: true })).toHaveCount(0);
+    await expect(app.locator(".chat-notice")).toBeVisible();
+    await expect(app.getByRole("heading", { name: "Wie kann ich Ihnen weiterhelfen?", exact: true })).toHaveCount(0);
 
     await app.getByRole("button", { name: /bisherige Oberfläche öffnen/ }).click();
     await expect(app).toHaveURL(/#\/$/);
@@ -36,7 +36,7 @@ test.describe("Chat-Fassade WP3–WP4 — Gespräch, Anhänge und Auto-Scroll", 
   test("AC-CHAT-2: Vorschlag, Frage, Antwort, Stil und Rückweg in die klassische Oberfläche", async ({ app, hub }) => {
     await app.getByRole("button", { name: "Chat", exact: true }).click();
     await expect(app).toHaveURL(/#\/chat$/);
-    await expect(app.getByRole("heading", { name: "Was möchten Sie wissen?", exact: true })).toBeVisible();
+    await expect(app.getByRole("heading", { name: "Wie kann ich Ihnen weiterhelfen?", exact: true })).toBeVisible();
     await expect(app.locator(".chat-suggestion")).toHaveCount(3);
 
     await app.locator(".chat-suggestion").first().click();
@@ -60,7 +60,7 @@ test.describe("Chat-Fassade WP3–WP4 — Gespräch, Anhänge und Auto-Scroll", 
     await expect(app.locator(".chat-answer-text")).toContainText("BREITENTEST Was steht im Handbuch?");
 
     // Zurück in die klassische Oberfläche — die Chat-Sitzung bleibt dort sichtbar.
-    await app.locator(".chat-surface-link").click();
+    await (await openHead(app)).getByTestId("chat-classic").click();
     await expect(app).toHaveURL(/#\/$/);
     await expect(app.locator(".session-card").filter({ hasText: "BREITENTEST Was steht im Handbuch?" }).first()).toBeVisible();
   });
@@ -103,7 +103,7 @@ test.describe("Chat-Fassade WP3–WP4 — Gespräch, Anhänge und Auto-Scroll", 
     await app.locator(".chat-input").fill(long);
     await app.locator(".chat-send").click();
     await expect(app.locator(".chat-answer-text")).toContainText("BREITENTEST");
-    await expect(app.locator(".chat-status")).toContainText("Fertig.");
+    await expect(app.locator(".head")).toHaveAttribute("data-state", "done");
 
     const distance = () => app.locator(".chat-scroll").evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
     await app.locator(".chat-scroll").evaluate((el) => { el.scrollTop = el.scrollHeight; });
@@ -138,7 +138,7 @@ test.describe("Chat-Fassade WP4–WP5 — echte Freigabe im Verlauf", () => {
     await card.getByRole("button", { name: "Erlauben" }).click();
     await expect(card).toHaveCount(0);
     await expect(app.locator(".chat-answer-text")).toContainText("Ausgabe hallo-ancientvoid");
-    await expect(app.locator(".chat-status")).toContainText("Fertig.");
+    await expect(app.locator(".head")).toHaveAttribute("data-state", "done");
 
     const id = chatSessionId(app.url());
     const events = await hub.events(id);

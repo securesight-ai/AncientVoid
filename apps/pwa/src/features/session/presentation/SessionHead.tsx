@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { planCounts, stripChatStyleMarker, type UsageWindow } from "@ancientvoid/contracts";
-import { fmtDateTime, fmtTime } from "../../../shared/i18n/format.ts";
+import { fmtDateTime, fmtNumber, fmtTime } from "../../../shared/i18n/format.ts";
 import { t } from "../../../shared/i18n/index.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { Button } from "../../../shared/ui/index.ts";
@@ -12,7 +12,7 @@ import { projectName } from "../domain/project-name.ts";
 import { statusLabel } from "../domain/status-label.ts";
 import { tSession } from "../i18n.ts";
 import { HeadAction, HeadActions, HeadBar, HeadFact, HeadMeter, HeadPlan } from "./HeadBar.tsx";
-import { formatMinutes } from "./run-progress-text.ts";
+import { estimateText, formatMinutes } from "./run-progress-text.ts";
 import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { SessionTitleControl } from "./SessionTitleControl.tsx";
 import { SideStoryList } from "./SideStories.tsx";
@@ -28,7 +28,7 @@ export function SessionHead(props: { detach: ComponentChildren; pc: { open: bool
   const v = useViewModel();
   const {
     session, record, tile, status, conn, title, plan, checkpoint, progress, features, observerOnly, pause, stop, resumeFromHead, adapterResume,
-    sendText, onNavigate, renaming, liveContextFill, windowTokens, quota, providerFailure, api,
+    sendText, onNavigate, renaming, liveContextFill, windowTokens, quota, providerFailure, estimate,
   } = v;
   const [open, setOpen] = useState(false);
   const [noteAsked, setNoteAsked] = useState(false);
@@ -88,6 +88,8 @@ export function SessionHead(props: { detach: ComponentChildren; pc: { open: bool
     <>
       <HeadBar
         state={state}
+        connection={conn}
+        status={status}
         percent={counts?.percent ?? null}
         action={action}
         title={title ?? projectName(session.project)}
@@ -111,11 +113,12 @@ export function SessionHead(props: { detach: ComponentChildren; pc: { open: bool
           {progress && (progress.etaMs !== null || progress.elapsedMs >= 60_000) && (
             <p>{progress.etaMs !== null ? (progress.etaMs < 60_000 ? tSession("session.head_eta_soon") : tSession("session.head_eta", { eta: formatMinutes(progress.etaMs) })) : tSession("session.head_running", { elapsed: formatMinutes(progress.elapsedMs) })}</p>
           )}
+          {progress && progress.etaMs === null && estimate?.state === "ok" && <p class="head-estimate">{estimateText(estimate, progress.elapsedMs)}</p>}
         </>}
       >
         {plan && counts && counts.total > 0 ? <HeadPlan tasks={plan.tasks} note={checkpoint?.note ? tSession("session.plan_checkpoint", { at: fmtDateTime(checkpoint.at) }) + ` · ${checkpoint.note}` : null} /> : <section class="head-plan"><h2>{tSession("session.head_tasks")}</h2><p class="dim">{tSession("session.head_no_plan")}</p></section>}
         <SessionFacts />
-        {!tile?.only && <SessionHeadActions detach={props.detach} focusNote={noteAsked} close={() => toggle(false)} api={api} />}
+        {!tile?.only && <SessionHeadActions detach={props.detach} focusNote={noteAsked} close={() => toggle(false)} />}
       </HeadBar>
       {renaming && <div class="head-rename"><SessionTitleControl /></div>}
     </>
@@ -145,6 +148,7 @@ function SessionFacts() {
           <HeadFact label={tSession("session.head_context")}>
             <span class="run-tokens">{used !== null ? tSession("session.head_context_used", { pct: used }) : parts.contextTexts.join(" · ")}</span>
             {used !== null && <HeadMeter percent={used} />}
+            {used !== null && <small>{tSession("session.head_context_free", { free: fmtNumber(Math.max(0, windowTokens! - fill!)), window: fmtNumber(windowTokens!) })}</small>}
           </HeadFact>
         )}
         {quota.level !== "none" && <HeadFact label={tSession("session.head_quota")}>{windows.length > 0 ? windows.map((one) => (
@@ -194,7 +198,7 @@ function SessionFacts() {
   );
 }
 
-function SessionHeadActions({ detach, focusNote, close }: { detach: ComponentChildren; focusNote: boolean; close: () => void; api: unknown }) {
+function SessionHeadActions({ detach, focusNote, close }: { detach: ComponentChildren; focusNote: boolean; close: () => void }) {
   const sessionFrame = useSessionFrame();
   const { session, record, tile, title, pinned, archived, setTitleDraft, setRenaming, setTitleModalOpen, suggestingFocus, suggestFocus, setRecord, togglePin, toggleDone, toggleArchive, setDeleteAsk } = useViewModel();
   const then = (run: () => void) => (): void => { close(); run(); };
@@ -202,12 +206,10 @@ function SessionHeadActions({ detach, focusNote, close }: { detach: ComponentChi
   return (
     <div class="head-foot">
       <div class="head-about">
-        {origin && (
-          <button type="button" class="head-origin" aria-haspopup="dialog" title={tSession("session.show_full_title")} onClick={then(() => setTitleModalOpen(true))}>
-            <small>{tSession("session.head_origin")}</small>
-            <span>{origin}</span>
-          </button>
-        )}
+        <button type="button" class="head-origin" aria-haspopup="dialog" title={tSession("session.show_full_title")} onClick={then(() => setTitleModalOpen(true))}>
+          <small>{origin ? tSession("session.head_origin") : tSession("session.head_details")}</small>
+          <span>{origin ?? title ?? projectName(session.project)}</span>
+        </button>
         <StatusNote sessionId={session.id} focus={focusNote} />
       </div>
       <HeadActions label={t("common.session_cap")}>

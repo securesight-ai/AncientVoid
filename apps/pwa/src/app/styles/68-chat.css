@@ -2164,7 +2164,7 @@ html:has(.chat-shell) body {
   opacity: 0.55;
 }
 .chat-followups .chat-followup:hover .chat-followup-pfeil { opacity: 1; }
-@media (max-width: 620px) {
+@media (max-width: 639px) {
   .chat-followups-zeile { flex-direction: column; }
   .chat-followups .chat-followup { width: 100%; }
 }

@@ -12117,6 +12117,11 @@
       "en": "{pct} % used"
     },
     {
+      "key": "session.head_context_free",
+      "de": "{free} von {window} frei",
+      "en": "{free} of {window} free"
+    },
+    {
       "key": "session.head_continue",
       "de": "Weitermachen",
       "en": "Continue"
@@ -12130,6 +12135,11 @@
       "key": "session.head_count",
       "de": "{done} von {total}",
       "en": "{done} of {total}"
+    },
+    {
+      "key": "session.head_details",
+      "de": "Sitzungsdetails",
+      "en": "Session details"
     },
     {
       "key": "session.head_done_since",

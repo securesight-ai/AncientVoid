@@ -118,7 +118,7 @@ export async function openFromOverview(page: Page, adapter: string): Promise<voi
 }
 
 export function statusPill(page: Page) {
-  return page.locator(".topbar .status");
+  return page.locator(".head");
 }
 
 /**
@@ -181,13 +181,54 @@ export async function openQuiet(page: Page): Promise<void> {
   if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
 }
 
+/** ADR-0185: Alles neben Titel, Zustand und Ansichten steht im aufgeklappten Kopf. Gibt dessen Inhalt zurück. */
+export async function openHead(scope: Page | Locator): Promise<Locator> {
+  const title = scope.locator(".head-title").first();
+  const panel = scope.locator(".head-panel-in").first();
+  await title.waitFor();
+  // Direkt nach dem Laden ersetzt die Session ihren vorläufigen Kopf einmal; ein zu früher Tipp geht dabei verloren.
+  await expect(async () => {
+    if ((await title.getAttribute("aria-expanded")) !== "true") await title.click();
+    await expect(panel).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 12_000 });
+  return panel;
+}
+
+export async function closeHead(scope: Page | Locator): Promise<void> {
+  const title = scope.locator(".head-title").first();
+  if ((await title.getAttribute("aria-expanded")) === "true") await title.click();
+  await expect(scope.locator(".head-panel-in").first()).toHaveCount(0);
+}
+
+/** Eine Aktion aus dem aufgeklappten Kopf (früher das Menü „⋮“). */
+export async function headAction(scope: Page | Locator, name: string | RegExp): Promise<void> {
+  const panel = await openHead(scope);
+  await panel.getByRole("button", typeof name === "string" ? { name, exact: true } : { name }).click();
+}
+
+/** Was im aufgeklappten Kopf unter „Auf einen Blick“ steht: Harness, Modell, Projekt, Rechner, Kontext, Tokens. */
+export async function expectHeadFacts(scope: Page | Locator, ...texts: (string | RegExp)[]): Promise<void> {
+  const facts = (await openHead(scope)).locator(".head-facts");
+  for (const text of texts) await expect(facts).toContainText(text);
+  await closeHead(scope);
+}
+
+/** Die Ansichten im Kopf; auf schmalen Flächen liegen sie hinter einem Knopf, der dann geöffnet ist. */
+export async function viewBar(scope: Page | Locator): Promise<Locator> {
+  const bar = scope.locator(".head-views").first();
+  await bar.waitFor();
+  const fold = bar.locator(".head-views-now");
+  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") await fold.click();
+  return bar;
+}
+
 /**
  * EPIC-P43 T43.4: eine Ansicht der Session öffnen. Chat, Änderungen (früher „Diff“), Git, Suche und Befehle
  * (früher „Code“/„Dateien“) sind Reiter — seit EPIC-P119 T119.1 immer, auch „Änderungen“ ohne Diff; der
  * Verlauf ist die Stufe „Alles“ des Chats („Chat“ = „Überblick“, „Details“ dazwischen; ChatLevelSwitch.tsx). Bericht, Graph, GitLab, Geräte und Umgebung liegen unter „Mehr“.
  */
 export async function sessionTab(scope: Page | Locator, name: string): Promise<void> {
-  const bar = scope.locator(".subtabs-wrap").first();
+  const bar = await viewBar(scope);
   const main = ({ Diff: "Änderungen", Code: "Befehle", Dateien: "Befehle" } as Record<string, string>)[name] ?? name;
   // Wortgrenze statt Präfix: „Git“ darf nicht „GitLab“ treffen; „Änderungen“ trägt die Zahl der Dateien.
   const direct = bar.getByRole("button", { name: new RegExp(`^${main}(?:\\s|\\d|$)`) });
@@ -202,7 +243,7 @@ export async function sessionTab(scope: Page | Locator, name: string): Promise<v
   }
   if (main === "Befehle" || main === "Änderungen" || main === "Git" || main === "Suche") return direct.click();
   const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
-  if (!(await menu.isVisible())) await bar.locator('[aria-haspopup="menu"]').click();
+  if (!(await menu.isVisible())) await bar.locator(".subtabs-more-wrap > button").click();
   await menu.getByRole("menuitem", { name: main, exact: true }).click();
 }
 
@@ -212,7 +253,7 @@ export async function sessionTab(scope: Page | Locator, name: string): Promise<v
  * Session der Dock-Knopf „Dateibaum“ (PC: „Projektansicht“).
  */
 export async function openLayer(page: Page, name: "Dateibaum" | "Browser" | "Geräte"): Promise<void> {
-  const bar = page.locator(".subtabs-wrap").first();
+  const bar = page.locator(".head-views").first();
   // Browser und Geräte gehören immer zu einer Session; der Dateibaum geht auch ohne (Dock „Dateibaum“).
   const inSession = await bar
     .waitFor({ timeout: name === "Dateibaum" ? 3_000 : 15_000 })
@@ -236,7 +277,7 @@ export async function openLayer(page: Page, name: "Dateibaum" | "Browser" | "Ger
     await expect(page.getByTestId("browser-panel")).toBeVisible();
     return;
   }
-  await bar.locator('[aria-haspopup="menu"]').click();
+  await (await viewBar(page)).locator(".subtabs-more-wrap > button").click();
   await bar.getByRole("menu", { name: "Weitere Ansichten" }).getByRole("menuitem", { name, exact: true }).click();
 }
 
@@ -266,10 +307,7 @@ export async function clickClosing(page: Page, target: Locator): Promise<void> {
   await closed;
 }
 
+/** Pausieren und Beenden stehen im aufgeklappten Kopf. */
 export async function sessionControl(page: Page, name: "Pause" | "Stop"): Promise<void> {
-  const trigger = page.getByRole("button", { name: "Steuern", exact: true });
-  const action = page.getByRole("button", { name, exact: true });
-  await expect(trigger.or(action).first()).toBeVisible();
-  if (await trigger.isVisible()) await trigger.click();
-  await action.click();
+  await headAction(page, name);
 }

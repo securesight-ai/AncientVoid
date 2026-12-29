@@ -7,19 +7,19 @@ test(`Inhalte bleiben als eigene Karten erhalten, auch nach Reload ${gridTags}`,
   await app.locator(".split-list .session-card").filter({ hasText: "Karte bleibt" }).locator(".session-open").click();
   await enableAutoTiling(app);
   const first = app.locator('.tile[data-tile="1"]');
-  await expect(first.locator(".session-top-title")).toHaveText("Karte bleibt");
+  await expect(first.locator(".head-name b")).toHaveText("Karte bleibt");
   await first.getByPlaceholder("Antworten…").fill("Entwurf bleibt erhalten");
   const sidebar = app.getByRole("navigation", { name: "Sidebar", exact: true });
   for (const [i, label] of ["Einstellungen", "Medien", "Statistik", "Terminal"].entries()) {
     await dockGo(app, label);
     await expect(app.locator(".tile")).toHaveCount(i + 2);
-    await expect(first.locator(".session-top-title")).toHaveText("Karte bleibt");
+    await expect(first.locator(".head-name b")).toHaveText("Karte bleibt");
     if (await first.getByRole("button", { name: "Steuerung einblenden" }).isVisible()) await first.getByRole("button", { name: "Steuerung einblenden" }).click();
     await expect(first.getByPlaceholder("Antworten…")).toHaveValue("Entwurf bleibt erhalten");
   }
   await app.reload();
   await expect(app.locator(".tile")).toHaveCount(5);
-  await expect(first.locator(".session-top-title")).toHaveText("Karte bleibt");
+  await expect(first.locator(".head-name b")).toHaveText("Karte bleibt");
   await expect(app.locator(".tile .tool-pane")).toHaveCount(4);
   await app.getByRole("button", { name: "Liste einklappen", exact: false }).click();
   await expect(sidebar).toBeVisible();

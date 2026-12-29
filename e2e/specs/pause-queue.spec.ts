@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { sessionControl, test, expect, statusPill } from "../support/fixtures.ts";
+import { sessionControl, test, expect, statusPill, openHead, sessionTab } from "../support/fixtures.ts";
 
 /**
  * EPIC-P15 T15.3: Nachrichten vormerken und eine laufende Session pausieren.
@@ -97,8 +97,9 @@ test.describe("Pause und Warteschlange", () => {
     await open(app, hub.origin, id);
     await sessionControl(app, "Pause");
     await expect(statusPill(app)).toHaveAttribute("data-status", "parked");
-    await app.getByRole("button", { name: "Steuern", exact: true }).click();
-    await expect(app.getByRole("button", { name: "Pause" })).toHaveCount(0);
+    // Pausiert trägt der Ring „Weitermachen“, im aufgeklappten Kopf steht keine Pause mehr.
+    await expect(app.locator(".head-ring")).toHaveAccessibleName("Weitermachen");
+    await expect((await openHead(app)).getByRole("button", { name: "Pause" })).toHaveCount(0);
     await app.keyboard.press("Escape");
     await app.getByPlaceholder("Antworten…").fill("mach bitte weiter");
     await app.getByRole("button", { name: "Weiter" }).click();
@@ -110,7 +111,6 @@ test.describe("Pause und Warteschlange", () => {
     const id = await hub.createSession({ adapter: "claude-clip" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await expect(app.locator(".dock-stack")).toBeVisible();
-    await expect(app.getByRole("button", { name: "Steuern", exact: true })).toHaveCount(0);
     await expect(app.getByRole("button", { name: "Pause" })).toHaveCount(0);
   });
 });
@@ -228,7 +228,7 @@ test.describe("Zustellung wählen und Vorgemerktes nachträglich ändern (ADR-00
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       // Chat ist die Arbeitsansicht; im niedrigen Querformat startet die Steuerung
       // zugeklappt (BUG-0053) — beides machen wir wie ein Nutzer.
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       const composer = app.getByPlaceholder("Antworten…");
       if (!(await composer.isVisible())) await app.locator(".dock-toggle").click();
       await expect(composer).toBeVisible();
@@ -237,7 +237,7 @@ test.describe("Zustellung wählen und Vorgemerktes nachträglich ändern (ADR-00
       const box = (await chip.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(24);
       expect(box.x + box.width).toBeLessThanOrEqual(915);
-      await expect(app.getByRole("button", { name: "Chat" })).toBeInViewport();
+      await expect(app.locator(".head-title")).toBeInViewport();
     });
   });
 

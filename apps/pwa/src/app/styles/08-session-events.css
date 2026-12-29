@@ -406,16 +406,6 @@
 
 /* Handy: alles in einer Reihe, das Wort bleibt. */
 @container eingabe (max-width: 400px) {
-  .composer-actions {
-    gap: 0;
-  }
-  .composer-actions .ui-button:not(.composer-send, .composer-expand) {
-    width: 38px;
-    min-width: 38px;
-  }
-  .composer-send-group {
-    gap: 4px;
-  }
   .delivery-choice {
     padding: 4px 3px;
   }
@@ -430,10 +420,6 @@
 
 /* Sehr schmal: die Zeichen sagen es allein, das Wort steht im Namen des Schalters. */
 @container eingabe (max-width: 350px) {
-  .composer-actions .ui-button:not(.composer-send, .composer-expand) {
-    width: 44px;
-    min-width: 44px;
-  }
   .delivery-choice b {
     display: none;
   }

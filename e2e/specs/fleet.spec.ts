@@ -130,7 +130,7 @@ test.describe("Flotte (EPIC-P6)", () => {
       await expect(link).toHaveAttribute("href", "#/hosts/home-server/sessions/" + source);
       await link.click();
       await expect(app).toHaveURL(prefix + source);
-      await expect(app.locator(".session-top-title").first()).toContainText("Quelle am Server");
+      await expect(app.locator(".head-name b").first()).toContainText("Quelle am Server");
     } finally {
       await peer.stop();
     }
@@ -158,7 +158,7 @@ test.describe("Flotte (EPIC-P6)", () => {
 
       await app.locator(".session-card").filter({ hasText: "home-server · alpha" }).locator(".session-open").click();
       await expect(app).toHaveURL(new RegExp(`#/hosts/home-server/sessions/${remote}`));
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Auf dem Server/)).toBeVisible();
       await app.getByPlaceholder("Antworten…").fill("Vom Handy an den Server");
       await app.getByRole("button", { name: "Senden" }).click();
@@ -250,7 +250,7 @@ test.describe("Flotte (EPIC-P6)", () => {
       await expect(app.locator(".session-where").filter({ hasText: "home-server · alpha" })).toBeVisible();
 
       await app.locator(".session-card").filter({ hasText: "e2e-home-label · alpha" }).locator(".session-open").click();
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Lokal/)).toBeVisible();
       await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${local}`)).body.status === "idle", "idle");
       await app.getByPlaceholder("Antworten…").fill("Trotzdem weiter");

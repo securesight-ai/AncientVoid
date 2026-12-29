@@ -1,4 +1,4 @@
-import { expect, test } from "../support/fixtures.ts";
+import { expect, openHead, test } from "../support/fixtures.ts";
 
 /**
  * Seitenleiste → Chat als eigenes Fenster (etwa für einen zweiten Bildschirm). Der Knopf erscheint nur, wenn der
@@ -50,7 +50,7 @@ test.describe("Chat-Fenster aus der Seitenleiste — mit Hub-Profil", () => {
 
     // „Bisherige Oberfläche“ im Fenster schließt das Fenster.
     const zu = popup.waitForEvent("close");
-    await popup.getByRole("button", { name: /bisherige Oberfläche öffnen/ }).click();
+    await (await openHead(popup)).getByTestId("chat-classic").click();
     await zu;
   });
 
@@ -63,13 +63,13 @@ test.describe("Chat-Fenster aus der Seitenleiste — mit Hub-Profil", () => {
     const abrufe = [1, 2].map(() => app.waitForEvent("requestfailed", { predicate: (r) => r.url().includes("/api/chat/profile") }));
     await app.reload();
     await Promise.all(abrufe);
-    await expect(app.locator(".session-topbar").first()).toBeVisible();
+    await expect(app.locator(".head").first()).toBeVisible();
     await expect(app.locator(".chat-entry-button")).toHaveCount(0);
     await expect(app.getByRole("button", { name: "Chat in eigenem Fenster öffnen" })).toHaveCount(0);
 
     await context.unroute(profil);
     await app.evaluate(() => { window.dispatchEvent(new Event("focus")); });
-    await expect(app.locator(".session-chat-entry")).toHaveCount(1);
+    await expect((await openHead(app)).getByRole("button", { name: "Einfacher Chat" })).toBeVisible();
     await expect(app.getByRole("button", { name: "Chat in eigenem Fenster öffnen" })).toBeVisible();
   });
 });

@@ -6,7 +6,7 @@ test("Browser und Geräte öffnen Karten mit festem Sessionbezug @desktop @table
   await app.goto(`${hub.origin}/#/sessions/${id}`);
   await enableAutoTiling(app);
   const first = app.locator('.tile[data-tile="1"]');
-  await expect(first.locator(".session-top-title")).toHaveText("Gebundene Werkzeuge");
+  await expect(first.locator(".head-name b")).toHaveText("Gebundene Werkzeuge");
   await app.evaluate((sid) => { location.hash = `#/sessions/${sid}/browser`; }, id);
   await expect(app.locator(".tile")).toHaveCount(2);
   await first.locator(".subtabs-more-wrap > button").click();
@@ -28,7 +28,7 @@ test("Suchen bleibt als Karte erhalten, wenn ein Treffer geöffnet wird @desktop
   const id = await hub.createSession({ adapter: "opencode", prompt: "Suche verdrängt nichts" });
   await app.goto(`${hub.origin}/#/sessions/${id}`);
   await enableAutoTiling(app);
-  await expect(app.locator('.tile[data-tile="1"] .session-top-title')).toHaveText("Suche verdrängt nichts");
+  await expect(app.locator('.tile[data-tile="1"] .head-name b')).toHaveText("Suche verdrängt nichts");
   await app.getByRole("navigation", { name: "Sidebar", exact: true }).getByRole("button", { name: "Suchen", exact: true }).click();
   const search = app.locator(".tile .command-card");
   await expect(search).toBeVisible();
@@ -37,5 +37,5 @@ test("Suchen bleibt als Karte erhalten, wenn ein Treffer geöffnet wird @desktop
   await expect(app.locator(".tile")).toHaveCount(3);
   await expect(search.getByRole("combobox", { name: "Auftrag", exact: true })).toHaveValue("Einstellungen");
   await expect(app.locator(".tile .settings-page")).toBeVisible();
-  await expect(app.locator('.tile[data-tile="1"] .session-top-title')).toHaveText("Suche verdrängt nichts");
+  await expect(app.locator('.tile[data-tile="1"] .head-name b')).toHaveText("Suche verdrängt nichts");
 });

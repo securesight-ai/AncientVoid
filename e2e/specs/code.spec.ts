@@ -67,7 +67,7 @@ test("Code-Suchergebnisse öffnen zusätzliche Karten; Hintergrundkarten überne
   await expect(file.locator(".code-lines li.hit code")).toContainText("export function parseToken");
   await expect(search.getByLabel("Code durchsuchen")).toHaveValue("parseToken");
   await expect(search.locator(".code-hit").first()).toBeVisible();
-  await first.locator(".session-top-title").click();
+  await first.locator(".head-name b").click();
   await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
   await app.reload();
   await expect(file.locator(".code-lines li.hit code")).toContainText("export function parseToken");

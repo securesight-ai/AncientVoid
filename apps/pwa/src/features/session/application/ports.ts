@@ -271,8 +271,6 @@ export interface SessionDeviceStore {
   saveQueueDelivery: (mode: "queue" | "now") => void;
   /** null = nie gewählt. */
   /** Blieb die Leiste mit der To-do-Liste zuletzt offen? Gilt für das Gerät, nicht je Ansicht. */
-  loadRunOpen: () => boolean;
-  saveRunOpen: (open: boolean) => void;
   loadControlsHidden: () => boolean | null;
   saveControlsHidden: (hidden: boolean) => void;
   /** Wirft bei kaputtem Eintrag — der Aufrufer räumt ihn dann weg. */

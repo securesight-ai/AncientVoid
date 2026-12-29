@@ -6,6 +6,9 @@ import { HeadIcon, type HeadIconName } from "./HeadIcon.tsx";
 
 export interface HeadBarProps {
   state: HeadState;
+  /** Verbindung und roher Zustand der Session, nur als Merkmal am Kopf. */
+  connection?: string | undefined;
+  status?: string | undefined;
   /** Fortschritt in Prozent; null heißt: es gibt keine Liste, der Ring kreist nur. */
   percent: number | null;
   /** Steht statt des Rings, solange es nichts anzuzeigen gibt (neue Unterhaltung). */
@@ -95,7 +98,7 @@ export function HeadBar(props: HeadBarProps) {
     </svg>
   );
   return (
-    <header ref={root} class="head" data-state={state} data-open={open} data-landed={landed && open ? "" : undefined} data-plan={percent === null ? "none" : "yes"} data-rest={state === "quiet" && percent !== null && percent < 100 ? "" : undefined} data-back={props.back ? "" : undefined} style={`--p: ${percent ?? 0}`}>
+    <header ref={root} class="head" data-state={state} data-connection={props.connection} data-status={props.status} data-open={open} data-landed={landed && open ? "" : undefined} data-plan={percent === null ? "none" : "yes"} data-rest={state === "quiet" && percent !== null && percent < 100 ? "" : undefined} data-back={props.back ? "" : undefined} style={`--p: ${percent ?? 0}`}>
       <div class="head-bar">
         {props.start && <span class="head-start">{props.start}</span>}
         {props.back && (

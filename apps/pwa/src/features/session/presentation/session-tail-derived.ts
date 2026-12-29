@@ -6,7 +6,7 @@ import { createPlanState, foldPlan, type PlanState } from "@ancientvoid/contract
 
 import { useMemo } from "preact/hooks";
 
-import { estimateText, formatMinutes, quotaSummary, runSummary } from "./run-progress-text.ts";
+import { formatMinutes, quotaSummary } from "./run-progress-text.ts";
 
 import { runProgress } from "../domain/run-progress.ts";
 
@@ -119,20 +119,6 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     maxOutputTokens: contextMetadata?.maxOutputTokens ?? null,
     quota,
   };
-  const line = statusLineParts(statusLine);
-  const summary = runSummary({
-    progress,
-    plan,
-    estimate,
-    fill: liveContextFill,
-    windowTokens,
-    quota,
-    fallback:
-      line.tokenTexts[0] ??
-      line.contextTexts[0] ??
-      line.outputLimit ??
-      (line.quotaKnown ? quota.text : null),
-  });
   const title = record.focus?.text ?? record.title;
   const modelLabel = contextMetadata?.model ?? record.model;
   const shownModel = modelLabel || t("common.default_model");
@@ -175,8 +161,6 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     windowTokens,
     context,
     statusLine,
-    line,
-    summary,
     title,
     modelLabel,
     shownModel,
@@ -188,7 +172,6 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     turnRunning,
     running,
     projectLabel: projectName(session.project),
-    estimateText,
     formatMinutes,
   };
 }

@@ -337,6 +337,10 @@
   text-align: left;
   cursor: pointer;
 }
+/* Das Tagesband rückt so lange darunter: beide bleiben lesbar. */
+.pinned-prompt ~ * .day-sep {
+  top: var(--target);
+}
 .pinned-prompt-label {
   flex: none;
   color: var(--fg-dim);

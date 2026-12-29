@@ -47,7 +47,6 @@ export function useSessionMeta(opts: {
   const titleRef = useRef(titleDraft);
   titleRef.current = titleDraft;
   const wasArchived = useRef(session.archived === true);
-  const menuRef = useRef<HTMLDetailsElement>(null);
 
   // T1.6-4: extends the existing 3s status poll to also carry costUsd/
   // tokensEst/updatedAt for the Bericht tab — not a second independent
@@ -122,11 +121,6 @@ export function useSessionMeta(opts: {
     wasArchived.current = now;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [record.archived]);
-
-  const menuDo = (fn: () => void) => {
-    if (menuRef.current) menuRef.current.open = false;
-    fn();
-  };
 
   const saveTitle = async () => {
     try {
@@ -241,8 +235,6 @@ export function useSessionMeta(opts: {
     setArchived,
     deleteAsk,
     setDeleteAsk,
-    menuRef,
-    menuDo,
     saveTitle,
     togglePin,
     toggleArchive,

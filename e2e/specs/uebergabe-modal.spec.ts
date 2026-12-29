@@ -89,7 +89,7 @@ test.describe("Übergabe-Modal aus der Karte", () => {
     await expect(rueckverweis).toHaveAttribute("data-tip", /Wanderstab final/);
     await rueckverweis.click();
     await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
-    await expect(app.locator(".session-top-title").first()).toContainText("Wanderstab final");
+    await expect(app.locator(".head-name b").first()).toContainText("Wanderstab final");
   });
 });
 

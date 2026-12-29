@@ -80,7 +80,7 @@ test.describe("Zweitmeinung @tablet @desktop", () => {
     await writeFile(join(hub.alpha, "so-b.txt"), "zweite Änderung\n");
     await exec("git", ["-C", hub.alpha, "add", "so-b.txt"]);
     await open(app, hub.origin, id);
-    await app.locator(".subtabs-wrap").getByRole("button", { name: /^Änderungen/ }).click();
+    await app.locator(".head-views").getByRole("button", { name: /^Änderungen/ }).click();
     const diff = app.getByTestId("diff-review");
     await expect(diff).toBeVisible();
 

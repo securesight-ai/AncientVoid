@@ -8,7 +8,7 @@ test.describe("Tablet", () => {
     await expect(app.locator(".split")).toBeVisible();
     await expect(app.getByRole("navigation", { name: "Sidebar", exact: true })).toBeVisible();
     await app.locator(".split-list .session-card").filter({ hasText: "Tablet-Aufgabe" }).locator(".session-open").click();
-    await expect(app.locator(".session-top-title")).toHaveText("Tablet-Aufgabe");
+    await expect(app.locator(".head-name b")).toHaveText("Tablet-Aufgabe");
   });
 
   test("Sessionliste und vorhandene Karten bleiben hochkant wie quer erhalten @tablet", async ({ app, hub }) => {
@@ -16,7 +16,7 @@ test.describe("Tablet", () => {
     await hub.createSession({ adapter: "opencode", project: hub.beta, prompt: "Zweite Aufgabe" });
     await app.setViewportSize({ width: 800, height: 1280 });
     await app.goto(`${hub.origin}/#/sessions/${first}`);
-    await expect(app.locator('.tile[data-tile="1"] .session-top-title')).toHaveText("Erste Aufgabe");
+    await expect(app.locator('.tile[data-tile="1"] .head-name b')).toHaveText("Erste Aufgabe");
     await enableAutoTiling(app);
     await app.locator(".split-list .session-card").filter({ hasText: "Zweite Aufgabe" }).locator(".session-open").click();
     await expect(app.locator(".tile")).toHaveCount(2);
@@ -24,8 +24,8 @@ test.describe("Tablet", () => {
       await app.setViewportSize({ width, height: 900 });
       const [list, detail] = await Promise.all([app.locator(".split-list").boundingBox(), app.locator(".split-detail").boundingBox()]);
       expect(list!.x + list!.width).toBeLessThanOrEqual(detail!.x);
-      await expect(app.locator('.tile[data-tile="1"] .session-top-title')).toHaveText("Erste Aufgabe");
-      await expect(app.locator('.tile[data-tile="2"] .session-top-title')).toHaveText("Zweite Aufgabe");
+      await expect(app.locator('.tile[data-tile="1"] .head-name b')).toHaveText("Erste Aufgabe");
+      await expect(app.locator('.tile[data-tile="2"] .head-name b')).toHaveText("Zweite Aufgabe");
       expect(await app.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     }
   });
@@ -34,7 +34,7 @@ test.describe("Tablet", () => {
     test.skip(info.project.name !== "mobile", "Handy-Breite");
     const id = await hub.createSession({ adapter: "opencode", prompt: "Handy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".session-top-title")).toHaveText("Handy");
+    await expect(app.locator(".head-name b")).toHaveText("Handy");
     await expect(app.getByRole("navigation", { name: "Sessions" })).toHaveCount(0);
   });
 
@@ -45,7 +45,7 @@ test.describe("Tablet", () => {
     await expect(app.locator(".split")).toBeVisible();
     await expect(app.locator(".tile-empty")).toContainText("Session links wählen");
     await app.locator(".split-list .session-card").filter({ hasText: "Erste Aufgabe" }).locator(".session-open").click();
-    await expect(app.locator(".split-detail .session-top-title")).toHaveText("Erste Aufgabe");
+    await expect(app.locator(".split-detail .head-name b")).toHaveText("Erste Aufgabe");
     // P21-Invariante gilt auch auf dem Tablet: das Fenster selbst scrollt nie.
     const overflow = await app.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     expect(overflow).toBeLessThanOrEqual(0);

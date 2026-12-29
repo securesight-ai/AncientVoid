@@ -158,6 +158,27 @@
   animation: enhance-rotate 0.9s linear infinite;
 }
 
+/* Handy: alles in einer Reihe; ganz schmal weicht das Wort im Schalter, dann ist wieder Platz. */
+@container eingabe (max-width: 400px) {
+  .composer-actions {
+    gap: 0;
+  }
+  .composer-actions .ui-button:not(.composer-send, .composer-expand) {
+    width: 38px;
+    min-width: 38px;
+  }
+  .composer-send-group {
+    gap: 4px;
+  }
+}
+
+@container eingabe (max-width: 350px) {
+  .composer-actions .ui-button:not(.composer-send, .composer-expand) {
+    width: 44px;
+    min-width: 44px;
+  }
+}
+
 @keyframes composer-send-in {
   from {
     opacity: 0;
