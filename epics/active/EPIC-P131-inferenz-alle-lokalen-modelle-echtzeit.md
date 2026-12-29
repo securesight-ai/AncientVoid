@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 und T131.2 umgesetzt, T131.3 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.3 umgesetzt, T131.4 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -37,6 +37,21 @@ Startvermerk T131.1 (29.12.2026) auf `main 94ece09fa`:
   T131.4 → T131.8. Ein Branch und ein PR je Karte.
 - ADR-0184 (vorgeschlagen; Annahme beim Menschen), Tracker #2020, Akten `sim/P0058` (Grenze) und `sim/P0059`
   (Evo-Sonde) mit Erwartung vor dem Test.
+
+Sonde am Evo, T131.3 (29.12.2026, 12:29–12:30 UTC, `av-zugang check evo` OK; nur GETs, nichts geladen,
+nichts angehalten):
+- Geladen: Muse auf 18344 (seit 8 min), Qwen4 auf 18343 (seit 7 min); Halogen aus. Beide Anschlüsse gleich.
+- `/metrics` 200 — Prometheus `loom_serve_*`, 35 777 Bytes, 341 Zeilen, 36 Familien: `model_active_requests`,
+  `model_phase`, `model_oldest_active_age_seconds`, `model_queued_requests`, `model_admission_open`;
+  `model_requests_total`, `model_completed_total`, `model_rejected_total`, `model_cancelled_total`,
+  `model_failed_total`; `model_input_tokens_total`, `model_output_tokens_total`, `model_batches_total`;
+  Histogramme `model_request_duration_seconds`, `model_first_output_seconds` (20 Buckets 1 ms … 1000 s);
+  `model_observation{field="pool_resident|pool_capacity|session_capacity|…"}`; `server_counters_available 1`.
+- `/health` 200 `{"status":"ok"}`; `/cache` 404 (`loom_route_error`); `/v1/models` und `/v1/status` 200 mit
+  `data[0].id` = `servedId` (`architecture.input_modalities`, Qwen4: text und image).
+- `usage_strom` nicht gefragt — braucht eine Anfrage an die Engine; fällt in T131.5 an `prove()`.
+- Folgen: §3.5 (Stufe 1 und 2 für Loom), §3.6 (Einheit aus dem Zähler), T131.5 (Metrik-Leser), T131.7
+  (`domain/loom.ts`), AC-P131-21, PM131-1; ADR-0184 Anlass nachgetragen. Akte: `sim/P0059`.
 
 ## 1. Ziel
 
@@ -80,6 +95,7 @@ Erfolg im [PRD §9](../2026-09-12-PRD-Unified-AI-Agent-Command-Center.md) misst 
 | Tracker | Quellen entstehen einmal aus der Konfiguration und ändern sich nicht mehr | `application/tracker.ts:82–93` |
 | Seite | **verzweigt nirgends auf die Art** — sie rendert aus `features` und den `null`-Blöcken | `apps/pwa/src/features/statistics/` (kein `kind`-Zweig) |
 | Pool | Startet `loom-serve` ohne Metrik-Flag; fragt nur `/v1/status` nach der Registrierung; kennt je Modell `busy`, `used` (GiB), `url` | `scripts/evo/server.mjs:146–152`, `:228–237`, `:260` |
+| Pool | **Sonde am 29.12.2026:** `loom-serve` meldet `/metrics` (Prometheus `loom_serve_*`, 36 Familien: Token-Zähler, Live-Zustand, Dauer- und TTFT-Histogramme, KV-Pool) und `/health` (`{"status":"ok"}`); `/cache` fehlt — im Repo nirgends ausgelesen | Startvermerk T131.3, `sim/P0059` |
 | Pool | Sitzt im Stromweg jeder Antwort: `relay()` sieht Anfang, jedes Stück und das Ende | `scripts/evo/server.mjs:329–414` |
 | Pool | Socket kennt `holders`, `evict`, `warm` und Chat — keinen Zustands- oder Messpfad | `scripts/evo/server.mjs:416–502` |
 | Brücke | Kennt `GET /v1/models`, `POST /v1/warm`, `POST /v1/chat/completions` — nichts zum Lesen | `scripts/evo/bridge.mjs:360–394` |
@@ -169,11 +185,28 @@ Ein Adapter, der 1 und 2 hat, zeigt beides (kommende Halogen-Antworten über die
 
 ### 3.5 Wo die Echtzeitwerte der Pool-Modelle entstehen: im Stromweg
 
-`loom-serve` meldet nach dem Stand des Repos keine Tempo- oder Zeitwerte, und die Zeit bis zum ersten
-Token ist auf Loom bei 643 bis 13.883 Token praktisch konstant bei etwa 1,0 s (Messlauf 23.12., Abschnitt
-2.1). Stufe 1 scheidet damit aus, bis die Sonde in T131.3 etwas anderes belegt. Der Pool leitet jede
-Antwort weiter und misst dabei — die einzige Stelle, die gleichzeitig **Anfang, jedes Stück, Ende,
-Speicher und Zustand** eines Modells kennt.
+Die Planung nahm an, `loom-serve` melde keine Tempo- oder Zeitwerte (im Repo las niemand `/metrics`;
+der Messlauf 23.12. sagt nur: keine Vorlaufzeiten im **Log**). **Die Sonde am 29.12.2026 hat das
+widerlegt** (Startvermerk T131.3): `/metrics` liefert 36 Familien `loom_serve_*` — Token-Zähler,
+Live-Zustand, Anfragen-Zähler, Histogramme für Dauer und Zeit bis zur ersten Ausgabe, KV-Pool.
+Damit gilt für Pool-Modelle **Stufe 1 und 2 zusammen**:
+
+| Wert | Stufe 1 — Engine (`/metrics`) | Stufe 2 — Stromweg (Stromzähler im Pool) |
+|---|---|---|
+| Tempo | `output_tokens_total` als Delta: Fenster-Rate im Hub, Echtzeit über 1-s-Deltas im Pool | Stücke seit `tFirst` geteilt durch Zeit — Schätzwert, bis der nächste Zähler-Delta kommt |
+| Zeit bis zum ersten Stück | Histogramm `first_output_seconds` (20 Buckets, Perzentile angenähert) | exakt je Antwort |
+| Dauer | Histogramm `request_duration_seconds` | exakt je Antwort |
+| Ausgabe, Prompt | `output_tokens_total`, `input_tokens_total` — echte Token | Stücke; `usage` aus der Antwort, wo die Engine sie meldet |
+| Laufen, Wartende | `active_requests`, `phase`, `oldest_active_age_seconds`, `queued_requests`, `admission_open` | `busy` des Pools |
+| KV-Pool | `observation{field="pool_resident"}` / `pool_capacity` | — |
+| Speicher (GiB) | — | `used` aus `/dev/kfd` (nur der Pool kennt ihn) |
+
+Der Stromzähler bleibt: Er liefert die exakte Zeile je Antwort für Protokoll und Verteilung (K7, JSONL im
+Hub) und trägt allein, wo die Engine keine Zähler hat (`server_counters_available 0`) oder ein Proxy
+ohne Metrik dazwischen sitzt. Er puffert nicht und ändert den Strom nicht. Der Pool liest `/metrics` je
+geladenem Modell selbst (Loopback des Evo), jede Sekunde unter Last, sonst alle zehn Sekunden, und reicht
+**nur die gebrauchten Zähler, Gauges und Histogramm-Summen** durch (die volle Exposition hat 35 KB je
+Modell — zu viel für `/status`, K5).
 
 **Der Stromzähler ist ein eigener Baustein**, ohne Abhängigkeit vom Pool: Eingabe sind dekodierte Zeilen
 mit Zeitstempeln, Ausgabe ist eine Zeile je Antwort. Er puffert nicht und ändert den Strom nicht; der Pool
@@ -200,12 +233,15 @@ getrennt.
 
 ### 3.6 Token oder Stücke — ehrlich benannt
 
-Was die Sonde zu `usage_strom` belegt, entscheidet:
+Die Sonde hat die Frage verschoben: **Die Einheit entscheidet der Zähler der Engine, nicht `usage`.**
+`output_tokens_total` ist ein echter Token-Zähler — Tempo aus seinem Delta heißt „tok/s“ (AC-P131-21).
+„Stücke/s“ steht nur, wo die Engine keine Zähler meldet (`server_counters_available 0`) oder vor dem
+ersten Delta. Die Frage `usage_strom` bleibt für die **Zeile je Antwort** im Protokoll:
 
-| Sonde | Pool | Seite |
+| Sonde `usage_strom` | Pool | Seite (Protokoll je Antwort) |
 |---|---|---|
-| `usage` vorhanden | Der Pool ergänzt die Anfrage um `stream_options` in `shape()` und lässt den Schluss mit leerem `choices` nicht in die Antwort der Werkzeuge | „tok/s“ |
-| keine `usage` | Der Pool zählt Inhalt-Stücke | „Stücke/s“ — nie „tok/s“ |
+| `usage` vorhanden | Der Pool ergänzt die Anfrage um `stream_options` in `shape()` und lässt den Schluss mit leerem `choices` nicht in die Antwort der Werkzeuge | Ausgabe als Token der Engine |
+| keine `usage` | Der Pool zählt Inhalt-Stücke | Ausgabe als „Stücke“, mit Hinweis — nie als Token |
 
 Ein Stück ist, was das Repo schon für Halogen so nennt („kam 150 s lang kein Textstück von Halogen“,
 `docs/local-llm.md`). Die Zahl ist brauchbar, um **Verlauf** zu sehen (schneller, langsamer, hängt),
@@ -296,17 +332,26 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   und `routes.test.ts` (`xyz` → 200); `inference-tracker.test.ts` unberührt 6/6, Spec `inference-tempo` 5/5.
   Abweichung: Der Wächter ist ein Test im Feature, nicht Metrik N27 in `check-architektur.mjs` (Kreuzfreigabe,
   1 878 Zeilen) — Begründung in der Akte; N27 kann folgen.
-- [ ] **T131.3** Nach 2, Sonde (K9, AC19/AC1). Fragekatalog im Vertrag, `domain/sonde.ts` mit `bewerte`,
+- [x] **T131.3** Nach 2, Sonde (K9, AC19/AC1). Fragekatalog im Vertrag, `domain/sonde.ts` mit `bewerte`,
   `hubctl inferenz sonde`. `sonde.test.ts` an vier Fixtures (Halogen-Exposition, llama.cpp-Exposition,
   Loom `/v1/status`, leere Antwort) — jede unbekannte Form `false` mit Hinweis. **Evo-Sonde:** Ergebnis
   mit Befehl, Antwort und Uhrzeit hier eintragen; es entscheidet §3.6.
+  Beleg: Fragekatalog, `sondiere` und `bewerte` im Vertrag (`packages/contracts/src/inference/sonde.ts`
+  — eine Bewertung für Hub, hubctl und Tests; `domain/sonde.ts` im Hub entfällt damit), `hubctl inferenz
+  sonde`, `packages/contracts/test/inference/sonde.test.ts` 9/9, `apps/hubctl/test/inferenz.test.ts`
+  5/5 rot-dann-grün (PR #2024). **Evo-Sonde 29.12.2026, 12:29–12:30 UTC** (`sim/P0059` V1): Hypothese
+  widerlegt — `/metrics` 200 (36 Familien), `/health` 200, `/cache` 404, `/v1/models` 200 auf beiden
+  geladenen Modellen (Muse 18344, Qwen4 18343), nur GETs, nichts geladen oder angehalten. Folge: Stufe 1
+  gilt für Loom (§3.5, §3.6, T131.5, T131.7, AC-P131-21).
 - [ ] **T131.4** Nach 3, Vertrag Pool (K5, AC6/AC14). `InferencePoolStatus` mit Zustand, Grund, Zahlen,
   Rohform der Sonde, letzten Antworten (höchstens 12) und laufender Antwort; optionales Feld an der
   Quelle. Contracttest: fehlendes Feld, leere Liste, 12 Modelle unter 4 KB (Brücke) und Snapshot unter
   12 KB (P79, Ausstieg 5).
 - [ ] **T131.5** Nach 4, Pool (K2/K7, AC3/AC4/AC5/AC7/AC8). Stromzähler als eigenes Modul mit
-  Fixture-Test an aufgezeichnetem, anonymisiertem Strom; `prove()` wird zum Strom mit `include_usage`;
-  Tafel und `GET /status`; Ausfall setzt „gesperrt“ vor dem Räumen. `scripts/evo/server.test.mjs` mit
+  Fixture-Test an aufgezeichnetem, anonymisiertem Strom; `prove()` wird zum Strom mit `include_usage`
+  und beantwortet damit `usage_strom`; **Metrik-Leser:** `/metrics` je geladenem Modell (1 s unter Last,
+  sonst 10 s) auf Zähler, Gauges und Histogramm-Summen gekürzt — die Probe vom 29.12. wird nach
+  Secret-Scan das Fixture; Tafel und `GET /status`; Ausfall setzt „gesperrt“ vor dem Räumen. `scripts/evo/server.test.mjs` mit
   Strömen: Zeit bis zum ersten Stück, Zählung, Schluss ohne Ende, Abbruch durch den Treiber, zwei
   Antworten parallel, Durchsatz mit und ohne Zähler.
 - [ ] **T131.6** Nach 5, Brücke (K5/K9, AC6/AC9). `GET /v1/status` hinter den drei Bedingungen;
@@ -316,7 +361,9 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   im Leerlauf.
 - [ ] **T131.7** Nach 6, Hub-Adapter `pool` (K7/K9, AC10/AC11/AC12/AC16). `lese` und `aufloesen` über
   die Registry — kein Zweig im Tracker; dynamische Quellen, Request-Store je Modell-ID;
-  `kind: "pool"` in `config.ts`. `inference-tracker.test.ts`: drei Modelle, Wechsel lädt → aktiv,
+  `kind: "pool"` in `config.ts`; `domain/loom.ts` bildet `loom_serve_*` auf die Normalform ab (Raten aus
+  Deltas wie `promReading`, TTFT-Perzentile aus dem Histogramm, `poolBelegung` aus `pool_resident` /
+  `pool_capacity`) — ein Adapter, zwei Stufen (AC-P131-21). `inference-tracker.test.ts`: drei Modelle, Wechsel lädt → aktiv,
   Brücke weg → ein Satz für alle `evo:*` bei grünem Halogen, Perzentile aus dem Store;
   `routes.test.ts`: 404 für unbekanntes Modell mit `verfuegbare`; Recovery-Test nach Hub-Neustart.
 - [ ] **T131.8** Nach 7, PWA (K10, AC2/AC3/AC10/AC13/AC18). Chips je Modell, Heldenzeilen, Kacheln,
@@ -388,13 +435,18 @@ bleiben (rot-dann-grün gilt für den neuen Test-Adapter).
   Beweis: `sonde.test.ts` an vier Fixtures.
 - **AC-P131-20:** Wenn eine Engine nur Erreichbarkeit meldet (Stufe 3), dann muss die Seite Zustand und
   Modellname zeigen und für jede fehlende Gruppe den Grund nennen. Beweis: Tracker-Test, Spec.
+- **AC-P131-21:** Wenn die Engine einen Token-Zähler meldet (`loom_serve_model_output_tokens_total`),
+  dann muss die Seite „tok/s“ aus Zähler-Deltas zeigen — Echtzeit über Deltas des Pools, Fenster im Hub —
+  und die Zahl nicht „Stücke/s“ nennen. (← PM131-1) Beweis: `domain/loom`-Test am Fixture,
+  `scripts/evo/server.test.mjs`, Spec.
 
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **PM131-1 Erfundene Token.** Loom meldet keine `usage`; der Pool zählt Stücke, und die Seite schreibt
-   „52 tok/s“, obwohl es 52 Stücke waren. Die Zahl ist mit Halogens tok/s nicht vergleichbar und würde
-   Modelle falsch ordnen. ⇒ Sonde zuerst (T131.3); ohne `usage` heißt die Zahl „Stücke/s“, mit Hinweis;
-   nie „tok/s“ (AC-P131-5).
+1. **PM131-1 Erfundene Token.** Ein Proxy ohne Zähler zählt Stücke, und die Seite schreibt „52 tok/s“,
+   obwohl es 52 Stücke waren; oder ein Zähler wird als Token ausgegeben, der keine sind. Die Zahl ist mit
+   Halogens tok/s nicht vergleichbar und würde Modelle falsch ordnen. ⇒ Die Einheit kommt aus der Sonde:
+   Token-Zähler da → „tok/s“ aus Deltas (AC-P131-21); sonst „Stücke/s“ mit Hinweis, nie „tok/s“
+   (AC-P131-5). Für Loom ist der Zähler da (Sonde 29.12.); der Stromzähler bleibt der ehrliche Rückfall.
 2. **PM131-2 Der Zähler bremst den Strom.** Ein zweiter Parser oder ein Puffer je Stück verzögert die
    Antwort; die Seite misst ein Tempo, das der Pool selbst verursacht hat (K2). ⇒ Der Zähler arbeitet
    auf den bereits zerlegten Zeilen in `relay()`, ohne zu puffern; Vergleich mit und ohne Zähler
