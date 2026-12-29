@@ -4,7 +4,7 @@
 // Gescannt wird der Arbeitsbaum (im verify-Job: der Merge-Ref des PR), denn die
 // Kollision mit main ist im Zweig selbst unsichtbar. Kein Git-Verlauf, keine Baseline.
 // Aufruf: node scripts/check-ids.mjs
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -86,15 +86,19 @@ function checkBugs(root, findings) {
 
 function checkEpics(root, findings) {
   const dir = join(root, "epics");
-  const files = mdFiles(dir).filter((n) => EPIC_FILE.test(n));
+  const walk = (d, prefix) => readdirSync(d).flatMap((n) => {
+    const rel = prefix ? `${prefix}/${n}` : n;
+    return statSync(join(d, n)).isDirectory() ? walk(join(d, n), rel) : n.endsWith(".md") ? [rel] : [];
+  });
+  const files = walk(dir, "").filter((n) => EPIC_FILE.test(n.split("/").pop()));
   const readme = readFileSync(join(dir, "README.md"), "utf8");
   const byId = new Map();
   for (const name of files) {
-    const id = EPIC_FILE.exec(name)[1];
+    const id = EPIC_FILE.exec(name.split("/").pop())[1];
     if (!byId.has(id)) byId.set(id, []);
     byId.get(id).push(name);
     if (!readme.includes(name)) {
-      findings.push({ path: `epics/${name}`, rule: "EPIC_README", detail: `EPIC-P${id} fehlt in epics/README.md` });
+      findings.push({ path: `epics/${name}`, rule: "EPIC_README", detail: `EPIC-P${id} fehlt in epics/README.md (relativer Pfad ${name})` });
     }
   }
   for (const [id, names] of byId) {

@@ -1,7 +1,7 @@
 ---
 id: BUG-0487
 slug: hub-start-haengt-in-wiederherstellung
-status: done
+status: open
 severity: S2
 area: hub
 instance: live
@@ -171,3 +171,34 @@ Der Start dauerte von `adapters loaded` bis `listening` 2,5 s; die Zeile je Sess
 Adapter, Dauer und Ausgang. Ein Minute zuvor, noch auf `b036afd3` mit denselben fünf Workern, brauchte
 der Start 4 s — bei frisch gestartetem, kleinem Hub hing er nicht. Die drei Hänger vom 27.12. sind seit
 dem Ausrollen nicht wieder aufgetreten (ein Start).
+
+## Wieder aufgetreten: 29.12.2026, 00:57 (Rollout auf `e998acfbd`)
+
+Vermutung bis hierher war: Die Korrektur vom 27./28.12. lässt den Hub auch dann lauschen, wenn Sessions noch in der
+Wiederherstellung sind. **Widerlegt.**
+
+| Zeit (UTC) | Journal |
+|---|---|
+| 23:57:56.120 | `adapters loaded` |
+| 23:58:06.168 | `recovery pending — the hub starts without waiting`, 5 offen (claude working, codex parked und error, claude idle, omp parked), 6 wiederhergestellt |
+| 23:58:06.181 | `team identity ready` — danach keine Zeile mehr |
+| 00:00:56 | nach 180 s ohne `listening`: Worker-tmux-Server beendet, Neustart |
+| 00:01:00 | `recovery finished`, 8 wiederhergestellt, 0 offen |
+
+- Der Hänger liegt also **nach** `team identity ready` und vor `listening`, nicht allein im Warten auf die
+  Wiederherstellung. Ursache offen.
+- Folge: Die drei laufenden Züge (claude, codex, omp) wurden durch den Notfall abgebrochen und setzten danach fort.
+- Nächster Schritt: Startschritte zwischen `team identity ready` und `listening` einzeln protokollieren und mit
+  laufenden tmux-Workern auf einem Test-Hub nachstellen. Erwartung vor dem Test: Genau ein Schritt wartet auf einen
+  der offenen Worker.
+
+## Zweite Ursache gefunden und behoben (29.12.2026, `sim/P0053`)
+
+`pipeWriter` öffnete das stdin-FIFO eines übernommenen Workers nur zum Schreiben. Ohne Leser (Worker tot, Pane
+steht wegen `remain-on-exit`) kehrt das Öffnen nie zurück und belegt einen der vier libuv-Threads. Ab vier solchen
+Workern steht jeder Dateizugriff: Wiederherstellung und Start enden nicht, bei fast keiner Rechenzeit. Fix:
+`O_RDWR`. Regressionstest in `packages/workers/test/tmux-ende.test.ts` (ohne Fix rot).
+
+Offen bis zum Live-Beleg: ein Rollout mit dem Fix. Hängt der Start erneut, zeigt
+`cat /proc/<hub-pid>/task/*/wchan` mit `wait_for_partner`, ob ein FIFO die Ursache ist.
+

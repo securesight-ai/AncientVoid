@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { CATALOG, matchesCombo, normalizeKey, type ShortcutInfo } from "../../src/app/shortcut-registry.ts";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { CATALOG, matchesCombo, normalizeKey, registerShortcut, type ShortcutInfo } from "../../src/app/shortcut-registry.ts";
 
 /** EPIC-P51 T51.5: Fail loud bei Kürzel-Konflikten — der Katalog ist die eine Wahrheit. */
 describe("Shortcut-Registry Katalog (P51)", () => {
@@ -98,5 +98,42 @@ describe("matchesCombo (P51)", () => {
     expect(normalizeKey(key("=", { code: "Equal" }))).toBe("Plus");
     expect(normalizeKey(key("_", { code: "Minus" }))).toBe("Minus");
     expect(normalizeKey(key("E", { code: "KeyE", shiftKey: true }))).toBe("e");
+  });
+});
+
+describe("Alt+Super antippen öffnet die Sessions", () => {
+  const target = new EventTarget();
+  let opened = 0;
+  beforeAll(() => {
+    vi.stubGlobal("window", target);
+    vi.stubGlobal("HTMLElement", class {});
+    registerShortcut("sessions.open", (e) => { opened += 1; e.preventDefault(); });
+  });
+
+  let clock = 0;
+  const send = (type: string, key: string, after = 10) => {
+    const event = Object.assign(new Event(type, { cancelable: true }), { key, code: "", altKey: false, ctrlKey: false, metaKey: false, shiftKey: false });
+    Object.defineProperty(event, "timeStamp", { value: (clock += after) });
+    target.dispatchEvent(event);
+  };
+  const count = (steps: () => void) => {
+    target.dispatchEvent(new Event("blur"));
+    const before = opened;
+    steps();
+    return opened - before;
+  };
+
+  it("einmal je Antippen, in beiden Reihenfolgen", () => {
+    expect(count(() => { send("keydown", "Alt"); send("keydown", "Meta"); send("keyup", "Meta"); send("keyup", "Alt"); })).toBe(1);
+    expect(count(() => { send("keydown", "Meta"); send("keydown", "Alt"); send("keyup", "Meta"); send("keyup", "Alt"); })).toBe(1);
+  });
+
+  it("nicht mit dritter Taste, nicht lange gehalten, nicht allein, nicht nach Fokuswechsel", () => {
+    expect(count(() => { send("keydown", "Alt"); send("keydown", "Meta"); send("keydown", "f"); send("keyup", "f"); send("keyup", "Meta"); send("keyup", "Alt"); })).toBe(0);
+    expect(count(() => { send("keydown", "Alt"); send("keydown", "Meta"); send("keyup", "Meta", 900); send("keyup", "Alt"); })).toBe(0);
+    expect(count(() => { send("keydown", "Alt"); send("keyup", "Alt"); })).toBe(0);
+    expect(count(() => { send("keydown", "Alt"); send("keydown", "Meta"); target.dispatchEvent(new Event("blur")); send("keyup", "Meta"); send("keyup", "Alt"); })).toBe(0);
+    // AltGr ist nicht Alt.
+    expect(count(() => { send("keydown", "AltGraph"); send("keydown", "Meta"); send("keyup", "Meta"); send("keyup", "AltGraph"); })).toBe(0);
   });
 });

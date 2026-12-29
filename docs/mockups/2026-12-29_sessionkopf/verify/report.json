@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "catalog": 1,
+  "id": "2026-12-29_sessionkopf",
+  "generatedAt": "2026-12-29T10:52:19.962Z",
+  "floorFindings": 0,
+  "floorBase": 0,
+  "reflexFindings": 12,
+  "finishFindings": 3,
+  "render": {
+    "requested": true,
+    "ran": true,
+    "widths": [
+      360,
+      390,
+      820,
+      1180,
+      1440
+    ],
+    "durationMs": 1218
+  },
+  "screens": [
+    {
+      "key": "kopf/hi/a",
+      "path": "screens/kopf.hi.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "kopf/hi/b",
+      "path": "screens/kopf.b.hi.html",
+      "floor": 0,
+      "reflex": 8,
+      "finish": 0,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 1180, 1440 px)",
+          "at": "button „Pause“ ← div „Wenn ich im Chat auf das Bild “",
+          "screen": "kopf/hi/b"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 1180, 1440 px)",
+          "at": "button „Beenden“ ← div „Wenn ich im Chat auf das Bild “",
+          "screen": "kopf/hi/b"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 1180, 1440 px)",
+          "at": "button „Umbenennen“ ← div „Wenn ich im Chat auf das Bild “",
+          "screen": "kopf/hi/b"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 1180, 1440 px)",
+          "at": "button „In eigenes Fenster“ ← div „Wenn ich im Chat auf das Bild “",
+          "screen": "kopf/hi/b"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 1180, 1440 px)",
+          "at": "button „Anheften“ ← div „Wenn ich im Chat auf das Bild “",
+          "screen": "kopf/hi/b"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 1180, 1440 px)",
+          "at": "button „Als erledigt markieren“ ← div „Wenn ich im Chat auf das Bild “",
+          "screen": "kopf/hi/b"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 1180, 1440 px)",
+          "at": "button „Archivieren“ ← div „Wenn ich im Chat auf das Bild “",
+          "screen": "kopf/hi/b"
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 360, 390, 820, 1180, 1440 px)",
+          "at": "button „Löschen“ ← div „Wenn ich im Chat auf das Bild “",
+          "screen": "kopf/hi/b"
+        }
+      ]
+    },
+    {
+      "key": "vergleich/hi/a",
+      "path": "screens/vergleich.hi.html",
+      "floor": 0,
+      "reflex": 4,
+      "finish": 3,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "reflex.small-text",
+          "tier": "reflex",
+          "title": "Text unter 12 px",
+          "message": "font-size 11px.",
+          "screen": "vergleich/hi/a"
+        },
+        {
+          "rule": "reflex.small-text",
+          "tier": "reflex",
+          "title": "Text unter 12 px",
+          "message": "font-size 11px.",
+          "screen": "vergleich/hi/a"
+        },
+        {
+          "rule": "reflex.small-text",
+          "tier": "reflex",
+          "title": "Text unter 12 px",
+          "message": "font-size 10px.",
+          "screen": "vergleich/hi/a"
+        },
+        {
+          "rule": "reflex.small-text",
+          "tier": "reflex",
+          "title": "Text unter 12 px",
+          "message": "font-size 10px.",
+          "screen": "vergleich/hi/a"
+        },
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "10 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "vergleich/hi/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "vergleich/hi/a"
+        },
+        {
+          "rule": "finish.empty-heading",
+          "tier": "finish",
+          "title": "Leere Überschrift",
+          "message": "Leere Überschrift.",
+          "at": "<h1 class=\"titel\" aria-live=\"polite\"></h1>",
+          "screen": "vergleich/hi/a"
+        }
+      ]
+    }
+  ]
+}

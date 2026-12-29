@@ -14,6 +14,7 @@ const ICONS = {
   audio: ["M12 4v12m-4-4a4 4 0 0 0 8 0M6 20h12"],
   video: ["M4 7h11v10H4z", "M15 10l5-3v10l-5-3z"],
   chevron: ["M6 9l6 6 6-6"],
+  chevronLeft: ["M15 6l-6 6 6 6"],
   mic: ["M9 8a3 3 0 0 1 6 0v4a3 3 0 0 1-6 0zM6 12a6 6 0 0 0 12 0M12 18v3M9 21h6"],
   send: ["M5 12l14-7-4 14-3-5-7-2z"],
   copy: ["M9 9h10v10H9zM5 15V5h10"],
@@ -21,6 +22,8 @@ const ICONS = {
   globe: ["M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"],
   close: ["M6 6l12 12M18 6L6 18"],
   plus: ["M12 5v14M5 12h14"],
+  download: ["M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"],
+  image: ["M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4", "M15.5 9.5h.01"],
 } as const;
 
 export type ChatIconName = keyof typeof ICONS;

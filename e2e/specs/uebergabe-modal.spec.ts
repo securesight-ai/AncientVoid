@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, openHead } from "../support/fixtures.ts";
 
 /**
  * Übergabe aus der Karte (ADR-0039, Nutzerwunsch 2026-11-28): dasselbe
@@ -82,14 +82,14 @@ test.describe("Übergabe-Modal aus der Karte", () => {
     await expect(modal).toBeHidden();
     await expect(app.locator(".session-live").first()).toBeVisible();
     // EPIC-P119 T119.5: eine einfache Übergabe ist keine Führung — kein Banner „Führung: führt.“,
-    // der Quellverweis steht als ↪ im Kopf der Session.
+    // der Quellverweis steht unter „Fortgesetzt aus“ im aufgeklappten Kopf.
     await expect(app.getByTestId("lead-banner")).toHaveCount(0);
-    const rueckverweis = app.getByRole("link", { name: "Quell-Session öffnen" });
+    const rueckverweis = (await openHead(app)).getByRole("link", { name: "Quell-Session öffnen" });
     await expect(rueckverweis).toHaveAttribute("href", new RegExp(`#/sessions/${id}`), { timeout: 15_000 });
-    await expect(rueckverweis).toHaveAttribute("data-tip", /Wanderstab final/);
+    await expect(rueckverweis).toContainText("Wanderstab final");
     await rueckverweis.click();
     await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
-    await expect(app.locator(".session-top-title").first()).toContainText("Wanderstab final");
+    await expect(app.locator(".head-name b").first()).toContainText("Wanderstab final");
   });
 });
 
@@ -112,9 +112,9 @@ test.describe("Rückverweis auf eine gelöschte Quelle", () => {
     expect((await hub.api(`/api/sessions/${quelle}`, { method: "DELETE", body: {} })).status).toBe(204);
 
     await app.reload();
-    // EPIC-P119 T119.5: der Rückverweis einer einfachen Übergabe ist der ↪ im Kopf, nicht das Führungsbanner.
+    // EPIC-P119 T119.5: der Rückverweis einer einfachen Übergabe steht im aufgeklappten Kopf, nicht das Führungsbanner.
     await expect(app.getByTestId("lead-banner")).toHaveCount(0);
-    const link = app.getByRole("link", { name: "Quell-Session öffnen" });
+    const link = (await openHead(app)).getByRole("link", { name: "Quell-Session öffnen" });
     await expect(link).toHaveAttribute("href", new RegExp(`#/sessions/${quelle}`), { timeout: 15_000 });
     await link.click();
 

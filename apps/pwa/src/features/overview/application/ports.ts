@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { PullRequestState, SessionStand, SessionTextHit, SideStatus, ToolAssessment, ToolQuestion, WorkState } from "@ancientvoid/contracts";
+import type { PlanProgress, PullRequestState, SessionStand, SessionTextHit, SideStatus, ToolAssessment, ToolQuestion, WorkState } from "@ancientvoid/contracts";
 
 /** Schmale Session-Sicht für Übersicht — kein shared/api. */
 export interface OverviewSession {
@@ -34,6 +34,8 @@ export interface OverviewSession {
   pullRequest?: PullRequestState;
   doneAt?: string | null;
   doneBy?: string | null;
+  /** ADR-0181: Stand der To-do-Liste vom Hub (fehlt auf älteren Hubs). */
+  planProgress?: PlanProgress | null;
 }
 
 /** Freigabe mit den Feldern, die die Karte und das Frageformular aus approvals lesen. */
@@ -82,7 +84,6 @@ export interface OverviewClient {
   };
 }
 
-type OverviewPlan = { done: number; total: number } | null;
 
 export interface OverviewHashes {
   graph: (sessionId: string, hostId?: string | null) => string;
@@ -101,6 +102,12 @@ export interface OverviewPrefs {
   statusFilter: () => string;
   view: () => string | null;
   setView: (view: string) => void;
+  /** Reihenfolge der Gruppen, wie der Mensch sie haben will; fehlende Gruppen kommen hinten dazu. */
+  sectionOrder?: () => string[];
+  setSectionOrder?: (order: string[]) => void;
+  /** Eigene Reihenfolge der Unterhaltungen in einer Gruppe; unbekannte kommen hinten dazu. */
+  sessionOrder?: (section: string) => string[];
+  setSessionOrder?: (section: string, keys: string[]) => void;
   sectionOpen: (section: string) => boolean;
   setSectionOpen: (section: string, open: boolean) => void;
   quietChoice: () => boolean | null;
@@ -136,7 +143,6 @@ export interface OverviewShell {
   /** Die Übersicht hat genau ein Textfeld: den Statusfilter. */
   registerField: (id: "session_filter", field: { get: () => string; set: (v: string) => void }) => () => void;
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
-  sessionPlan: (session: OverviewSession) => OverviewPlan;
   seen: OverviewSeen;
   renderDiscovery: (props: { onOpen: (session: OverviewSession) => void }) => ComponentChildren;
   renderHandover: (props: {

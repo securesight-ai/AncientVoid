@@ -88,6 +88,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     sessionRulesView: () => control.rules.view(),
     setProgressProjects: (projects) => control.rules.setProjects(projects),
     planView: (id) => control.plans.view(id),
+    planProgress: (id) => control.plans.progress(id),
     reportPlan: (id, report) => control.plans.report(id, report),
     reportCheckpoint: (id, report) => control.plans.checkpoint(id, report),
     resume: (id, a, release) => lifecycleUC.resume.execute(id, a, release),

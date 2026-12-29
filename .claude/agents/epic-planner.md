@@ -11,7 +11,7 @@ bereits lebt.
 
 ## Referenzdatei
 
-[`epics/EPIC-P3-adapter-flotte-sprachsuche.md`](../../epics/EPIC-P3-adapter-flotte-sprachsuche.md)
+[`epics/done/EPIC-P3-adapter-flotte-sprachsuche.md`](../../epics/done/EPIC-P3-adapter-flotte-sprachsuche.md)
 ist das reichste bestehende Vorbild (Design-Details-Unterabschnitte,
 nummerierte AC, 4-Punkt-Premortem) — daran orientieren, nicht neu erfinden.
 

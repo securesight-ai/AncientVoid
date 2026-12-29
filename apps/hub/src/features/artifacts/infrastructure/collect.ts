@@ -97,7 +97,8 @@ function safeParseRecord(raw: string): Record<string, unknown> {
   }
 }
 
-const MD_LINK = /!?\[[^\]\n]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+/** Wie im Chat: Ein Ziel mit Leerzeichen gilt, wenn es auf eine Endung ausgeht. */
+const MD_LINK = /!?\[[^\]\n]*\]\(([^)\s]+|[^)\s<>":#][^)<>":#\n]*\.[A-Za-z0-9]{1,8})(?:\s+"[^"]*")?\)/g;
 const BACKTICK = /`([^`\n]+)`/g;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 

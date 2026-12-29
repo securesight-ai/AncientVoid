@@ -14,14 +14,54 @@ export type ChatStatusId =
   | "writing"
   | "thinking"
   | "working"
+  | "searching"
+  | "reading"
+  | "running"
   | "approval"
   | "paused"
   | "done"
   | "failed"
   | "interrupted";
 
+/** Was in einem Zug nachweislich getan wurde — für die Erklärung unter einer Antwort. */
+export interface ChatWork {
+  searched: boolean;
+  read: boolean;
+  ran: boolean;
+}
+
+export const NO_WORK: ChatWork = { searched: false, read: false, ran: false };
+
+export function workOf(events: Iterable<ChatEvent>): ChatWork {
+  const work = { ...NO_WORK };
+  for (const event of events) {
+    if (event.type !== "tool_use") continue;
+    const id = workStatusOf(event);
+    if (id === "searching") work.searched = true;
+    else if (id === "reading") work.read = true;
+    else if (id === "running") work.ran = true;
+  }
+  return work;
+}
+
 /** Die Reihenfolge sagt nur: eine spätere Meldung im Strom gewinnt. */
-const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean }[] = [
+/**
+ * Was ein Schritt in Alltagssprache heißt. Der Name des Werkzeugs bleibt außen vor; gesagt wird
+ * nur, ob gerade im Netz gesucht, in Unterlagen gelesen oder etwas ausgeführt wird — damit die
+ * Statuszeile mehr ist als ein ewiges „Ich prüfe etwas“.
+ */
+const WORK_KINDS: readonly { id: ChatStatusId; test: RegExp }[] = [
+  { id: "searching", test: /(web|search|suche|fetch|browse|http|url|internet)/i },
+  { id: "reading", test: /^(read|grep|glob|list|ls|cat|view|open|datei|ordner|notiz)/i },
+  { id: "running", test: /^(bash|write|edit|patch|apply|run|exec|command|terminal|task)/i },
+];
+
+function workStatusOf(event: ChatEvent): ChatStatusId {
+  const name = typeof event.payload.name === "string" ? event.payload.name : "";
+  return WORK_KINDS.find((kind) => kind.test.test(name))?.id ?? "working";
+}
+
+const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean; resolve?: (event: ChatEvent) => ChatStatusId }[] = [
   { id: "sending", when: (e) => e.type === "user" || e.payload.kind === "session.prompt" },
   {
     id: "writing",
@@ -32,7 +72,7 @@ const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean 
       e.payload.kind === "session.turn_model",
   },
   { id: "thinking", when: (e) => e.type === "thinking" },
-  { id: "working", when: (e) => e.type === "tool_use" || e.type === "tool_result" },
+  { id: "working", when: (e) => e.type === "tool_use" || e.type === "tool_result", resolve: workStatusOf },
   { id: "approval", when: (e) => e.type === "gate" || e.payload.kind === "session.gate" || e.payload.kind === "approval.requested" },
   { id: "working", when: (e) => e.payload.kind === "session.approval_decided" && e.payload.status === "approved" },
   { id: "interrupted", when: (e) => e.payload.kind === "session.interrupted" || e.payload.kind === "session.stopped" || (e.payload.kind === "session.approval_decided" && e.payload.status === "rejected") },
@@ -57,7 +97,7 @@ export function statusOf(events: readonly ChatEvent[], fallback: ChatStatusId = 
   for (const event of [...events].sort((a, b) => a.seq - b.seq)) {
     for (const signal of SIGNALS) {
       if (signal.when(event)) {
-        current = signal.id;
+        current = signal.resolve?.(event) ?? signal.id;
         break;
       }
     }
@@ -77,8 +117,11 @@ export function statusFromSession(session: { status?: unknown } | null, fallback
   switch (typeof session.status === "string" ? session.status : "") {
     case "waiting_approval":
       return "approval";
+    // Der Sitzungsstatus allein weiß nichts über Werkzeuge. „Ich prüfe etwas“ ist nur ehrlich,
+    // wenn ein Werkzeug läuft (das melden die Ereignisse unten); sonst schreibt die Sitzung.
     case "working":
     case "starting":
+      return "writing";
     case "stopping":
       return "working";
     case "parked":
@@ -94,6 +137,8 @@ export function statusFromSession(session: { status?: unknown } | null, fallback
 }
 
 /** Läuft noch etwas? Nur dann darf eine neue Frage als „wartet“ eingereiht werden. */
+const BUSY: ReadonlySet<ChatStatusId> = new Set(["sending", "writing", "thinking", "working", "searching", "reading", "running", "approval"]);
+
 export function isBusy(id: ChatStatusId): boolean {
-  return id === "sending" || id === "writing" || id === "thinking" || id === "working" || id === "approval";
+  return BUSY.has(id);
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { useNotificationsFrame } from "../application/frame-context.ts";
 import { useNotificationFeed } from "../application/use-notification-feed.ts";
-import type { FleetNotification } from "../domain/merge.ts";
+import { groupNotifications, type FleetNotification } from "../domain/merge.ts";
 import { SECTION_KEYS, defaultExpanded, sectionOf, type SectionKey } from "../domain/sections.ts";
 import { urgencyOf } from "../domain/urgency.ts";
 import { NotificationPanel } from "./NotificationPanel.tsx";
@@ -66,13 +66,16 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
     });
   }, [open]);
 
-  const unread = items.filter((n) => n.id > (read[n.hostId ?? ""] ?? 0)).length;
+  const [beforeOpen, setBeforeOpen] = useState(read);
+  const groups = groupNotifications(items);
+  const rows = groups.map(group => group[0]!);
+  const unread = rows.filter((n) => n.id > (read[n.hostId ?? ""] ?? 0)).length;
 
   /** EPIC-P64 T64.2: höchste offene Dringlichkeit steuert den Glow der Glocke. */
   const urgency = urgencyOf(items, read, pendingApprovals);
 
   const sections: Record<SectionKey, FleetNotification[]> = { errors: [], questions: [], done: [], rest: [] };
-  for (const n of items) sections[sectionOf(n, pendingApprovals)].push(n);
+  for (const n of rows) sections[sectionOf(n, pendingApprovals)].push(n);
   const toggleSection = (key: SectionKey) =>
     setExpanded((prev) => {
       const next: Record<SectionKey, boolean> = { ...prev };
@@ -86,6 +89,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       return !was;
     });
     if (!openRef.current) return;
+    setToasts([]);
     // EPIC-P64 T64.4/T64.5: im Fluss-Modus hängt das Panel gemessen unter der
     // Kopfzeile der Listenspalte — bündig mit den Session-Karten darunter
     // (Nutzerwunsch 27.11.2026: gleiche Breite und Kanten wie die Karten,
@@ -97,10 +101,15 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       const bar = bellRef.current?.closest(".topbar")?.getBoundingClientRect();
       const rect = bar ?? bellRef.current?.getBoundingClientRect();
       if (rect) {
-        const width = Math.min(rect.width / zoom, window.innerWidth / zoom - 16);
+        // Nutzerfund 29.12.2026 (sim/P0062 V2): eine schmale Listenspalte
+        // (Tablet ~200 px) quetschte das Panel bis zur Unlesbarkeit. Mindestens
+        // 360 px, höchstens 420 px und nie über den Bildschirmrand hinaus.
+        const viewport = window.innerWidth / zoom;
+        const width = Math.min(Math.max(rect.width / zoom, 360), 420, viewport - 16);
+        const left = Math.min(Math.max(8, rect.left / zoom), viewport - 8 - width);
         setPanelPos({
           top: `${Math.round(rect.bottom / zoom + 8)}px`,
-          left: `${Math.max(8, Math.round(rect.left / zoom))}px`,
+          left: `${Math.round(Math.max(8, left))}px`,
           width: `${Math.round(width)}px`,
         });
       }
@@ -109,6 +118,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
     // Nutzerwunsch 2026-11-18: Einklapp-Vorgabe aus dem Ungesehenen ableiten —
     // zwingend vor dem Setzen der Read-Marks, danach wäre alles gesehen.
     setExpanded(defaultExpanded(items, read, pendingApprovals));
+    setBeforeOpen(read);
     const marks = { ...read };
     for (const n of items) marks[n.hostId ?? ""] = Math.max(marks[n.hostId ?? ""] ?? 0, n.id);
     notificationsFrame.marks.save(marks);
@@ -135,8 +145,10 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       >
         🔔{unread > 0 && <span class="notif-count">{unread > 9 ? "9+" : unread}</span>}
       </button>
+      {/* sim/P0064: bei offenem Panel stehen dieselben Meldungen in der Liste —
+       * der Toast-Stapel (Ebene über dem Panel) würde sie nur verdecken. */}
       <ToastStack
-        toasts={toasts}
+        toasts={open ? [] : toasts}
         onOpen={(toast) => goTo(toast.sessionId, toast.hostId, toast.kind)}
         onDismiss={(key) => setToasts((prev) => prev.filter((x) => x.key !== key))}
         onShowAll={openPanel}
@@ -144,7 +156,9 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       {open && <div class="notif-backdrop window-backdrop" aria-hidden="true" onClick={closePanel} />}
       {open && (
         <NotificationPanel
-          items={items}
+          items={rows}
+          counts={new Map(groups.map(group => [group[0]!.key, group.length]))}
+          fresh={new Set(rows.filter(n => n.id > (beforeOpen[n.hostId ?? ""] ?? 0)).map(n => n.key))}
           sections={sections}
           expanded={expanded}
           corner={corner}

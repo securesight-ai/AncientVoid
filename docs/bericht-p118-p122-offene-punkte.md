@@ -1,5 +1,7 @@
 # Bericht: Offene Punkte in EPIC-P118 und EPIC-P122
 
+**Art:** referenz
+
 **Datum:** 29.12.2026  
 **Auftrag:** Analyse der offenen Punkte in EPIC-P118 und EPIC-P122
 

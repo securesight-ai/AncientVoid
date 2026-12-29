@@ -30,7 +30,7 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
 - ❌ Hard-coded Session-/Event-Limits außerhalb der Contracts-Konstanten
   (`MAX_EVENT_PAYLOAD_BYTES` etc.).
 - ✅ Struktur nach [ADR-0146](../../../docs/adr/0146-feature-schichten-architektur.md)
-  und Zielstruktur [EPIC-P112](../../../epics/EPIC-P112-architektur-note-1.md) §3.4:
+  und Zielstruktur [EPIC-P112](../../../epics/done/EPIC-P112-architektur-note-1.md) §3.4:
   Code nach Feature in
   `apps/hub|pwa/src/features/<f>/{domain,application,infrastructure,presentation}/`;
   Hub oben nur `main.ts`/`index.ts`/`composition/`/`features/`/`shared/`;
@@ -40,6 +40,12 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
   [`docs/howto-feature-anlegen.md`](../../../docs/howto-feature-anlegen.md).
   `check:arch` / `check:di` / `check:feature-cycles` / `check:architektur`
   müssen grün bleiben.
+- ✅ PWA-Navigation nur aus dem Katalog `apps/pwa/src/app/shell/areas.ts` (EPIC-P103):
+  Leiste, Dock und Mehr-Sheet lesen dieselbe Liste; ein neues Ziel bekommt dort einen Eintrag,
+  keinen eigenen Menüpunkt in einer Komponente.
+- ✅ PWA-Navigation nur aus dem Katalog `apps/pwa/src/app/shell/areas.ts` (EPIC-P103):
+  Leiste, Dock und Mehr-Sheet lesen dieselbe Liste; ein neues Ziel bekommt dort einen Eintrag,
+  keinen eigenen Menüpunkt in einer Komponente.
 - ❌ Dateien über `max-lines` wachsen lassen (400 `.ts` / 300 `.tsx`;
   Composition ≤ 150, `main.ts` ≤ 200): vorher nach Schicht/Verantwortung teilen.
 - ✅ Hub-`presentation/` übersetzt nur: keine Klasse außer Fehlerklassen, kein
@@ -101,7 +107,7 @@ Zwischen Features keine Importe. Frontend: Routen + Callbacks aus `app/`.
 Backend: Port beim Verbraucher, Bindung in `composition/<f>.ts`.
 `create<F>Feature(deps)` — ein Parameter, Pflichtfelder; keine
 Nachinjektion. Messlatte N1–N26 und Note 1:
-[`EPIC-P112`](../../../epics/EPIC-P112-architektur-note-1.md).
+[`EPIC-P112`](../../../epics/done/EPIC-P112-architektur-note-1.md).
 Erklärung: [`docs/architecture.md`](../../../docs/architecture.md).
 
 ### Modultiefe — wann eine Naht ihren Platz verdient

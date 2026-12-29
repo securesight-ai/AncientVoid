@@ -122,6 +122,22 @@ describe("Skill-Kette: einmaliges Laden (ADR-0100)", () => {
     }
   });
 
+  it("Pflicht-Skill (P0055): fehlender Projekt-Skill bricht vor dem Start ab, vorhandener wird geliefert", async () => {
+    const seen: string[] = [];
+    const { manager } = await makeHarness(dir, "required.db", (a) => a, seen, live);
+    const spec = { adapter: "dummy", project: join(dir, "proj-required.db"), prompt: "eins" };
+    try {
+      await expect(manager.create({ ...spec, args: { skill: "gibt-es-nicht" } }, undefined, { requireSkill: true }))
+        .rejects.toThrow("Projekt-Skill fehlt: gibt-es-nicht");
+      expect(seen).toEqual([]);
+      const record = await manager.create({ ...spec, args: { skill: "neon" } }, undefined, { requireSkill: true });
+      await waitFor(async () => chainSeen(manager, record.id));
+      expect(seen[0]).toContain("DELTA");
+    } finally {
+      await manager.shutdown();
+    }
+  });
+
   it("nativeResume != none: erster Prompt 1x, Folgeprompt 0x", async () => {
     const seen: string[] = [];
     const manager = (await makeHarness(dir, "resume.db", (a) => ({

@@ -411,7 +411,7 @@ Entscheidungstore bleiben offen), Doku-Pflege.
 ### Übernommen aus EPIC-P103 (2026-12-04)
 
 - [ ] **T000.55 — P103 Rahmen A und Leitstand am Gerät.**
-  (Herkunft: [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md))
+  (Herkunft: [EPIC-P103](done/EPIC-P103-rahmen-a-leitstand.md))
   Handy, Tablet und PC: Handy-Dock Start · Dateibaum · ＋ · Terminal · Mehr
   (Nutzerentscheid 21.12.2026), Mehr-Sheet in den Gruppen Agenten ·
   Wissen · System · Konto (ohne Sessions-Knopf), Status-Pille geöffnet (Verbindung, Flotte, Freigaben, Glocke),
@@ -794,9 +794,30 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
 
 ### Übernommen aus EPIC-P95 (2026-12-28)
 
+### Übernommen aus sim/P0060 (2026-12-29)
+
+- [ ] **T000.90 — ARTEX: Schlüssel für `glimmer` und `deepseek` in der ARTEX-Konsole nachtragen.**
+  (Herkunft: `sim/P0060-artex-hat-nur-ein-llm.md` V1)
+  - In der ARTEX-Konsole (http://127.0.0.1:8087) die Profile `glimmer` (Evo-Gateway, Schlüssel wie `halogen`) und `deepseek` (api.deepseek.com, `DEEPSEEK_API_KEY`) öffnen und den Schlüssel eintragen; danach `GET /api/llm/profiles` zeigt beide mit gesetztem Schlüssel.
+  - Bis dahin ist nur `halogen` (Flash Next) für Pentest-Läufe nutzbar; die Schalen ohne Schlüssel schlagen laut fehl, statt still zu schweigen.
+
 - [ ] **T000.89 — P95 Kontingent und Strom auf der Provider-Seite am Gerät.**
   (Herkunft: [EPIC-P95](EPIC-P95-kontingent-und-strom-statusseite.md) T95.6/T95.7, AC-P95-3/-5/-6/-11)
   - System → Provider-Status am Handy und am PC öffnen: Je Kontingentfenster von claude/codex stehen Balken, „… % übrig“ und „neu ab <Tag, Uhrzeit, Zone>, in …“; die Zeit stimmt mit der Anzeige des Anbieters überein.
   - Hub neu starten, Seite neu laden: Das Kontingent steht weiter da, mit seinem Alter („vor … min“), nicht „Noch keine Kontingentmeldung“.
   - Die lokale Engine zeigt „Strom“ für 5 Stunden und 7 Tage mit dem Namen des Rechners, auf dem sie läuft; der Wert passt zur Statistik dieses Rechners.
+
+### Übernommen aus EPIC-P131 (2026-12-29)
+
+- [ ] **T000.90 — P131 Inferenz-Seite: alle Modelle des Evo, Echtzeitwerte am Gerät.**
+  (Herkunft: [EPIC-P131](active/EPIC-P131-inferenz-alle-lokalen-modelle-echtzeit.md) T131.10, AC-P131-2/AC-P131-3/AC-P131-10/AC-P131-13)
+  - Statistik → Inferenz am Handy öffnen: sechs Chips — Halogen und die fünf Modelle des Pools. Ein nicht
+    geladenes Modell zeigt „verfügbar, nicht geladen“ mit Planwert, keine Karten voller „—“.
+  - In einer Session ein Pool-Modell antworten lassen und die Seite offen lassen: Tempo, Zeit seit dem
+    ersten Stück und belegter Speicher wandern alle 2 s; die Einheit heißt „Stücke/s“, wenn die Engine
+    keine `usage` meldet. Beleg: AC-P131-3 — zwei Abrufe nacheinander abfotografieren.
+  - Modell wechseln (Halogen ↔ Pool): Die Zahlen stehen unter dem neuen Modell mit neuer Uhrzeit, keine
+    alten Werte unter dem neuen Namen (AC-P131-10).
+  - Netz abschalten: Der letzte Stand bleibt mit Uhrzeit stehen (AC-P131-13). Gerät, Modelle, Abweichungen
+    protokollieren.
 

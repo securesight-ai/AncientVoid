@@ -41,7 +41,7 @@ const FLEET_ROUTABLE = /^\/api\/(code\/(tree|meta|range|raw|find|line|archive|of
 
 export function isFleetRoutable(path: string): boolean {
   const bare = path.split("?")[0] ?? path;
-  return FLEET_ROUTABLE.test(bare) && !bare.includes("/webauthn");
+  return FLEET_ROUTABLE.test(bare) && !bare.includes("/webauthn") && !bare.endsWith("/access-proposal");
 }
 
 /** A paired hub as the home hub shows it — never with its token. */

@@ -3,6 +3,7 @@ import {
   CheckpointReport,
   planCounts,
   PlanReport,
+  PlanTick,
   PROGRESS_FILE_DEFAULT,
   taskFromCheckbox,
   type Ack,
@@ -14,9 +15,11 @@ import { t } from "./i18n/index.ts";
 import { updateProgressFile } from "./progress-file.ts";
 
 /** ADR-0174: Plan und Checkpoint einer Session, gemeldet mit deren eigenem Zugang (ADR-0164). */
-async function report(sessionId: string, what: "plan" | "checkpoint", body: PlanReport | CheckpointReport): Promise<void> {
+async function report(sessionId: string, what: "plan" | "checkpoint", body: PlanReport | PlanTick | CheckpointReport): Promise<void> {
   const ack = await api<Ack>(`/api/sessions/${encodeURIComponent(sessionId)}/${what}`, { method: "POST", body: JSON.stringify(body) });
   if (!ack.ok) throw new Error(ack.detail ?? t("report_refused"));
+  // Der Agent sieht nach jeder Meldung den Stand des Hubs samt Nummern (ADR-0181).
+  if (what === "plan" && ack.detail) console.log(ack.detail);
 }
 
 const MARK = { completed: "x", in_progress: "/", pending: " ", cancelled: "-" } as const;
@@ -35,9 +38,15 @@ async function show(sessionId: string): Promise<void> {
 export async function planCommand(args: string[]): Promise<void> {
   // „- [x] Text“ ist eine Aufgabe, kein Schalter: der Listenstrich fällt weg.
   const rowsOnly = args.map((arg) => arg.replace(/^\s*[-*+]\s+(?=\[)/, ""));
-  const { values, positionals } = parseArgs({ args: rowsOnly, allowPositionals: true, options: { title: { type: "string" } } });
+  const { values, positionals } = parseArgs({ args: rowsOnly, allowPositionals: true, options: { title: { type: "string" }, done: { type: "string", multiple: true }, start: { type: "string" } } });
   const [sessionId, ...rows] = positionals;
   if (!sessionId) throw new Error(t("plan_usage"));
+  if (values.done || values.start) {
+    if (rows.length > 0) throw new Error(t("plan_usage"));
+    const step = PlanTick.safeParse({ done: (values.done ?? []).flatMap((part) => part.split(/[\s,]+/)).filter(Boolean).map(Number), ...(values.start ? { start: Number(values.start) } : {}) });
+    if (!step.success) throw new Error(t("plan_usage"));
+    return report(sessionId, "plan", step.data);
+  }
   if (rows.length === 0) return show(sessionId);
   const tasks = rows.map((row) => {
     const match = /^\s*\[(.)\]\s*(.*)$/s.exec(row);

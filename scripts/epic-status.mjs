@@ -2,7 +2,7 @@
 // Epic-Status: hebt Epic-Dateien (EPIC-P*.md, EPIC-000-*) mit offenen Punkten farblich
 // hervor. Die Epic-Inhalte werden nie verändert — nur gelesen und angezeigt.
 // Erkennungsregeln und ihre Begründung: docs/epic-status.md
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
@@ -132,13 +132,41 @@ export function checkFindings(entries, p000Ids = null) {
   return findings;
 }
 
+// K5 — Ordner ↔ Status (EPIC-P130): Unterordner sind abgeleitete Ansicht der
+// Statuszeile. done/ nur bei Abschluss-Vokabular, on-hold/ nur bei
+// On-hold-/Sperr-Vokabular, active//planned/ nur bei offenem Status;
+// EPIC-000 und Nicht-Epic-Dateien nur im Root. active/ vs. planned/ wird
+// nicht gegated (Abgrenzung: gestartete Arbeit vs. reiner Entwurf).
+const HOLD_VOCAB = /\b(on hold|gesperrt|vertagt)\b/i;
+export function folderFindings(entries) {
+  const findings = [];
+  for (const e of entries) {
+    if (!e.epic || e.segment === null) continue;
+    const folder = e.file.includes("/") ? e.file.split("/")[0] : ".";
+    const isP000 = /^EPIC-000-/.test(e.file.split("/").pop());
+    if (isP000) {
+      if (folder !== ".") findings.push({ file: e.file, rule: "K5", label: "EPIC-000 gehört in den Root von epics/ (permanent)" });
+      continue;
+    }
+    if (folder === ".") findings.push({ file: e.file, rule: "K5", label: "Epic liegt im Root — nach Status in active/, planned/, on-hold/ oder done/ verschieben" });
+    else if (folder === "done" && !e.closedVocabulary) findings.push({ file: e.file, rule: "K5", label: "In done/, aber Statuszeile schließt nicht (Abschluss-Vokabular fehlt)" });
+    else if (folder === "on-hold" && !HOLD_VOCAB.test(e.segment)) findings.push({ file: e.file, rule: "K5", label: "In on-hold/, aber Statuszeile nennt kein On-hold-/Sperr-Vokabular" });
+    else if ((folder === "active" || folder === "planned") && (e.closedVocabulary || HOLD_VOCAB.test(e.segment))) findings.push({ file: e.file, rule: "K5", label: `In ${folder}/, aber Statuszeile ist ${e.closedVocabulary ? "abgeschlossen" : "on hold"} — Ordner anpassen` });
+  }
+  return findings;
+}
+
 export function scanEpicsDir(epicsDir) {
-  const names = readdirSync(epicsDir).filter((n) => n.endsWith(".md"));
-  names.sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+  const walk = (dir, prefix) => readdirSync(dir).flatMap((n) => {
+    const rel = prefix ? `${prefix}/${n}` : n;
+    return statSync(join(dir, n)).isDirectory() ? walk(join(dir, n), rel) : n.endsWith(".md") ? [rel] : [];
+  });
+  const names = walk(epicsDir, "").sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
   return names.map((name) => {
-    if (!EPIC_FILE.test(name)) return { file: name, epic: false };
+    const base = name.split("/").pop();
+    if (!EPIC_FILE.test(base)) return { file: name, epic: false };
     const { open, reasons, counts, finishGate, withoutEvidence, p000Delegations, humanOnly, closedVocabulary, segment } = classifyEpicText(readFileSync(join(epicsDir, name), "utf8"));
-    const phase = name.match(/^EPIC-P?([\d.]+)-/)[1];
+    const phase = base.match(/^EPIC-P?([\d.]+)-/)[1];
     return { file: name, epic: true, phase: `P${phase}`, open, reasons, counts, finishGate, withoutEvidence, p000Delegations, humanOnly, closedVocabulary, segment };
   });
 }
@@ -206,7 +234,7 @@ function main() {
     // K4-Existenzprüfung: T000.x-Verweise gegen die Einträge in EPIC-000.
     const p000File = readdirSync(epicsDir).find((n) => /^EPIC-000-/.test(n));
     const p000Ids = p000File ? new Set([...readFileSync(join(epicsDir, p000File), "utf8").matchAll(/\*\*T000\.(\d+)/g)].map((m) => `T000.${m[1]}`)) : null;
-    const findings = checkFindings(entries, p000Ids);
+    const findings = [...checkFindings(entries, p000Ids), ...folderFindings(entries)];
     if (findings.length > 0) {
       console.error("check:epics: " + findings.length + " Drift(s) — Statuszeile und Checkliste passen nicht zusammen:");
       for (const f of findings) console.error(`  ${f.file} [${f.rule}] ${f.label}`);

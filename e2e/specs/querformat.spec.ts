@@ -37,7 +37,7 @@ test.describe("Dock im Querformat", () => {
     await expect(app.getByLabel("Steuerung einblenden")).toBeVisible();
     // Im Querformat startet die Steuerung eingeklappt; ein Tipp auf ▴ bringt sie zurück.
     await expect(app.getByRole("button", { name: "Senden" })).toHaveCount(0);
-    await expect(app.getByRole("button", { name: "Chat" })).toBeVisible();
+    await expect(app.locator(".head-title")).toBeVisible();
     await app.getByLabel("Steuerung einblenden").click();
     await expect(app.getByRole("button", { name: "Senden" })).toBeVisible();
     await expect(app.getByPlaceholder("Antworten…")).toBeVisible();
@@ -50,6 +50,7 @@ test.describe("Dock im Querformat", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort", 20_000);
     await app.setViewportSize({ width: 412, height: 915 });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.locator(".dock-actions .composer-input").first().focus();
     await expect(app.getByLabel("Modus")).toBeVisible();
   });
 });
@@ -59,18 +60,18 @@ const layout = () => {
   const el = (s: string) => document.querySelector(s);
   const tail = el(".tail-scroll")!;
   const dock = el(".dock-stack")!;
-  const tabRects = [...document.querySelectorAll(".subtabs-wrap button")].map((b) => b.getBoundingClientRect());
+  const tabRects = [...document.querySelectorAll<HTMLElement>(".head-bar button")].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect());
   const tailBox = tail.getBoundingClientRect();
   const dockBox = dock.getBoundingClientRect();
   const list = el(".split-list")?.getBoundingClientRect();
   const detail = el(".split-detail")?.getBoundingClientRect();
-  const run = el(".run-strip");
+  const head = el(".head-bar");
   const input = el(".composer-input");
   return {
     chatHöhe: Math.round(Math.min(dockBox.top, tailBox.bottom) - tailBox.top),
     dockHöhe: Math.round(dockBox.height),
     listeLinks: Boolean(list && detail && list.right <= detail.left + 1),
-    laufleiste: run ? getComputedStyle(run).display : "kein Element",
+    kopfHöhe: head ? Math.round(head.getBoundingClientRect().height) : 0,
     eingabe: input ? Math.round(input.getBoundingClientRect().height) : 0,
     tabsImScreen: tabRects.length > 0 && tabRects.every((r) => r.height > 0 && r.bottom <= window.innerHeight + 1 && r.top >= -1),
     horizontalesScrollen: document.documentElement.scrollWidth - window.innerWidth,
@@ -103,7 +104,7 @@ test.describe("Drehen und Querformat (BUG-0181)", () => {
     expect(q.dockHöhe, "der Dock darf ein niedriges Fenster nicht dominieren").toBeLessThanOrEqual(200);
     expect(q.tabsImScreen, "keine abgeschnittene Tab-Leiste").toBe(true);
     expect(q.horizontalesScrollen, "kein horizontales Scrollen").toBeLessThanOrEqual(0);
-    expect(q.laufleiste, "Laufleiste ist im Querformat ausgeblendet").toBe("none");
+    expect(q.kopfHöhe, "der Kopf ist im Querformat eine flache Zeile").toBeLessThanOrEqual(56);
     // Niedrige Querformate behalten das einspaltige Mobil-Layout (BUG-0053).
     expect(q.listeLinks).toBe(false);
 
@@ -126,13 +127,13 @@ test.describe("Drehen und Querformat (BUG-0181)", () => {
     await expect.poll(async () => (await app.evaluate(layout)).eingabe, "Hochformat zeigt die Eingabe").toBeGreaterThan(0);
     const hoch = await app.evaluate(layout);
     expect(hoch.listeLinks, "im Handy-Hochformat gibt es keine linke Liste").toBe(false);
-    expect(hoch.laufleiste, "Hochformat zeigt die Laufleiste weiter").not.toBe("none");
+    expect(hoch.kopfHöhe, "der Kopf bleibt eine Zeile").toBeLessThanOrEqual(72);
 
     // Drehen wie am echten Gerät: nur die Viewport-Maße ändern, kein Reload.
     await app.setViewportSize(QUER);
     await expect
-      .poll(async () => (await app.evaluate(layout)).laufleiste, "Laufleiste verschwindet im Querformat")
-      .toBe("none");
+      .poll(async () => (await app.evaluate(layout)).kopfHöhe, "der Kopf wird im Querformat flacher")
+      .toBeLessThan(hoch.kopfHöhe);
     const quer = await app.evaluate(layout);
     expect(quer.listeLinks).toBe(false);
     expect(quer.chatHöhe).toBeGreaterThanOrEqual(90);
@@ -140,13 +141,12 @@ test.describe("Drehen und Querformat (BUG-0181)", () => {
     expect(quer.tabsImScreen).toBe(true);
     expect(quer.horizontalesScrollen).toBeLessThanOrEqual(0);
 
-    // Zurück ins Hochformat: dieselbe Seite, Laufleiste und Liste wieder da.
+    // Zurück ins Hochformat: dieselbe Seite, Kopf und Liste wie zuvor.
     await app.setViewportSize(HOCH);
     await expect
-      .poll(async () => (await app.evaluate(layout)).laufleiste, "Laufleiste kommt zurück")
-      .not.toBe("none");
+      .poll(async () => (await app.evaluate(layout)).kopfHöhe, "der Kopf bekommt seine Höhe zurück")
+      .toBe(hoch.kopfHöhe);
     const zurueck = await app.evaluate(layout);
-    expect(zurueck.laufleiste, "Laufleiste kommt zurück").not.toBe("none");
     expect(zurueck.listeLinks).toBe(false);
   });
 });

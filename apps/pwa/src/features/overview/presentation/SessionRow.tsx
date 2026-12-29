@@ -1,6 +1,6 @@
 import { stripChatStyleMarker } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { useOverviewFrame } from "../application/frame-context.ts";
 import type { OverviewApproval, OverviewHost, OverviewSession } from "../application/ports.ts";
 import { metricView } from "../domain/metrics.ts";
@@ -37,7 +37,10 @@ export function SessionRow({
   onDialog,
   hit,
   selection,
+  ziehen,
 }: {
+  /** Ziehen und Loslassen in einer Gruppe, die das erlaubt (Chat-Gruppe der Übersicht). */
+  ziehen?: Record<string, unknown>;
   inWindow: boolean;
   tileNo: number | undefined;
   /** EPIC-P128 T128.18: liegt auf einem anderen Bildschirm; Wählen tauscht sie hierher. */
@@ -66,10 +69,10 @@ export function SessionRow({
   const unseen = seen.isUnseen(seen.key(session.hostId ?? "", session.id), session.lastSeq);
   const project = projectName(session.project);
   const question = (approval?.tool?.questions?.length ?? 0) > 0;
-  const plan = useMemo(
-    () => (session.status === "working" ? overviewFrame.shell.sessionPlan(session) : null),
-    [session],
-  );
+  // ADR-0181: Der Hub liefert den Stand mit der Liste. Die Leiste steht, solange etwas offen ist, auch in Pausen, und
+  // während der Arbeit bis zum Schluss — sie hing vorher am Zwischenspeicher des Geräts und verschwand mit jedem Ereignis.
+  const progress = session.planProgress ?? null;
+  const plan = progress && (progress.done < progress.total || session.status === "working") ? progress : null;
   const [actionsOpen, setActionsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuBelow, setMenuBelow] = useState(false);
@@ -112,6 +115,7 @@ export function SessionRow({
   ];
   return (
     <div
+      {...ziehen}
       ref={cardRef}
       class={`card session-card ${glow}${unseen ? " unseen" : ""}${isLast ? " last-active" : ""}${moved ? " mv-wander" : ""}${actionsOpen ? " actions-open" : ""}`}
       aria-current={isLast ? "true" : undefined}
@@ -212,6 +216,7 @@ export function SessionRow({
             <span class="num dim">
               {t("common.plan")} {plan.done}/{plan.total}
             </span>
+            {plan.current && <span class="card-plan-now dim">{plan.current}</span>}
           </div>
         )}
       </button>

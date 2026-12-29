@@ -19,7 +19,7 @@ test.describe("Schnellsuche (EPIC-P43 T43.6)", () => {
     await expect(jumps.getByRole("option").first()).toContainText("Login reparieren");
     await jumps.getByRole("option").first().click();
     await expect(app.locator(".command-sheet")).toHaveCount(grid ? 1 : 0);
-    await expect(app.locator(".session-top-title").first()).toHaveText("Login reparieren");
+    await expect(app.locator(".head-name b").first()).toHaveText("Login reparieren");
 
     // Werkzeug per Tastatur: Pfeil wählt, Enter springt. In der Session steht „in den Dateien suchen“ davor.
     await app.keyboard.press("Control+k");
@@ -56,7 +56,7 @@ test.describe("Schnellsuche (EPIC-P43 T43.6)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Code ansehen" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".session-top-title").first()).toBeVisible();
+    await expect(app.locator(".head-name b").first()).toBeVisible();
     await app.keyboard.press("Control+k");
     await app.getByLabel("Auftrag", { exact: true }).fill("README");
     await app.getByRole("option").filter({ hasText: "in den Dateien suchen" }).click();

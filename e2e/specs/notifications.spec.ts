@@ -1,4 +1,4 @@
-import { test, expect, enableProductDepth3d } from "../support/fixtures.ts";
+import { test, expect, enableProductDepth3d, expectHeadFacts, sessionTab } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
@@ -30,9 +30,10 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
 
       await toast.locator(".toast-body").click();
       await expect(app).toHaveURL(new RegExp(`#/sessions/${id}`));
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       await expect(app.locator(".event.provider-error")).toContainText("opencode: Kontingent erschöpft (5 h)");
-      await expect(app.locator(".run-strip .run-quota")).toHaveText("5 h: erschöpft · frei ab 23.09.2026, 09:00:00");
+      await expect(app.locator(".head-hint")).toContainText("5 h: erschöpft");
+      await expectHeadFacts(app, "5 h: erschöpft · frei ab 23.09.2026, 09:00:00");
     });
   });
 
@@ -40,11 +41,11 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Bitte KONTINGENT" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.payload.kind === "provider.error"), "provider error");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await app.getByPlaceholder("Antworten…").fill("Jetzt wieder");
     await app.getByRole("button", { name: /^(Senden|Weiter)$/ }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Jetzt wieder/)).toBeVisible();
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
   });
 
   test("ein Serverfehler ohne Ursache wird ehrlich erklärt", async ({ app, hub }) => {
@@ -93,6 +94,11 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
     await expect(sections.nth(1).locator(".notif-item")).toContainText("Rückfrage");
     await expect(sections.nth(2).locator(".section-title")).toHaveText(/^Fertig/);
     await expect(sections.nth(2).locator(".notif-item")).toContainText("Zug fertig");
+    const analysis = sections.first().locator(".notif-analysis");
+    await analysis.getByText("Fehler analysieren").click();
+    await expect(analysis).toContainText("Wartezeit");
+    await expect(analysis.locator("textarea")).toHaveValue(/Warte vor Änderungen/);
+    await expect(analysis.locator("textarea")).not.toHaveValue(/Kontingent erschöpft/);
     // Der Fehler liegt im DOM über der Frage und der Frage über dem Fertigen.
     const order = await app.evaluate(() =>
       [...document.querySelectorAll(".notif-item")].map((el) => el.textContent ?? ""),

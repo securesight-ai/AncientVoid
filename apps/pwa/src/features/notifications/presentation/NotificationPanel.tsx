@@ -1,3 +1,5 @@
+import { useState } from "preact/hooks";
+import { PaketEntscheidung } from "./PaketEntscheidung.tsx";
 import type { Ref } from "preact";
 import { t } from "../../../shared/i18n/index.ts";
 import { fmtDate } from "../../../shared/i18n/format.ts";
@@ -18,14 +20,30 @@ function timeAgo(iso: string, now = Date.now()): string {
  * Fehler (rot), Rückfrage (blau), Fertig (grün), Sonstiges (gelb); die Farbe
  * trägt die CSS-Klasse je Abschnitt (14-notifications.css). */
 const SECTION_LABEL: Record<SectionKey, string> = { errors: t("notifications.section_errors"), questions: t("notifications.section_question"), done: tNotifications("notifications.section_done"), rest: t("notifications.section_rest") };
-function NotificationRow({ n, onOpen, onAction }: { n: FleetNotification; onOpen: (n: FleetNotification) => void; onAction: (n: FleetNotification) => void }) {
+function NotificationRow({ n, onOpen, onAction, pakete, count, fresh }: { count: number; fresh: boolean; pakete: boolean; n: FleetNotification; onOpen: (n: FleetNotification) => void; onAction: (n: FleetNotification) => void }) {
   return (
     <div class={`notif-item ${n.level}`}>
       <button class="notif-item-main" type="button" onClick={() => onOpen(n)}>
-        <span>{n.title}</span>
+        <span>{fresh && <strong class="notif-new">{tNotifications("notifications.fresh")}</strong>}{n.title}</span>
         {n.detail && <span class="notif-item-detail">{n.detail}</span>}
-        <span class="notif-item-time">{timeAgo(n.createdAt)}</span>
+        <span class="notif-item-time">{count > 1 && <b class="notif-repeat">{count}× · </b>}{timeAgo(n.createdAt)}</span>
       </button>
+      {pakete && <PaketEntscheidung />}
+      {n.level === "error" && (
+        <details class="notif-analysis">
+          <summary>{tNotifications("notifications.analyze")}</summary>
+          <small>{n.kind} · {fmtDate(n.createdAt)}</small>
+          {n.kind === "provider.error" && <p>{tNotifications("notifications.provider")}</p>}
+          {n.kind.startsWith("session.recovery") && <p>{tNotifications("notifications.recovery")}</p>}
+          {n.kind === "operation.rejected_changed" && <p>{tNotifications("notifications.approval")}</p>}
+          <p>{tNotifications("notifications.diagnose")}</p>
+          <label>
+            {tNotifications("notifications.for_chat")}
+            <textarea rows={5} readOnly onFocus={event => event.currentTarget.select()}
+              value={tNotifications("notifications.help_prompt", { time: n.createdAt })} />
+          </label>
+        </details>
+      )}
       {n.action && (
         <Button class="notif-item-action" disabled={n.actionBusy} onClick={() => onAction(n)}>
           {n.actionBusy ? t("common.running") : n.action.label}
@@ -37,6 +55,8 @@ function NotificationRow({ n, onOpen, onAction }: { n: FleetNotification; onOpen
 
 interface PanelProps {
   items: FleetNotification[];
+  counts: ReadonlyMap<string, number>;
+  fresh: ReadonlySet<string>;
   sections: Record<SectionKey, FleetNotification[]>;
   expanded: Record<SectionKey, boolean>;
   corner: boolean;
@@ -52,7 +72,8 @@ interface PanelProps {
   onAction: (n: FleetNotification) => void;
 }
 
-export function NotificationPanel({ items, sections, expanded, corner, flow, panelPos, panelRef, closeBtn, soundMuted, onToggleSound, onToggleSection, onClose, onOpen, onAction }: PanelProps) {
+export function NotificationPanel({ items, counts, fresh, sections, expanded, corner, flow, panelPos, panelRef, closeBtn, soundMuted, onToggleSound, onToggleSection, onClose, onOpen, onAction }: PanelProps) {
+  const [onlyNew, setOnlyNew] = useState(false);
   return (
     <div
       class={`notif-panel${corner ? " corner" : ""}${flow ? " flow" : ""}`}
@@ -82,8 +103,17 @@ export function NotificationPanel({ items, sections, expanded, corner, flow, pan
         <div class="ui-empty">{tNotifications("notifications.empty")}</div>
       ) : (
         <>
+          <div class="notif-filters">
+            <button type="button" aria-pressed={!onlyNew} onClick={() => setOnlyNew(false)}>
+              {tNotifications("notifications.all_groups", { n: items.length })}
+            </button>
+            <button type="button" aria-pressed={onlyNew} onClick={() => setOnlyNew(true)}>
+              {tNotifications("notifications.new_groups", { n: fresh.size })}
+            </button>
+          </div>
+          {onlyNew && !fresh.size && <div class="ui-empty">{tNotifications("notifications.caught_up")}</div>}
           {SECTION_KEYS.map((key) => {
-            const list = sections[key];
+            const list = sections[key].filter(n => !onlyNew || fresh.has(n.key));
             if (list.length === 0) return null;
             return (
               <section key={key} class={`notif-section ${key}`} aria-label={SECTION_LABEL[key]}>
@@ -95,7 +125,7 @@ export function NotificationPanel({ items, sections, expanded, corner, flow, pan
                     {SECTION_LABEL[key]} <span class="dim num">{list.length}</span>
                   </button>
                 </h3>
-                {expanded[key] && list.map((n) => <NotificationRow key={n.key} n={n} onOpen={onOpen} onAction={onAction} />)}
+                {expanded[key] && list.map((n) => <NotificationRow count={counts.get(n.key) ?? 1} fresh={fresh.has(n.key)} pakete={n === items.find(i => i.hostId === null && i.kind === "netz.pakete")} key={n.key} n={n} onOpen={onOpen} onAction={onAction} />)}
               </section>
             );
           })}

@@ -47,7 +47,6 @@ export function useSessionPanes(opts: {
     setUsage,
   } = opts;
 
-  const [runOpen, setRunOpen] = useState(false);
   const [controlsHidden, setControlsHidden] = useState(() => {
     if (tile) return tile.compact && !tastaturLaeuft();
     return sessionFrame.device.loadControlsHidden() ?? (window.innerHeight < SHORT_VIEWPORT_PX && !tastaturLaeuft());
@@ -169,9 +168,6 @@ export function useSessionPanes(opts: {
   }, [sessionId]);
 
   const inTurn = status === "working" || status === "waiting_approval";
-  useEffect(() => {
-    if (!inTurn) setRunOpen(false);
-  }, [inTurn]);
 
   const turnRunning = status === "working" || status === "starting";
   useEffect(() => {
@@ -218,8 +214,6 @@ export function useSessionPanes(opts: {
     setGraphFull,
     moreOpen,
     setMoreOpen,
-    runOpen,
-    setRunOpen,
     openFile,
     setOpenFile,
     openFileRendered,

@@ -10,7 +10,7 @@ import { wireDevicesFeature } from "./wire-devices.ts";
 import { wireSearchFeature } from "./wire-search.ts";
 import { wireNotificationsFeature } from "./wire-notifications.ts";
 import { wireFilesFeature } from "./wire-files.ts";
-import { wireNewSessionFeature } from "./wire-new-session.ts";
+import { openAnalysis, wireNewSessionFeature } from "./wire-new-session.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
 import { providerCollector, type FrameProvider } from "./frame-providers.ts";
 import { wireApprovalsFeature } from "./wire-approvals.ts";
@@ -56,7 +56,9 @@ import { createVcsFeature } from "../features/vcs/index.ts";
 import { createVcsHttpClient } from "../features/vcs/infrastructure/api.ts";
 import { wireOverviewFeature } from "./wire-overview.ts";
 // Chat-Fassade WP2: der Frame der Chat-Fläche gehört an die App-Wurzel (T112.126).
+import { HeadAction, HeadActions, HeadBar, HeadPlan } from "../features/session/presentation/HeadBar.tsx";
 import { wireChatFeature } from "./wire-chat.ts";
+import { chatDictation } from "./chat-dictation.ts";
 import { SessionChatEntry } from "./SessionChatEntry.tsx";
 import type { ChatFeature } from "../features/chat/index.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
@@ -221,7 +223,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   const session = use(createSessionFeature({
     openContent,
     openPopout: popout,
-    chatEntry: () => (chatFeature ? h(SessionChatEntry, { feature: chatFeature }) : null),
+    chatEntry: (item) => (chatFeature ? h(SessionChatEntry, { feature: chatFeature, item }) : null),
     postWindowMessage,
     useOpenWindows: usePanelWindows,
     windowFor: (registry, target) =>
@@ -303,6 +305,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   // EPIC-P110 T110.8: das Netz-Cockpit; die Adressen seiner Reiter gehören dem Router.
   use(createNetzFeature({
     http: appHttp,
+    analysiere: openAnalysis,
     hashes: { netz: pageHash("netz"), tab: netzTabHash, vaultDatei: vaultFileHash },
   }));
   use(createTeamFeature({ api: createTeamHttpClient(appHttp) }));
@@ -365,9 +368,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     settingsPushDevice: opts.settingsPushDevice,
   }));
   const chat = use(
-    wireChatFeature({
-      ApprovalCard: (props) => h(approvals.ApprovalCard, { req: props.req, onDecided: props.onDecided }),
-    }),
+    wireChatFeature(
+      { ApprovalCard: (props) => h(approvals.ApprovalCard, { req: props.req, onDecided: props.onDecided }) },
+      // Der Chat hört über dasselbe wie das Diktat — Quelle, Wahl und Gründe bleiben eins (ADR-0094).
+      chatDictation(stt),
+      (props) => h(attachments.LightboxShell, props),
+      { Bar: (props) => h(HeadBar, props), Plan: (props) => h(HeadPlan, props), Actions: (props) => h(HeadActions, props), Action: (props) => h(HeadAction, props) },
+    ),
   );
   chatFeature = chat;
   return (wired = { Providers: compose(), chat });

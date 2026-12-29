@@ -12,6 +12,7 @@ test.describe("Modus und Modell", () => {
 
   async function open(app: Page, origin: string, id: string) {
     await app.goto(`${origin}/#/sessions/${id}`);
+    await app.locator(".dock-actions .composer-input").first().focus();
     await expect(app.getByLabel("Modus")).toBeVisible();
   }
 
@@ -70,6 +71,7 @@ test.describe("Modus und Modell", () => {
     await app.getByLabel("Modus").selectOption("manual");
     await expect.poll(async () => (await hub.events(id)).some((e) => (e.payload as { kind?: string }).kind === "session.configured")).toBe(true);
     await app.reload();
+    await app.locator(".dock-actions .composer-input").first().focus();
     await expect(app.getByLabel("Modus")).toHaveValue("manual");
   });
 
@@ -108,6 +110,7 @@ test.describe("Modus und Modell", () => {
     await expect(app.locator(".session-approvals .approval-card")).toHaveCount(0);
     expect(await inits(hub, id)).toHaveLength(prozesse);
 
+    await app.locator(".dock-actions .composer-input").first().focus();
     await app.getByLabel("Modus").selectOption("auto");
     await expect(app.getByLabel("Modus")).toHaveValue("auto");
     await app.getByPlaceholder("Antworten…").fill("WERKZEUG");
@@ -228,6 +231,7 @@ for (const [adapter, model] of [["opencode", "opencode/big-pickle"], ["pi", "evo
     const id = await hub.createSession({ adapter, model: "e2e/initial", prompt: "Hallo" });
     await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant"), "erste Antwort");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.locator(".dock-actions .composer-input").first().focus();
     const select = app.getByLabel("Modell", { exact: true });
     await expect(select).toHaveValue("e2e/initial");
     await select.selectOption(model);
@@ -255,6 +259,7 @@ test("Evo zeigt Phase und Balken, den Grund eines Scheiterns und Bereitschaft na
         : '{"seconds":45}\n{"line":"Lädt das Modell"}\n{"line":"Probelauf"}\n{"ready":true}\n') });
   });
   await app.goto(hub.origin + "/#/sessions/" + id);
+    await app.locator(".dock-actions .composer-input").first().focus();
   await app.getByLabel("Modell", { exact: true }).selectOption(model);
   const start = app.locator(".evo-start");
   await expect(start.getByRole("alert")).toHaveText("Zu wenig Grafikspeicher für NemoChonk Nano 95B: braucht ca. 54 GiB, frei sind 30 GiB.");

@@ -20,8 +20,6 @@ import type { DiscoveryFeature } from "../features/discovery/index.ts";
 import type { VcsFeature } from "../features/vcs/index.ts";
 import { HandoverModal, type HandoverApi } from "../features/session/presentation/Handover.tsx";
 import { LeadHandoverModal } from "../features/session/presentation/LeadHandover.tsx";
-import { loadTail } from "../features/session/infrastructure/tail-cache.ts";
-import { runProgress } from "../features/session/domain/run-progress.ts";
 import { sessionDisplay } from "../features/session/domain/display-state.ts";
 import { registerField } from "./command-context.ts";
 import { graphHash, sessionHash } from "./route.ts";
@@ -43,6 +41,23 @@ export type WireOverviewOpts = {
 };
 
 /** Einmal aus wirePwaFrame; liefert die Übersicht (Dashboard, Statusfilter). */
+/** Der Ordner der Chat-Flaeche: einmal geholt, dann behalten; ein Fehlversuch wird erneut versucht. */
+let chatOrdner: string | null | undefined;
+function chatProject(): string | null {
+  if (chatOrdner === undefined) {
+    void appHttp
+      .api<{ project: string }>("/api/chat/profile")
+      .then((profil) => {
+        chatOrdner = profil.project;
+      })
+      .catch(() => {
+        chatOrdner = undefined;
+      });
+    return null;
+  }
+  return chatOrdner;
+}
+
 export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
   return createOverviewFeature({
     api: createOverviewHttpClient(appHttp),
@@ -60,14 +75,6 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
       registerField: (id, field) => registerField(id, field),
       registerShortcut: opts.registerShortcut,
       seen: { key: seenKey, init: initSeen, isUnseen, subscribe: subscribeSeen },
-      sessionPlan: (session) => {
-        const tail = loadTail(remoteHost(session.hostId) ?? "local", session.id);
-        if (!tail || (tail.events.at(-1)?.seq ?? 0) < session.lastSeq) return null;
-        const progress = runProgress(tail.events, session.status);
-        return progress && progress.source === "todos" && progress.total > 0
-          ? { done: progress.done, total: progress.total }
-          : null;
-      },
       renderDiscovery: (props) => h(opts.discovery.DiscoveryPane, { onOpen: props.onOpen }),
       renderHandover: (props) =>
         h(HandoverModal, {
@@ -88,6 +95,7 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
     },
     display: sessionDisplay,
     frame: {
+      chatProject,
       renderSkillSuggestions: opts.renderSkillSuggestions,
       useOpenWindows: usePanelWindows,
       useSessionsElsewhere,

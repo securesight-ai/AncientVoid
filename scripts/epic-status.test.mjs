@@ -3,7 +3,7 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { classifyEpicText, scanEpicsDir, renderTree, renderJson, checkFindings } from "./epic-status.mjs";
+import { classifyEpicText, scanEpicsDir, renderTree, renderJson, checkFindings, folderFindings } from "./epic-status.mjs";
 
 // Die Erkennungsregeln selbst sind getestet: Jede Regel findet ihr gepflanztes
 // Fixture, bekannte Fallen (DoD-Prosa „kein TODO ohne …“, Negation hinter „ · “,
@@ -221,6 +221,30 @@ describe("epic-status — Verzeichnis, Baum und JSON", () => {
     expect(data.files[0]).toMatchObject({ file: "EPIC-P1-offen.md", phase: "P1", open: true });
     expect(rule(data.files[0].reasons)).toEqual(["S2", "C1"]);
     expect(data.files[0].counts.openCheckboxes).toBe(1);
+  });
+});
+
+describe("epic-status — K5 Ordner ↔ Status (EPIC-P130)", () => {
+  const entry = (file, status) => ({ file, epic: true, segment: status, closedVocabulary: /^(abgeschlossen|umgesetzt|exit grün|fertiggestellt)/i.test(status) });
+  it("done/ nur bei Abschluss-Vokabular, on-hold/ nur bei On-hold", () => {
+    expect(folderFindings([entry("done/EPIC-P1-a.md", "abgeschlossen 2026-01-01")])).toEqual([]);
+    expect(folderFindings([entry("done/EPIC-P1-a.md", "offen")])[0].rule).toBe("K5");
+    expect(folderFindings([entry("on-hold/EPIC-P30-a.md", "On hold (Nutzerentscheid)")])).toEqual([]);
+    expect(folderFindings([entry("on-hold/EPIC-P30-a.md", "offen")])[0].rule).toBe("K5");
+  });
+  it("EPIC-000 nur im Root, Epics nicht im Root, active/ nicht abgeschlossen", () => {
+    expect(folderFindings([entry("active/EPIC-000-a.md", "permanent")])[0].rule).toBe("K5");
+    expect(folderFindings([entry("EPIC-P1-a.md", "offen")])[0].rule).toBe("K5");
+    expect(folderFindings([entry("active/EPIC-P1-a.md", "abgeschlossen")])[0].rule).toBe("K5");
+    expect(folderFindings([entry("planned/EPIC-P1-a.md", "Planungsentwurf")])).toEqual([]);
+  });
+  it("scanEpicsDir findet Unterordner rekursiv", async () => {
+    const { mkdir } = await import("node:fs/promises");
+    const dir = await mkdtemp(join(tmpdir(), "epic-status-"));
+    await mkdir(join(dir, "done"));
+    await writeFile(join(dir, "done", "EPIC-P1-a.md"), "# EPIC-P1\n\n**Status:** abgeschlossen · **Phase:** P1\n");
+    expect(scanEpicsDir(dir).map((e) => e.file)).toEqual(["done/EPIC-P1-a.md"]);
+    await rm(dir, { recursive: true, force: true });
   });
 });
 

@@ -325,3 +325,27 @@ describe("Bild aus dem Anhang-Speicher (BUG-0443, Import aus freigegebener Wurze
     mount.unmount();
   });
 });
+
+describe("Video-Adressen in einer Antwort", () => {
+  const bauen = async (text: string) => {
+    const mount = renderHook(() => einbauen(Markdown({ text })));
+    await settle();
+    const knoten = flach(mount.rerender());
+    mount.unmount();
+    return knoten;
+  };
+
+  it("eine angesprochene YouTube-Adresse wird eine Karte — der Spieler kommt erst nach dem Klick", async () => {
+    const knoten = await bauen("Siehe https://www.youtube.com/watch?v=dQw4w9WgXcQ gleich hier.");
+    expect(knoten.filter((n) => n.props.class === "md-video").length).toBe(1);
+    expect(knoten.filter((n) => n.type === "iframe")).toEqual([]);
+  });
+
+  it("der Kurzlink zählt genauso, andere Seiten bleiben normale Links", async () => {
+    const kurz = await bauen("https://youtu.be/dQw4w9WgXcQ");
+    expect(kurz.filter((n) => n.props.class === "md-video").length).toBe(1);
+    const andere = await bauen("https://example.org/watch?v=dQw4w9WgXcQ");
+    expect(andere.filter((n) => n.props.class === "md-video")).toEqual([]);
+    expect(andere.filter((n) => n.type === "a" && String(n.props.href).includes("example.org")).length).toBe(1);
+  });
+});

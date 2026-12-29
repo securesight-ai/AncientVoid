@@ -6,6 +6,36 @@ import { useSettingsFrame } from "./frame-context.ts";
 /** Sicherheit & Verbindung: Passkey-Status, Registrierung, Token-Anzeige, Projektzahl. */
 export function useSecuritySettings() {
   const settingsFrame = useSettingsFrame();
+  const [check, setCheck] = useState<import("@ancientvoid/contracts").PaketCheck | null>(null);
+  const [checkError, setCheckError] = useState(false);
+  const [modelle, setModelle] = useState<string[]>([]);
+  async function ladeModelle() {
+    setSaving(true);
+    try {
+      const ids = await settingsFrame.api.paketModelle();
+      setModelle(ids);
+      setCheckError(!ids.length);
+    } catch {
+      setCheckError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const [saving, setSaving] = useState(false);
+  async function toggleCheck(update: Partial<Pick<NonNullable<typeof check>, "enabled" | "stunde" | "quelle" | "modell">>) {
+    const previous = check;
+    if (check) setCheck({ ...check, ...update });
+    setSaving(true);
+    try {
+      setCheck(await settingsFrame.api.paketCheck(update));
+      setCheckError(false);
+    } catch {
+      setCheck(previous);
+      setCheckError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
   const [projectCount, setProjectCount] = useState<number | null>(null);
   // T2.5: null = unknown/loading, undefined = webauthn not configured on
   // this hub (501) — kept distinct from "false" (configured, not
@@ -16,6 +46,7 @@ export function useSecuritySettings() {
 
   useEffect(() => {
     let alive = true;
+    settingsFrame.api.paketCheck().then(value => alive && setCheck(value)).catch(() => alive && setCheckError(true));
     settingsFrame.api
       .projects()
       .then((res) => {
@@ -48,5 +79,5 @@ export function useSecuritySettings() {
     }
   };
 
-  return { projectCount, passkey, passkeyBusy, passkeyError, registerPasskey, hasToken: Boolean(settingsFrame.api.currentToken()) };
+  return { check, checkError, saving, modelle, ladeModelle, toggleCheck, projectCount, passkey, passkeyBusy, passkeyError, registerPasskey, hasToken: Boolean(settingsFrame.api.currentToken()) };
 }
