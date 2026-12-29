@@ -47,6 +47,19 @@ describe("Sitzungsregeln (EPIC-P114, ADR-0153)", () => {
     expect(sessionRulesText({ ...state(false, null), learning: { global: learning.global, project: learning.project, globalExists: true, projectExists: true } }, null)).not.toContain("Lernorte");
   });
 
+  it("bietet nach Programmieraufgaben ein Review an und nennt die Anleitung; im Chat steht beides in der Weisung (ADR-0190)", () => {
+    const review = "/hub/abschluss-review/SKILL.md";
+    const text = sessionRulesText({ ...state(false, null), review }, null);
+    expect(text).toMatch(/^\[AncientVoid\] Review: Hast du Programmcode geändert/);
+    expect(text).toContain(`lies zuerst \`${review}\``);
+    expect(sessionRulesText(state(false, null), null)).toBe("");
+    const chat = chatFaceText({ review });
+    expect(chat).toContain("direkt hinter „Folgefragen:“ als Vorschlag 1 „Prüf die Änderung noch einmal kritisch“");
+    expect(chat).toContain(`lies zuerst \`${review}\``);
+    expect(chat.startsWith(chatFaceText())).toBe(true);
+    expect(chatFaceText()).not.toContain("kritisch");
+  });
+
   it("bleibt mit längstem Pfad unter 2 KB", () => {
     expect(Buffer.byteLength(sessionRulesText(state(true, "x".repeat(200)), null))).toBeLessThan(2048);
   });
