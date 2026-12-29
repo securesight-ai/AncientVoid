@@ -1,7 +1,7 @@
 # ADR-0186 — Externe Messprogramme liefern versioniertes JSON, der Hub liest nur
 
-**Status:** vorgeschlagen — Auftrag am 29.12.2026 („setze alle 5 Punkte um“); die Annahme liegt beim
-Menschen · **Belege:** [P0065](../../sim/P0065-externe-messprogramme-wie-powermeter-haben.md) ·
+**Status:** angenommen (2026-12-29, Jan im Auftrag: „ADR-0186 auf angenommen setzen“) · **Belege:**
+[P0065](../../sim/P0065-externe-messprogramme-wie-powermeter-haben.md) ·
 **Ergänzt:** [ADR-0117](0117-host-monitoring.md) (Host-Metriken), [ADR-0023](0023-honest-metrics.md)
 (`null` ≠ 0), [ADR-0146](0146-feature-schichten-architektur.md) (Schichten) ·
 **Abgrenzung:** [EPIC-P44](../../epics/active/EPIC-P44-plugin-panels-themes.md) (Plugin-Panels, gesperrt)
