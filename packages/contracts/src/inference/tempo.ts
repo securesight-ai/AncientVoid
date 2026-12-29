@@ -240,6 +240,25 @@ export const InferenceStatus = z.union([
 ]);
 export type InferenceStatus = z.infer<typeof InferenceStatus>;
 
+/**
+ * EPIC-P131 (ADR-0184): die Bausteine der Pool-Tafel, die die Quelle selbst trägt — hier, weil
+ * `pool.ts` und `sonde.ts` auf diesem Modul aufbauen und es auf keinem von beiden (kein Zyklus).
+ */
+export const POOL_ZUSTÄNDE = ["verfügbar", "lädt", "aktiv", "wartet", "gesperrt"] as const;
+export type PoolZustand = (typeof POOL_ZUSTÄNDE)[number];
+export const POOL_GRÜNDE = ["ram_budget", "speicherdruck", "start_fehlgeschlagen", "unbekannt"] as const;
+export type PoolGrund = (typeof POOL_GRÜNDE)[number];
+
+/** Das optionale Feld an der Inferenz-Quelle (P118): Zustand und Speicher eines Pool-Modells, sonst abwesend. */
+export const InferencePoolFeld = z.object({
+  zustand: z.enum(POOL_ZUSTÄNDE),
+  grund: z.enum(POOL_GRÜNDE).nullable(),
+  seit: z.string().max(40).nullable(),
+  belegtGiB: z.number().nullable(),
+  planGiB: z.number().nullable(),
+});
+export type InferencePoolFeld = z.infer<typeof InferencePoolFeld>;
+
 /** Antwort von `GET /api/inference/snapshot?id=&fenster=` (K5: REST, gekappt). */
 export const InferenceSnapshot = z.object({
   id: z.string(),
@@ -261,6 +280,8 @@ export const InferenceSnapshot = z.object({
   /**最近 12 abgeschlossene Requests — mehr nicht (K5). */
   requests: z.array(InferenceRequestRow).max(12),
   hinweise: z.array(z.string()).max(8),
+  /** EPIC-P131: Zustand und Speicher eines Pool-Modells; bei anderen Quellen abwesend (P118 teilt das Feld). */
+  pool: InferencePoolFeld.optional(),
 });
 export type InferenceSnapshot = z.infer<typeof InferenceSnapshot>;
 
@@ -275,6 +296,8 @@ export const InferenceSourceEntry = z.object({
   features: InferenceFeatures,
   /** Decode-/Prefill-Token pro Sekunde für die Auswahlliste. */
   kurz: z.object({ decodeTokS: z.number().nullable(), prefillTokS: z.number().nullable() }),
+  /** EPIC-P131: Zustand und Speicher eines Pool-Modells; bei anderen Quellen abwesend. */
+  pool: InferencePoolFeld.optional(),
 });
 export type InferenceSourceEntry = z.infer<typeof InferenceSourceEntry>;
 
