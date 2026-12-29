@@ -20989,6 +20989,156 @@
       "key": "chat.effort_hint",
       "de": "Gilt ab dem nächsten Antwortzug dieses Gesprächs.",
       "en": "Applies from the next answer of this conversation."
+    },
+    {
+      "key": "project-memory.title",
+      "de": "Projektgedächtnis",
+      "en": "Project memory"
+    },
+    {
+      "key": "project-memory.open",
+      "de": "Projektgedächtnis öffnen",
+      "en": "Open project memory"
+    },
+    {
+      "key": "project-memory.decisions",
+      "de": "{n} Entscheidungen",
+      "en": "{n} decisions"
+    },
+    {
+      "key": "project-memory.checked",
+      "de": "{n} geprüft",
+      "en": "{n} checked"
+    },
+    {
+      "key": "project-memory.status_age",
+      "de": "Stand {age}",
+      "en": "Status {age}"
+    },
+    {
+      "key": "project-memory.status_none",
+      "de": "kein Stand",
+      "en": "no status"
+    },
+    {
+      "key": "project-memory.age_now",
+      "de": "gerade eben",
+      "en": "just now"
+    },
+    {
+      "key": "project-memory.age_min",
+      "de": "vor {n} min",
+      "en": "{n} min ago"
+    },
+    {
+      "key": "project-memory.age_h",
+      "de": "vor {n} h",
+      "en": "{n} h ago"
+    },
+    {
+      "key": "project-memory.age_d",
+      "de": "vor {n} d",
+      "en": "{n} d ago"
+    },
+    {
+      "key": "project-memory.where",
+      "de": "Wo stehen wir",
+      "en": "Where we are"
+    },
+    {
+      "key": "project-memory.tested",
+      "de": "Was wurde geprüft",
+      "en": "What was tested"
+    },
+    {
+      "key": "project-memory.decided",
+      "de": "Was ist entschieden",
+      "en": "What is decided"
+    },
+    {
+      "key": "project-memory.howto",
+      "de": "Wie machen wir es wieder",
+      "en": "How we do it again"
+    },
+    {
+      "key": "project-memory.gaps",
+      "de": "Lücken",
+      "en": "Gaps"
+    },
+    {
+      "key": "project-memory.gap_attempt_without_result",
+      "de": "{ref}: Versuch ohne Ergebnis oder Beleg",
+      "en": "{ref}: attempt without result or evidence"
+    },
+    {
+      "key": "project-memory.gap_open_without_attempt",
+      "de": "{ref}: offen, noch kein Versuch",
+      "en": "{ref}: open, no attempt yet"
+    },
+    {
+      "key": "project-memory.gap_index_stale",
+      "de": "Der Index ist älter als die neueste Akte.",
+      "en": "The index is older than the newest record."
+    },
+    {
+      "key": "project-memory.gap_status_stale",
+      "de": "Der Stand ist älter als die neueste Akte oder Entscheidung.",
+      "en": "The status is older than the newest record or decision."
+    },
+    {
+      "key": "project-memory.gap_no_status",
+      "de": "Es gibt noch keinen Stand.",
+      "en": "There is no status yet."
+    },
+    {
+      "key": "project-memory.in_repo",
+      "de": "im Repo",
+      "en": "in the repo"
+    },
+    {
+      "key": "project-memory.managed",
+      "de": "auf diesem Rechner, außerhalb des Repos",
+      "en": "on this machine, outside the repo"
+    },
+    {
+      "key": "project-memory.attempts",
+      "de": "{checked} von {n} Versuchen geprüft",
+      "en": "{checked} of {n} attempts checked"
+    },
+    {
+      "key": "project-memory.empty",
+      "de": "Noch nichts festgehalten.",
+      "en": "Nothing recorded yet."
+    },
+    {
+      "key": "project-memory.skills_none",
+      "de": "Keine Anleitungen im Projekt.",
+      "en": "No skills in the project."
+    },
+    {
+      "key": "project-memory.show_line",
+      "de": "Zeile auf der Projektkarte zeigen",
+      "en": "Show line on the project card"
+    },
+    {
+      "key": "project-memory.unreachable",
+      "de": "Projektgedächtnis nicht erreichbar.",
+      "en": "Project memory unreachable."
+    },
+    {
+      "key": "project-memory.read_at",
+      "de": "gelesen {at}",
+      "en": "read {at}"
+    },
+    {
+      "key": "project-memory.truncated",
+      "de": "Gekürzt: der Stand ist länger als eine Seite.",
+      "en": "Truncated: the status is longer than one page."
+    },
+    {
+      "key": "project-memory.decisions_one",
+      "de": "1 Entscheidung",
+      "en": "1 decision"
     }
   ]
 }

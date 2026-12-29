@@ -10,6 +10,7 @@ import { policyHook } from "./policy.ts";
 import { deriveWiring } from "./app-wiring.ts";
 import { registerCoreRoutes } from "./app-routes-core.ts";
 import { registerFeatureRoutes } from "./app-routes-features.ts";
+import { wireProjectMemory } from "./project-memory.ts";
 import { registerStatic } from "./app-static.ts";
 import { registerCompression } from "./app-compression.ts";
 
@@ -112,6 +113,8 @@ export async function createHubApp(input: HubAppDeps): Promise<FastifyInstance> 
   const w = await deriveWiring(app, deps);
   registerCoreRoutes(app, deps, w);
   registerFeatureRoutes(app, deps, w);
+  // EPIC-P132: Projektgedächtnis — nur lesen, nur unter den Projekt-Wurzeln.
+  wireProjectMemory((msg, fields) => app.log.warn(fields, msg)).registerRoutes(app, { projectRoots: w.projectRoots, isProjectPathAllowed: w.isProjectPathAllowed });
   await registerStatic(app, deps);
   return app;
 }
