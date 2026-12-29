@@ -239,7 +239,7 @@ function videoTarget(href: string): string | null {
     const url = new URL(href);
     const host = url.hostname.replace(/^www\./, "");
     if (host === "youtu.be") return /^\/[\w-]{6,}$/.test(url.pathname) ? url.pathname.slice(1) : null;
-    if (host !== "youtube.com" && host !== "youtube-nocookie.com") return null;
+    if (host !== "youtube.com" && host !== "youtube-nocookie.com" && !host.endsWith(".youtube.com")) return null;
     const param = url.searchParams.get("v");
     if (param && /^[\w-]{6,}$/.test(param)) return param;
     const kurz = /^\/(shorts|embed|live)\/([\w-]{6,})/.exec(url.pathname);

@@ -39,6 +39,26 @@ describe("Vorlesen ohne Sprachdienst am Hub", () => {
     expect(events).toContain("playing");
   });
 
+  it("hält durch, wenn die Hauptstimme sich gar nicht meldet", async () => {
+    (globalThis as { speechSynthesis?: unknown }).speechSynthesis = synth;
+    const taub: ChatReadAloudPort = {
+      async status() {
+        throw new Error("Netz weg");
+      },
+      speak(_text, onEvent): ChatReadHandle {
+        onEvent({ state: "error", reason: "unavailable" });
+        return { stop: () => undefined };
+      },
+    };
+    const read = withDeviceVoice(taub, createBrowserVoicePort());
+    expect((await read.status()).available).toBe(true);
+    const Ereignisse: string[] = [];
+    read.speak("Guten Morgen.", (ereignis) => Ereignisse.push(ereignis.state));
+    await Promise.resolve();
+    expect(spoken).toContain("Guten Morgen.");
+    expect(Ereignisse).toContain("playing");
+  });
+
   it("sagt ehrlich, wenn das Gerät keine Stimme hat", async () => {
     const read = withDeviceVoice(noVoice, createBrowserVoicePort());
     const status = await read.status();

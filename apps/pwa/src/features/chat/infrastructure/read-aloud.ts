@@ -98,16 +98,27 @@ export function createChatReadAloudPort(deps: { http: Http }): ChatReadAloudPort
  * der Rechner selbst. Die Fläche merkt sich, was die letzte Auskunft gesagt hat, und schaltet
  * erst um, wenn die gewählte Stimme wirklich versagt.
  */
+type SprachStand = Awaited<ReturnType<ChatReadAloudPort["status"]>>;
+const OHNE_STIMME: SprachStand = { available: false, reason: "unavailable" };
+
 export function withDeviceVoice(primary: ChatReadAloudPort, fallback: ChatReadAloudPort): ChatReadAloudPort {
   let useDevice = false;
   return {
     async status() {
-      const hub = await primary.status();
+      let hub: SprachStand;
+      try {
+        hub = await primary.status();
+      } catch {
+        // Die Hauptstimme meldet sich nicht: das Gerat bekommt die Chance, statt den Knopf zu sperren.
+        const gerat = await fallback.status().catch(() => OHNE_STIMME);
+        useDevice = gerat.available;
+        return gerat;
+      }
       if (hub.available) {
         useDevice = false;
         return hub;
       }
-      const device = await fallback.status();
+      const device = await fallback.status().catch(() => OHNE_STIMME);
       useDevice = device.available;
       return device;
     },

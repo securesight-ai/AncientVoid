@@ -130,12 +130,19 @@ function Answer({
       {sources.length > 0 && (
         <div class="chat-sources">
           <span class="chat-sources-label">{tChat("chat.sources")}</span>
-          {sources.map((source) => (
-            <a class="chat-source" href={source.url} target="_blank" rel="noopener noreferrer" title={source.host}>
-              <ChatIcon name="globe" />
-              <span>{source.label}</span>
-            </a>
-          ))}
+          {sources.map((source) =>
+            /^https?:\/\//i.test(source.url) ? (
+              <a class="chat-source" href={source.url} target="_blank" rel="noopener noreferrer nofollow" title={source.host}>
+                <ChatIcon name="globe" />
+                <span>{source.label}</span>
+              </a>
+            ) : (
+              <span class="chat-source" title={source.host}>
+                <ChatIcon name="globe" />
+                <span>{source.label}</span>
+              </span>
+            ),
+          )}
         </div>
       )}
       {why.summary.length > 0 || why.facts.length > 0 || why.technical.length > 0 ? (
