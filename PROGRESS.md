@@ -9,13 +9,11 @@ Bericht zu offenen Punkten in P118 und P122: `docs/bericht-p118-p122-offene-punk
 ## Externe Messquellen und powermeter (29.12.2026, `sim/P0065`, ADR-0186 angenommen)
 
 `hostMetrics.externalSources` liest `ancientvoid.messwerte/1` von fremden Programmen; Brücke für powermeter in
-`scripts/messquellen/`. Werte zählen in keiner Summe. Gemergt mit #2034 (`51de5ff81`). Live: hivemind
-(silenttz-server) und evo (evox2) zeigen je vier `ext:powermeter:*`-Punkte mit Verlauf, `power:components` bleibt
-ohne sie. omarchy ausstehend: Der Release-Checkout ist durch den uncommitteten AncientStudio-Patch schmutzig,
-`rollout.sh` bricht in der Vorprüfung; der `externalSources`-Eintrag steht dort schon, er wirkt mit dem nächsten
-regulären Rollout. bmax hat keinen Hub und die Brücke liest nur lokal — Vorschlag (ssh-Transport nach dem Muster
-`sshProbe`) liegt beim Menschen. CPU-Leistung fehlt auf hivemind und evo (RAPL nur für root, udev-Regel offen).
-Was aus tokdeck kommt: `docs/2026-12-29_tokdeck-uebernahme.md`, wartet auf EPIC-P131.
+`scripts/messquellen/`. Werte zählen in keiner Summe. Gemergt mit #2034. Live auf allen drei Hubs (omarchy
+`99c470b8c` = main `8fc082bb1` + lokaler Studio-Commit; hivemind und evo `8fc082bb1`): je vier `ext:powermeter:*`-Punkte
+mit Verlauf, `power:components` ohne sie, keine Fehler im Journal. bmax hat keinen Hub und die Brücke liest nur lokal —
+Vorschlag (ssh-Transport nach dem Muster `sshProbe`) liegt beim Menschen. CPU-Leistung fehlt auf hivemind und evo
+(RAPL nur für root, udev-Regel offen). Was aus tokdeck kommt: `docs/2026-12-29_tokdeck-uebernahme.md`, wartet auf EPIC-P131.
 
 ## Benachrichtigungen und Wächter (29.12.2026, sim/P0062, sim/P0064, BUG-0513)
 

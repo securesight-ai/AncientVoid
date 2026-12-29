@@ -57,3 +57,12 @@ versioniertes JSON eines fremden Programms liest; Vertrag der Lese-API und Seite
   - **Result:** hivemind: 4 Punkte (nvidia 54,9 W, Wh heute 287,3, Kosten 0,086 EUR, Preis 29,87 ct/kWh), `power:components` 106,9 W = amdgpu 52,2 + nvidia 54,7, ohne den externen Wert. evo: 4 Punkte (amd 8,7 W), `power:components` 8,76 W = amdgpu. Kein Fehler seit dem Start; Brücke im PATH der Unit 92 ms bzw. 86 ms. omarchy nicht ausgerollt: Release-Checkout durch den uncommitteten AncientStudio-Patch schmutzig (`checkoutDirty: true`), `rollout.sh` bricht in der Vorprüfung (Exit 3)
   - **Decision:** adopted für hivemind und evo; omarchy offen (wartet auf sauberen Release-Checkout)
   - **Evidence:** Kopie von `~/.local/share/ancientvoid/hostmetrics.db` je Hub (Tabellen `keys`, `minutes`), `journalctl --user -u ancientvoid-hub` seit dem Start, `rollout/2026-12-29-sammel/rollout.sh --trocken` (Exit 3)
+
+- V5 2026-12-29
+  - **Context:** Rollout `rollout/2026-12-29-flotte/rollout.sh` (nicht dieses Agenten): omarchy auf main `8fc082bb1` plus lokalem Studio-Commit (`99c470b8c`), hivemind und evo folgen nach ADR-0188 auf `8fc082bb1`
+  - **Change:** keine; Abnahme auf allen drei Hubs nach dem Nachzug
+  - **Why:** omarchy war in V4 offen; Nachweis, dass der Eintrag aus der omarchy-`hub.config.json` mit dem neuen Code wirkt
+  - **Expected (before the test):** auf omarchy vier `ext:powermeter:*`-Punkte in der Verlaufs-DB, `power:components` ohne sie; auf hivemind und evo die Punkte weiterhin nach dem Neustart
+  - **Result:** omarchy: 4 Punkte (cpu 78,9 W, Wh heute 553,9, Kosten 0,165 EUR, Preis 29,87 ct/kWh), `power:components` 119–142 W bei amdgpu 40–52 W, ohne den externen Wert. hivemind: nvidia 55,1 W, `power:components` 93–109 W = amdgpu + nvidia. evo: amd 33,1 W, `power:components` 33,1–34,1 W = amdgpu. Je 12 Minuten Verlauf seit 22:14 bzw. 22:16, kein Fehlereintrag. `/api/hostmetrics` jetzt auch auf loopback 401 — Abnahme über DB-Kopie
+  - **Decision:** adopted; omarchy geschlossen
+  - **Evidence:** Kopie von `hostmetrics.db` je Hub, `journalctl --user -u ancientvoid-hub -p err` seit dem Start, `/api/health` (omarchy `consistent: true`, `checkoutDirty: false`), `~/AGENTS.md` Abschnitt „Flotte mitziehen und lokaler Commit“
