@@ -545,6 +545,7 @@ POST /api/sessions/:id/evaluation
 POST /api/sessions/:id/files/feedback/preview
 POST /api/sessions/:id/files/feedback/send
 POST /api/sessions/:id/focus
+POST /api/sessions/:id/followups
 POST /api/sessions/:id/forge/feedback
 POST /api/sessions/:id/forge/feedback/preview
 POST /api/sessions/:id/forge/link

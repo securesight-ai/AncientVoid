@@ -43,6 +43,8 @@ export interface ChatThreadProps {
   loading: boolean;
   sources: ChatSource[];
   followUps: ChatFollowUpId[];
+  /** Weiterfragen aus der Zusatzanfrage des Hubs (Plan Schritt 9) — nur bei Lücke gefüllt. */
+  zusatz?: readonly string[];
   canInterrupt: boolean;
   /** Die belegte Herkunft der letzten Antwort — leere Liste heißt: nichts zu belegen. */
   why: Provenance;
@@ -86,6 +88,7 @@ function Answer({
   answer,
   sources,
   followUps,
+  zusatz,
   why,
   onFollowUp,
   onSources,
@@ -100,6 +103,7 @@ function Answer({
   answer: ChatAnswer;
   sources: ChatSource[];
   followUps: ChatFollowUpId[];
+  zusatz?: readonly string[];
   why: Provenance;
   onFollowUp(prompt: string): void;
   onSources(): void;
@@ -198,7 +202,7 @@ function Answer({
           ) : null}
         </details>
       ) : null}
-      {(answer.suggestions.length > 0 || followUps.length > 0) && (
+      {(answer.suggestions.length > 0 || (zusatz?.length ?? 0) > 0 || followUps.length > 0) && (
         <div class="chat-followups" role="group" aria-label={tChat("chat.followups_label")}>
           <span class="chat-followups-label">{tChat("chat.followups_label")}</span>
           {/* Die eigenen Vorschläge des Modells passen zum Gesagten; die festen Knöpfe sind der
@@ -210,14 +214,19 @@ function Answer({
                 <span class="chat-followup-pfeil" aria-hidden="true" />
               </button>
             ))}
-            {answer.suggestions.length === 0
-              ? followUps.map((id) => (
+            {answer.suggestions.length > 0 || (zusatz?.length ?? 0) > 0
+              ? (zusatz ?? []).map((frage) => (
+                  <button class="chat-followup" type="button" onClick={() => onFollowUp(frage)} key={frage}>
+                    <span class="chat-followup-text">{frage}</span>
+                    <span class="chat-followup-pfeil" aria-hidden="true" />
+                  </button>
+                ))
+              : followUps.map((id) => (
                   <button class="chat-followup" type="button" onClick={() => onFollowUp(tChatDynamic(`chat.fu_${id}`))} key={id}>
                     <span class="chat-followup-text">{tChatDynamic(`chat.fu_${id}`)}</span>
                     <span class="chat-followup-pfeil" aria-hidden="true" />
                   </button>
-                ))
-              : null}
+                ))}
           </span>
         </div>
       )}
@@ -226,7 +235,7 @@ function Answer({
 }
 
 export function ChatThread(props: ChatThreadProps) {
-  const { entries, pending, live, status, zusammenfassung, busy, loading, sources, followUps, canInterrupt, why } = props;
+  const { entries, pending, live, status, zusammenfassung, busy, loading, sources, followUps, zusatz, canInterrupt, why } = props;
   let lastAnswer = -1;
   for (let i = 0; i < entries.length; i += 1) if (entries[i]?.kind === "answer") lastAnswer = i;
   return (
@@ -250,6 +259,7 @@ export function ChatThread(props: ChatThreadProps) {
             answer={entry}
             sources={index === lastAnswer ? sources : []}
             followUps={index === lastAnswer ? followUps : []}
+            zusatz={index === lastAnswer ? zusatz : undefined}
             why={index === lastAnswer ? why : NO_PROVENANCE}
             onFollowUp={props.onFollowUp}
             onSources={props.onSources}

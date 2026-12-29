@@ -1,4 +1,4 @@
-import type { ChatQuellen } from "@ancientvoid/contracts";
+import type { ChatFolgefragen, ChatQuellen } from "@ancientvoid/contracts";
 import type { ComponentChildren } from "preact";
 import type { ApprovalRequest } from "@ancientvoid/contracts";
 import type { ChatHeadState } from "../domain/head.ts";
@@ -96,6 +96,8 @@ export interface ChatFrame {
   files: ChatFilesPort;
   /** Quellen einer Antwort (Plan Punkt 3) — das Fenster zwischen Frage und Antwort. */
   quellen: (sitzungsId: string, von: number, bis: number) => Promise<ChatQuellen>;
+  /** Zusatzanfrage bei fehlenden Weiterfragen (Plan Schritt 9) — der Hub entscheidet über eine je Antwort. */
+  folgefragen: (sitzungsId: string) => Promise<ChatFolgefragen>;
   /** Die Großansicht der App — dieselbe wie für Anhänge. */
   renderLightbox: ChatLightboxPort;
   head: ChatHeadPort;

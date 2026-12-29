@@ -1,5 +1,5 @@
 import type { ComponentChildren, RefObject } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useChatFrame } from "../application/frame-context.ts";
 import { CHAT_STYLE_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
@@ -11,6 +11,7 @@ import { useChatAttachments } from "../application/use-chat-attachments.ts";
 import { useChatCompactions } from "../application/use-chat-compactions.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import { useQuellen } from "../application/use-quellen.ts";
+import { useZusatzFolgefragen } from "../application/use-folgefragen.ts";
 import { useBildfaehigkeit } from "../application/use-bildfaehigkeit.ts";
 import { bildAnerlaubt, blindenHinweisZeigen } from "../domain/bildfaehigkeit.ts";
 import { shownAt } from "./moment.ts";
@@ -109,7 +110,6 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   };
 
   // Quellen einer Antwort (Plan Punkt 3): die Abfrage läuft erst, wenn die Schublade öffnet.
-  const quellstand = useQuellen(sheet === "sources", state.sessionId ?? null, state.entries, ports.quellen);
   // Bildfähigkeit je Modell (Engine-Meldung, PR #2047): ein blindes Modell bekommt kein Bild angeboten.
   const bildmeldung = useBildfaehigkeit(ports.faehigkeiten, runtimeModel);
   const blind = blindenHinweisZeigen(bildmeldung, runtimeModel);
@@ -123,6 +123,16 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const canVideo = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
+
+  const holeFolgefragen = useCallback(() => (state.sessionId ? ports.folgefragen(state.sessionId).then((meld) => meld.folgefragen) : Promise.resolve([] as string[])), [ports.folgefragen, state.sessionId]);
+  const quellstand = useQuellen(sheet === "sources", state.sessionId ?? null, state.entries, ports.quellen);
+  const zusatzFolgefragen = useZusatzFolgefragen(
+  state.sessionId ?? null,
+  !isBusy(state.status),
+  ready !== null && ready.followUps.length === 0,
+  String(state.entries.length),
+  holeFolgefragen,
+);
   /** Die zuletzt gestellte Frage — „Erklär es genauer" direkt danach wäre kein Fortschritt. */
   const letzteFrage = [...state.entries].reverse().find((entry) => entry.kind === "question")?.text ?? "";
   const openSession = state.sessionId;
@@ -257,6 +267,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             loading={state.loading}
             sources={ready?.sources ?? []}
             followUps={ready === null ? [] : ohneWiederholung(ready.followUps, letzteFrage, tChat("chat.fu_deeper"))}
+            zusatz={zusatzFolgefragen}
             canInterrupt={
               state.profile?.enabled === true &&
               state.profile.capabilities.interrupt
