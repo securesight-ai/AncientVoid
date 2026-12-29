@@ -63,3 +63,28 @@ export function diensteGefiltert(hosts: readonly NetzDiensteHost[], filter: Dien
 export function plattenStufe(usedPercent: number): "ok" | "warn" | "crit" {
   return usedPercent >= 90 ? "crit" : usedPercent >= 80 ? "warn" : "ok";
 }
+
+/** Die Ampel, wie die Seite sie zeigt: Ohne Alarm ist ein Host erst „in Ordnung“, wenn er auch gemessen wurde (ADR-0023). */
+export type HostStufe = NetzStateHost["level"] | "unbekannt";
+
+export function hostStufe(host: NetzStateHost): HostStufe {
+  const ungemessen = host.disks.length === 0 && host.swapUsedPercent === null && host.backups.length === 0;
+  return host.level === "ok" && (host.error !== null || ungemessen) ? "unbekannt" : host.level;
+}
+
+/**
+ * Gemeldete Werte kommen auch von anderen Rechnern: eine Zeile, ohne Steuerzeichen, gekürzt — so kann ein
+ * Unit-Name oder eine Fehlermeldung im Auftrag keinen eigenen Absatz mit Anweisungen aufmachen.
+ */
+export function gemeldet(wert: string): string {
+  return wert.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ").trim().slice(0, 200);
+}
+
+/**
+ * Der Auftrag neben dem, was schon ungesendet im Formular steht: eigener Text bleibt, ein früherer
+ * Analyse-Auftrag (erkennbar an `kopf`) wird ersetzt statt gestapelt.
+ */
+export function mitAuftrag(bisher: string, auftrag: string, kopf: string): string {
+  const eigen = bisher.split(kopf)[0]!.trim();
+  return eigen === "" ? auftrag : `${eigen}\n\n${auftrag}`;
+}

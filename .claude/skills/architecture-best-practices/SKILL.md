@@ -30,7 +30,7 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
 - ❌ Hard-coded Session-/Event-Limits außerhalb der Contracts-Konstanten
   (`MAX_EVENT_PAYLOAD_BYTES` etc.).
 - ✅ Struktur nach [ADR-0146](../../../docs/adr/0146-feature-schichten-architektur.md)
-  und Zielstruktur [EPIC-P112](../../../epics/EPIC-P112-architektur-note-1.md) §3.4:
+  und Zielstruktur [EPIC-P112](../../../epics/done/EPIC-P112-architektur-note-1.md) §3.4:
   Code nach Feature in
   `apps/hub|pwa/src/features/<f>/{domain,application,infrastructure,presentation}/`;
   Hub oben nur `main.ts`/`index.ts`/`composition/`/`features/`/`shared/`;
@@ -101,7 +101,7 @@ Zwischen Features keine Importe. Frontend: Routen + Callbacks aus `app/`.
 Backend: Port beim Verbraucher, Bindung in `composition/<f>.ts`.
 `create<F>Feature(deps)` — ein Parameter, Pflichtfelder; keine
 Nachinjektion. Messlatte N1–N26 und Note 1:
-[`EPIC-P112`](../../../epics/EPIC-P112-architektur-note-1.md).
+[`EPIC-P112`](../../../epics/done/EPIC-P112-architektur-note-1.md).
 Erklärung: [`docs/architecture.md`](../../../docs/architecture.md).
 
 ### Modultiefe — wann eine Naht ihren Platz verdient

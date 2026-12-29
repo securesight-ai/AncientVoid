@@ -1,12 +1,25 @@
 # Stand
 
+## Sessions-Übersicht: fehlender Eintrag und Alt+Super (29.12.2026, `sim/P0045`)
+
+Der Eintrag „Sessions“ fehlte am PC, weil er in der gespeicherten Seitenleiste ausgeblendet war; kein
+Codefehler. Gespeicherte Stände holen ihn jetzt einmal unter „Start“ zurück (V2). Neu: Alt+Super kurz antippen öffnet die Übersicht
+(Unit- und Browser-Test). Offen: an echter Tastatur unter Hyprland prüfen, danach ausrollen. Netz: die
+nächtliche Beobachtung steht pausiert unter „Automationen“, `netz.sollDatei` ist am Live-Hub nicht gesetzt.
+
+## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
+
+Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
+Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
+grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
+
 ## Live-Stand (29.12.2026, 01:01)
 
 Der Live-Hub läuft auf `e998acfbd` (System-Seite, Terminal-Nachladen, Harness-Versionen, EPIC-P95 mit GLM-Kontingent
 und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollout:
 `kiosk-release.EzpXWt/rollout/2026-12-29-kontingent`. Der erste Start hing wieder vor `listening` (BUG-0487, neu
 geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
-Netz-Daten der Peers in der Oberfläche, Netz-Umbau mit „Fehler analysieren“-Modal.
+Netz-Daten der Peers in der Oberfläche.
 
 ## EPIC-P131 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, PR #1996)
 
@@ -31,6 +44,35 @@ Evo läuft mit dem Fix: 8 von 8 `bash`, pi führt `bash` und `read` aus. Der Zug
 neu geprüft. Offen: Die Brücke auf dem Hub-Rechner steht noch auf dem 26.12.2026 —
 `bash scripts/evo/install.sh` holt sie auf main. Die zwei betroffenen Sessions neu starten statt
 fortsetzen: Ihre Historie enthält die Fehlaufrufe.
+## Chat-Fläche: fünf Nutzerwünsche (28.12.2026, `sim/P0044`, ADR-0179)
+
+Fünf Punkte aus der Rückmeldung zur Chat-Fläche, jeweils im Browser geprüft (1280x720 und 390x844):
+
+1. **Einstellungen immer sichtbar** — die Schubladen lagen im Gespraechsstrom und verschwanden
+   beim Lesen. `ChatFrame.tsx` rahmt die Flaeche: Verlauf links, Einstellungen rechts als eigenes
+   Feld. Nachweis: Gespraech bis 14.565 px gescrollt, Dialog oeffnet sich vollstaendig im
+   Sichtbaren und ist erreichbar.
+2. **Mitlaufende Antwort** — der Hub schickt Teiltexte seit ADR-0083, der Chat hat sie nie
+   angenommen. `tail.ts` gibt sie weiter, `domain/live-text.ts` fuellt sie zur Blase. Nachweis:
+   0 → 132 → 1897 Zeichen in zwelf Sekunden, Uebergabe ohne Doppelung.
+3. **Folgefragen vom Modell** — ADR-0179: die Alltagsweisung setzt eine Zeile
+   `Folgefragen: … | … | …`, `domain/followup-line.ts` macht Knöpfe daraus, feste Aktionen bleiben
+   der Ausweich.
+4. **Verlauf als Leiste** — auf dem Desktop standardmäßig offen und einklappbar, auf dem Handy zu
+   und als Ebene oeffnbar.
+5. **Ehrlicher Status** — „Ich pruefe etwas“ erschien ohne Pruefung; jetzt „Ich schreibe eine
+   Antwort“, „Ich pruefe etwas“ nur bei Werkzeugereignissen, und waehrend die Antwort waechst steht
+   kein Statustext.
+
+Nebenbefund und behoben (`sim/P0044`):
+
+**Mikrofon im Chat (`sim/P0043`):** der Chat hatte eine eigene Aufnahme und fragte nur den Hub —
+dieser Hub hat keine lokale Erkennung, also begann nie eine Aufnahme (24 Stunden Protokoll: kein
+einziger Erkennungs-Aufruf vom Chat). Jetzt hört der Chat über dieselbe Stelle wie das Diktat
+der Arbeitsfläche: Quelle, Wahl und Gründe sind eins, die eigene Aufnahme ist weg. Nachweis im
+Browser: eine Erkennungs-Instanz des Browsers entsteht, Sprache gesetzt, ehrlicher Hinweis statt
+Stillschweigen; Tests `speech-port.test.ts` (3) und `speech-probe.test.ts` (4). ausgelagerte Antworten (K5) wurden nur beim Verbinden
+nachgeladen, live eingetroffene blieben angeschnitten stehen (260 von 4117 Zeichen).
 
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 

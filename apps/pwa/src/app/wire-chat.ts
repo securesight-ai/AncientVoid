@@ -26,6 +26,7 @@ import {
   type ChatFeature,
 } from "../features/chat/index.ts";
 import type { ChatApprovalRenderPort } from "../features/chat/application/frame.ts";
+import type { ChatDictationPort } from "../features/chat/application/ports.ts";
 import { appHttp } from "../shared/session/http.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
 import { wireChatVoice } from "./wire-chat-voice.ts";
@@ -58,9 +59,9 @@ function showSession(sessionId: string): void {
   location.hash = `#/chat/${sessionId}`;
 }
 
-export function wireChatFeature(approvals: ChatApprovalRenderPort): ChatFeature {
+export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: ChatDictationPort): ChatFeature {
   const profile = createChatProfileClient(appHttp);
-  const voice = wireChatVoice(appHttp);
+  const voice = wireChatVoice(appHttp, dictation);
   return createChatFeature({
     profile,
     draft: createDraftStore(),

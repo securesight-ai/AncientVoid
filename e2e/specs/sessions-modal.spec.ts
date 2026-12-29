@@ -107,6 +107,22 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Beta");
   });
 
+  test("Alt+Super kurz antippen öffnet die Übersicht, eine dritte Taste nicht", async ({ app, hub }) => {
+    await make(hub, "Aufgabe Alpha");
+    await app.keyboard.down("Alt");
+    await app.keyboard.down("Meta");
+    await app.keyboard.press("KeyF");
+    await app.keyboard.up("Meta");
+    await app.keyboard.up("Alt");
+    await expect(modal(app)).toHaveCount(0);
+    await app.keyboard.down("Alt");
+    await app.keyboard.down("Meta");
+    await app.keyboard.up("Meta");
+    await app.keyboard.up("Alt");
+    await expect(modal(app)).toBeVisible();
+    await app.screenshot({ path: test.info().outputPath("modal-alt-super.png") });
+  });
+
   test("Karte: Git-Kürzel in einer Zeile; beim Überfahren hebt sie sich mit Glühen ab (BUG-0510)", async ({ app, hub }) => {
     projectGit(hub.alpha, "remote", "add", "origin", "https://github.com/example/alpha.git");
     await make(hub, "Aufgabe Alpha");

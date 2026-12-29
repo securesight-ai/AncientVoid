@@ -7,7 +7,7 @@ description: Setup-Hilfe für ./setup.sh, Provider zuerst, Exit-Code-Diagnose.
 
 Querschnitts-Regeln: [`AGENTS.md`](../../../AGENTS.md) · Wizard:
 [`setup.sh`](../../../setup.sh) (Repo-Wurzel) · Epic:
-[`epics/EPIC-P53-projektdoku-setup-wizard.md`](../../../epics/EPIC-P53-projektdoku-setup-wizard.md)
+[`epics/done/EPIC-P53-projektdoku-setup-wizard.md`](../../../epics/done/EPIC-P53-projektdoku-setup-wizard.md)
 · manuelle Route: [`docs/onboarding.md`](../../../docs/onboarding.md)
 
 ## Zweck

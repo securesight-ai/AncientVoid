@@ -27,7 +27,7 @@ export function QuotaMeter({ fact, now }: { fact: ProviderFact; now: number }) {
   if (!(until > now)) return null;
   return (
     <div class="quota-meter" data-testid="quota-meter" data-state={fact.state}>
-      <div class="quota-bar" role="presentation"><span style={{ width: `${Math.min(100, percent)}%` }} /></div>
+      <div class="quota-bar" role="presentation"><span style={`width: ${Math.min(100, percent)}%`} /></div>
       <div class="quota-meter-text dim">
         <span data-testid="quota-rest">{tStatus("status.quota_rest", { percent: Math.max(0, 100 - percent) })}</span>
         <span data-testid="quota-reset">{tStatus("status.quota_reset", { when: resetStamp(fact.until), in: resetIn(until, now) })}</span>
