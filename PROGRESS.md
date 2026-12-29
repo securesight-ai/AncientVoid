@@ -1,9 +1,9 @@
 # Stand
 
-## Session und Paketprüfung (29.12.2026, sim/P0042)
+## Session und Paketprüfung (29.12.2026, sim/P0043)
 
 Die Glocke bündelt gleiche Fehler und Warnungen je Host und Sitzung und zeigt den Lesestand vor dem Öffnen.
-Filter Alle und Neu sowie zwei Stunden Ruhe für identische In-App-Hinweise lokal geprüft (P0042 V7–V8).
+Filter Alle und Neu sowie zwei Stunden Ruhe für identische In-App-Hinweise lokal geprüft (P0043 V7–V8).
 
 Die Chat-Karte für neue API-Zugänge ist lokal für die eigene Sitzung getestet (ADR-0179).
 Die Paketprüfung ist ab Werk aus. Im aktiven Traumzyklus sind Stunde, Prüfquelle und optionales
@@ -14,6 +14,17 @@ und an der Chatsteuerung bleiben erhalten.
 Offen bleiben Rollout und Live-Abnahme. Der laufende Hub weist den Vorschlag noch mit 403 ab.
 Live-Abgleich über hub-lesen erfolgreich. Von 29 Fehlern betreffen 23 den Fetch von origin/main bei voidz.
 Je zwei Meldungen betreffen Netz, Kontingent und Adapter. github-issues und paket-modell fehlen.
+
+## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
+
+Muse Glimmer schrieb den Werkzeugnamen mit Namensraum (`bash.bash`, je nach Prompt 8 von 8), pi kannte
+ihn nicht, und jede Session stoppte am ersten Aufruf. Der Pool löst den Namen jetzt an der
+Werkzeugliste der Anfrage auf und schreibt `evo rename` ins Journal (Issue #1989). Der Pool auf dem
+Evo läuft mit dem Fix: 8 von 8 `bash`, pi führt `bash` und `read` aus. Der Zugang `evo` stand am
+29.12.2026 wieder (`av-zugang check evo` OK, 00:31 Uhr); `evo-securesight` und `evo-qwen` sind nicht
+neu geprüft. Offen: Die Brücke auf dem Hub-Rechner steht noch auf dem 26.12.2026 —
+`bash scripts/evo/install.sh` holt sie auf main. Die zwei betroffenen Sessions neu starten statt
+fortsetzen: Ihre Historie enthält die Fehlaufrufe.
 
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 
@@ -37,7 +48,8 @@ echten Programm (PR #1973). Netz zeigt Platten- und Swap-Werte der Peers aus der
 evox2 und silenttz-server laufen noch auf 58b43d75 ohne `/api/netz/abzug`, ihr Update steht aus.
 EPIC-P95 abgeschlossen für claude/codex und lokale Engines (`sim/P0040`, ADR-0178): Kontingentbalken mit Rest und
 Neustart, Stand überlebt Hub-Neustart (`<dataDir>/usage-snapshots.json`), Ø-Strom 5 h/7 d je Engine-Rechner.
-Offen: GLM und DeepSeek (`sim/P0041`) warten auf zwei Vermittler-Regeln vom Menschen; Netz-Umbau mit
+Seit 29.12.: GLM-Kontingent und DeepSeek-Guthaben als eigene Karten (`accountQuota` in der Hub-Config, `sim/P0041`);
+evox2 und silenttz-server laufen auf `61f03c68f`. Offen: Netz-Umbau mit
 „Fehler analysieren“-Modal ist noch nicht begonnen.
 
 ## Live-Stand (28.12.2026, 21:21)

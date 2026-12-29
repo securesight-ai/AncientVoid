@@ -1,5 +1,5 @@
 ---
-id: P0042
+id: P0043
 title: Sitzungssteuerung beansprucht Platz und Nachtmeldungen fehlen Kontext
 status: open
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0042: Sitzungssteuerung beansprucht Platz und Nachtmeldungen fehlen Kontext
+# P0043: Sitzungssteuerung beansprucht Platz und Nachtmeldungen fehlen Kontext
 
 **Suspected cause:** Feste Zeilen im Startdialog und ständig sichtbare Steuerung, fehlende Einordnung der Warnungen.
 
@@ -96,3 +96,10 @@ superseded_by:
   - **Result:** 23× in einer Karte, 2 Karten gesamt und 1 neu, danach 0 neu. Drei mobile Fälle grün. Desktop lief erst nach Ergänzung des Projekttags, ebenfalls grün. Typecheck, Lint, i18n und max-lines grün.
   - **Decision:** Übernehmen. Gelesen gilt weiterhin je Browser und Host ab Öffnen. Keine Änderungen am externen Push-Versand.
   - **Evidence:** notification-groups.spec.ts und notifications.spec.ts, Screenshots Glocke-desktop.png und Glocke-mobile.png im Arbeitsordner data.
+
+- V9 2026-12-29
+  - **Context:** Codex, Integration mit main c016fcb2d, vorher P0042
+  - **Change:** Aktennummer entflechten und Routen nach Abgleich prüfen
+  - **Why:** Paralleländerung an der Routenliste und am Index.
+  - **Hypothesis:** Neue Routen fehlen im Inventar.
+  - **Expected (before the test):** Inventartest meldet nur fehlende neue Routen, nach Abgleich grün.

@@ -1,6 +1,7 @@
 /**
  * Composition: Die App (aus legacy.ts gelöst, EPIC-P106 T106.67).
  */
+import { wireAccountQuota } from "./harness.ts";
 import { createJsonLogger } from "../shared/logging/index.ts";
 import { wireFabricCreateGate } from "./fabric.ts";
 import { wireFabricDispatcher, wireFabricRunProbe } from "./fabric-dispatch.ts";
@@ -110,6 +111,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     ...(aimetrics ? { aimetricsMergePeers: config.aiMetrics?.mergePeers !== false } : {}),
     hostMetrics: hostMetrics ?? disabled("hostMetrics"),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
+    accountQuota: wireAccountQuota(config.accountQuota),
     // EPIC-P110 (ADR-0154, ADR-0173): Netz-Zustand über dieselben Messwerte und die Abzüge der Hosts.
     netz: wireNetz({ config, dataDir, hostMetrics: hostMetrics ?? null, db, sammler: netzSammler, peers: fleetApi, melden: (draft) => void sessions.pushHubNotification(draft), warteschlange: { approvals, operations, logger: createJsonLogger({ fields: { service: "netz" } }) } }),
     inference: inference ?? disabled("inference"),

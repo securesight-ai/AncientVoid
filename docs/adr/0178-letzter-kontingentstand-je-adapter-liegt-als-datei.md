@@ -37,6 +37,21 @@ Der Test (P0040 V1/V2) zeigt: Der Lesepfad war richtig, es fehlte nur der Speich
    DeepSeek brauchen erst Captures über eigene Vermittler-Regeln, dann eine eigene Ergänzung zu diesem ADR mit
    Intervall und Kosten der Abfrage.
 
+## Nachtrag 2026-12-29: Anbieterkonten (T95.2, T95.4)
+
+Captures liegen vor (`apps/hub/test/features/harness/fixtures/`), die Vermittler-Regeln stehen.
+
+- `accountQuota` in der Hub-Config nennt je Konto `id`, `kind` (`zai`, `deepseek`), `label`, `url` und wahlweise
+  `apiKeyFile`. Ohne Schlüsseldatei steht unter `url` ein Vermittler, der den Schlüssel einsetzt.
+- **Intervall und Kosten (AC-P95-4/-9):** Gefragt wird nur beim Lesen der Seite, je Konto höchstens alle 5 Minuten,
+  nach einem Fehler nach 1 Minute. Beide Pfade sind Kontoabfragen ohne Modellaufruf und verbrauchen keine Tokens.
+- **Abweichung von Epic §3.3:** Z.ai liefert keinen Fensterbeginn, eine Host-Berechnung ist damit nicht möglich. Ein
+  Neustart wird nur gezeigt, wenn er innerhalb einer Fensterlänge in der Zukunft liegt; sonst fällt das Fenster weg
+  und die Karte nennt den Grund. Belegt ist genau eine Antwort; ob Z.ai falsche Zeiten liefert, ist damit weder
+  bestätigt noch widerlegt.
+- Nur belegte Fensterarten werden gelesen (5 h Tokens, Werkzeugaufrufe je Monat). Ein Wochenfenster kommt erst mit
+  einem Capture, das es zeigt.
+
 ## Consequences
 
 - Nach einem Neustart sieht man den letzten Stand mit seinem Alter, nie „kein Kontingent“ aus Leere.

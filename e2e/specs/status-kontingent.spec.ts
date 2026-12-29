@@ -33,6 +33,10 @@ async function fixture(app: Page): Promise<void> {
     generatedAt: iso(0), fensterH: 1, schwelleGelesen: 0,
     quellen: [engine("gpu", "GPU-Rechner", "http://rechner2-gpu.example.internal:8100"), engine("ip", "Engine per IP", "http://192.0.2.10:8080")],
   })));
+  await app.route("**/api/quota-accounts", (route) => route.fulfill(json({ accounts: [
+    { id: "glm", label: "GLM Coding Plan", kind: "zai", observedAt: iso(-MIN), error: null, available: null, balances: [], windows: [{ id: "five_hour", utilization: 0.06, resetsAt: iso(3 * HOUR) }, { id: "tools_month", utilization: 0, resetsAt: iso(9 * 24 * HOUR) }] },
+    { id: "deepseek", label: "DeepSeek", kind: "deepseek", observedAt: iso(-MIN), error: null, available: true, windows: [], balances: [{ currency: "USD", total: "10.00" }] },
+  ] })));
   await app.route("**/api/hostmetrics", (route) => route.fulfill(json({
     generatedAt: iso(0),
     hosts: [
@@ -79,6 +83,10 @@ test("AC-P95-3/-5/-11: Kontingent mit Rest und Neustart, Strom lokaler Engines m
   // Hinter einer nackten IP borgt die Engine keinen Wert vom Hub.
   await expect(card(app, "ip").locator('[data-field="power"]')).toHaveText(/Keinem gemessenen Rechner zugeordnet/);
   await expect(card(app, "ip")).not.toContainText(" W,");
+  // Anbieterkonten: Coding-Plan mit Fenstern, PAYG mit Guthaben (AC-P95-4).
+  await expect(card(app, "glm").locator('[data-field="quota"]').filter({ hasText: "5 Stunden" })).toContainText("6 % verbraucht");
+  await expect(card(app, "glm")).toContainText("Werkzeugaufrufe im Monat: 0 % verbraucht");
+  await expect(card(app, "deepseek")).toContainText("Guthaben 10.00 USD");
   await shot(app, "provider");
 });
 

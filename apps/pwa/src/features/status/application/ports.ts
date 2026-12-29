@@ -1,4 +1,4 @@
-import type { DeploymentIdentity, EndpointEntryView, HarnessInventoryEntry, HarnessProgramEntry, HostMetricsHistory, HostMetricsReport, InferenceSourceList } from "@ancientvoid/contracts";
+import type { AccountQuotaEntry, DeploymentIdentity, EndpointEntryView, HarnessInventoryEntry, HarnessProgramEntry, HostMetricsHistory, HostMetricsReport, InferenceSourceList } from "@ancientvoid/contracts";
 import type { StatusHarnessFeatures } from "../domain/harness-features.ts";
 import type { CatalogAnswer } from "./provider-facts.ts";
 
@@ -34,6 +34,8 @@ export interface StatusClient {
   endpoints: () => Promise<EndpointEntryView[]>;
   probeEndpoint: (id: string) => Promise<EndpointEntryView>;
   engines: () => Promise<InferenceSourceList>;
+  /** EPIC-P95 T95.2/T95.4: Anbieterkonten, die der Hub abfragt. */
+  accounts: () => Promise<AccountQuotaEntry[]>;
   /** EPIC-P95 T95.5: gemessene Rechner und ihr Stromverlauf (P81). */
   hosts: () => Promise<HostMetricsReport>;
   powerHistory: (hostId: string, range: "24h" | "7d") => Promise<HostMetricsHistory>;

@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { pipeline } from "node:stream/promises";
 import { kfdAvailable, kfdHolders } from "./kfd.mjs";
 import { plan } from "./pool.mjs";
+import { toolNames } from "./toolname.mjs";
 
 import { entry, models } from "./catalog.mjs";
 
@@ -297,10 +298,10 @@ setInterval(
 // Loom beendet jede Antwort mit einem Schluss: `finish_reason` mit Wert, im Strom danach
 // [DONE]. Endet der Körper ohne ihn, ist das Modell mitten in der Antwort ausgefallen —
 // am 26.12.2026 nach einem Grafikprozessor-Reset. Solche Antworten leitet der Pool nicht
-// als ganze weiter. Der Schluss kann über zwei Stücke fallen: das Ende des vorigen bleibt.
+// als ganze weiter. Eine Zeile ohne Ende wartet, bis sie ganz ist: So fällt der Schluss nie
+// zwischen zwei Stücke, und der Werkzeugname einer Stromzeile ist immer ganz.
 // `[DONE]` zählt nur am Zeilenanfang: Im Text des Modells ist es ein Stück wie jedes andere.
 const finished = (text) => /"finish_reason"\s*:\s*"|^data:\s*\[DONE\]/m.test(text);
-const TAIL = 24;
 const decoder = new globalThis.TextDecoder();
 // Nach einem Treiberfehler setzt der Kernel den Grafikprozessor zurück (26.12.2026: 10 s
 // von der Meldung bis „GPU reset succeeded“). Früher geladen, trifft das Modell das halb
@@ -363,24 +364,35 @@ async function relay(worker, j, res, gone, again) {
     await pipeline(upstream.body, res);
     return true;
   }
+  const names = toolNames(new Set((j.tools ?? []).map((t) => t.function?.name ?? t.name)));
   let sent = false;
-  let rest = "";
   let whole = false;
+  // Was ohne Zeilenende blieb, kommt mit dem Ende der Antwort: Ein Körper ohne Strom endet so.
+  const close = () => {
+    const last = names.push(decoder.decode()) + names.end();
+    whole ||= finished(last);
+    if (names.names.size) log("rename", worker.id, [...names.names].join(", "));
+    if (!last) return;
+    if (!sent) res.writeHead(upstream.status, { "Content-Type": upstream.headers.get("content-type") });
+    sent = true;
+    res.write(last);
+  };
   try {
     for await (const part of upstream.body) {
-      const text = rest + decoder.decode(part, { stream: true });
+      const text = names.push(decoder.decode(part, { stream: true }));
       whole ||= finished(text);
-      rest = text.slice(-TAIL);
       // Die Kopfzeilen gehen mit dem ersten Stück: Bricht die Antwort vorher ab, bleibt
       // der Grund eine Antwort mit Status statt eines einfachen Stromendes.
+      if (!text) continue;
       if (!sent) res.writeHead(upstream.status, { "Content-Type": upstream.headers.get("content-type") });
       sent = true;
-      if (!res.write(part)) await once(res, "drain", { signal: gone });
+      if (!res.write(text)) await once(res, "drain", { signal: gone });
     }
   } catch {
     // Bricht die Verbindung ab, fehlt der Rest — außer der Mensch ist gegangen.
     if (gone.aborted) return true;
   }
+  close();
   if (gone.aborted) return true;
   if (whole) {
     res.end();

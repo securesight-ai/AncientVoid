@@ -2,7 +2,7 @@
 
 - **Status:** vorgeschlagen
 - **Date:** 2026-12-29
-- **Evidence:** [P0042](../../sim/P0042-sitzungssteuerung-beansprucht-platz-und-nachtmeldungen.md)
+- **Evidence:** [P0043](../../sim/P0043-sitzungssteuerung-beansprucht-platz-und-nachtmeldungen.md)
 
 ## Anlass
 
