@@ -43,6 +43,7 @@ GET /api/automations/:id/template
 GET /api/automations/actions
 GET /api/automations/external
 GET /api/automations/preview
+GET /api/chat/compactions
 GET /api/chat/profile
 GET /api/chat/startups
 GET /api/code/archive
@@ -92,6 +93,7 @@ GET /api/hostmetrics/history
 GET /api/hostmetrics/host
 GET /api/hosts/:hostId/*
 GET /api/hosts/:hostId/events/:id/tail
+GET /api/inference/faehigkeiten
 GET /api/inference/gate
 GET /api/inference/snapshot
 GET /api/inference/sources
@@ -227,6 +229,7 @@ HEAD /api/automations/:id/template
 HEAD /api/automations/actions
 HEAD /api/automations/external
 HEAD /api/automations/preview
+HEAD /api/chat/compactions
 HEAD /api/chat/profile
 HEAD /api/chat/startups
 HEAD /api/code/archive
@@ -276,6 +279,7 @@ HEAD /api/hostmetrics/history
 HEAD /api/hostmetrics/host
 HEAD /api/hosts/:hostId/*
 HEAD /api/hosts/:hostId/events/:id/tail
+HEAD /api/inference/faehigkeiten
 HEAD /api/inference/gate
 HEAD /api/inference/snapshot
 HEAD /api/inference/sources

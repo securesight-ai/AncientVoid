@@ -1,3 +1,4 @@
+import { VERDICHTUNG_FRIST_MS } from "./fristen.ts";
 import { capabilities } from "./descriptor.ts";
 import { isCompactionCommand, type Adapter, type AdapterContext, type Ack, type HealthReport, type ModelOption, type SessionHandle, type SessionSpec, type SteerInput, type WorkerProcess } from "@ancientvoid/contracts";
 import { readFileSync } from "node:fs";
@@ -135,7 +136,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
               if (input.text.trim() !== "/compact" || input.attachments?.length) {
                 return { ok: false, detail: "pi: /compact nimmt keine Argumente oder Anhänge an" };
               }
-              const kompakt = await ziel.rpc.request("compact", undefined, 120_000);
+              const kompakt = await ziel.rpc.request("compact", undefined, VERDICHTUNG_FRIST_MS);
               return kompakt.success ? { ok: true } : { ok: false, detail: `pi: /compact — ${kompakt.error ?? "abgelehnt"}` };
             }
             if (input.attachments?.length) {

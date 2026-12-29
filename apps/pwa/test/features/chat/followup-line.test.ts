@@ -50,3 +50,51 @@ describe("chat: die Vorschlagszeile des Modells (domain)", () => {
     expect(got.suggestions).toEqual(["Erklär es genauer", "Welches Fenster nehme ich?", "Zeig mir ein Beispiel"]);
   });
 });
+
+describe("chat: die Vorschlagszeile toleranter lesen (Punkt 7)", () => {
+  it("liest Fettdruck und Überschrift", () => {
+    const got = splitFollowUpLine("Deine Tomate braucht Licht.\n\n### Weiterfragen\n**Wie gieße ich richtig?** | **Woran sehe ich Licht?**");
+    expect(got.text).toBe("Deine Tomate braucht Licht.");
+    expect(got.suggestions).toEqual(["Wie gieße ich richtig?", "Woran sehe ich Licht?"]);
+  });
+
+  it("liest eine Aufzählung unter der Kennzeichnung", () => {
+    const got = splitFollowUpLine("Text.\n\nFolgefragen:\n- Wie gieße ich richtig?\n- Woran sehe ich zu wenig Licht?\n1. Welche Sorte ist widerstandsfähig?");
+    expect(got.text).toBe("Text.");
+    expect(got.suggestions).toEqual([
+      "Wie gieße ich richtig?",
+      "Woran sehe ich zu wenig Licht?",
+      "Welche Sorte ist widerstandsfähig?",
+    ]);
+  });
+
+  it("kennt das sprachneutrale Kennzeichen", () => {
+    const got = splitFollowUpLine("Text.\n\n>> Wie gieße ich richtig? | Licht prüfen?");
+    // „Licht prüfen" ist kein Fragesatz — das Fragezeichen vom Modell bleibt deshalb weg.
+    expect(got.suggestions).toEqual(["Wie gieße ich richtig?", "Licht prüfen"]);
+    expect(got.text).toBe("Text.");
+  });
+
+  it("hält eine gewöhnliche Zeile mit Doppelpunkt nicht für Vorschläge", () => {
+    const got = splitFollowUpLine("Hinweis: Die Tomate braucht mehr Licht.");
+    expect(got.suggestions).toEqual([]);
+    expect(got.text).toBe("Hinweis: Die Tomate braucht mehr Licht.");
+  });
+});
+
+describe("chat: die Rohzeile bleibt auch ohne brauchbaren Vorschlag weg (Punkt 7)", () => {
+  it("verbirgt eine erkannte Kennzeichnung, deren Stücke zu lang sind", () => {
+    // Drei Stücke, alle länger als ein Vorschlag sein darf — die Zeile muss trotzdem verschwinden.
+    const lang = "Soll ich beim nächsten Prüflauf die Meldungen der Paketbeschaffung sichtbar lassen, damit wir die Ursache schwarz auf weiß haben?";
+    const got = splitFollowUpLine(`Antwort.\n\nFolgefragen: ${lang} | ${lang} | ${lang}`);
+    expect(got.text).toBe("Antwort.");
+    expect(got.suggestions).toEqual([]);
+  });
+
+  it("lässt eine vage Kennzeichnung stehen, wenn nichts als Vorschlag bleibt", () => {
+    const lang = "Das ist ein langer Auszug aus einem Protokoll, der mit einem Trennstrich weiterläuft und viel zu viel Text enthält, um als Vorschlag zu taugen";
+    const got = splitFollowUpLine(`Hinweis: ${lang} | ${lang} | ${lang}`);
+    expect(got.text).toContain("Hinweis:");
+    expect(got.suggestions).toEqual([]);
+  });
+});

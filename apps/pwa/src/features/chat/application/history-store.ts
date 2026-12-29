@@ -1,5 +1,5 @@
 import type { ChatProfileView } from "@ancientvoid/contracts";
-import { historyRows, type ChatHistoryRow, type ChatScope } from "../domain/history.ts";
+import { archivRows, historyRows, type ChatHistoryRow, type ChatScope } from "../domain/history.ts";
 import type { ChatAck, ChatApi } from "./ports.ts";
 
 /** Wie lange das Schließen einer Sitzung warten darf, bevor die Fläche den Grund nennt. */
@@ -20,7 +20,7 @@ export interface HistoryStoreDeps {
   api: ChatApi;
   /** Das Hub-Profil dieser Fläche; `null` oder abgeschaltet heißt: kein Verlauf. */
   profile: () => ChatProfileView | null;
-  set: (patch: { history?: ChatHistoryRow[]; error?: { key: string; detail?: string } | null }) => void;
+  set: (patch: { history?: ChatHistoryRow[]; archiv?: ChatHistoryRow[]; error?: { key: string; detail?: string } | null }) => void;
   /** Die offene Unterhaltung verlassen — sie ist mit der Löschung weg. */
   closeOpen(sessionId: string): Promise<void>;
 }
@@ -34,7 +34,9 @@ function scopeOf(profile: ChatProfileView | null): ChatScope | null {
 
 export function createHistoryStore(deps: HistoryStoreDeps) {
   const load = async (): Promise<void> => {
-    deps.set({ history: historyRows(await deps.api.sessions(), scopeOf(deps.profile())) });
+    const sessions = await deps.api.sessions();
+    const scope = scopeOf(deps.profile());
+    deps.set({ history: historyRows(sessions, scope), archiv: archivRows(sessions, scope) });
   };
 
   /**

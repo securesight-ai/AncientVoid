@@ -193,7 +193,7 @@ gültig befunden:
 
 ## Stichprobe vom 19.12.2026
 
-[EPIC-P117](../epics/EPIC-P117-multi-modell-sessions.md) trennt bei PM117-2 zwei Störfälle. AC-P117-2 prüft
+[EPIC-P117](../epics/active/EPIC-P117-multi-modell-sessions.md) trennt bei PM117-2 zwei Störfälle. AC-P117-2 prüft
 doppelte Zustellung bei Wiederholung auf zwei Geräten. AC-P117-4 prüft den
 Absturz zwischen Versand und Bestätigung. Für beide Fälle nennt das Epic
 eigene Tests. Bei mehreren Fehlerpfaden pro Risiko bleibt deshalb jeder
@@ -342,9 +342,10 @@ blockierte das `verify` von PR #2019. Review 29.12.2026 — geprüft und für g�
   Pool misst im Stromweg) fallen unter Fail-loud und Teilausfall — keine neue Kategorie.
 - Offen wie am 28.12.: EPIC-P129 (Premortem ohne IDs), EPIC-P121 und PM127-3.
 
+EAD
 ## Review 29.12.2026, Nachtrag (Drift-Prüfung zu EPIC-P131)
 
-`main` stand bei 41 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem Review vom
+` stand bei 41 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem Review vom
 28.12.2026); `check:context` war auf dem Zweig von T131.5 rot. Ein Review desselben Tages (oben, PR #2019)
 deckt die Umordnung aus EPIC-P130; dieser hier das neue EPIC-P131. Geprüft:
 

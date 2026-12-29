@@ -126,6 +126,15 @@ export class AttachmentStore {
     return readFile(`${this.pathOf(id)}.txt`, "utf8").catch(() => null);
   }
 
+  /** Ein hochgeladener Anhang erhält seine Sitzung; schon gebundene bleiben, wie sie sind. */
+  async bind(ids: readonly string[], sessionId: string): Promise<number> {
+    if (ids.length === 0) return 0;
+    const stelle = this.db.prepare("UPDATE attachments SET session_id = ? WHERE id = ? AND session_id IS NULL");
+    let gebunden = 0;
+    for (const id of ids) gebunden += Number(stelle.run(sessionId, id).changes);
+    return gebunden;
+  }
+
   /** BUG-0383: Zeilen einer Session und ihre Dateien — `id` ist der Primärschlüssel, also fällt die Datei mit ihrer Zeile. */
   async deleteSession(sessionId: string): Promise<void> {
     const rows = this.db.prepare("SELECT id FROM attachments WHERE session_id = ?").all(sessionId) as unknown as { id: string }[];
