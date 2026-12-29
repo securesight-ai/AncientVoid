@@ -1,12 +1,18 @@
 # Stand
 
+## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
+
+Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
+Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
+grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
+
 ## Live-Stand (29.12.2026, 01:01)
 
 Der Live-Hub läuft auf `e998acfbd` (System-Seite, Terminal-Nachladen, Harness-Versionen, EPIC-P95 mit GLM-Kontingent
 und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollout:
 `kiosk-release.EzpXWt/rollout/2026-12-29-kontingent`. Der erste Start hing wieder vor `listening` (BUG-0487, neu
 geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
-Netz-Daten der Peers in der Oberfläche, Netz-Umbau mit „Fehler analysieren“-Modal.
+Netz-Daten der Peers in der Oberfläche.
 
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
