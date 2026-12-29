@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, openFromOverview, openLayer } from "../support/fixtures.ts";
+import { test, expect, openFromOverview, openLayer, headAction } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 /**
@@ -185,7 +185,7 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       const found = await sweep(
         app,
-        () => expect(app.locator('[data-tile="1"] .session-topbar')).toBeVisible(),
+        () => expect(app.locator('[data-tile="1"] .head')).toBeVisible(),
         async (label) => {
           const m = await measure(app, { shell: ".split" });
           return [...pageFits(m, label), ...fillsBottom(m, "shell", label)];
@@ -243,15 +243,15 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
     test("Session-Popout: Fenster scrollt nie, Shell füllt das Fenster @desktop", async ({ app, hub, context }) => {
       await hub.createSession({ adapter: "dummy" });
       await app.locator(".split-list .session-card").first().locator(".session-open").click();
-      await app.locator('[data-tile="1"] .session-topbar').waitFor();
+      await app.locator('[data-tile="1"] .head').waitFor();
       const popupP = context.waitForEvent("page");
-      await app.locator(".tile-popout").first().click();
+      await headAction(app.locator('[data-tile="1"]'), "Eigenes Fenster");
       const popup = await popupP;
       await popup.waitForLoadState();
-      await expect(popup.locator(".session-topbar")).toBeVisible();
+      await expect(popup.locator(".head")).toBeVisible();
       const found = await sweep(
         popup,
-        () => expect(popup.locator(".session-topbar")).toBeVisible(),
+        () => expect(popup.locator(".head")).toBeVisible(),
         async (label) => {
           const m = await measure(popup, { shell: ".popout-shell" });
           return [...pageFits(m, label), ...fillsBottom(m, "shell", label)];
@@ -273,7 +273,7 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
         // die Session-Ansicht steht (BUG-0410): bis zum Start-Gate (`use-app-boot.ts`) gibt es keinen Shell,
         // `count()` sähe falsch 0 aus — und der Klick auf „Befehle“ landete in der Schublade, die mit dem
         // Shell erscheint und die Reiterleiste überdeckt.
-        await expect(app.locator(".subtabs-wrap").first()).toBeVisible();
+        await expect(app.locator(".head-views").first()).toBeVisible();
         if ((await app.locator(".files-sidebar.drawer").count()) === 0) await openLayer(app, "Dateibaum");
         await expect(app.locator(".files-sidebar.drawer")).toBeVisible();
         await expect(app.locator(".files-sidebar.drawer")).toHaveCSS("transform", "none");

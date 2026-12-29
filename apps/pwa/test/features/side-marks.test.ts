@@ -4,7 +4,6 @@ import { SIDE_STATUS_KINDS, type SideStatus, type SideStatusKind, type SideStatu
 import { setLanguageSetting } from "../../src/shared/i18n/index.ts";
 // Die Ansicht ohne Zustand: die Karte (`SideMarks`) bringt nur die Uhr dazu, die hier nicht gerendert wird.
 import { SideMarksView as OverviewMarks } from "../../src/features/overview/presentation/SideMarks.tsx";
-import { SideMarks as SessionMarks } from "../../src/features/session/presentation/SideMarks.tsx";
 
 // Die Texte der Marke sind geprüft: Tests pinnen Deutsch (EPIC-P61).
 beforeEach(() => {
@@ -89,7 +88,7 @@ function marks(node: unknown): Mark[] {
 /** Die Marken (je Art oder beendet) — Behälter und Namenzeile tragen ebenfalls Kennungen. */
 const marksOnly = (got: Mark[]) => got.filter((m) => m.key === "ended" || (SIDE_STATUS_KINDS as readonly string[]).includes(m.key));
 
-describe.each([["Übersicht", OverviewMarks], ["Kopf", SessionMarks]] as const)("SideMarks (%s)", (_n, Marks) => {
+describe.each([["Übersicht", OverviewMarks]] as const)("SideMarks (%s)", (_n, Marks) => {
   const kinds = (s: SideStatus) => marksOnly(marks(Marks({ side: s })));
 
   it("ohne Nebenstatus oder ohne aktive Art: nichts", () => {

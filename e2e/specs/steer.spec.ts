@@ -1,4 +1,4 @@
-import { sessionControl, test, expect, statusPill } from "../support/fixtures.ts";
+import { sessionControl, test, expect, statusPill, expectHeadFacts, sessionTab } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 async function answered(hub: TestHub, id: string, n: number): Promise<void> {
@@ -10,7 +10,7 @@ test.describe("Antworten, Stop und Weiter (T1.5-6, T5.4, T5.5)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Erster Zug" });
     await answered(hub, id, 1);
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await app.getByPlaceholder("Antworten…").fill("Zweiter Zug");
     await app.getByRole("button", { name: "Senden" }).click();
     await expect(app.getByPlaceholder("Antworten…")).toHaveValue("");
@@ -25,7 +25,7 @@ test.describe("Antworten, Stop und Weiter (T1.5-6, T5.4, T5.5)", () => {
     const id = await hub.createSession({ adapter: "codex", prompt: "Erster Zug" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "first turn over");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await app.getByPlaceholder("Antworten…").fill("/compact");
     await app.getByRole("button", { name: "Senden" }).click();
     await hub.until(async () => (await hub.events(id)).some((event) => event.payload.kind === "codex.compaction_end"), "native compaction end");
@@ -44,7 +44,7 @@ test.describe("Antworten, Stop und Weiter (T1.5-6, T5.4, T5.5)", () => {
     await expect(statusPill(app)).toHaveAttribute("data-status", "stopped");
     await expect(app.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
 
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await app.getByPlaceholder("Antworten…").fill("Nach dem Stopp");
     await app.getByRole("button", { name: "Weiter" }).click();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Nach dem Stopp · Session ses_e2e_\w+ \(fortgesetzt\)/)).toBeVisible();
@@ -114,8 +114,9 @@ test.describe("Antworten, Stop und Weiter (T1.5-6, T5.4, T5.5)", () => {
     await app.getByRole("button", { name: "Senden" }).click();
     await expect(statusPill(app)).toHaveAttribute("data-status", "working");
     // BUG-0063/EPIC-P43 T43.2: Arbeit ist im Chat *sichtbar*, in derselben Zustandssprache wie auf
-    // den Karten — der Punkt atmet.
-    await expect(app.locator(".session-topbar .status-working .status-mark")).toHaveCSS("animation-name", "mv-breathe");
+    // den Karten — im Kopf läuft der Ring.
+    await expect(app.locator(".head")).toHaveAttribute("data-state", "working");
+    await expect(app.locator(".head-ring .glint").first()).not.toHaveCSS("animation-name", "none");
     await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
     await sessionControl(app, "Stop");
     await expect(statusPill(app)).toHaveAttribute("data-status", "stopped");
@@ -133,7 +134,7 @@ test.describe("Antworten, Stop und Weiter (T1.5-6, T5.4, T5.5)", () => {
     await app.route("**/api/adapters", (route) => (++calls > 1 && offline ? route.abort() : route.continue()));
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.reload();
-    await expect(app.locator(".session-topbar")).toContainText("opencode");
+    await expectHeadFacts(app, "opencode");
     await expect(app.getByPlaceholder("Antworten…")).toHaveCount(0);
     offline = false;
     await expect(app.getByPlaceholder("Antworten…")).toBeVisible({ timeout: 8_000 });

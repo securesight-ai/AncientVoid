@@ -1,4 +1,4 @@
-import { test, expect, enableAutoTiling } from "../support/fixtures.ts";
+import { test, expect, enableAutoTiling, openHead, closeHead } from "../support/fixtures.ts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { writeFile } from "node:fs/promises";
@@ -39,15 +39,14 @@ test.describe("Session: Main-Sync-Indikator und Menü (EPIC-P67 T67.8)", () => {
     await advance("neuer-stand");
 
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await openHead(app);
     const badge = app.getByTestId("mainsync-behind");
     await expect(badge).toBeVisible();
     await expect(badge).toHaveText(/1 hinter main/);
 
-    // Menü (⋯) trägt die Aktionen — 44-px-Ziel, P63-Baustein-Regel
-    await app.locator(".session-menu summary").click();
     const menu = app.getByTestId("mainsync-menu");
     await expect(menu).toBeVisible();
-    await expect(menu.getByText(/zuletzt abgeglichen: nie/)).toBeVisible();
+    await expect(app.locator(".head-facts").getByText(/zuletzt abgeglichen: nie/)).toBeVisible();
 
     // Prüfen: Probelauf sauber, Stand im Klartext
     await menu.getByRole("button", { name: "Main prüfen" }).click();
@@ -57,7 +56,7 @@ test.describe("Session: Main-Sync-Indikator und Menü (EPIC-P67 T67.8)", () => {
     await menu.getByRole("button", { name: "Main einmischen" }).click();
     await expect(app.getByTestId("mainsync-result")).toHaveText(/eingemischt/);
     await expect(badge).toHaveCount(0);
-    await expect(menu.getByText(/zuletzt abgeglichen:/)).not.toHaveText(/nie/);
+    await expect(app.locator(".head-facts").getByText(/zuletzt abgeglichen:/)).not.toHaveText(/nie/);
   });
 
   test("ADR-0102: Badge-Klick mischt main ein — Konflikt gunsten der Session gelöst, im Modal sichtbar", async ({ app, hub }) => {
@@ -87,6 +86,7 @@ test.describe("Session: Main-Sync-Indikator und Menü (EPIC-P67 T67.8)", () => {
     await execFileAsync("rm", ["-rf", other]);
 
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await openHead(app);
     await app.getByTestId("mainsync-behind").click();
     const modal = app.getByTestId("mainsync-modal");
     await expect(modal).toBeVisible();
@@ -96,33 +96,30 @@ test.describe("Session: Main-Sync-Indikator und Menü (EPIC-P67 T67.8)", () => {
     await expect(app.getByTestId("mainsync-modal-result")).toContainText(/Automatisch gunsten der Session gelöst: gemeinsam\.txt/);
     await modal.getByRole("button", { name: "Schließen" }).click();
     await expect(app.getByTestId("mainsync-modal")).toHaveCount(0);
+    await openHead(app);
     // Der Rückstand ist weg — die Session gewinnt den Konflikt-Hunk.
     await expect(app.getByTestId("mainsync-behind")).toHaveCount(0);
     const { stdout: inhalt } = await execFileAsync("git", ["-C", wt, "show", "HEAD:gemeinsam.txt"]);
     expect(inhalt).toBe("session\n");
   });
 
-  test("Layout-Beweis mobil (390 px): Hinweis überdeckt weder Titel noch Status, alles im Kopf-Rand", async ({ app, hub }) => {
+  test("Layout-Beweis mobil (390 px): der Hinweis liegt im aufgeklappten Kopf frei und innerhalb des Randes", async ({ app, hub }) => {
     const { advance } = await withOrigin(hub.beta, "mainsyncbeta");
     const id = await hub.createSession({ adapter: "dummy", project: hub.beta, prompt: "arbeite", workspaceMode: "worktree" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await advance("noch-neuer");
     await app.setViewportSize({ width: 390, height: 800 });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await openHead(app);
 
     const badge = app.getByTestId("mainsync-behind");
-    await expect(badge).toBeVisible();
-    const geo = await badge.evaluate((el) => {
+    await badge.scrollIntoViewIfNeeded();
+    await expect.poll(() => badge.evaluate((el) => {
       const b = el.getBoundingClientRect();
-      const head = el.closest(".session-top")?.getBoundingClientRect() ?? document.body.getBoundingClientRect();
-      const meta = el.closest(".session-top-meta")?.getBoundingClientRect();
       // Überdeckung: liegt unter der Badge-Mitte ein anderes Element als die Badge selbst?
       const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-      return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, headRight: head.right, metaBottom: meta?.bottom ?? -1, hitIsSelfOrChild: !!hit && (hit === el || el.contains(hit)) };
-    });
-    expect(geo.right).toBeLessThanOrEqual(geo.headRight + 1);
-    expect(geo.bottom).toBeLessThanOrEqual(geo.metaBottom + 1);
-    expect(geo.hitIsSelfOrChild).toBe(true);
+      return b.left >= 0 && b.right <= innerWidth && !!hit && (hit === el || el.contains(hit));
+    })).toBe(true);
   });
 
   /** BUG-0219: Die Abfrage gehört zur Auswahl — Session-Wechsel, Kachelfokus
@@ -141,10 +138,13 @@ test.describe("Session: Main-Sync-Indikator und Menü (EPIC-P67 T67.8)", () => {
     await b.advance("b-2");
 
     await app.goto(`${hub.origin}/#/sessions/${idB}`);
+    await openHead(app);
     await expect(app.getByTestId("mainsync-behind")).toHaveText(/2 hinter main/);
+    await closeHead(app);
     await app.getByRole("button", { name: "Zur Übersicht" }).click();
     await expect(app.getByRole("heading", { name: "AncientVoid", exact: true })).toBeVisible();
     await app.locator(".session-card", { hasText: "alpha" }).first().locator(".session-open").click();
+    await openHead(app);
     await expect(app.getByTestId("mainsync-behind")).toHaveText(/1 hinter main/);
   });
 
@@ -163,14 +163,18 @@ test.describe("Session: Main-Sync-Indikator und Menü (EPIC-P67 T67.8)", () => {
 
     await app.goto(`${hub.origin}/#/sessions/${idB}`);
     const betaBadge = app.locator('[data-tile="1"]').getByTestId("mainsync-behind");
+    await openHead(app.locator('[data-tile="1"]'));
     await expect(betaBadge).toHaveText(/3 hinter main/);
+    await closeHead(app.locator('[data-tile="1"]'));
     await enableAutoTiling(app);
     // Anderes Projekt auswählen: alpha in einer zweiten Kachel (Strg-Klick)
     await app.locator(".session-card", { hasText: "alpha" }).first().locator(".session-open").click({ modifiers: ["Control"] });
+    await openHead(app.locator('[data-tile="2"]'));
     await expect(app.locator('[data-tile="2"]').getByTestId("mainsync-behind")).toHaveText(/1 hinter main/);
     // Beta-Remote rückt weiter vor — Kachel 1 weiß es nur, wenn die Auswahl neu fragt
     await b.advance("b-4");
     await app.locator('[data-tile="1"]').click({ position: { x: 8, y: 8 } });
+    await openHead(app.locator('[data-tile="1"]'));
     await expect(betaBadge).toHaveText(/4 hinter main/);
   });
 
@@ -182,12 +186,12 @@ test.describe("Session: Main-Sync-Indikator und Menü (EPIC-P67 T67.8)", () => {
     const idB = await hub.createSession({ adapter: "dummy", project: hub.beta, prompt: "Betaarbeit" });
 
     await app.goto(`${hub.origin}/#/sessions/${idB}`);
-    await expect(app.locator('[data-tile="1"] .session-top-title')).toHaveText("Betaarbeit");
+    await expect(app.locator('[data-tile="1"] .head-name b')).toHaveText("Betaarbeit");
     // Fixiertes 1er-Raster ist der Ausgangszustand (kein enableAutoTiling);
     // am PC steht die Liste links — Strg-Klick auf die alpha-Karte.
     await app.locator(".session-card", { hasText: "alpha" }).first().locator(".session-open").click({ modifiers: ["Control"] });
-    await expect(app.locator('[data-tile="2"] .session-top-title')).toHaveText("Alphaarbeit");
-    await expect(app.locator('[data-tile="1"] .session-top-title')).toHaveText("Betaarbeit");
+    await expect(app.locator('[data-tile="2"] .head-name b')).toHaveText("Alphaarbeit");
+    await expect(app.locator('[data-tile="1"] .head-name b')).toHaveText("Betaarbeit");
   });
 
   test("BUG-0219: Rückkehr zur offenen Session-Ansicht fragt neu (Sichtbarkeit)", async ({ app, hub }) => {
@@ -198,6 +202,7 @@ test.describe("Session: Main-Sync-Indikator und Menü (EPIC-P67 T67.8)", () => {
     await b.advance("b-2");
 
     await app.goto(`${hub.origin}/#/sessions/${idB}`);
+    await openHead(app);
     const badge = app.getByTestId("mainsync-behind");
     await expect(badge).toHaveText(/2 hinter main/);
     await b.advance("b-3");

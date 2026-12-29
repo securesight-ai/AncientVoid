@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, headAction, openHead } from "../support/fixtures.ts";
 
 test.describe("Layout (T8.5, AC-P8-5)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -21,24 +21,22 @@ test.describe("Layout (T8.5, AC-P8-5)", () => {
     }), { message: "Sichtbarer Inhaltsanteil bei ruhender Sitzung" }).toBeGreaterThanOrEqual(0.5);
   });
 
-  test("Stop steht abseits von Senden, Zurück führt zur Übersicht, ⋯ hält den Rest", async ({ app, hub }) => {
+  test("Stop steht abseits von Senden im aufgeklappten Kopf, Zurück führt zur Übersicht", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Arbeite LANGSAM" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    const head = app.locator(".session-topbar");
-    await expect(head.locator(".session-top-actions .session-top-title")).toBeVisible();
-    await expect(head.locator(".session-top-meta + .subtabs-wrap")).toBeVisible();
-    await head.getByRole("button", { name: "Steuern", exact: true }).click();
-    const stop = app.getByRole("dialog", { name: "Steuern" }).getByRole("button", { name: "Stop" });
-    await expect(stop).toBeVisible();
+    const head = app.locator(".head");
+    await expect(head.locator(".head-bar .head-name b")).toBeVisible();
+    await expect(head.locator(".head-bar .head-views")).toBeVisible();
+    await expect(app.getByRole("button", { name: "Stop" })).toHaveCount(0);
+    const panel = await openHead(app);
+    await expect(panel.getByRole("button", { name: "Stop" })).toBeVisible();
+    await expect(panel.locator(".head-actions")).toHaveAccessibleName("Session");
     await app.keyboard.press("Escape");
-    await expect(app.locator(".composer-actions").getByRole("button", { name: "Stop" })).toHaveCount(0);
-    await app.getByLabel("Weitere Aktionen").click();
-    await expect(app.locator(".session-menu [role=group]").first()).toHaveAccessibleName("Session");
-    await expect(app.locator(".session-menu [role=group]").last()).toHaveAccessibleName("Gefahr");
-    await app.locator(".session-menu").getByRole("button", { name: "Umbenennen" }).click();
+    await expect(panel).toHaveCount(0);
+    await headAction(app, "Umbenennen");
     await app.getByLabel("Neuer Titel").fill("Langsamer Lauf");
     await app.getByRole("button", { name: "OK" }).click();
-    await expect(app.locator(".session-top-title")).toHaveText("Langsamer Lauf");
+    await expect(app.locator(".head-name b")).toHaveText("Langsamer Lauf");
     await app.getByLabel("Zur Übersicht").click();
     await expect(app.locator(".session-card .session-title")).toHaveText("Langsamer Lauf");
   });
@@ -58,7 +56,7 @@ test.describe("Layout (T8.5, AC-P8-5)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await expect(app.getByPlaceholder("Antworten…")).toBeVisible();
     const small = await app.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>(".topbar button, .topbar summary, .composer-actions .btn, .subtabs-wrap button")]
+      [...document.querySelectorAll<HTMLElement>(".topbar button, .topbar summary, .composer-actions button, .head-bar button")]
         .filter((el) => el.offsetParent !== null && el.getBoundingClientRect().height < 40)
         .map((el) => `${el.textContent?.trim() || el.getAttribute("aria-label")} ${Math.round(el.getBoundingClientRect().height)}`),
     );

@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, headAction } from "../support/fixtures.ts";
 import type { BrowserContext, Page } from "@playwright/test";
 
 /** EPIC-P128 T128.16 bis T128.19: mehrere Bildschirme, jeder die volle App mit eigenem Arbeitsplatz. */
@@ -9,7 +9,7 @@ test.describe("Weitere Bildschirme", () => {
   const card = (app: Page, text: string) => app.locator(".split-list .session-card").filter({ hasText: text });
   const open = (app: Page, text: string) => card(app, text).locator(".session-open").click();
   const tile = (app: Page, n: number) => app.locator(`.tile[data-tile="${n}"]`);
-  const title = (app: Page, n: number) => tile(app, n).locator(".session-top-title");
+  const title = (app: Page, n: number) => tile(app, n).locator(".head-name b");
   async function another(app: Page, context: BrowserContext): Promise<Page> {
     const opened = context.waitForEvent("page");
     await app.getByRole("navigation", { name: "Sidebar", exact: true }).getByRole("button", { name: "Weiterer Bildschirm" }).click();
@@ -125,9 +125,9 @@ test.describe("Weitere Bildschirme", () => {
     const two = await another(app, context);
     await open(two, "Rotor");
     const popped = context.waitForEvent("page");
-    await two.getByRole("button", { name: "Kachel 1 in eigenem Fenster öffnen" }).click();
+    await headAction(two.locator('[data-tile="1"]'), "Eigenes Fenster");
     const popup = await popped;
-    await expect(popup.locator(".session-topbar")).toBeVisible();
+    await expect(popup.locator(".head")).toBeVisible();
     await popup.getByRole("button", { name: "In die App zurück" }).click().catch(() => undefined);
     await expect(title(two, 1)).toHaveText("Rotor");
     await expect(tile(app, 1).locator(".tile-empty")).toBeVisible();

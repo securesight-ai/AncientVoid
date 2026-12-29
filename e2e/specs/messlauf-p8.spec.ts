@@ -100,7 +100,7 @@ test.describe("Messlauf P8: Kernaufgaben mit 20 Sessions auf drei Hosts", () => 
         await app.getByPlaceholder("Refactore den Auth-Flow…").fill("Neue Aufgabe vom Handy");
         tap();
         await app.getByRole("button", { name: "Starten" }).click();
-        await expect(app.locator(".session-top-title")).toHaveText("Neue Aufgabe vom Handy", { timeout: 15_000 });
+        await expect(app.locator(".head-name b")).toHaveText("Neue Aufgabe vom Handy", { timeout: 15_000 });
       });
 
       // 5. Find a function in the session's code.

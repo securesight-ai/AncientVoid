@@ -100,7 +100,7 @@ test.describe("Verbindung zum Hub", () => {
     const inside = [...badge.querySelectorAll(".conn-retry-short > *")].filter((e) => e.offsetParent).every((e) => { const r = e.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom; });
     return { box: [b.left, b.top, b.width, b.height].map(Math.round), own, texts, inside, inView: b.left >= 0 && b.right <= innerWidth, hidden };
   })()`;
-  const layout = `JSON.stringify([".session-topbar", ".subtabs-wrap", ".subtabs-wrap button:last-of-type", ".tail-scroll", ".event", ".dock-stack"].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height].map(Math.round); }))`;
+  const layout = `JSON.stringify([".head", ".head-views", ".head-views button:last-of-type", ".tail-scroll", ".event", ".dock-stack"].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height].map(Math.round); }))`;
 
   for (const [width, height] of sizes)
     test(`Session ${width}×${height}: der Hinweis verdeckt keinen Text und verschiebt nichts`, async ({ app, hub }) => {

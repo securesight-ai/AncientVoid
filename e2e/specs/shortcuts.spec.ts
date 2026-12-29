@@ -81,7 +81,7 @@ test.describe("Globale View-Wechsel-Kürzel (EPIC-P51 T51.6)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     await app.goto(`${hub.origin}/#/`);
     await app.locator(".session-card .session-open").first().click();
-    await expect(app.locator(".session-topbar, [data-tile='1'] .session-top-title")).toBeVisible();
+    await expect(app.locator(".head, [data-tile='1'] .head-name b")).toBeVisible();
     await app.keyboard.press("Alt+Home");
     await expect(app).toHaveURL(/#\/$/);
     await expect(app.locator(".session-card").first()).toBeVisible();
