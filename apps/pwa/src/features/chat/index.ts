@@ -7,6 +7,7 @@
  * kein Modul-Speicher: geteilt werden die bestehenden Bausteine der App (HTTP, Speicher),
  * nicht die Features.
  */
+import type { ChatQuellen } from "@ancientvoid/contracts";
 import { h, type ComponentChildren, type VNode } from "preact";
 import type { ChatApprovalRenderPort, ChatFrame } from "./application/frame.ts";
 import { ChatFrameContext } from "./application/frame-context.ts";
@@ -42,6 +43,8 @@ export interface ChatFeatureDeps {
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
+  /** Quellen einer Antwort (Plan Punkt 3) — das Fenster zwischen Frage und Antwort. */
+  quellen: (sitzungsId: string, von: number, bis: number) => Promise<ChatQuellen>;
   /** WP5: gemessene Verdichtungsläufe des Hub. */
   compactions: ChatCompactionPort;
   /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
@@ -79,6 +82,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     showSession: deps.showSession,
     appearance: deps.appearance,
     attachments: deps.attachments,
+    quellen: deps.quellen,
     compactions: deps.compactions,
     speech: deps.speech,
     read: deps.read,

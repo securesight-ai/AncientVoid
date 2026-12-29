@@ -160,7 +160,6 @@ GET /api/sessions/:id/draft
 GET /api/sessions/:id/estimate
 GET /api/sessions/:id/evaluation
 GET /api/sessions/:id/events
-GET /api/sessions/:id/sources
 GET /api/sessions/:id/forge/issues
 GET /api/sessions/:id/forge/jobs
 GET /api/sessions/:id/forge/operations
@@ -173,6 +172,7 @@ GET /api/sessions/:id/pc
 GET /api/sessions/:id/queue
 GET /api/sessions/:id/reviews
 GET /api/sessions/:id/second-opinion
+GET /api/sessions/:id/sources
 GET /api/sessions/:id/tokens
 GET /api/sessions/:id/tool-permissions/:pid
 GET /api/sessions/:id/turns
@@ -360,6 +360,7 @@ HEAD /api/sessions/:id/pc
 HEAD /api/sessions/:id/queue
 HEAD /api/sessions/:id/reviews
 HEAD /api/sessions/:id/second-opinion
+HEAD /api/sessions/:id/sources
 HEAD /api/sessions/:id/tokens
 HEAD /api/sessions/:id/tool-permissions/:pid
 HEAD /api/sessions/:id/turns

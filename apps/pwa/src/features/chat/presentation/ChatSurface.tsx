@@ -10,6 +10,7 @@ import { speakableText, withTranscript } from "../domain/voice.ts";
 import { useChatAttachments } from "../application/use-chat-attachments.ts";
 import { useChatCompactions } from "../application/use-chat-compactions.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
+import { useQuellen } from "../application/use-quellen.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
 import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
@@ -105,6 +106,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     });
   };
 
+  // Quellen einer Antwort (Plan Punkt 3): die Abfrage läuft erst, wenn die Schublade öffnet.
+  const quellstand = useQuellen(sheet === "sources", state.sessionId ?? null, state.entries, ports.quellen);
   const canAttach =
     state.profile?.enabled === true &&
     (state.profile.capabilities.files || state.profile.capabilities.images);
@@ -162,7 +165,14 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           onModel={(model) => void ports.conversation.configure({ model })}
           onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
         />
-      ) : sheet === "sources" ? <ChatSourcesSheet sources={ready?.sources ?? []} onClose={() => setSheet("none")} /> : null;
+      ) : sheet === "sources" ? (
+        <ChatSourcesSheet
+          sources={ready?.sources ?? []}
+          belege={quellstand}
+          dateiHref={openSession ? (pfad) => ports.files.hrefFor(openSession, pfad) : undefined}
+          onClose={() => setSheet("none")}
+        />
+      ) : null;
 
   return (
     <ChatFrame
