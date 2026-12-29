@@ -9,7 +9,8 @@ fünf Chromium-Fälle grün, externe Dienste simuliert. Die vorigen Änderungen 
 und an der Chatsteuerung bleiben erhalten.
 
 Offen bleiben Rollout und Live-Abnahme. Der laufende Hub weist den Vorschlag noch mit 403 ab.
-Für den Abgleich echter Meldungen fehlt /api/notifications in hub-lesen.
+Live-Abgleich über hub-lesen erfolgreich. Von 29 Fehlern betreffen 23 den Fetch von origin/main bei voidz.
+Je zwei Meldungen betreffen Netz, Kontingent und Adapter. github-issues und paket-modell fehlen.
 
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 

@@ -56,3 +56,23 @@ superseded_by:
   - **Result:** check:architektur grün gegenüber origin/main. Vier Browserfälle grün. Lint, Typecheck, check:di, check:arch und check:i18n grün.
   - **Decision:** Hook übernehmen, Live-Abnahme bleibt offen.
   - **Evidence:** use-paket-entscheidung.ts und session-bedienung.spec.ts, Desktop und Mobil.
+
+- V5 2026-12-29
+  - **Context:** Codex, Live-Hub nach gemeldeter Freigabe
+  - **Change:** Meldungen lesend über hub-lesen abgleichen
+  - **Why:** Reale Fehlalarme von Störungen trennen.
+  - **Hypothesis:** Die Pfadregel war die letzte Lesesperre.
+  - **Expected (before the test):** HTTP 200 und gruppierbare Meldungen, Anzahl unbekannt.
+  - **Result:** HTTP 200, 124 Einträge. Gruppierung mit Ersatzfeld kind nach fehlendem messageKey. 29 Fehler, davon 23 Fetch-Fehler bei voidz, zweimal Netz, zweimal Kontingent, zweimal Adapter.
+  - **Decision:** Lesesperre behoben. Kein Hinweis auf Exit 0 in diesen Fehlern. Ursache der Fetch-Fehler bleibt offen.
+  - **Evidence:** GET /api/notifications?limit=1000, lastId 10946.
+
+- V6 2026-12-29
+  - **Context:** Live-Hub nach Regeländerung, github-issues fehlt laut Liste
+  - **Change:** Sitzungsgebundenen Vorschlag nach Freigabe prüfen
+  - **Why:** Live-Status der Zugangskarte klären.
+  - **Hypothesis:** Pfadfreigabe für Lesen ändert Reporter-Rechte nicht.
+  - **Expected (before the test):** Weiterhin 403 ohne Rollout.
+  - **Result:** 403, reporter token not allowed here.
+  - **Decision:** Live-Abnahme bleibt offen. Kein Issue versendet.
+  - **Evidence:** hubctl zugang vorschlagen, github-issues, lokale CLI gegen laufenden Hub.
