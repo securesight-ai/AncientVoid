@@ -130,7 +130,7 @@ Die Admin-API von NetBird ist von außen gesperrt (V8). Der Vermittler erreicht 
 - **V4** Backup des NetBird-Zustands mit bestandenem Restore-Test. — teilweise (tägliches Backup läuft; Restore-Test offen)
 - **V5** Präfix-Wächter für die IPv6-DNS-Einträge. — grün
 - **V6** Overlay überlappt nicht mit dem Tailnet. — grün
-- **V7** Partner bekommen eigene NetBird-Nutzer mit MFA, neue Peers und Nutzer starten in der Quarantäne. — Quarantäne eingerichtet (14.12.2026, Mensch); Partner-Nutzer mit MFA entsteht erst beim ersten Partner.
+- **V7** Partner bekommen eigene NetBird-Nutzer mit MFA, neue Peers und Nutzer starten in der Quarantäne. — Quarantäne eingerichtet (14.12.2026, Mensch); Partner-Nutzer mit MFA entsteht erst beim ersten Partner. Nachtrag 29.12.2026: Der erste Partner ist eingeladen und hat auf Entscheidung des Menschen die Rolle Network Admin. Diese Rolle verwaltet die Zugriffsregeln des ganzen Kontos, nicht nur die der eigenen Gruppe; die Trennung der Geräte ist damit für diesen Partner eine Vertrauens-, keine technische Grenze. MFA-Stand ungeprüft.
 - **V8** Dashboard und Admin-API nicht über den öffentlichen Pfad erreichbar. — grün (13.12.2026: von außen nur Steuerkanal, Relay und Anmeldung)
 - **V9** Gruppe „eigene Geräte“ mit Allow-All nur innerhalb der Gruppe; Partner nie darin. — grün (14.12.2026; geprüft über das Overlay: Ping zwischen allen drei eigenen Geräten, SSH und Hub-Port erreichbar).
 - **V10** Dienstnutzer mit Token für `netbird-team`, Admin-API für den Vermittler nur über das LAN erreichbar. — offen (M2-Voraussetzung, nicht M1)
