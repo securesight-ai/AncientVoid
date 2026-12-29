@@ -7,10 +7,10 @@
  * - Merken, wo der Mensch zuletzt in der klassischen Oberfläche war, damit der Umschalter
  *   dorthin zurückführt und nicht auf die Übersicht fällt.
  *
- * Das Chat-Profil wird einmal beim Start gelesen. Kein Chat (ausgeschaltet, nicht erreichbar,
- * 501) bedeutet: der Umschalter erscheint nicht, die klassische Oberfläche bleibt wie sie war.
+ * Das Chat-Profil lesen die Einstiege nach der Anmeldung (`useChatStatus`). Ein Hub ohne Chat
+ * (abgeschaltet, 404, 501) bedeutet: der Umschalter erscheint nicht, die klassische Oberfläche
+ * bleibt wie sie war.
  */
-import type { ChatProfileView } from "@ancientvoid/contracts";
 import {
   createChatAttachmentPort,
   createChatFeature,
@@ -75,7 +75,9 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     runtime: createChatRuntimePort({ http: appHttp }),
     // WP3: die Unterhaltung kennt nur Ports — HTTP, WebSocket und Uhr kommen von außen.
     conversation: createConversation({
-      profile,
+      // Scheitert der Abruf hier, bleibt es beim ehrlichen „kein Chat“ der Fläche; die Einstiege
+      // wiederholen ihn (`useChatStatus`, BUG-0515).
+      profile: { profile: () => profile.profile().catch(() => null) },
       settings: createChatSettingsStore(),
       api: createChatApi({ http: appHttp }),
       tail: createChatTail({
@@ -95,8 +97,4 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     clipboard: voice.clipboard,
     approvals,
   });
-}
-
-export function loadChatProfile(feature: ChatFeature): Promise<ChatProfileView | null> {
-  return feature.frame.profile.profile();
 }
