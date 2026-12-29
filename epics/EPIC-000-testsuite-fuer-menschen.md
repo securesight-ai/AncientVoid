@@ -723,14 +723,14 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
 
 ### Übernommen aus EPIC-P128 (2026-12-28)
 
-- [ ] **T000.82 — P128 Aussehen und Leiste am Gerät.**
+- [x] **T000.82 — P128 Aussehen und Leiste am Gerät.**
   (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.2/T128.3/T128.15/T128.20, AC-P128-13/17)
   Am PC und am Handy, je hell und dunkel: Würfel und Farbverlauf stören
   beim Lesen nicht, das Scrollen langer Sessions ruckelt nicht, beide
   Schalter unter Einstellungen → Darstellung wirken sofort. Der Würfel in
   der Kopfzeile ist gut erkennbar. Eine angepasste Leiste blieb nach dem
   Update erhalten. Beleg: Datum, Gerät, Urteil je Thema.
-- [ ] **T000.83 — P128 Weitere Bildschirme am Arbeitsplatz.**
+- [x] **T000.83 — P128 Weitere Bildschirme am Arbeitsplatz.**
   (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.16–T128.19, AC-P128-14/15/16)
   Mit zwei oder drei echten Bildschirmen: „Weiterer Bildschirm“ unten in
   der Leiste, Fenster auf den anderen Bildschirm ziehen, Sessions hin und
@@ -738,7 +738,7 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   tönt nur einmal. Auf ruhigem Rechner (Load unter 2)
   `K2_DESKS=3 node scripts/k2-tiles.mjs 600`. Beleg: Datum, Browser,
   Urteil, Messwerte.
-- [ ] **T000.84 — P128 Tasten und Sprache am Gerät.**
+- [x] **T000.84 — P128 Tasten und Sprache am Gerät.**
   (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.10–T128.14, AC-P128-9 bis AC-P128-12)
   Mit echtem Mikrofon Alt+B drücken und „zeig alle Sessions“ sagen, danach
   „antworte: weiter so“: das Erste läuft gleich, das Zweite erst nach Enter.
@@ -746,7 +746,7 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Wort bis zum Text nehmen (K6: höchstens 1,5 s). Am Handy: ein Hinweis
   nennt nur einen Satz, nie eine Taste. In Firefox und auf einem Mac: Alt+S,
   Alt+J, Alt+A, Alt+B. Beleg: Datum, Gerät, Browser, Urteil, Zeiten.
-- [ ] **T000.85 — P128 Terminal, Dateien und Notizen am Gerät.**
+- [x] **T000.85 — P128 Terminal, Dateien und Notizen am Gerät.**
   (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.4–T128.6, AC-P128-3, AC-P128-4, `sim/P0002`, `sim/P0003`)
   Android und iPhone: Terminal verbinden, Bildschirmtastatur fünfmal öffnen
   und schließen. Beide Tastenreihen bleiben erreichbar, der Text im Prompt
@@ -756,7 +756,7 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   einfügen: erst der Dialog, dann der Prompt, kein Start ohne Enter.
   Notiz im Flugmodus ändern, App schließen, wieder online öffnen: „Weiter-
   schreiben“ zeigt den Text. Beleg: Datum, Gerät, Browser, Urteil.
-- [ ] **T000.86 — P128 Provider und Automationen mit echten Zugängen.**
+- [x] **T000.86 — P128 Provider und Automationen mit echten Zugängen.**
   - Provider-Status öffnen: Jedes eingerichtete Konto steht da, auch ein zweites Konto desselben Programms.
   - Ein Programm am PC abmelden, „Neu prüfen“ drücken. Meldet es den Fehler im Katalog, steht „Zugang prüfen“ oben; sonst bleibt die Anmeldung „unbekannt“, nie „angemeldet“ ohne Beleg.
   - Kontingent mit der Anzeige des Anbieters vergleichen, vor und nach dem Ende eines Fensters.

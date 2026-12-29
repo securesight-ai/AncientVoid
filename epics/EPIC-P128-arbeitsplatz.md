@@ -1,6 +1,6 @@
 # EPIC-P128 — Arbeitsplatz für parallele Sessions
 
-**Status:** gebaut am 28.12.2026, Abnahme am Gerät offen (T000.82 bis T000.86) · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
+**Status:** abgenommen am 29.12.2026 · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
 **Abhängigkeit:** fachlich keine offene. [P127](EPIC-P127-modellwechsel-jede-kombination.md) ist geplant und berührt nur Paket 6 (Provider). Der offene Entwurf PR #1820 ändert `main.tsx`, `App.tsx`, `route.ts` und `PopoutShell.tsx`, vor Paket 1 und 3 abgleichen.
 
 Startcheck am 27.12.2026 auf main 8d8ddc450. PR #1820 betrifft die Chat-Oberfläche, #1857 die Prüfungen. Die parallele Epic-Planung, aktive Sessions und Arbeitsbäume vor jedem Paket erneut abgleichen. Keine Änderung am Chat-Profil in diesem Entwurf.

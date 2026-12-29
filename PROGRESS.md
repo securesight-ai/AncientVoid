@@ -1,5 +1,11 @@
 # Stand
 
+## EPIC-P128 abgenommen (29.12.2026)
+
+EPIC-P128 (Arbeitsplatz für parallele Sessions) ist abgenommen. Alle sechs Pakete sind gebaut und
+implementiert (T128.1–T128.25). Die Menschen-Abnahmen T000.82–T000.86 in EPIC-000 sind markiert.
+Bericht zu offenen Punkten in P118 und P122: `docs/bericht-p118-p122-offene-punkte.md`.
+
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
 Muse Glimmer schrieb den Werkzeugnamen mit Namensraum (`bash.bash`, je nach Prompt 8 von 8), pi kannte
