@@ -1,5 +1,5 @@
 ---
-id: P0060
+id: P0061
 title: Der Chat-Verlauf hat keinen Löschweg und trägt Fragmente als Namen
 status: solved
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0060: Der Chat-Verlauf hat keinen Löschweg und trägt Fragmente als Namen
+# P0061: Der Chat-Verlauf hat keinen Löschweg und trägt Fragmente als Namen
 
 **Suspected cause:** Die Verlaufsleiste der Chat-Fläche war absichtlich lesbar gebaut („hier wird nie
 gelöscht“), deshalb gibt es keinen Weg, ein Gespräch loszuwerden. Die Namen stammen aus der ersten
