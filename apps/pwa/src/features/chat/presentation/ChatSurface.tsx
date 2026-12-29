@@ -19,6 +19,7 @@ import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatEmpty } from "./ChatEmpty.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { chatFileLinks, ChatZoomImage } from "./ChatFiles.tsx";
 import { ChatPlan } from "./ChatPlan.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
@@ -27,6 +28,7 @@ import { ChatRuntimeSheet } from "./ChatRuntimeSheet.tsx";
 import { useChatSpeech } from "../application/use-chat-speech.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
+import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
 
 
@@ -63,6 +65,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   });
   const read = useChatRead(ports.read);
   const copy = useChatCopy(ports.clipboard);
+  const saving = useChatFiles(ports.files, state.sessionId);
+  const image = useChatImage();
   const gate = useChatApprovals(ports.conversation, sessionId, state.status === "approval", state.lastSeq);
   const profile = state.profile?.enabled === true ? state.profile : null;
   const adapterId = state.session?.adapter ?? profile?.adapter ?? null;
@@ -85,7 +89,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     justAsked.current = false;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     if (nearBottom || arrived || asked) el.scrollTop = el.scrollHeight;
-  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
+  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length, state.plan === null]);
 
   const chooseStyle = (next: ChatStyle): void => {
     setStyle(next);
@@ -124,7 +128,10 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const canVideo = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
-  const fileLinks = state.sessionId ? ports.files(state.sessionId) : null;
+  const openSession = state.sessionId;
+  const { plan } = state;
+  /** Solange etwas offen ist, sitzt die To-do-Zeile an der Eingabe; fertig wandert sie ins Gespräch. */
+  const planOpen = plan !== null && plan.done < plan.total;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
   const why = ready
@@ -183,6 +190,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           onRuntime={() => setSheet(sheet === "runtime" ? "none" : "runtime")}
         />
       }
+      dock={plan !== null && planOpen && <ChatPlan plan={plan} docked />}
       footer={<ChatComposer
         draft={draft}
         style={style}
@@ -258,7 +266,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
               void ports.conversation.send(prompt, style);
             }}
             onSources={() => setSheet("sources")}
-            files={fileLinks}
+            links={openSession === null ? null : (files) => chatFileLinks(openSession, ports.files, files, saving, image.show)}
+            saving={saving}
             onStop={() => void ports.conversation.stop()}
             copiedSeq={copy.copiedSeq}
             copyFailedSeq={copy.failedSeq}
@@ -266,7 +275,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             read={read}
             onSpeak={(seq, text) => read.toggle(seq, speakableText(text))}
           />
-          {state.plan !== null && <ChatPlan plan={state.plan} />}
+          {plan !== null && !planOpen && <ChatPlan plan={plan} />}
           {gate.items.length > 0 && (
             <div class="chat-approvals">
               {gate.items.map((req) => (
@@ -280,6 +289,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       {state.error !== null && (
         <p class="chat-error">{tChat(state.error.key as "chat.off")}</p>
       )}
+      {image.shown !== null &&
+        ports.renderLightbox({ title: image.shown.name, onClose: image.close, download: { href: image.shown.url, name: image.shown.name }, children: <ChatZoomImage image={image.shown} /> })}
     </ChatFrame>
   );
 }

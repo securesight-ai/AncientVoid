@@ -1,6 +1,7 @@
 import { assistantMessages } from "@ancientvoid/contracts";
 import { stripStyleMarker } from "./prompt-marker.ts";
 import { splitFollowUpLine } from "./followup-line.ts";
+import { filesOf, markSaved, type ChatFile } from "./files.ts";
 
 /**
  * Chat-Fassade WP3 — was in der Chat-Fläche als Text steht.
@@ -57,6 +58,8 @@ export interface ChatAnswer {
    * „Folgefragen: …"). Leere Liste, wenn keine gesetzt oder keine brauchbar war.
    */
   suggestions: string[];
+  /** Dateien, die der Hub am Ende dieses Zugs gefunden hat. */
+  files: ChatFile[];
 }
 
 export type ChatEntry = ChatQuestion | ChatAnswer;
@@ -119,6 +122,7 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
   const entries: ChatEntry[] = [];
   const messages = assistantMessages(ordered);
   const hidden = announcements(messages);
+  const answers: ChatAnswer[] = [];
   for (const event of messages) {
     if (event.type === "user") {
       const text = stripStyleMarker(str(event.payload.text) ?? event.summary);
@@ -132,13 +136,17 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
       });
       continue;
     }
+    if (event.type === "system" && event.payload.kind === "session.artifacts") {
+      const last = answers.at(-1);
+      if (last) last.files = [...last.files, ...filesOf(event.payload)];
+    } else if (event.type === "system" && event.payload.kind === "session.artifact_saved") markSaved(answers, event.payload);
     if (event.type !== "assistant" || hidden.has(event.seq)) continue;
     const whole = str(event.payload.text);
     // K5: ausgelagerte Antwort — der Strom trägt nur eine Vorschau im `summary`.
     // Auch die Antwort kann den Stil-Marker am Ende tragen (Adapter, die den Prompt spiegeln).
     const written = splitFollowUpLine(stripStyleMarker(whole ?? event.summary));
     if (written.text === "" && written.suggestions.length === 0) continue;
-    entries.push({
+    const answer: ChatAnswer = {
       kind: "answer",
       seq: event.seq,
       endSeq: event.endSeq ?? event.seq,
@@ -146,7 +154,10 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
       text: written.text,
       suggestions: written.suggestions,
       blobRef: whole === null ? event.blobRef : null,
-    });
+      files: [],
+    };
+    answers.push(answer);
+    entries.push(answer);
   }
   return entries;
 }

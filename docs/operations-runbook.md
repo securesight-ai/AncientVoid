@@ -520,3 +520,15 @@ Fortsetzungstabelle — `aider`, `claude-clip` und `cursor-clip` haben keinen Re
   Dispatcher startet (`features/fabric/application/dispatch.ts:10`); `/api/player/source` meldet bei
   abgeschaltetem Spieler 501 statt 404.
 - Offen: nichts aus diesem Review.
+
+## Review 29.12.2026 (Drift-Prüfung)
+
+101 Commits in `apps/hub/` und `scripts/hub.sh` seit dem 28.12. (`74a6771dd`). Geprüft und für gültig befunden: `scripts/hub.sh`,
+`apps/hub/src/main.ts`, `composition/lifecycle.ts`, `composition/boot-lifecycle.ts`, `scripts/fleet-deploy.sh` und der Speicher-Wächter sind
+unverändert, die Stopp-Fristen damit weiter 2 s und 10 s. Neue Migrationen liegen nur in `features/netz`; die höchste ID ist 53.
+
+- Ergänzt: Der Hub legt beim Betrieb `~/.agents/learning-loop/global.md` und je Projekt eine Datei unter `projekte/` an, wenn sie fehlen
+  (ADR-0180). Sie liegen außerhalb des Datadirs und stehen deshalb nicht im Hub-Backup.
+- Blieb ein Start früher minutenlang nach `adapters loaded` stehen, lag das an verwaisten Worker-FIFOs; der Hub öffnet sie jetzt, ohne zu
+  warten (BUG-0487).
+- Nicht erneut durchgespielt: Rollback, Wiederherstellung aus dem Backup und Fleet-Deploy.

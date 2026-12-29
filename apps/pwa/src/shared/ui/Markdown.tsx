@@ -18,6 +18,8 @@ export interface FileLinkContext {
   imageSrc?: (path: string) => Promise<string | null>;
   /** BUG-0443: Objekt-URL für einen Anhang dieser Session (`#/sessions/<id>/anhang/<attachmentId>`). */
   anhangSrc?: (attachmentId: string) => Promise<string | null>;
+  /** Eigene Darstellung eines geladenen Bilds; `path` ist null bei einem Anhang. Ohne sie steht das Bild einfach da. */
+  renderImage?: (image: { url: string; path: string | null; alt: string }) => ComponentChildren;
 }
 
 /**
@@ -134,6 +136,7 @@ function Bild({ ziel, anzeige, anhang, alt, fileLinks, liefere }: { ziel: string
     beobachter.observe(el);
     return () => { lebt = false; beobachter.disconnect(); };
   }, [ziel]);
+  if (url && fileLinks.renderImage) return <>{fileLinks.renderImage({ url, path: anhang ? null : ziel, alt })}</>;
   if (url) return <img class="md-bild" src={url} alt={alt} loading="lazy" decoding="async" data-testid="md-image" />;
   if (fehler) {
     const hinweis = <span>⚠︎ {alt || anzeige}</span>;

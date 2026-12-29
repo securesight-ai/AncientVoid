@@ -49,6 +49,8 @@ export interface ChatFeatureDeps {
   approvals: ChatApprovalRenderPort;
   /** Dateien und Bilder der Unterhaltung — der Weg kommt aus der App. */
   files: ChatFrame["files"];
+  /** Großansicht für Bilder, aus dem Attachments-Feature. */
+  renderLightbox: ChatFrame["renderLightbox"];
 }
 
 export interface ChatFeature {
@@ -77,6 +79,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     clipboard: deps.clipboard,
     approvals: deps.approvals,
     files: deps.files,
+    renderLightbox: deps.renderLightbox,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(ChatFrameContext.Provider, { value: frame }, children) as VNode;
   return { Provider, frame, Surface: ChatSurface, Notice: ChatNotice };

@@ -157,6 +157,7 @@ describe("Signale aus dem Ereignisstrom", () => {
       "Gespeichert unter: `output/daten.csv` — laufen mit `npm test` (siehe `README`).",
     ].join("\n");
     expect(namedPathsOfText(text)).toEqual(["output/bericht.pdf", "output/chart.png", "output/daten.csv"]);
+    expect(namedPathsOfText("[Beleg](Beleg neu.pdf) und ![Seite](v/seite 1.jpg), aber [kein Pfad](nur ein Satz)")).toEqual(["Beleg neu.pdf", "v/seite 1.jpg"]);
     expect(namedPathsOfText("[flucht](../a.png) [abs](/a.png) [schema](data:image/png;base64,AAAA)")).toEqual([]);
   });
 });

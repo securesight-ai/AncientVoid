@@ -371,6 +371,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       { ApprovalCard: (props) => h(approvals.ApprovalCard, { req: props.req, onDecided: props.onDecided }) },
       // Der Chat hört über dasselbe wie das Diktat — Quelle, Wahl und Gründe bleiben eins (ADR-0094).
       chatDictation(stt),
+      (props) => h(attachments.LightboxShell, props),
     ),
   );
   chatFeature = chat;

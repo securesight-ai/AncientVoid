@@ -24,6 +24,17 @@ export interface ChatApprovalRenderPort {
   ApprovalCard: (props: { req: ApprovalRequest; onDecided: () => void }) => ComponentChildren;
 }
 
+/** Objekt-URLs statt Adressen: Der Zugang bleibt im Header und steht nie in einem Link. */
+export interface ChatFilesPort {
+  url(sessionId: string, path: string, attachmentId: string | null): Promise<string>;
+  attachmentUrl(id: string): Promise<string>;
+  /** Die Datei-Route der klassischen Ansicht, damit ein kopierter Link irgendwohin führt. */
+  hrefFor(sessionId: string, path: string): string;
+  save(sessionId: string, file: { name: string; path: string; attachmentId: string | null }): Promise<void>;
+}
+
+export type ChatLightboxPort = (props: { title: string; onClose: () => void; download: { href: string; name: string }; children: ComponentChildren }) => ComponentChildren;
+
 export interface ChatFrame {
   profile: ChatProfileClient;
   draft: ChatDraftStore;
@@ -49,10 +60,8 @@ export interface ChatFrame {
   clipboard: ChatClipboardPort;
   /** WP4: Freigabekarte (Render-Port) — Chat baut keine eigene Freigabe-/Passkey-Logik. */
   approvals: ChatApprovalRenderPort;
-  /**
-   * Dateien und Bilder der eigenen Unterhaltung: ein genannter Pfad wird klickbar, ein Bild
-   * erscheint in der Antwort. Die App reicht den bestehenden Session-Weg durch — das Chat-
-   * feature baut sich keinen eigenen Datei-Zugang.
-   */
-  files(sessionId: string): import("../../../shared/ui/Markdown.tsx").FileLinkContext | null;
+  /** Dateien und Bilder der eigenen Unterhaltung, über den bestehenden Session-Weg. */
+  files: ChatFilesPort;
+  /** Die Großansicht der App — dieselbe wie für Anhänge. */
+  renderLightbox: ChatLightboxPort;
 }

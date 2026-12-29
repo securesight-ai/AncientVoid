@@ -1,4 +1,6 @@
 import { Markdown, type FileLinkContext } from "../../../shared/ui/Markdown.tsx";
+import { cardsOf, type ChatFile } from "../domain/files.ts";
+import type { ChatFilesView } from "../application/use-chat-files.ts";
 import { tChat, tChatDynamic } from "../i18n.ts";
 import type { ChatFollowUpId } from "../domain/followups.ts";
 import { NO_PROVENANCE, type Provenance, type ProvenanceFact } from "../domain/provenance.ts";
@@ -9,6 +11,7 @@ import type { ChatAnswer, ChatEntry, ChatQuestion } from "../domain/transcript.t
 import { attachmentLabel } from "../domain/attachments.ts";
 import { shownTime } from "./moment.ts";
 import type { ChatReadProblem, ChatReadView } from "../application/use-chat-read.ts";
+import { ChatFileCards } from "./ChatFiles.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
 
 function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {
@@ -41,7 +44,8 @@ export interface ChatThreadProps {
   onStop(): void;
   onSources(): void;
   /** Dateien und Bilder der eigenen Unterhaltung — Pfade in der Antwort werden lebendig. */
-  files: FileLinkContext | null;
+  links: ((files: readonly ChatFile[]) => FileLinkContext) | null;
+  saving: ChatFilesView;
   copiedSeq: number | null;
   copyFailedSeq: number | null;
   onCopy(seq: number, text: string): void;
@@ -76,7 +80,8 @@ function Answer({
   why,
   onFollowUp,
   onSources,
-  files,
+  links,
+  saving,
   copied,
   copyFailed,
   onCopy,
@@ -89,7 +94,8 @@ function Answer({
   why: Provenance;
   onFollowUp(prompt: string): void;
   onSources(): void;
-  files: FileLinkContext | null;
+  links: ChatThreadProps["links"];
+  saving: ChatFilesView;
   copied: boolean;
   copyFailed: boolean;
   onCopy(seq: number, text: string): void;
@@ -101,7 +107,8 @@ function Answer({
   return (
     <div class="chat-entry chat-answer">
       <time class="chat-when" datetime={answer.ts}>{shownTime(answer.ts)}</time>
-      <Markdown class="chat-answer-text" text={answer.text} fileLinks={files ?? undefined} />
+      <Markdown class="chat-answer-text" text={answer.text} fileLinks={links?.(answer.files)} />
+      <ChatFileCards files={cardsOf(answer.text, answer.files)} view={saving} />
       <div class="chat-answer-tools">
         <button class="chat-answer-tool" type="button" onClick={() => onCopy(answer.seq, answer.text)}>
           <ChatIcon name="copy" />
@@ -232,7 +239,8 @@ export function ChatThread(props: ChatThreadProps) {
             why={index === lastAnswer ? why : NO_PROVENANCE}
             onFollowUp={props.onFollowUp}
             onSources={props.onSources}
-            files={props.files}
+            links={props.links}
+            saving={props.saving}
             copied={props.copiedSeq === entry.seq}
             copyFailed={props.copyFailedSeq === entry.seq}
             onCopy={props.onCopy}
@@ -249,7 +257,7 @@ export function ChatThread(props: ChatThreadProps) {
       ))}
       {live.text !== "" && (
         <div class="chat-entry chat-answer is-live">
-          <Markdown class="chat-answer-text" text={live.text} fileLinks={props.files ?? undefined} />
+          <Markdown class="chat-answer-text" text={live.text} fileLinks={props.links?.([])} />
         </div>
       )}
       {(() => {
