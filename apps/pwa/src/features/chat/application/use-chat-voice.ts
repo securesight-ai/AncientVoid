@@ -33,5 +33,17 @@ export function useChatVoice(
     setVoiceNote("");
     // Absichtlich nur der Chat: das Zuhören gehört zu einem Gespräch, nicht zum Ansehen eines neuen.
   }, [sessionId]);
-  return { speech, voiceNote };
+  /**
+   * Beendet die Aufnahme und übergibt den endgültigen Text an `senden`. Die Ablaufsteuerung
+   * bleibt in der Anwendung; die Oberfläche gibt nur den Auftrag und schickt die Frage.
+   */
+  const absenden = (senden: (text: string) => void): void => {
+    void speech.finishForSend().then((gesprochen) => {
+      const text = gesprochen.trim() !== "" ? gesprochen : draftRef.current;
+      if (text.trim() === "") return;
+      senden(text);
+    });
+  };
+
+  return { speech, voiceNote, absenden };
 }

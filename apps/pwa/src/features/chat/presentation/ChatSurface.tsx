@@ -57,7 +57,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const justAsked = useRef(false);
   const gateCount = useRef(0);
   /** Mikrofon: Zuhören, Hinweis auf zu spät Gekommenes, Ende bei Chatwechsel. */
-  const { speech, voiceNote } = useChatVoice(ports.speech, sessionId, draftRef, setDraft);
+  const { speech, voiceNote, absenden } = useChatVoice(ports.speech, sessionId, draftRef, setDraft);
   const read = useChatRead(ports.read);
   const copy = useChatCopy(ports.clipboard);
   const saving = useChatFiles(ports.files, state.sessionId);
@@ -92,18 +92,15 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   };
 
   const ask = (): void => {
-    void (async () => {
-      // Die Aufnahme endet immer mit; was sie noch liefert, gehört in dieselbe Frage.
-      const gesprochen = await speech.finishForSend();
-      const text = gesprochen.trim() !== "" ? gesprochen : draftRef.current;
-      if (text.trim() === "") return;
+    // Die Aufnahme endet immer mit; was sie noch liefert, gehört in dieselbe Frage.
+    absenden((text) => {
       justAsked.current = true;
       const ids = attached.map((one) => one.id);
       void ports.conversation.send(text, style, ids);
       setDraft("");
       setAttached([]);
       setAttachNote("");
-    })();
+    });
   };
 
   const pickFiles = (files: File[]): void => {
