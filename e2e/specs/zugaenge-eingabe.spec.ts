@@ -67,7 +67,7 @@ test.describe("Zugang im Chat anlegen (EPIC-P124)", () => {
 
       // An agent proposes the access for its session: that is the card.
       const id = await hub.createSession({ adapter: "dummy", prompt: "Issues lesen" });
-      const proposed = await hub.api<{ created: boolean; record: { id: string } }>("/api/access/proposals", { body: { sessionId: id, proposal: PROPOSAL } });
+      const proposed = await hub.api<{ created: boolean }>(`/api/sessions/${id}/access-proposal`, { body: PROPOSAL });
       expect(proposed.status).toBe(200);
       expect(proposed.body.created).toBe(true);
       await app.goto(`${hub.origin}/#/sessions/${id}`);

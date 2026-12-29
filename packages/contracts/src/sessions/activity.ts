@@ -25,10 +25,10 @@ export const ACTIVITY_TOKEN_ENV = "ANCIENTVOID_ACTIVITY_TOKEN";
 /** ADR-0174: die Adresse des Hubs, der den Zugang ausgestellt hat — sonst meldete hubctl an den Standard-Port. */
 export const HUB_URL_ENV = "ANCIENTVOID_URL";
 
-/** Der Melder meldet per POST Arbeit, Plan und Checkpoint (ADR-0174) seiner eigenen Session — er liest nichts und tut nichts sonst. */
+/** Der Melder meldet per POST Arbeit, Plan, Zugangswunsch und Checkpoint (ADR-0174) seiner eigenen Session — er liest nichts und tut nichts sonst. */
 export function reporterTokenAllows(label: string, method: string, path: string): boolean {
   if (!label.startsWith(REPORTER_TOKEN_PREFIX) || method !== "POST") return false;
   const bare = path.split("?")[0] ?? path;
   const own = `/api/sessions/${label.slice(REPORTER_TOKEN_PREFIX.length)}/`;
-  return bare === `${own}activity` || bare === `${own}plan` || bare === `${own}checkpoint`;
+  return bare === `${own}activity` || bare === `${own}plan` || bare === `${own}checkpoint` || bare === `${own}access-proposal`;
 }

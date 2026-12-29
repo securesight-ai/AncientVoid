@@ -51,6 +51,7 @@ test.describe("Beta-Kennzeichnung @tablet @desktop", () => {
     await hub.until(async () => (await hub.events(claude)).some((event) => event.type === "assistant"), "erste Antwort");
     await antwort(app, hub.origin, claude);
 
+    await app.locator(".dock-actions .composer-input").first().focus();
     const einmal = app.getByLabel("Nur diese Nachricht");
     await expect(einmal).not.toHaveAttribute("data-tip", /Beta/);
     await einmal.selectOption("sonnet");

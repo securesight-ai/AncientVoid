@@ -1,8 +1,10 @@
+import { paketDienste } from "../features/netz/infrastructure/paket-dienste.ts";
 /**
  * EPIC-P110 T110.3/T110.4/T110.7 — Composition-Bindung für netz (ADR-0154, ADR-0146, ADR-0173): hostmetrics hinter
  * den Messwert-Port, Soll aus der Datei im Paket, die Abzüge hinter Sammler und Abzug-Port, Restic hinter den
  * Stempel-Port.
  */
+import { createPaketCheck } from "../features/netz/infrastructure/paket-check.ts";
 import { readFileSync } from "node:fs";
 import type { NotificationDraft } from "@ancientvoid/contracts";
 import { createSqliteGemeldet } from "../features/netz/infrastructure/gemeldet-store.ts";
@@ -77,6 +79,7 @@ export function wireNetzSammler(config: HubConfig, io: { db: HubDatabase; keyFil
 
 /** Composition Root: Port → Implementierung. Ohne hostmetrics bleibt der Bericht ohne Messwerte. */
 export function wireNetz(input: {
+  dataDir?: string;
   config: HubConfig;
   hostMetrics: HostMetricsQuelle | null;
   db: HubDatabase;
@@ -122,6 +125,15 @@ export function wireNetz(input: {
       config.netz.traum.enabled && input.sammler !== undefined && input.warteschlange
         ? {
             store: createSqliteTraumStore(input.db),
+            pakete: createPaketCheck({
+              ...paketDienste(config.broker.socket),
+              dir: input.dataDir ?? config.dataDir,
+              lock: () => JSON.parse(readFileSync(new URL("../../../../package-lock.json", import.meta.url), "utf8")),
+              fragen: body => fetch("https://api.osv.dev/v1/querybatch", {
+                method: "POST", headers: { "content-type": "application/json" }, body, redirect: "error", signal: AbortSignal.timeout(15000),
+              }),
+              melden: draft => input.melden?.(draft),
+            }),
             freigaben: traumFreigaben(input.warteschlange),
             ausfuehrer: createTraumAusfuehrer(FIX_SKRIPTE),
             notiz: config.netz.traum.berichtOrdner ? createTraumNotiz(resolve(config.netz.traum.berichtOrdner.replace(/^~(?=\/)/, homedir()))) : null,
