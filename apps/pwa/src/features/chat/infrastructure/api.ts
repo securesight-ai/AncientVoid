@@ -24,6 +24,7 @@ interface SessionRow {
   status: string;
   updatedAt: string;
   lastSeq?: number;
+  archived?: boolean;
 }
 
 interface RawEvent {
@@ -46,6 +47,7 @@ const viewOf = (row: SessionRow): ChatSessionView => ({
   permissionMode: row.permissionMode ?? null,
   updatedAt: row.updatedAt,
   lastSeq: row.lastSeq ?? 0,
+  archived: row.archived === true,
 });
 
 /** Ein Fehler des Hubs als ehrliche Quittung (HTTP-Status für 428/409 in der Fläche). */

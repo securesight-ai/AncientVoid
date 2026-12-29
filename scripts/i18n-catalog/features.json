@@ -20839,6 +20839,11 @@
       "key": "team.since",
       "de": "Seit",
       "en": "Since"
+    },
+    {
+      "key": "chat.history_archived",
+      "de": "Abgelegte Gespräche",
+      "en": "Archived chats"
     }
   ]
 }
