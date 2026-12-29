@@ -870,6 +870,24 @@ html:has(.chat-shell) body {
   line-height: 1.68;
 }
 
+/* Die wachsende Antwort: ein ruhiger Strich am Ende sagt, dass der Text noch läuft.
+   Wer weniger Bewegung wünscht, sieht den Strich stehen statt blinken. */
+.chat-answer.is-live .chat-answer-text > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 0.18em;
+  vertical-align: -0.12em;
+  background: color-mix(in srgb, var(--fg) 68%, transparent);
+  animation: chat-caret 1.1s steps(2, start) infinite;
+}
+
+@keyframes chat-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
 .chat-pending {
   display: inline-block;
   margin-top: 6px;
@@ -1967,7 +1985,8 @@ html:has(.chat-shell) body {
   .chat-orb::before,
   .chat-sigil,
   .chat-attach-menu,
-  .chat-status-dot {
+  .chat-status-dot,
+  .chat-answer.is-live .chat-answer-text > :last-child {
     animation: none;
   }
 
