@@ -7,7 +7,7 @@ import type { ChatAnswer, ChatQuestion } from "../../../src/features/chat/domain
 
 const answer = (text: string): ChatAnswer => ({ kind: "answer", seq: 2, endSeq: 2, ts: "2026-12-27T10:00:02Z", text, blobRef: null });
 const question = (text: string): ChatQuestion => ({ kind: "question", seq: 1, ts: "2026-12-27T10:00:00Z", text, attachments: [] });
-const scope = { adapter: "claude-lokal", project: "/srv/hub/chat" };
+const scope = { project: "/srv/hub/chat" };
 
 describe("chat: Quellen (domain)", () => {
   it("findet nur echte Links aus der Antwort, je URL einmal", () => {
@@ -105,13 +105,13 @@ describe("chat: Verlauf (domain)", () => {
     { id: "s5", project: "/srv/hub/chat", adapter: "pi", status: "idle", updatedAt: "2026-12-27T13:00:00Z" },
   ];
 
-  it("zeigt nur die Sitzungen dieses Chat-Arbeitsplatzes, neueste zuerst", () => {
-    expect(historyRows(sessions, scope).map((row) => row.id)).toEqual(["s1", "s3"]);
+  it("zeigt die Sitzungen dieses Chat-Arbeitsplatzes mit jedem Harness, neueste zuerst", () => {
+    expect(historyRows(sessions, scope).map((row) => row.id)).toEqual(["s5", "s1", "s3"]);
   });
 
   it("ohne Profil kein Verlauf; archived bleibt draußen", () => {
     expect(historyRows(sessions, null)).toEqual([]);
-    expect(historyRows(sessions, { adapter: "claude-lokal", project: "/srv/hub/chat" }).some((row) => row.id === "s4")).toBe(false);
+    expect(historyRows(sessions, { project: "/srv/hub/chat" }).some((row) => row.id === "s4")).toBe(false);
   });
 
   it("Titel: eigener, sonst die Kurz-Id — nie ein erfundenes Thema", () => {

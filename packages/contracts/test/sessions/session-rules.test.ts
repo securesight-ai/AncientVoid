@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCompactionDone, ProgressFilePath, PLAN_RULE, SESSION_RULES, SESSION_RULES_VERSION, sessionRulesText, SessionRulesUpdate } from "../../src/index.ts";
+import { chatFaceText, isCompactionDone, ProgressFilePath, PLAN_RULE, SESSION_RULES, SESSION_RULES_VERSION, sessionRulesText, SessionRulesUpdate } from "../../src/index.ts";
 
 const state = (rules: boolean, progressFile: string | null) => ({ version: SESSION_RULES_VERSION, rules, progressFile });
 
@@ -29,6 +29,13 @@ describe("Sitzungsregeln (EPIC-P114, ADR-0153)", () => {
     expect(ohne).toContain("kein Aufgaben-Werkzeug");
     expect(ohne).toContain("hubctl plan s1");
     expect(ohne).not.toContain(PLAN_RULE);
+  });
+
+  it("im Chat steht die To-do-Liste in der Weisung, mit Befehl nur, wo das Werkzeug fehlt (ADR-0180)", () => {
+    const call = "`hubctl plan s1`";
+    expect(chatFaceText({ call, only: true })).toContain(`mit diesem Befehl, jedes Mal mit allen Punkten: ${call}`);
+    expect(chatFaceText({ call })).toContain("in deinem Aufgaben-Werkzeug, ohne ein solches mit");
+    expect(sessionRulesText({ ...state(false, null), plan: true, chat: true }, null)).not.toContain(PLAN_RULE);
   });
 
   it("bleibt mit längstem Pfad unter 2 KB", () => {

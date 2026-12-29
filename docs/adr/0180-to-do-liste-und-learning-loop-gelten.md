@@ -5,6 +5,7 @@
 - **Evidence:** [P0049](../../sim/P0049-do-liste-und-projektdatei-haengen.md)
 - **Ergänzt:** [ADR-0153](0153-sitzungsregeln-und-fortschrittsdatei.md) (Wortlaut Fassung 4), [ADR-0174](0174-arbeitsplan-der-session-faltet-der-hub-aus.md),
   [ADR-0176](0176-learning-loop-zugang-wird-fuer-jedes-projekt.md)
+- **Ändert:** [ADR-0177](0177-chat-sitzungen-erhalten-eine-alltagsweisung-statt.md) (Chat ohne Vorgaben, erkannt an Adapter und Projekt)
 
 ## Context
 
@@ -23,8 +24,16 @@ statt 13 von 15). Wer nur die To-do-Liste wollte, musste alle Regeln einschalten
    nicht ungefragt (ADR-0153), und eine neue Datei im Arbeitsbaum hielte Direktstart und Main-Sync auf. Eine
    `docs/learning-loop.md` im Projekt hat Vorrang.
 5. Kann der Hub nicht schreiben, steht es im Log und der Agent bekommt wie bisher den Auftrag, die Datei anzulegen.
-6. **In der Chat-Fassade gilt nur die To-do-Liste**, neben der Weisung in Alltagssprache. Auch dort kommen Aufträge mit vielen
-   Punkten an; die Antwort erwähnt die Liste nicht. Learning-Loop und Regeln bleiben dort weg.
+6. **Die Chat-Fassade bekommt dieselben Vorgaben im Hintergrund** (Nutzerentscheid 29.12.2026; ändert ADR-0177, das sie dort
+   wegließ). Davor steht, dass sie nur für echte Aufgaben gelten: Auf eine Begrüßung antwortet der Agent sofort. Danach
+   steht bei jeder Frage die Weisung in Alltagssprache: Die Antwort nennt keine der Vorgaben und kündigt sie nicht an.
+   - **Erkannt wird das Projekt aus `chat`, nicht das Harness.** Ein Chat bleibt einer, wenn er zu pi, Claude oder OpenCode
+     wechselt, auch im Verlauf. `chat.adapter` sagt nur noch, womit ein neuer Chat beginnt.
+   - **Die To-do-Liste steht bei jeder Frage in der Weisung.** Nur mit der ersten Nachricht ging sie unter (P0049 V4). Der Mensch
+     sieht sie als eine Zeile zum Aufklappen. Quelle ist der Plan des Hubs (ADR-0174).
+   - **Kurze Ankündigungen vor einem Werkzeug blendet der Chat aus**, sobald eine mindestens so lange Antwort folgt: Kleine
+     Modelle schreiben sie trotz Weisung. Die klassische Oberfläche zeigt weiter alles.
+   - Notizen dürfen Gesprächsinhalte enthalten und liegen für alle Chats am selben Ort. Eine Trennung je Person fehlt noch.
 7. Ausgenommen bleiben Loop-Adapter, technische Einmal-Sessions und Slash-Befehle.
 
 ## Consequences

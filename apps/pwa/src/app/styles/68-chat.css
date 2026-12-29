@@ -926,6 +926,69 @@ html:has(.chat-shell) body {
   animation: chat-fade 0.2s ease both;
 }
 
+/* ADR-0180: To-do-Liste, eine Zeile zum Aufklappen. */
+.chat-plan {
+  width: 100%;
+  max-width: 760px;
+  margin: 2px 0 12px;
+  border: 1px solid var(--chat-line);
+  border-radius: 14px;
+  background: var(--chat-surface-soft);
+  font-size: var(--text-md);
+}
+
+.chat-plan summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: 44px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.chat-plan-bar {
+  width: 56px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.chat-plan-count {
+  font-weight: 600;
+}
+
+.chat-plan-now {
+  flex: 1 1 100%;
+  overflow: hidden;
+  color: var(--fg-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-plan-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 14px 12px;
+  list-style: none;
+}
+
+.chat-plan-list li {
+  display: flex;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.chat-plan-list .is-completed {
+  color: var(--fg-dim);
+}
+
+.chat-plan-mark {
+  flex: none;
+  width: 1.2em;
+  color: var(--accent);
+}
+
 .chat-status.is-done {
   justify-content: flex-start;
   margin: 2px 0 0;
@@ -2136,7 +2199,7 @@ html:has(.chat-shell) body {
     position: absolute;
     top: 0;
     bottom: 0;
-    z-index: 3;
+    z-index: var(--z-sticky);
     box-shadow: 22px 0 60px -34px var(--chat-shadow);
     background: var(--bg-elev);
   }

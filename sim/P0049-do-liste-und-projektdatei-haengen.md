@@ -50,3 +50,21 @@ Learning-Loop sollte der Agent selbst anlegen, und Agenten tun das nicht verläs
     eine echte Sitzung steht aus
   - **Decision:** adopted
   - **Evidence:** `apps/hub/test/features/sessions/chat-face.test.ts`
+- V4 2026-12-29
+  - **Context:** getrennter Hub mit `chat`, `qwen3.8-flash-next-iq3_s`, je ein Chat mit FreeHand 0.1.4 und pi: „moinsen“, dann ein Auftrag mit drei Dateien
+  - **Change:** Chat bekommt alle Vorgaben im Hintergrund, erkannt am Projekt statt am Harness; Vorgaben zuerst nur mit der ersten Nachricht
+  - **Why:** Nutzerentscheid: im Hintergrund alles, in der Antwort nichts davon, mit jedem Harness
+  - **Hypothesis:** Der Zusatz „nur für echte Aufgaben“ und die Weisung in Alltagssprache reichen
+  - **Expected (before the test):** Begrüßung unter 30 s ohne Werkzeuge, keine Internas in den Antworten, beim Auftrag eine To-do-Liste in beiden Harnesses
+  - **Result:** Begrüßung 8 und 10 s ohne Werkzeuge, keine Internas. **Keine Liste** in beiden: Die Vorgabe ging nach der Begrüßung unter
+  - **Decision:** teilweise übernommen, Liste siehe V5
+  - **Evidence:** Probelauf, ein Lauf je Harness
+- V5 2026-12-29
+  - **Context:** wie V4
+  - **Change:** Die To-do-Liste steht im Chat bei jeder Frage in der Weisung, als erster Punkt
+  - **Why:** V4 ohne Liste
+  - **Hypothesis:** Die Nähe zur Frage entscheidet, nicht der Wortlaut
+  - **Expected (before the test):** Beide führen beim Auftrag eine Liste, sonst wie V4
+  - **Result:** erfüllt: je vier Punkte in Alltagssprache, alle abgehakt (FreeHand 73 s, pi 106 s); Begrüßung 10 und 16 s; keine Internas
+  - **Decision:** adopted
+  - **Evidence:** `apps/hub/test/features/sessions/chat-face.test.ts`, `e2e/specs/chat-todo.spec.ts`

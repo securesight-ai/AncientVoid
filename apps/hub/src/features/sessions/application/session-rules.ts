@@ -5,6 +5,7 @@
  */
 import {
   chatFaceText,
+  planCall,
   isCompactionDone,
   isLoopAdapter,
   ProgressFileProjects,
@@ -37,7 +38,7 @@ interface SessionRulesDeps {
   options: SessionRulesOptions | undefined;
   /** ADR-0174: Harness ohne Aufgaben-Werkzeug — er erfährt den Meldeweg auch bei ausgeschalteten Regeln. */
   planReport: (adapterId: string) => boolean;
-  /** Die Chat-Fassade: dieses Gespräch führt ein Mensch ohne Technikkenntnisse — es braucht keinen Werkstatt-Block. */
+  /** Die Chat-Fassade: dieses Gespräch führt ein Mensch ohne Technikkenntnisse — er liest von den Vorgaben nichts. */
   chatFace?: ((record: SessionRecord) => boolean) | undefined;
   /** EPIC-P130: jeder Projektordner bekommt seinen Loop-Zugang, auch wenn Sitzungsregeln aus sind. */
   learningLoop?: ((project: string) => LearningLoopState | null) | undefined;
@@ -57,11 +58,11 @@ function foldSessionRules(events: readonly Pick<NormalizedEvent, "type" | "paylo
   for (const event of events) {
     if (isCompactionDone(event)) state = { last: null, reason: "compaction" };
     else if (event.type === "system" && event.payload.kind === SESSION_RULES_DELIVERED) {
-      const { version, rules, progressFile, plan, planReport, learning } = event.payload as Record<string, unknown>;
+      const { version, rules, progressFile, plan, chat, planReport, learning } = event.payload as Record<string, unknown>;
       state = {
         last: {
           version: Number(version), rules: rules === true, progressFile: typeof progressFile === "string" ? progressFile : null,
-          ...(plan === true ? { plan } : {}), ...(planReport === true ? { planReport } : {}),
+          ...(plan === true ? { plan } : {}), ...(chat === true ? { chat } : {}), ...(planReport === true ? { planReport } : {}),
           // Ohne diesen Teil galt die Loop nach jedem Hub-Neustart als geändert und der ganze Text kam noch einmal.
           ...(learning && typeof learning === "object" ? { learning: learning as LearningLoopState } : {}),
         },
@@ -108,14 +109,6 @@ export class SessionRules {
     return { projects, invalid };
   }
 
-  /** Nur die Vorgabe zur To-do-Liste, für die Chat-Fassade: ohne Regeln, Loop und Fortschrittsdatei. */
-  private planOnly(session: LiveSession): string {
-    const command = this.deps.options?.command;
-    const planReport = command !== undefined && this.deps.planReport(session.record.adapter);
-    const text = sessionRulesText({ version: SESSION_RULES_VERSION, rules: false, progressFile: null, plan: true, ...(planReport ? { planReport } : {}) }, null, command ? { command, sessionId: session.record.id } : undefined);
-    return `${text} Die Liste steht neben dem Gespräch; erwähne sie und den Befehl in der Antwort nicht.`;
-  }
-
   /** Nach erfolgreichem Verdichten ist der Text weg — auch einer, der gerade unterwegs ist. */
   note(session: LiveSession, events: readonly NormalizedEvent[]): void {
     if (events.some(isCompactionDone)) session.rules = { last: null, reason: "compaction" };
@@ -135,22 +128,22 @@ export class SessionRules {
   ): Promise<T> {
     const { options } = this.deps;
     if (!text.trim() || text.trimStart().startsWith("/") || isLoopAdapter(session.record.adapter) || session.technical === true) return submit(text);
-    // Chat-Fassade: statt Regeln, Loop und Fortschrittsdatei die Weisung in Alltagssprache — bei jeder Frage, damit sie auch nach dem Verdichten gilt.
-    // Dazu die To-do-Liste (ADR-0180): auch hier kommen Aufträge mit vielen Punkten an.
-    if (this.deps.chatFace?.(session.record)) return submit([text, chatFaceText(), this.planOnly(session)].join("\n\n"));
+    // Chat-Fassade: dieselben Vorgaben im Hintergrund, dazu bei jeder Frage die Weisung in Alltagssprache, damit sie auch nach dem Verdichten gilt.
+    const chat = this.deps.chatFace?.(session.record) === true;
     const learning = this.deps.learningLoop?.(session.record.project) ?? null;
-    if (!options && !learning) return submit(text);
+    if (!options && !learning && !chat) return submit(text);
     const progress = options ? this.projects().projects[session.record.project] : undefined;
     // Ein ausgeschalteter Eintrag bleibt gespeichert, damit laufende Sessions davon erfahren.
     const planReport = options?.command !== undefined && this.deps.planReport(session.record.adapter);
-    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, plan: true, ...(planReport ? { planReport } : {}), learning };
+    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, plan: true, ...(chat ? { chat } : {}), ...(planReport ? { planReport } : {}), learning };
     if (fresh) session.rules = { last: null, reason: "new_context" };
     const before = (session.rules ??= foldSessionRules(await this.deps.replay(session.record.id)));
     const report = options?.command ? { command: options.command, sessionId: session.record.id } : undefined;
     const rules = same(want, before.last) ? "" : sessionRulesText(want, before.last, report);
     const block = [rules, before.reason === "compaction" || before.reason === "new_context" ? openPlan(session) : ""].filter(Boolean).join("\n\n");
-    if (!block) return submit(text);
-    const result = await submit(`${text}\n\n${block}`);
+    const face = chat ? chatFaceText({ call: report ? planCall(report) : undefined, only: planReport }) : "";
+    if (!block) return submit(face ? `${text}\n\n${face}` : text);
+    const result = await submit([text, block, face].filter(Boolean).join("\n\n"));
     // Ein anderes Objekt heißt: während der Übergabe wurde verdichtet — dann gilt nichts als zugestellt.
     if (accepted(result) && session.rules === before) {
       session.rules = { last: want, reason: "changed" };
@@ -170,7 +163,7 @@ function openPlan(session: LiveSession): string {
 }
 
 function same(a: SessionRulesState, b: SessionRulesState | null): boolean {
-  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.plan === b.plan && a.planReport === b.planReport
+  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.plan === b.plan && a.chat === b.chat && a.planReport === b.planReport
     && a.learning?.global === b.learning?.global && a.learning?.project === b.learning?.project
     && a.learning?.globalExists === b.learning?.globalExists && a.learning?.projectExists === b.learning?.projectExists;
 }

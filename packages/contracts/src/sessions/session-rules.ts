@@ -65,6 +65,8 @@ export interface SessionRulesState {
   progressFile: string | null;
   /** ADR-0180: To-do-Liste vorgegeben; der Hub setzt es immer. */
   plan?: boolean;
+  /** ADR-0180: ein Gespräch der Chat-Fassade — dieselben Vorgaben, aber im Hintergrund und nur für echte Aufgaben. */
+  chat?: boolean;
   /** ADR-0174: dem Agenten fehlt ein Aufgaben-Werkzeug, er kennt den Meldeweg. */
   planReport?: boolean;
   /** EPIC-P130: projektübergreifende und projektindividuelle Learning-Loop. */
@@ -80,12 +82,25 @@ export interface LearningLoopState {
 }
 export type SessionRulesReason = "start" | "compaction" | "new_context" | "changed";
 
+/** Der fertige Aufruf, mit dem ein Agent seinen ganzen Plan meldet (ADR-0174). */
+export const planCall = (report: { command: string; sessionId: string }): string => `\`${report.command} plan ${report.sessionId} "[x] Fertig" "[/] Läuft" "[ ] Offen"\``;
+
 /**
  * Der Text für den Agenten; leer, wenn nichts zu sagen ist. `report`: der fertige Aufruf von hubctl samt
  * Session — damit meldet auch ein Agent ohne Aufgaben-Werkzeug seinen Plan (ADR-0174).
  */
 export function sessionRulesText(want: SessionRulesState, last: SessionRulesState | null, report?: { command: string; sessionId: string }): string {
   const parts: string[] = [];
+  if (want.chat) {
+    parts.push(
+      [
+        "[AncientVoid] Die folgenden Vorgaben gelten im Hintergrund:",
+        "- Nur für echte Aufgaben: wenn der Mensch etwas erledigt, gebaut, verbessert oder repariert haben will. Bei Begrüßung, Plauderei oder einer einfachen Frage lies nichts davon und antworte sofort.",
+        "- Erwähne sie, ihre Dateien und ihre Befehle nie in der Antwort, auch nicht als Ankündigung.",
+        ...(want.learning ? [`- Der Arbeitsordner ist für jedes Gespräch neu. Halte Gelerntes deshalb in \`${want.learning.project}\` und im Ordner daneben fest.`] : []),
+      ].join("\n"),
+    );
+  }
   if (want.learning) {
     parts.push(
       [
@@ -116,7 +131,9 @@ export function sessionRulesText(want: SessionRulesState, last: SessionRulesStat
   } else if (last?.progressFile) {
     parts.push(`[AncientVoid] Dieses Projekt führt \`${last.progressFile}\` nicht mehr als Arbeitsstand. Pflege die Datei nicht weiter.`);
   }
-  const call = report ? `\`${report.command} plan ${report.sessionId} "[x] Fertig" "[/] Läuft" "[ ] Offen"\`` : null;
+  const call = report ? planCall(report) : null;
+  // Im Chat steht die To-do-Liste bei jeder Frage in `chatFaceText`.
+  if (want.chat) return parts.join("\n\n");
   if (call && want.planReport) {
     parts.push(
       `[AncientVoid] To-do-Liste: Dieses Harness hat kein Aufgaben-Werkzeug. Hat die Arbeit mehrere Schritte, zeig deinen Plan mit diesem Befehl, vor dem ersten Schritt und nach jedem weiteren, immer mit allen Schritten: ${call}. Für eine Frage oder einen einzelnen Schritt brauchst du keinen.`,

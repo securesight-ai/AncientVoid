@@ -43,8 +43,8 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     mirrorDataDir: opencodeDataDir,
     defaultPermissionMode: config.defaultPermissionMode,
     mainSyncSettings: mainSyncService.resolver(),
-    // Die Chat-Fassade: Gespräche in Adapter und Projekt der Config laufen in Alltagssprache —
-    // ohne Sitzungsregeln, Learning-Loop, Fortschrittsdatei und Plan-Meldung (Chat-Block statt Werkstatt-Block).
+    // Die Chat-Fassade: Gespräche im Projekt der Config antworten in Alltagssprache, mit jedem Harness.
+    // Die übrigen Vorgaben bekommen sie im Hintergrund (ADR-0180).
     chatFace: chatFaceFor(config.chat),
     sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand() },
     learningLoop: createLearningLoop((msg, fields) => logger.warn(msg, fields)),

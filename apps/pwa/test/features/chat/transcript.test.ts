@@ -47,6 +47,18 @@ describe("chat: Transcript (domain)", () => {
     expect(JSON.stringify(entries)).not.toContain("av-chat-stil");
   });
 
+  it("eine kurze Ankündigung vor einem Werkzeug weicht der Antwort; Ergebnisse und die letzte Meldung bleiben (ADR-0180)", () => {
+    const zug = (...texte: string[]) => transcriptOf([ev(1, "user", { text: "Frage" }), ...texte.flatMap((text, i) => [ev(2 + i * 2, "assistant", { text }), ev(3 + i * 2, i < texte.length - 1 ? "tool_use" : "system", {})])]).slice(1).map((entry) => entry.text);
+    const antwort = "Der Bus fährt um 14:05 Uhr ab Bahnhof, Steig 3, und braucht 12 Minuten.";
+    expect(zug("Ich lese kurz die Learning-Loop.", antwort)).toEqual([antwort]);
+    // Solange nichts folgt, steht die Meldung da — sonst wäre die Fläche leer.
+    expect(zug("Ich lese kurz die Learning-Loop.")).toEqual(["Ich lese kurz die Learning-Loop."]);
+    // Erst die Antwort, dann noch ein Schritt im Hintergrund: die Antwort geht nicht verloren.
+    expect(zug(antwort, "Fertig.")).toEqual([antwort, "Fertig."]);
+    const lang = "Ergebnis. ".repeat(40).trim();
+    expect(zug(lang, `${lang} Und mehr.`)).toHaveLength(2);
+  });
+
   it("entfernt den Stil-Marker auch aus der Antwort am Ende — mitten im Text bleibt er stehen", () => {
     expect(transcriptOf([ev(1, "assistant", { text: withStyleMarker("Kurz und klar", "kurz") })])[0]).toMatchObject({ text: "Kurz und klar" });
     expect(transcriptOf([ev(1, "assistant", { text: "Der Marker [[av-chat-stil:kurz]] steht mitten im Text" })])[0]).toMatchObject({

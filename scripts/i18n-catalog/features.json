@@ -2739,6 +2739,36 @@
       "en": "No sources in this answer."
     },
     {
+      "key": "chat.plan_count",
+      "de": "{done} von {total} erledigt",
+      "en": "{done} of {total} done"
+    },
+    {
+      "key": "chat.plan_all_done",
+      "de": "Alles erledigt",
+      "en": "All done"
+    },
+    {
+      "key": "chat.plan_now",
+      "de": "Gerade: {title}",
+      "en": "Now: {title}"
+    },
+    {
+      "key": "chat.plan_state_done",
+      "de": "Erledigt",
+      "en": "Done"
+    },
+    {
+      "key": "chat.plan_state_running",
+      "de": "In Arbeit",
+      "en": "In progress"
+    },
+    {
+      "key": "chat.plan_state_open",
+      "de": "Offen",
+      "en": "Open"
+    },
+    {
       "key": "chat.pending",
       "de": "wartet",
       "en": "waiting"

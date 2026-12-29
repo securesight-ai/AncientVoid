@@ -139,7 +139,7 @@ describe("chat: Unterhaltung (application)", () => {
     await h.conversation.start(null);
     const state = h.conversation.state();
     expect(state.profile?.enabled).toBe(true);
-    expect(state.history.map((row) => row.id)).toEqual(["s1", "s7"]);
+    expect(state.history.map((row) => row.id)).toEqual(["s1", "s8", "s7"]);
     expect(state.sessionId).toBeNull();
   });
 
