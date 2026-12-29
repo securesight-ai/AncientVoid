@@ -23,7 +23,9 @@ statt 13 von 15). Wer nur die To-do-Liste wollte, musste alle Regeln einschalten
    nicht ungefragt (ADR-0153), und eine neue Datei im Arbeitsbaum hielte Direktstart und Main-Sync auf. Eine
    `docs/learning-loop.md` im Projekt hat Vorrang.
 5. Kann der Hub nicht schreiben, steht es im Log und der Agent bekommt wie bisher den Auftrag, die Datei anzulegen.
-6. Ausgenommen bleiben Loop-Adapter, technische Einmal-Sessions, Slash-Befehle und die Chat-Fassade.
+6. **In der Chat-Fassade gilt nur die To-do-Liste**, neben der Weisung in Alltagssprache. Auch dort kommen Aufträge mit vielen
+   Punkten an; die Antwort erwähnt die Liste nicht. Learning-Loop und Regeln bleiben dort weg.
+7. Ausgenommen bleiben Loop-Adapter, technische Einmal-Sessions und Slash-Befehle.
 
 ## Consequences
 

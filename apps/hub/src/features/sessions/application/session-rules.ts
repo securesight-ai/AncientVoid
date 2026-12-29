@@ -108,6 +108,14 @@ export class SessionRules {
     return { projects, invalid };
   }
 
+  /** Nur die Vorgabe zur To-do-Liste, für die Chat-Fassade: ohne Regeln, Loop und Fortschrittsdatei. */
+  private planOnly(session: LiveSession): string {
+    const command = this.deps.options?.command;
+    const planReport = command !== undefined && this.deps.planReport(session.record.adapter);
+    const text = sessionRulesText({ version: SESSION_RULES_VERSION, rules: false, progressFile: null, plan: true, ...(planReport ? { planReport } : {}) }, null, command ? { command, sessionId: session.record.id } : undefined);
+    return `${text} Die Liste steht neben dem Gespräch; erwähne sie und den Befehl in der Antwort nicht.`;
+  }
+
   /** Nach erfolgreichem Verdichten ist der Text weg — auch einer, der gerade unterwegs ist. */
   note(session: LiveSession, events: readonly NormalizedEvent[]): void {
     if (events.some(isCompactionDone)) session.rules = { last: null, reason: "compaction" };
@@ -128,7 +136,8 @@ export class SessionRules {
     const { options } = this.deps;
     if (!text.trim() || text.trimStart().startsWith("/") || isLoopAdapter(session.record.adapter) || session.technical === true) return submit(text);
     // Chat-Fassade: statt Regeln, Loop und Fortschrittsdatei die Weisung in Alltagssprache — bei jeder Frage, damit sie auch nach dem Verdichten gilt.
-    if (this.deps.chatFace?.(session.record)) return submit(`${text}\n\n${chatFaceText()}`);
+    // Dazu die To-do-Liste (ADR-0180): auch hier kommen Aufträge mit vielen Punkten an.
+    if (this.deps.chatFace?.(session.record)) return submit([text, chatFaceText(), this.planOnly(session)].join("\n\n"));
     const learning = this.deps.learningLoop?.(session.record.project) ?? null;
     if (!options && !learning) return submit(text);
     const progress = options ? this.projects().projects[session.record.project] : undefined;

@@ -40,3 +40,13 @@ Learning-Loop sollte der Agent selbst anlegen, und Agenten tun das nicht verläs
     `PROGRESS.md` an, wie die Learning-Loop es verlangt. Ein Lauf je Harness belegt den Weg, keine Quote
   - **Decision:** adopted
   - **Evidence:** `apps/hub/test/learning-loop.test.ts`, `apps/hub/test/features/sessions/session-rules.test.ts`
+- V3 2026-12-29
+  - **Context:** FreeHand 0.1.4 mit Qwen 3.8 Flash, Sitzung im Projekt der Chat-Fassade, Auftrag mit 12 Punkten, `sessionRules` an
+  - **Change:** nur beobachtet, danach die Vorgabe auch in der Chat-Fassade zugestellt
+  - **Why:** der Nutzer sah trotz eingeschalteter Vorgabe keine Liste
+  - **Hypothesis:** Die Chat-Fassade erkennt nur Adapter und Ordner und ersetzt den ganzen Block
+  - **Expected (before the test):** Mit der Änderung steht die Vorgabe in jeder Nachricht der Chat-Fassade
+  - **Result:** Ursache bestätigt: Die Nachricht trug nur die Alltags-Weisung, kein `session.rules_delivered`. Nach der Änderung steht die Vorgabe im Prompt (Test);
+    eine echte Sitzung steht aus
+  - **Decision:** adopted
+  - **Evidence:** `apps/hub/test/features/sessions/chat-face.test.ts`

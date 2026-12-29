@@ -9,7 +9,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { basicFeatures, chatFaceText, SESSION_RULES, type Adapter } from "@ancientvoid/contracts";
+import { basicFeatures, chatFaceText, PLAN_RULE, SESSION_RULES, type Adapter } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
@@ -70,7 +70,9 @@ describe("Chat-Fassade: Start in Alltagssprache", () => {
     expect(prompt).not.toContain("[AncientVoid] Regeln für diese Session");
     expect(prompt).not.toContain("Learning-Loop");
     expect(prompt).not.toContain(SESSION_RULES[0]);
-    expect(prompt).not.toContain("hubctl");
+    // ADR-0180: die To-do-Liste gilt auch hier, der Mensch liest davon nichts in der Antwort.
+    expect(prompt).toContain(PLAN_RULE);
+    expect(prompt).toContain("erwähne sie und den Befehl in der Antwort nicht");
     expect(prompt).toMatch(/^Wie geht es meinem Garten\?\n\n\[AncientVoid\] Dieses Gespräch/);
   });
 

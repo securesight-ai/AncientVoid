@@ -81,8 +81,8 @@ Immer, ohne Schalter, gibt der Hub jeder Session zwei Vorgaben mit
 ([ADR-0180](adr/0180-to-do-liste-und-learning-loop-gelten.md)): bei mehrschrittiger Arbeit eine To-do-Liste führen und
 der Learning-Loop folgen. Deren Dateien legt er an, wenn sie fehlen: `~/.agents/learning-loop/global.md` und je Projekt
 `~/.agents/learning-loop/projekte/<name>-<kennung>.md`. Hat das Projekt eine eigene `docs/learning-loop.md`, gilt die.
-Einen anderen Ort setzt `ANCIENTVOID_LEARNING_LOOP_GLOBAL`. Ausgenommen sind Loop-Adapter, Zweitmeinungen, Slash-Befehle
-und die Chat-Fassade.
+Einen anderen Ort setzt `ANCIENTVOID_LEARNING_LOOP_GLOBAL`. Ausgenommen sind Loop-Adapter, Zweitmeinungen und
+Slash-Befehle; die Chat-Fassade bekommt nur die Vorgabe zur To-do-Liste.
 
 Eingeschaltet gibt der Hub jeder Session zusätzlich fünf kurze Regeln mit: Belege nennen,
 Ungeprüftes offen sagen, nichts erfinden. Sie kommen mit der ersten Nachricht und
