@@ -3,8 +3,8 @@
   "entries": [
     {
       "key": "chat.followups_label",
-      "de": "Passt dazu",
-      "en": "Good follow-ups"
+      "de": "Weiterfragen",
+      "en": "Ask next"
     },
     {
       "key": "notifications.all_groups",

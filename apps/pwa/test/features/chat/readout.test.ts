@@ -47,7 +47,9 @@ describe("chat: Folgefragen (domain)", () => {
     expect(followUpsOf(answer("Hier der Code:\n```ts\nconst a = 1;\n```"), question("Mach Code"))).toEqual(["explain_code", "example"]);
     expect(followUpsOf(answer("Text mit [Quelle](https://example.org/x)."), null, 1)).toEqual(["summarize_sources", "deeper"]);
     expect(followUpsOf(answer("x".repeat(1500)), null)).toEqual(["shorter"]);
-    expect(followUpsOf(answer("Knapp."), null)).toEqual(["deeper"]);
+    // Punkt 7: ohne Inhalt kein Knopf — „Erklär es genauer" nach einer Floskel war der Fehlgriff.
+    expect(followUpsOf(answer("Knapp."), null)).toEqual([]);
+    expect(followUpsOf(answer("Die Tomate braucht sechs Stunden direktes Licht am Tag."), null)).toEqual(["deeper"]);
   });
 
   it("ohne Antwort keine Vorschläge, und nie mehr als drei", () => {

@@ -10,7 +10,55 @@ const MAX_SUGGESTIONS = 3;
 const MAX_SUGGESTION_CHARS = 110;
 
 /** Die Anfänge, die das Modell dafür kennt (Deutsch und Englisch — die Antwortsprache folgt dem Menschen). */
-const PREFIXES = ["folgefragen:", "folgefrage:", "vorschläge:", "vorschlage:", "follow-ups:", "followups:", "suggestions:"];
+const PREFIXES = [
+  "folgefragen:", "folgefrage:", "weiterfragen:", "weiterfrage:", "vorschläge:", "vorschlage:",
+  "follow-ups:", "followups:", "follow ups:", "suggestions:", "next questions:",
+];
+
+/** Sprachneutrales Kennzeichen, das die Alltagsweisung ebenso erlaubt (ADR-0177, Form 2). */
+const NEUTRAL = [">>", "→"];
+
+/** Kurzes Kennwort, dann Doppelpunkt, dann mehrere durch Senkrechte getrennte Stücke — sprachneutral. */
+const LABEL_FORM = /^[^|:\n]{2,40}:\s*\S.*\|/;
+
+/** Eine Aufzählungszeile: Aufzählungszeichen oder Nummer, dann Text. */
+const LIST_ITEM = /^\s*(?:[-*·+]|\d+[.)])\s+\S/;
+
+/** Markdown-Schmuck am Zeilenanfang und -ende: Überschrift, Aufzählung, Fettdruck, Kursiv. */
+function ohneSchmuck(line: string): string {
+  return line
+    .replace(/^\s*(?:#{1,6}|>)\s*/, "")
+    .replace(/^\s*(?:[-*·+]|\d+[.)])\s+/, "")
+    .replace(/^[_*]+/, "")
+    .replace(/[_*]+\s*$/, "")
+    .trim();
+}
+
+/** Kahle Kennzeichnung für sich: Überschrift oder Fettdruck, kurz, ohne eigene Vorschläge. */
+function kahlerKennzeichner(line: string): boolean {
+  const roh = line.trim();
+  if (!(/^#{1,6}\s/.test(roh) || /^\*\*[^*]+\*\*$/.test(roh) || /^\*[^*]+\*$/.test(roh))) return false;
+  const nackt = ohneSchmuck(roh);
+  return nackt.length > 2 && nackt.length <= 40 && !nackt.includes("|");
+}
+
+/** Die Kennzeichnung der Vorschlagszeile: ihr Text im Original, oder null, wenn keine Zeile ist. */
+function kennzeichnung(line: string): { ab: number } | null {
+  const roh = line.trim();
+  // Das neutrale Kennzeichen zuerst: der Markup-Schnitt unten frisst führende Winkelzeichen.
+  for (const ken of NEUTRAL) {
+    if (roh.startsWith(ken)) return { ab: roh.indexOf(ken) + ken.length };
+  }
+  const nackt = ohneSchmuck(roh);
+  if (nackt === "") return null;
+  const niedrig = nackt.toLocaleLowerCase();
+  const verschiebung = roh.indexOf(nackt);
+  for (const praefix of [...PREFIXES, ...NEUTRAL]) {
+    if (niedrig.startsWith(praefix)) return { ab: verschiebung + niedrig.indexOf(praefix) + praefix.length };
+  }
+  if (LABEL_FORM.test(niedrig)) return { ab: verschiebung + niedrig.indexOf(":") + 1 };
+  return null;
+}
 
 /** Wie lang eine Zeile höchstens sein darf, damit sie noch als Vorschlagszeile durchgeht. */
 const MAX_LINE_CHARS = 640;
@@ -53,10 +101,19 @@ function plainPhrase(piece: string): string {
 }
 
 const clean = (raw: string): string => {
-  const piece = plainPhrase(raw.trim().replace(/^[-*·]\s*/, "").replace(/^["„]|["“]$/g, "").trim());
+  const piece = plainPhrase(
+    raw
+      .trim()
+      .replace(/^[-*·+]\s+/, "")
+      // Fettdruck, Kursiv und Code am Rand eines Stücks — das Modell schmückt seine Vorschläge.
+      .replace(/^(?:\*\*|__|[*_`])+|(?:\*\*|__|[*_`])+$/g, "")
+      .replace(/^["„]|["“]$/g, "")
+      .trim(),
+  );
   if (piece.length < 3 || piece.length > MAX_SUGGESTION_CHARS) return "";
-  // Code, Verweise oder Markup sind keine Folgefragen in einer Alltagsfläche.
-  if (/[`<>]|https?:\/\//.test(piece)) return "";
+  // Code, Verweise oder Markup sind keine Folgefragen in einer Alltagsfläche — am Rohstück
+  // geprüft, sonst sieht der freigeräumte Text nach gewöhnlichen Worten aus.
+  if (/[`<>]|https?:\/\//.test(raw)) return "";
   return piece;
 };
 
@@ -69,25 +126,43 @@ export interface SplitAnswer {
 
 export function splitFollowUpLine(text: string): SplitAnswer {
   const lines = text.split("\n");
-  let index = -1;
-  for (let i = lines.length - 1; i >= 0; i -= 1) {
-    if (lines[i]?.trim() === "") continue;
-    index = i;
-    break;
+  let Ende = lines.length - 1;
+  while (Ende >= 0 && (lines[Ende] ?? "").trim() === "") Ende -= 1;
+  if (Ende < 0) return { text, suggestions: [] };
+
+  // Form 1: Kennzeichnung für sich, die Vorschläge darunter als Aufzählung.
+  let von = Ende;
+  const Stuecke: string[] = [];
+  while (von >= 0 && LIST_ITEM.test(lines[von] ?? "")) {
+    Stuecke.unshift(ohneSchmuck(lines[von] ?? ""));
+    von -= 1;
   }
-  if (index < 0) return { text, suggestions: [] };
-  const line = (lines[index] ?? "").trim();
+  const Kopf = Stuecke.length > 0 ? kennzeichnung(lines[von] ?? "") : null;
+  if (Kopf !== null) return zusammen(text, lines, von, Ende, Stuecke);
+
+  // Form 2: die Vorschläge in der letzten Zeile, die Kennzeichnung eine Zeile darüber.
+  if ((lines[Ende] ?? "").includes("|")) {
+    let k = Ende - 1;
+    while (k >= 0 && (lines[k] ?? "").trim() === "") k -= 1;
+    if (k >= 0 && kahlerKennzeichner(lines[k] ?? "")) {
+      return zusammen(text, lines, k, Ende, (lines[Ende] ?? "").split(/\s*[|;]\s*/g));
+    }
+  }
+
+  // Form 3: Kennzeichnung und Vorschläge in ein und derselben Zeile.
+  const line = (lines[Ende] ?? "").trim();
   if (line.length > MAX_LINE_CHARS) return { text, suggestions: [] };
-  const lowered = line.toLocaleLowerCase();
-  const prefix = PREFIXES.find((p) => lowered.startsWith(p));
-  if (!prefix) return { text, suggestions: [] };
-  const parts = line.slice(prefix.length);
+  const Kopf2 = kennzeichnung(line);
+  if (Kopf2 === null) return { text, suggestions: [] };
+  return zusammen(text, lines, Ende, Ende, line.slice(Kopf2.ab).split(/\s*[|;]\s*/g));
+}
+
+function zusammen(text: string, lines: string[], von: number, bis: number, Stuecke: string[]): SplitAnswer {
   // Was die Antwort selbst schon fragt, ist kein Vorschlag — es wäre dieselbe Frage zweimal.
-  const body = [...lines.slice(0, index), ...lines.slice(index + 1)].join("\n");
+  const body = [...lines.slice(0, von), ...lines.slice(bis + 1)].join("\n");
   const asked = normalize(body);
   const seen = new Set<string>();
-  const suggestions = parts
-    .split(/\s*\|\s*/g)
+  const suggestions = Stuecke
     .map(clean)
     .filter((piece) => {
       if (piece === "") return false;
@@ -100,6 +175,6 @@ export function splitFollowUpLine(text: string): SplitAnswer {
     })
     .slice(0, MAX_SUGGESTIONS);
   if (suggestions.length === 0) return { text, suggestions: [] };
-  const rest = [...lines.slice(0, index), ...lines.slice(index + 1)].join("\n").trimEnd();
+  const rest = [...lines.slice(0, von), ...lines.slice(bis + 1)].join("\n").trimEnd();
   return { text: rest, suggestions };
 }
