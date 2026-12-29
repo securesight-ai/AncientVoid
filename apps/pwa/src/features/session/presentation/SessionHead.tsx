@@ -11,7 +11,7 @@ import { contextTight, headState, liveActivity } from "../domain/head-state.ts";
 import { projectName } from "../domain/project-name.ts";
 import { statusLabel } from "../domain/status-label.ts";
 import { tSession } from "../i18n.ts";
-import { HeadBar, HeadFact, HeadMeter, HeadPlan } from "./HeadBar.tsx";
+import { HeadAction, HeadActions, HeadBar, HeadFact, HeadMeter, HeadPlan } from "./HeadBar.tsx";
 import { formatMinutes } from "./run-progress-text.ts";
 import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { SessionTitleControl } from "./SessionTitleControl.tsx";
@@ -108,7 +108,7 @@ export function SessionHead(props: { detach: ComponentChildren; pc: { open: bool
               <Button class="stop-btn" onClick={() => { toggle(false); void stop(); }}>{tSession("session.stop")}</Button>
             </div>
           )}
-          {progress && (
+          {progress && (progress.etaMs !== null || progress.elapsedMs >= 60_000) && (
             <p>{progress.etaMs !== null ? (progress.etaMs < 60_000 ? tSession("session.head_eta_soon") : tSession("session.head_eta", { eta: formatMinutes(progress.etaMs) })) : tSession("session.head_running", { elapsed: formatMinutes(progress.elapsedMs) })}</p>
           )}
         </>}
@@ -129,7 +129,7 @@ const resetAt = (iso: string): string => (new Date(iso).toDateString() === new D
 function SessionFacts() {
   const sessionFrame = useSessionFrame();
   const { LoopBadge, loopPaused } = sessionFrame.loops;
-  const { session, record, status, statusLine, quota, activeBackground, shownModel, hostLabel, loopView, mainSync, setMainSyncModalOpen, quotaUsage } = useViewModel();
+  const { session, record, status, statusLine, quota, activeBackground, shownModel, hostLabel, loopView, mainSync, mainSyncBusy, mainSyncResult, checkMainSyncNow, applyMainSyncNow, setMainSyncModalOpen, quotaUsage } = useViewModel();
   const windows: UsageWindow[] = quotaUsage?.supported ? (quotaUsage.quota?.windows ?? []) : [];
   const parts = statusLineParts(statusLine);
   const { fill, windowTokens } = statusLine;
@@ -175,9 +175,15 @@ function SessionFacts() {
             <a href={sessionFrame.sessionHash(record.handoverFrom!, remoteHost(record.hostId))} aria-label={tSession("session.lead_open_source")}>{source.title ?? projectName(source.project)}</a>
           </HeadFact>
         )}
-        {mainSync && mainSync.behind > 0 && (
+        {mainSync && (
           <HeadFact label={tSession("session.head_state_of")}>
-            <button type="button" class="link-btn mainsync-badge" data-testid="mainsync-behind" title={tSession("session.main_sync_badge_action")} onClick={() => setMainSyncModalOpen(true)}>{mainSync.behind} {tSession("session.behind_main")}</button>
+            <span class="head-sync" data-testid="mainsync-menu" role="group" aria-label={tSession("session.main_group")}>
+              {mainSync.behind > 0 && <button type="button" class="mainsync-badge" data-testid="mainsync-behind" title={tSession("session.main_sync_badge_action")} onClick={() => setMainSyncModalOpen(true)}>{mainSync.behind} {tSession("session.behind_main")}</button>}
+              <button type="button" disabled={mainSyncBusy} onClick={() => void checkMainSyncNow()}>{tSession("session.check_main")}</button>
+              <button type="button" disabled={mainSyncBusy || (mainSync.behind === 0 && mainSync.conflicts === null && !mainSyncResult)} onClick={() => void applyMainSyncNow()}>{tSession("session.merge_main")}</button>
+            </span>
+            <small>{tSession("session.last_reconciled")} {mainSync.lastSyncedAt ? fmtDateTime(mainSync.lastSyncedAt) : t("common.never")}</small>
+            {mainSyncResult && <small role="status" data-testid="mainsync-result">{mainSyncResult}</small>}
           </HeadFact>
         )}
         {(parts.tokenTexts.length > 0 || parts.outputLimit !== null) && (
@@ -190,49 +196,32 @@ function SessionFacts() {
 
 function SessionHeadActions({ detach, focusNote, close }: { detach: ComponentChildren; focusNote: boolean; close: () => void; api: unknown }) {
   const sessionFrame = useSessionFrame();
-  const {
-    session, record, tile, title, pinned, archived, mainSync, mainSyncBusy, mainSyncResult, checkMainSyncNow, applyMainSyncNow,
-    setTitleDraft, setRenaming, setTitleModalOpen, suggestingFocus, suggestFocus, setRecord, togglePin, toggleDone, toggleArchive, setDeleteAsk,
-  } = useViewModel();
+  const { session, record, tile, title, pinned, archived, setTitleDraft, setRenaming, setTitleModalOpen, suggestingFocus, suggestFocus, setRecord, togglePin, toggleDone, toggleArchive, setDeleteAsk } = useViewModel();
   const then = (run: () => void) => (): void => { close(); run(); };
   const origin = record.originIntent ? stripChatStyleMarker(record.originIntent) : null;
   return (
     <div class="head-foot">
-      {origin && (
-        <button type="button" class="head-origin" aria-haspopup="dialog" title={tSession("session.show_full_title")} onClick={then(() => setTitleModalOpen(true))}>
-          <span>{t("session.origin_intent", { text: origin })}</span>
-        </button>
-      )}
-      <div class="head-actions" role="group" aria-label={t("common.session_cap")}>
-        <button type="button" onClick={then(() => { setTitleDraft(title ?? ""); setRenaming(true); })}>{tSession("session.rename")}</button>
-        <button type="button" disabled={suggestingFocus} onClick={then(() => void suggestFocus(setRecord))}>{tSession("session.suggest_focus")}</button>
-        <button type="button" onClick={then(() => void togglePin())}>{pinned ? t("common.detach") : t("common.pin")}</button>
-        {!archived && <button type="button" data-testid="session-done-toggle" onClick={then(() => void toggleDone())}>{record.doneAt ? t("common.undo_done") : t("common.mark_done")}</button>}
-        {mainSync && (
-          <span class="head-sync" data-testid="mainsync-menu" role="group" aria-label={tSession("session.main_group")}>
-            <button type="button" disabled={mainSyncBusy} onClick={() => void checkMainSyncNow()}>{tSession("session.check_main")}</button>
-            <button type="button" disabled={mainSyncBusy || (mainSync.behind === 0 && mainSync.conflicts === null && !mainSyncResult)} onClick={() => void applyMainSyncNow()}>{tSession("session.merge_main")}</button>
-          </span>
+      <div class="head-about">
+        {origin && (
+          <button type="button" class="head-origin" aria-haspopup="dialog" title={tSession("session.show_full_title")} onClick={then(() => setTitleModalOpen(true))}>
+            <small>{tSession("session.head_origin")}</small>
+            <span>{origin}</span>
+          </button>
         )}
-        {detach}
-        {tile?.head?.popout && <button type="button" onClick={then(tile.head.popout)}>{t("common.open_in_window")}</button>}
-        {!tile && <sessionFrame.PhoneWindowMenuItem run={(fn: () => void) => then(fn)()} />}
-        {sessionFrame.chatEntry?.()}
-        <span class="head-danger">
-          <button type="button" onClick={then(() => void toggleArchive())}>{archived ? t("common.unarchive") : t("common.archive_btn")}</button>
-          <button type="button" class="danger" onClick={then(() => setDeleteAsk(true))}>{t("common.delete")}</button>
-        </span>
-      </div>
-      {mainSync && (
-        <p class="dim mainsync-last">
-          {tSession("session.last_reconciled")} {mainSync.lastSyncedAt ? fmtDateTime(mainSync.lastSyncedAt) : t("common.never")}
-          {mainSyncResult && <span role="status" data-testid="mainsync-result"> · {mainSyncResult}</span>}
-        </p>
-      )}
-      <details class="head-note" open={focusNote}>
-        <summary>{tSession("session.work_note")}</summary>
         <StatusNote sessionId={session.id} focus={focusNote} />
-      </details>
+      </div>
+      <HeadActions label={t("common.session_cap")}>
+        <HeadAction icon="stift" label={tSession("session.rename")} onClick={then(() => { setTitleDraft(title ?? ""); setRenaming(true); })} />
+        <HeadAction icon="idee" label={tSession("session.head_suggest")} title={tSession("session.suggest_focus")} disabled={suggestingFocus} onClick={then(() => void suggestFocus(setRecord))} />
+        <HeadAction icon="nadel" label={pinned ? t("common.detach") : t("common.pin")} onClick={then(() => void togglePin())} />
+        {!archived && <HeadAction icon="erledigt" label={record.doneAt ? t("common.undo_done") : t("common.mark_done")} data-testid="session-done-toggle" onClick={then(() => void toggleDone())} />}
+        {detach}
+        {tile?.head?.popout && <HeadAction icon="fenster" label={tSession("session.head_window")} title={t("common.open_in_window")} onClick={then(tile.head.popout)} />}
+        {!tile && <sessionFrame.PhoneWindowMenuItem item={(label: string, run: () => void) => <HeadAction icon="fenster" label={label} onClick={then(run)} />} />}
+        {sessionFrame.chatEntry?.((label: string, run: () => void) => <HeadAction icon="chat" label={label} onClick={then(run)} />)}
+        <HeadAction icon="archiv" label={archived ? t("common.unarchive") : t("common.archive_btn")} onClick={then(() => void toggleArchive())} />
+        <HeadAction icon="papierkorb" label={t("common.delete")} danger onClick={then(() => setDeleteAsk(true))} />
+      </HeadActions>
     </div>
   );
 }

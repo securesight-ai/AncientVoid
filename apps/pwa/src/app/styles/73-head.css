@@ -223,13 +223,20 @@ button.head-ring:active { scale: 0.94; }
 .head[data-open="true"] .head-panel { clip-path: inset(0 -90px -90px); grid-template-rows: 1fr; box-shadow: var(--shadow-sheet); visibility: visible; transition-delay: 0s; }
 .head[data-open="true"] .head-panel-in { opacity: 1; translate: 0 0; transition-delay: 0.08s; }
 .head[data-open="true"] .head-name .head-icon { rotate: 180deg; }
-.head[data-open="true"][data-plan="yes"] .head-ring { transform: translate(calc(24px - var(--ring-x) - var(--big) / 20), calc(78px - var(--big) / 20)) scale(var(--scale)); }
+.head[data-open="true"][data-plan="yes"] .head-bar > .head-ring { transform: translate(calc(24px - var(--ring-x) - var(--big) / 20), calc(78px - var(--big) / 20)) scale(var(--scale)); }
 .head[data-open="true"][data-plan="yes"] .head-title { transform: translateX(-54px); }
 .head[data-open="true"][data-plan="yes"] :is(.glyph, .disc) { opacity: 0; }
 .head[data-open="true"][data-plan="yes"] .arc { opacity: 1; }
 .head[data-open="true"][data-plan="yes"] .num { opacity: 1; }
+/* Der große Ring im Inhalt, sobald der fliegende angekommen ist. */
+.head[data-landed][data-plan="yes"] .head-bar > .head-ring { visibility: hidden; }
+.head[data-landed] .head-slot .head-ring { width: 100%; height: 100%; padding: 0; transform: none; transition: none; }
 .head-slot { display: block; width: var(--big); height: var(--big); }
 .head[data-plan="none"] .head-slot { display: none; }
+/* Ohne Liste und ohne Knöpfe hat die erste Spalte nichts zu zeigen. */
+.head[data-plan="none"] .head-lead:not(:has(.head-acts, p)) { display: none; }
+.head[data-plan="none"] .head-panel-in:not(:has(.head-acts, .head-lead p)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.head-facts > .dim { margin: 0; font-size: var(--text-md); line-height: 20px; }
 .head-lead { display: grid; align-content: start; justify-items: start; gap: 18px; }
 .head-lead p { justify-self: center; margin: 0; color: var(--fg-dim); font-size: var(--text-sm); line-height: 19px; }
 .head-acts { display: grid; gap: 8px; width: 100%; }
@@ -274,20 +281,42 @@ button.head-ring:active { scale: 0.94; }
 .head-facts .workplace-badge { display: block; padding: 0; border: 0; background: none; color: var(--fg-dim); font: inherit; font-size: var(--text-sm); line-height: 19px; }
 .head-meter { display: block; height: 4px; margin: 7px 0 3px; border-radius: 2px; background: linear-gradient(90deg, var(--fg) var(--v), var(--line) var(--v)); }
 
-.head-foot { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--text-sm); }
-.head-actions { display: flex; flex-wrap: wrap; gap: 0 24px; align-items: center; }
-.head-actions button,
-.head-origin { min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg-dim); font-size: var(--text-sm); text-align: left; cursor: pointer; }
-.head-actions button:hover:not(:disabled),
-.head-origin:hover { color: var(--fg); }
-.head-actions button:disabled { opacity: 0.5; cursor: default; }
-.head-actions .danger { color: var(--err); }
-.head-danger, .head-sync { display: flex; gap: 0 24px; }
-.head-danger { margin-left: auto; }
-.head-origin { display: block; width: 100%; }
-.head-origin span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.head-foot .mainsync-last { margin: 0 0 6px; }
-.head-note summary { min-height: 44px; display: flex; align-items: center; color: var(--fg-dim); cursor: pointer; }
+/* ── Unten: Herkunft und Notiz, darunter die Aktionen als eine Leiste ── */
+.head-foot { display: grid; grid-column: 1 / -1; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.head-about { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.head .head-origin,
+.head-note { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 10px 14px 11px; border: 0; border-radius: 14px; background: var(--soft); text-align: left; }
+.head-about small { color: var(--fg-faint); font-size: var(--text-sm); line-height: 17px; }
+.head-origin { cursor: pointer; }
+.head-origin span { display: -webkit-box; overflow: hidden; font-size: var(--text-md); line-height: 20px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.head-note { cursor: text; }
+.head-note:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.head .head-note textarea { width: 100%; min-height: 20px; max-height: 120px; padding: 0; border: 0; outline: 0; background: none; color: var(--fg); font: inherit; font-size: var(--text-input); line-height: 20px; resize: none; field-sizing: content; }
+@media (pointer: fine) {
+  .head .head-note textarea { font-size: var(--text-md); }
+}
+.head-note [role="alert"] { color: var(--err); font-size: var(--text-sm); }
+
+.head-actions { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; padding: 4px; border-radius: 16px; background: var(--soft); }
+.head .head-action,
+.head-actions .detach-btn { display: grid; justify-items: center; align-content: start; gap: 7px; width: 100%; min-width: 0; min-height: 68px; padding: 13px 4px 9px; border: 0; border-radius: 12px; background: none; color: var(--fg-dim); font-size: var(--text-sm); font-weight: 500; line-height: 15px; text-align: center; text-wrap: balance; cursor: pointer; transition: color 0.2s, background 0.2s; }
+.head .head-action:hover:not(:disabled),
+.head-actions .detach-btn:hover { background: var(--bg-elev); color: var(--fg); }
+.head-action .head-icon { width: 20px; height: 20px; }
+.head .head-action:disabled { opacity: 0.45; cursor: default; }
+.head .head-action.is-danger,
+.head .head-action.is-danger:hover { color: var(--err); }
+.head-actions .detach-btn > [aria-hidden] { height: 20px; font-size: var(--text-lg); line-height: 20px; }
+.head-actions .detach-word { display: block; width: auto; opacity: 1; }
+/* Mit Erklärung: Zeichen links, Text rechts. */
+.head .head-action.has-hint { grid-template-columns: 20px minmax(0, 1fr); align-content: center; align-items: center; justify-items: start; gap: 14px; min-height: 60px; padding: 8px 16px; color: var(--fg); font-size: var(--text-md); line-height: 19px; text-align: left; }
+.head-action.has-hint .head-icon { color: var(--fg-dim); }
+.head-action-label { min-width: 0; overflow-wrap: anywhere; }
+.head-action small { display: block; overflow: hidden; color: var(--fg-dim); font-size: var(--text-sm); font-weight: 400; line-height: 17px; text-overflow: ellipsis; white-space: nowrap; }
+
+.head-sync { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.head .head-sync button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--text-md); cursor: pointer; }
+.head .head-sync button:disabled { color: var(--fg-faint); cursor: default; }
 .head-rename { padding: 8px 14px; background: var(--bg-elev); box-shadow: inset 0 -1px 0 var(--line); }
 
 /* ── Im einfachen Chat ── */
@@ -342,9 +371,11 @@ button.head-ring:active { scale: 0.94; }
   .head-hint .head-meter { width: 20px; }
   .head-hint { gap: 5px; }
   .head-panel-in { grid-template-columns: minmax(0, 1fr); gap: 26px; max-height: calc(100dvh / var(--ui-zoom) - 110px); padding: 20px 20px 12px; }
+  .head[data-plan="none"] .head-panel-in:not(:has(.head-acts, .head-lead p)) { grid-template-columns: minmax(0, 1fr); }
   .head-lead { grid-template-columns: auto minmax(0, 1fr); align-items: center; width: 100%; }
   .head-lead p { grid-column: 1 / -1; order: 3; justify-self: start; }
-  .head-danger { margin-left: 0; }
+  .head-actions { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .head-actions:has(.has-hint) { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Dieselben Maße für den großen Ring; Container-Regeln erreichen den Kopf selbst nicht, darum stehen sie hier. */
@@ -353,7 +384,7 @@ button.head-ring:active { scale: 0.94; }
   .head { --big: 104px; --scale: 2.6; --pad: 14px; }
   .head[data-back] { --ring-x: 40px; }
   .head[data-open="true"][data-plan="yes"]:not([data-back]) .head-title { transform: translateX(-48px); }
-  .head[data-open="true"][data-plan="yes"] .head-ring { transform: translate(calc(20px - var(--ring-x) - var(--big) / 20), calc(74px - var(--big) / 20)) scale(var(--scale)); }
+  .head[data-open="true"][data-plan="yes"] .head-bar > .head-ring { transform: translate(calc(20px - var(--ring-x) - var(--big) / 20), calc(74px - var(--big) / 20)) scale(var(--scale)); }
 }
 
 @media (max-height: 520px) {

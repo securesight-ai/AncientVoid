@@ -55,6 +55,8 @@ interface ChatHeadProps {
 
 export interface ChatHeadPort {
   Bar: (props: ChatHeadProps) => ComponentChildren;
+  Actions: (props: { label: string; children: ComponentChildren }) => ComponentChildren;
+  Action: (props: { icon: "aussehen" | "assistent" | "profi"; label: string; hint: string; onClick: () => void; "data-testid"?: string }) => ComponentChildren;
   Plan: (props: { tasks: readonly { id: string; title: string; status: string }[] }) => ComponentChildren;
 }
 

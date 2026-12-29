@@ -1374,6 +1374,11 @@
       "en": "To the chat interface"
     },
     {
+      "key": "app.chat_simple",
+      "de": "Einfacher Chat",
+      "en": "Simple chat"
+    },
+    {
       "key": "approvals.allow",
       "match": "Erlauben",
       "de": "Erlauben",
@@ -2545,18 +2550,28 @@
     },
     {
       "key": "chat.head_appearance",
-      "de": "Aussehen anpassen",
-      "en": "Change appearance"
+      "de": "Aussehen",
+      "en": "Appearance"
+    },
+    {
+      "key": "chat.head_appearance_hint",
+      "de": "Farbe, Schrift, hell oder dunkel",
+      "en": "Colour, font, light or dark"
     },
     {
       "key": "chat.head_assistant",
-      "de": "Assistent: {name}",
-      "en": "Assistant: {name}"
+      "de": "Assistent",
+      "en": "Assistant"
     },
     {
       "key": "chat.head_classic",
       "de": "Profi-Ansicht",
       "en": "Pro view"
+    },
+    {
+      "key": "chat.head_classic_hint",
+      "de": "Alle Werkzeuge und Sessions",
+      "en": "All tools and sessions"
     },
     {
       "key": "chat.head_done_at",
@@ -12147,6 +12162,21 @@
       "en": "No connection"
     },
     {
+      "key": "session.head_note",
+      "de": "Notiz",
+      "en": "Note"
+    },
+    {
+      "key": "session.head_note_hint",
+      "de": "Nur für dich, auf diesem Gerät",
+      "en": "Only for you, on this device"
+    },
+    {
+      "key": "session.head_origin",
+      "de": "Ursprung",
+      "en": "Origin"
+    },
+    {
       "key": "session.head_plan_done",
       "de": "{n} erledigt",
       "en": "{n} done"
@@ -12187,6 +12217,11 @@
       "en": "Project state"
     },
     {
+      "key": "session.head_suggest",
+      "de": "Titel vorschlagen",
+      "en": "Suggest title"
+    },
+    {
       "key": "session.head_tasks",
       "de": "Aufgaben",
       "en": "Tasks"
@@ -12205,6 +12240,11 @@
       "key": "session.head_views_open",
       "de": "Ansicht wechseln",
       "en": "Switch view"
+    },
+    {
+      "key": "session.head_window",
+      "de": "Eigenes Fenster",
+      "en": "Own window"
     },
     {
       "key": "session.head_window_5h",

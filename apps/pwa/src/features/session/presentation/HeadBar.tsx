@@ -1,8 +1,8 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, ComponentProps } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HeadState } from "../domain/head-state.ts";
 import { tSession } from "../i18n.ts";
-import { HeadIcon } from "./HeadIcon.tsx";
+import { HeadIcon, type HeadIconName } from "./HeadIcon.tsx";
 
 export interface HeadBarProps {
   state: HeadState;
@@ -52,11 +52,17 @@ export function HeadBar(props: HeadBarProps) {
   const root = useRef<HTMLElement>(null);
   // Beim Schließen bleibt der Inhalt stehen, bis die Bewegung zu Ende ist.
   const [shown, setShown] = useState(open);
+  // Angekommen, gehört der große Ring zum Inhalt und rollt mit ihm; bis dahin fliegt der aus der Zeile.
+  const [landed, setLanded] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) {
       setShown(true);
-      return;
+      const timer = setTimeout(() => setLanded(true), CLOSE_MS);
+      return () => clearTimeout(timer);
     }
+    panel.current?.scrollTo(0, 0);
+    setLanded(false);
     const timer = setTimeout(() => setShown(false), CLOSE_MS);
     return () => clearTimeout(timer);
   }, [open]);
@@ -89,7 +95,7 @@ export function HeadBar(props: HeadBarProps) {
     </svg>
   );
   return (
-    <header ref={root} class="head" data-state={state} data-open={open} data-plan={percent === null ? "none" : "yes"} data-rest={state === "quiet" && percent !== null && percent < 100 ? "" : undefined} data-back={props.back ? "" : undefined} style={`--p: ${percent ?? 0}`}>
+    <header ref={root} class="head" data-state={state} data-open={open} data-landed={landed && open ? "" : undefined} data-plan={percent === null ? "none" : "yes"} data-rest={state === "quiet" && percent !== null && percent < 100 ? "" : undefined} data-back={props.back ? "" : undefined} style={`--p: ${percent ?? 0}`}>
       <div class="head-bar">
         {props.start && <span class="head-start">{props.start}</span>}
         {props.back && (
@@ -124,8 +130,8 @@ export function HeadBar(props: HeadBarProps) {
       <div class="head-panel" inert={!open}>
         <div class="head-panel-clip">
           {shown && (
-            <div class="head-panel-in">
-              <div class="head-lead"><span class="head-slot" aria-hidden="true" />{props.lead}</div>
+            <div class="head-panel-in" ref={panel}>
+              <div class="head-lead"><span class="head-slot" aria-hidden="true">{landed && percent !== null && <span class="head-ring">{ring}</span>}</span>{props.lead}</div>
               {props.children}
             </div>
           )}
@@ -147,6 +153,27 @@ export function HeadFact({ label, children }: { label: string; children: Compone
 
 /** Der Balken zeigt, wie viel belegt ist; Zahl und Wort stehen daneben. */
 export const HeadMeter = ({ percent }: { percent: number }) => <span class="head-meter" style={`--v: ${percent}%`} aria-hidden="true" />;
+
+export interface HeadActionProps extends Omit<ComponentProps<"button">, "icon" | "class"> {
+  icon: HeadIconName;
+  label: string;
+  /** Eine Zeile Erklärung; das Feld wird dann breit, das Zeichen steht links. */
+  hint?: string;
+  danger?: boolean;
+}
+
+/** Ein Feld der Aktionsleiste: Zeichen und Wort, alle gleich breit. */
+export function HeadAction({ icon, label, hint, danger, ...rest }: HeadActionProps) {
+  return (
+    <button type="button" class={`head-action${hint ? " has-hint" : ""}${danger ? " is-danger" : ""}`} {...rest}>
+      <HeadIcon name={icon} />
+      <span class="head-action-label">{label}{hint && <small>{hint}</small>}</span>
+    </button>
+  );
+}
+
+/** Die Leiste selbst: eine Fläche, damit die Aktionen zusammengehören und nicht im Raum stehen. */
+export const HeadActions = ({ label, children }: { label: string; children: ComponentChildren }) => <div class="head-actions" role="group" aria-label={label}>{children}</div>;
 
 export interface HeadPlanTask {
   id: string;

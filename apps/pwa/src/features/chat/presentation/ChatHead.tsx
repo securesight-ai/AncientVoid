@@ -33,7 +33,7 @@ export function ChatHead(props: {
   onRuntime: () => void;
 }) {
   const ports = useChatFrame();
-  const { Bar, Plan } = ports.head;
+  const { Bar, Plan, Actions, Action } = ports.head;
   const { state } = props;
   const [open, setOpen] = useState(false);
   const toggle = useCallback((on: boolean) => setOpen(on), []);
@@ -92,11 +92,11 @@ export function ChatHead(props: {
         )}
       </section>
       <div class="head-foot">
-        <div class="head-actions" role="group" aria-label={tChat("chat.head_settings")}>
-          <button type="button" onClick={then(props.onAppearance)}>{tChat("chat.head_appearance")}</button>
-          <button type="button" onClick={then(props.onRuntime)}>{tChat("chat.head_assistant", { name: props.runtimeLabel })}</button>
-          <button type="button" data-testid="chat-classic" title={tChat("chat.surface_classic")} onClick={() => ports.openClassic()}>{tChat("chat.head_classic")}</button>
-        </div>
+        <Actions label={tChat("chat.head_settings")}>
+          <Action icon="aussehen" label={tChat("chat.head_appearance")} hint={tChat("chat.head_appearance_hint")} onClick={then(props.onAppearance)} />
+          <Action icon="assistent" label={tChat("chat.head_assistant")} hint={props.runtimeLabel} onClick={then(props.onRuntime)} />
+          <Action icon="profi" label={tChat("chat.head_classic")} hint={tChat("chat.head_classic_hint")} data-testid="chat-classic" onClick={() => ports.openClassic()} />
+        </Actions>
       </div>
     </Bar>
   );
