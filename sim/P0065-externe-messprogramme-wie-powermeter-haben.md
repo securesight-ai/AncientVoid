@@ -38,3 +38,13 @@ versioniertes JSON eines fremden Programms liest; Vertrag der Lese-API und Seite
   - **Result:** Vier von vier gültig: omarchy CPU 79,1 W, hivemind NVIDIA 54,9 W, evo AMD APU 85,1 W, bmax CPU 9,7 W. Auf evo nur mit von Hand eingetragener AMD-Quelle: powermeters Erkennung sucht in einem Anschluss-Ordner (`card1-DP-1`) und außerdem eine Ebene zu hoch (`device/hwmon*/power*_input` statt `device/hwmon/hwmon*/power*_input`)
   - **Decision:** adopted
   - **Evidence:** Ausgabe der Brücke je Rechner, gegen `ExternalReadings` geprüft
+
+- V3 2026-12-29
+  - **Context:** `externalSources` in der omarchy-`hub.config.json` eingetragen, Live-Hub auf 7a53c6ac8 (ohne ADR-0186), PR 2034 noch offen
+  - **Change:** keine; eingetragener Aufruf mit dem Skriptpfad des Zweigs durch Quelle und `externalCommand` ausgeführt
+  - **Why:** erneuter Test nach dem Eintrag
+  - **Hypothesis:** Der Eintrag wirkt erst mit neuem Hub-Code
+  - **Expected (before the test):** Live keine `ext:powermeter:*`-Punkte; aus dem Zweig liefert derselbe Eintrag gültige Punkte
+  - **Result:** Eingetragener Skriptpfad fehlt noch im Live-Checkout; der alte Hub läuft mit dem unbekannten Schlüssel weiter. Aus dem Zweig 4 Punkte mit `powerDomain: null`, erster Takt 4 ms. Brücke auf hivemind, evo, bmax gültiges Format
+  - **Decision:** adopted
+  - **Evidence:** Ausgaben des Testlaufs
