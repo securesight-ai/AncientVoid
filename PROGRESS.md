@@ -97,6 +97,19 @@ und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollou
 geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
 Netz-Daten der Peers in der Oberfläche.
 
+## EPIC-P131 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, PR #1996, Go erteilt)
+
+Nutzerauftrag: die Inferenz-Seite soll neben Halogen die Modelle des Evo erkennen und ihre Echtzeitwerte zeigen;
+Nachtrag am selben Tag: Inferenz-Schicht und Sonde abgekapselt für jede künftige Engine. Go der Entwicklerin am 29.12. („für alles“); zehn Karten, kein Code, Umsetzung beginnt mit T131.1. Befund am `main 89a6c3064`: Die Seite verzweigt nirgends auf die Engine-Art; die Kopplung
+liegt im Hub (Vertrags-Enum, Config-Enum, Tracker- und `promReading`-Zweige). `loom-serve` meldet keine Tempo-
+oder Zeitwerte (Messlauf 23.12.), deshalb misst der Pool, was er weiterleitet. Design: nur der Adapter kennt seine
+Engine (Registry, `kind` offen, unbekannte Art = Startfehler, Wächter dagegen), eine Sonde mit festem
+Fragekatalog und einer Bewertung, Stufenleiter „reichste Quelle zuerst, nie erfunden“, Stromzähler als eigener
+Baustein; eine neue Engine ist Adapter + Config-Eintrag + Fixture. Brücke (`GET /v1/status` mit Zwischenspeicher —
+jeder Abruf ist ein Vermittler-Start), Vertrag und Adapter-Art `pool` teilt sich das Epic mit P118; Reihenfolge durch das Go:
+P131 baut die Leitung, P118 setzt darauf auf. Menschen-Abnahme T000.90. Vormals P130 — die Nummer war durch
+„Epics-Ordner entzerren“ vergeben; der Merge von main hatte die README-Links P120–P130 still zurückgedreht, gegen `origin/main` behoben.
+
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
 Muse Glimmer schrieb den Werkzeugnamen mit Namensraum (`bash.bash`, je nach Prompt 8 von 8), pi kannte
@@ -270,6 +283,16 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
+- EPIC-P131 (PR #1996, bereit): Go erteilt (29.12.); nächster Schritt T131.1 (Start, ADR, Tracker-Issue) im eigenen Branch.
+- `sim/P0053` (vormals P0043, viermal vergeben; P0050–P0052 waren belegt): Frische Session-Worktrees haben kein `node_modules`
+  und leihen die Pakete des nachhängenden Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci`
+  im Worktree hilft (6 s). Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die
+  nächste frische Worktree-Session (Erwartung steht in der Akte).
+- `sim/`: P0035 und P0043 sind auf main weiterhin doppelt (fremde Akten, parallel angelegt) — der Index führt je zwei Zeilen.
+- `sim/P0043`: Frische Session-Worktrees haben kein `node_modules` und leihen die Pakete des nachhängenden
+  Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci` im Worktree hilft (6 s).
+  Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die nächste frische
+  Worktree-Session (Erwartung steht in der Akte).
 - Der produktive Hub läuft noch `live/main-1228c`; er braucht einen Neustart/Auslieferung auf main,
   damit Session-Plan und dynamische Startzeiten dort sichtbar werden.
 - Der Wächter setzt `automerge` auf jeden PR, der kein Entwurf ist, auch in den Kreuzfreigabe-Bereichen
