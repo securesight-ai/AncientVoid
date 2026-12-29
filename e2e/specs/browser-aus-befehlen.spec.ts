@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect, sessionTab } from "../support/fixtures.ts";
+import { test, expect, sessionTab, viewBar } from "../support/fixtures.ts";
 import { startScratch } from "../support/scratch-web.ts";
 
 /**
@@ -59,8 +59,8 @@ test.describe("Browser aus Befehlen (EPIC-P119 T119.6)", () => {
   test("„Mehr“ führt keinen Eintrag „Browser“ mehr @desktop @tablet", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    const bar = app.locator(".subtabs-wrap").first();
-    await bar.locator('[aria-haspopup="menu"]').click();
+    const bar = await viewBar(app);
+    await bar.locator(".subtabs-more-wrap > button").click();
     await expect(bar.getByRole("menu", { name: "Weitere Ansichten" }).getByRole("menuitem", { name: "Browser", exact: true })).toHaveCount(0);
     await expect(bar.getByRole("menu", { name: "Weitere Ansichten" }).getByRole("menuitem", { name: "Geräte", exact: true })).toBeVisible();
   });

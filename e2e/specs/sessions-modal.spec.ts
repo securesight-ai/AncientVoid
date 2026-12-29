@@ -49,7 +49,7 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     await expect(field(app)).toBeFocused();
     await card(app, "Aufgabe Beta").locator(".session-open").click();
     await expect(modal(app)).toHaveCount(0);
-    await expect(tile(app, 3).locator(".session-top-title")).toHaveText("Aufgabe Beta");
+    await expect(tile(app, 3).locator(".head-name b")).toHaveText("Aufgabe Beta");
     await expect(tile(app, 2).locator(".tile-empty")).toBeVisible();
     await expect(tile(app, 3).locator(".composer textarea")).toBeFocused();
     await app.keyboard.type("noch nicht gesendet");
@@ -61,10 +61,10 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     await app.keyboard.press("Alt+1");
     await expect(modal(app)).toBeVisible();
     await card(app, "Aufgabe Beta").locator(".session-open").click();
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Beta");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Beta");
     await expect(tile(app, 1).locator(".composer textarea")).toHaveValue("noch nicht gesendet");
-    await expect(tile(app, 3).locator(".session-top-title")).toHaveText("Aufgabe Alpha");
-    await expect(app.locator(".tile .session-top-title")).toHaveCount(2);
+    await expect(tile(app, 3).locator(".head-name b")).toHaveText("Aufgabe Alpha");
+    await expect(app.locator(".tile .head-name b")).toHaveCount(2);
   });
 
   test("Tastatur: filtern, Pfeile, Enter, Strg+Enter, Escape in zwei Stufen", async ({ app, hub }) => {
@@ -96,7 +96,7 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     await expect(modal(app).locator(".session-card")).toHaveCount(1);
     await app.keyboard.press("Enter");
     await expect(app.locator(".tile")).toHaveCount(1);
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Gamma");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Gamma");
 
     await openModal(app);
     await app.keyboard.type("beta");
@@ -104,7 +104,7 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     await app.keyboard.press("ArrowDown");
     await app.keyboard.press("Control+Enter");
     await expect(app.locator(".tile")).toHaveCount(2);
-    await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Beta");
+    await expect(tile(app, 2).locator(".head-name b")).toHaveText("Aufgabe Beta");
   });
 
   test("Alt+Super kurz antippen öffnet die Übersicht, eine dritte Taste nicht", async ({ app, hub }) => {
@@ -230,7 +230,7 @@ test("Touch: das Modal öffnet ohne Bildschirmtastatur, Ziele sind mindestens 44
   expect(Math.min(close!.width, close!.height)).toBeGreaterThanOrEqual(44);
   await card(page, "Aufgabe Beta").locator(".session-open").tap();
   await expect(modal(page)).toHaveCount(0);
-  await expect(tile(page, 1).locator(".session-top-title")).toHaveText("Aufgabe Beta");
+  await expect(tile(page, 1).locator(".head-name b")).toHaveText("Aufgabe Beta");
   await expect(tile(page, 1).locator(".composer textarea")).not.toBeFocused();
   await context.close();
 });

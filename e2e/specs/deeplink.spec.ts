@@ -1,12 +1,12 @@
-import { sessionControl, test, expect, sessionTab } from "../support/fixtures.ts";
+import { sessionControl, test, expect, sessionTab, expectHeadFacts } from "../support/fixtures.ts";
 
 test.describe("Deep-Link und Attach (AC-P5-5)", () => {
   test("ein Session-Link öffnet nach Reload dieselbe Session @desktop", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".session-topbar")).toContainText("dummy");
+    await expectHeadFacts(app, "dummy");
     await app.reload();
-    await expect(app.locator(".session-topbar")).toContainText("dummy");
+    await expectHeadFacts(app, "dummy");
     expect(app.url()).toContain(`#/sessions/${id}`);
   });
 
@@ -39,7 +39,7 @@ test.describe("Deep-Link und Attach (AC-P5-5)", () => {
       await sessionTab(app, "Bericht");
       await expect(app.locator("[data-testid=attach-cmd-card] code")).toHaveText(`tmux attach -t ancientvoid-${id}`);
       await sessionControl(app, "Stop");
-      await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
+      await expect(app.locator(".head")).toHaveAttribute("data-status", "stopped");
       await expect(app.locator("[data-testid=attach-cmd-card]")).toHaveCount(0);
     });
   });
@@ -85,7 +85,7 @@ test.describe("Deep-Link und Attach (AC-P5-5)", () => {
     await expect(app.locator("[data-testid=worktree-open]")).toHaveText(`code ${workdir}`);
 
     await sessionControl(app, "Stop");
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "stopped");
     await hub.until(async () => (await hub.events(id)).some((e) => e.payload.kind === "session.worktree_kept"), "worktree kept");
     const { existsSync } = await import("node:fs");
     expect(existsSync(`${workdir}/e2e-change.txt`), "the agent's file survived Stop (BUG-0027)").toBe(true);

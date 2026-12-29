@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, sessionTab } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 const beispiel = (name: string) => fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
@@ -14,7 +14,7 @@ test.describe("Bild einfügen, Bild öffnen, Bild-Link", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".composer-input")).toBeVisible();
 
     const Beweis = await app.evaluate(async () => {
@@ -113,7 +113,7 @@ async function bildEinfuegen(app: Page) {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".composer-input")).toBeVisible();
     const Beweis = await bildEinfuegen(app);
     expect(Beweis.fehler).toBeUndefined();
@@ -145,7 +145,7 @@ async function bildEinfuegen(app: Page) {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".composer-input")).toBeVisible();
     await app.getByLabel("Dateien anhängen").setInputFiles([beispiel("dokument.docx")]);
     await expect(app.locator(".composer .attachment-chip")).toHaveCount(1);

@@ -89,6 +89,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       return !was;
     });
     if (!openRef.current) return;
+    setToasts([]);
     // EPIC-P64 T64.4/T64.5: im Fluss-Modus hängt das Panel gemessen unter der
     // Kopfzeile der Listenspalte — bündig mit den Session-Karten darunter
     // (Nutzerwunsch 27.11.2026: gleiche Breite und Kanten wie die Karten,
@@ -144,8 +145,10 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       >
         🔔{unread > 0 && <span class="notif-count">{unread > 9 ? "9+" : unread}</span>}
       </button>
+      {/* sim/P0064: bei offenem Panel stehen dieselben Meldungen in der Liste —
+       * der Toast-Stapel (Ebene über dem Panel) würde sie nur verdecken. */}
       <ToastStack
-        toasts={toasts}
+        toasts={open ? [] : toasts}
         onOpen={(toast) => goTo(toast.sessionId, toast.hostId, toast.kind)}
         onDismiss={(key) => setToasts((prev) => prev.filter((x) => x.key !== key))}
         onShowAll={openPanel}

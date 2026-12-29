@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import { sessionTab } from "../support/fixtures.ts";
 
 const url = process.env.ANCIENTVOID_LIVE_URL ?? "http://127.0.0.1:7373";
 const token = process.env.ANCIENTVOID_LIVE_TOKEN ?? "";
@@ -39,10 +40,9 @@ test.describe("Live-Hub (nur lesend)", () => {
     const s = local[0]!;
     await open(page, `#/sessions/${s.id}`);
     // EPIC-P43 T43.4: Bericht liegt unter „Mehr“, Code heißt „Befehle“.
-    await page.locator('.subtabs-wrap [aria-haspopup="menu"]').first().click();
-    await page.getByRole("menuitem", { name: "Bericht", exact: true }).click();
+    await sessionTab(page, "Bericht");
     await expect(page.locator(".kv-row").filter({ hasText: "Kosten" }).locator(".v")).not.toHaveText("$0");
-    await page.locator(".subtabs-wrap").first().getByRole("button", { name: /^Befehle/ }).click();
+    await sessionTab(page, "Befehle");
     await page.getByLabel("Code durchsuchen").fill("function");
     await page.getByRole("button", { name: "Text" }).click();
     await page.locator(".code-pane").getByRole("button", { name: "Suchen" }).click();

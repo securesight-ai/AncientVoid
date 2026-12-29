@@ -135,82 +135,17 @@
   color: var(--fg-dim);
 }
 
-/* T8.5: session header — Übersicht-Knopf (BUG-0279), title, Stop apart from Senden, ⋯ menu. */
-.topbar.session-topbar {
-  gap: 8px;
-  /* BUG-0118: das „⋯“-Menü hängt am Kopf. Kopf und Steuerung (.dock-stack) hatten beide z-index 10,
-   * die Steuerung steht später im DOM — in einer niedrigen Kachel lag sie über den unteren Menüpunkten. */
-  z-index: var(--z-sticky);
-  display: block;
-  padding-right: 0;
-}
-
-.session-top-actions {
-  display: flex;
-  align-items: flex-start;
-  gap: inherit;
-  padding-right: 44px;
-}
-
-.session-topbar .session-top-heading {
-  width: 100%;
-}
-
-.session-topbar .back-btn {
-  flex: 0 0 auto;
-  padding: 6px 10px;
-  font-size: var(--text-lg);
-  line-height: 1;
-}
-
-.session-topbar .back-btn .tab-icon {
-  display: block;
-}
-
 /* BUG-0234: ab 700 px ist die Session-Liste dauerhaft sichtbar (Split) — der Übersicht-
  * Knopf neben dem Titel gehört nur auf das Handy. Ausnahme Handy-Querformat (Höhe ≤ 520 px,
  * BUG-0053): dort gilt das Mobil-Layout, der Knopf bleibt. */
-@media (min-width: 700px) and (min-height: 521px) {
-  .session-topbar .back-btn {
-    display: none;
-  }
-}
 
-.session-top-main {
-  flex: 1;
-  min-width: 0;
-}
-
-/* EPIC-P43 T43.6: Reiter und Tasten können in schmalen Kacheln umbrechen. */
-.tile-top .session-top-actions {
-  flex-wrap: wrap;
-  /* Rechts bundig: Verbindungspunkt, Herauslösen und Schließen passen in einer schmalen
-   * Kachel nicht in die erste Zeile. Links bundig standen sie als vereinzelte Symbole am
-   * linken Rand unter dem Titel; rechts bundig setzen sie die Tastenzeile fort (02.12.2026). */
-  justify-content: flex-end;
-  align-items: center;
-  row-gap: 4px;
-}
-
-.session-topbar .session-top-actions { align-items: center; gap: 5px; flex-wrap: wrap; }
-.session-topbar .session-top-main { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 100px; }
-/* In schmalen Kacheln brechen die Tasten um, statt den Titel auf null zu drücken. */
-.tile-top .session-top-main { flex-basis: 240px; }
-.session-top-main .session-top-heading { min-width: 0; flex: 1; }
 /* Die Reiter stehen im Kopf: die Steuerung lässt ihm bei starkem Zoom Platz und scrollt selbst. */
 @media (max-width: 699px) {
   #app > .session-live .dock-stack { max-height: calc(100dvh / var(--ui-zoom) - 240px); }
 }
-.session-topbar .session-top-meta { display: flex; align-items: center; gap: 5px; overflow-x: auto; }
-.session-top-meta > span { flex: none; background: var(--bg-chip); border-radius: 999px; padding: 2px 6px; }
-.session-topbar .session-controls { min-height: 44px; padding-inline: 8px; }
+
 .session-menu-items > [role="group"] { display: grid; }
 .session-menu-items > [role="group"] > strong { padding: 8px 14px; font-size: var(--text-sm); background: var(--bg-chip); }
-.session-danger > strong { color: var(--err); }
-.session-topbar .tile-tabs { border-right: 0; padding-right: 0; }
-.tile-top .stop-btn {
-  padding: 4px 10px;
-}
 
 /* Titel und Ursprung teilen sich das 44-px-Tippziel zum selben Dialog. */
 .session-top-heading {
@@ -236,36 +171,6 @@
   white-space: nowrap;
 }
 
-.session-top-titlerow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.session-top-titlerow .status {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* Der Rückverweis im Kopf (EPIC-P117 T117.15): der Link erklärt sich über die Tooltip-Schicht, die
-   umschlossene Übergabe-Markierung behält ihren Namen als title — die Schicht nimmt Links den title
-   ab; weil die Markierung kein Trefferziel ist, löst sie keinen zweiten, nativen Tooltip aus. */
-.session-top-titlerow > a {
-  flex-shrink: 0;
-  color: var(--fg-dim);
-}
-
-.session-top-titlerow .session-handover-mark {
-  pointer-events: none;
-}
-
-.session-top-meta {
-  font-size: var(--text-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Vollständiger Titel im Kopf-Modal (ui-modal-body setzt den Abstand zum
  * Ursprung): fette Zeile, bricht überall um — auch lange Titel ohne
  * Leerzeichen (Nutzerwunsch 29.11.2026). */
@@ -283,11 +188,6 @@
   overflow-wrap: anywhere;
 }
 
-.session-topbar .stop-btn {
-  flex: 0 0 auto;
-  padding: 6px 12px;
-}
-
 .rename-form {
   display: flex;
   gap: 6px;
@@ -296,39 +196,6 @@
 .rename-form input {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-/* Nicht selbst positioniert: das Menü ankert an der Topbar (sticky, TILE-breit) —
- * am 44-px-⋯ verankert, lief es am Tablet aus der schmalen Kachel heraus in die
- * Listenspalte und wurde dort unbedienbar (Inventar S13, 21.11.2026). */
-.session-menu {
-  flex: 0 0 auto;
-}
-
-.session-menu summary {
-  list-style: none;
-  cursor: pointer;
-  min-width: 44px;
-  min-height: 44px;
-  display: grid;
-  place-items: center;
-  font-size: var(--text-xl);
-  border-radius: var(--radius);
-  /* Wie die Reiter links: ein Rand macht aus dem ⋮ einen greifbaren Knopf. */
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  box-sizing: border-box;
-}
-/* Gleiche Rückmeldung wie die Reiter nebenan: der Kopf soll sich wie eine
- * zusammengehörige Leiste bedienen lassen, nicht wie ein Haufen einzelner Symbole. */
-.session-menu summary:hover,
-.session-menu summary:focus-visible {
-  background: var(--bg-hover);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.session-menu summary::-webkit-details-marker {
-  display: none;
 }
 
 .session-menu-items {
@@ -389,16 +256,6 @@
   .area-links a[aria-current], .dock-item.active { outline: 2px solid Highlight; outline-offset: -3px; }
 }
 
-/* Kopf-Tasten gleich hoch (ui-compact.spec). Am Handy bleibt --target (44 px) die Untergrenze —
- * Tipp-Ziele unter 44 px brechen AC-P8-5 und AC-P43-6 (layout.spec, breiten.spec); am Desktop mit
- * Maus ist --target 30 px, dort gelten 34 px. */
-.session-topbar .session-top-actions > button,
-.session-topbar .session-top-actions > .session-menu > summary {
-  box-sizing: border-box;
-  height: max(34px, var(--target));
-  min-height: max(34px, var(--target));
-  padding-block: 0;
-}
 /* Zugeklappte Nachricht: der Anfang als Fließtext, höchstens fünf Zeilen (message-fold.ts). */
 .event .summary.folded-preview {
   max-width: 100%;
@@ -409,21 +266,3 @@
 .message-fold { min-height: var(--target); }
 /* BUG-0472: In den Details steht rechts daneben „Letzten Zug aufklappen“ — ohne Luft klebten beide Wortlaute zusammen. */
 .event .message-fold { margin-right: var(--space-3); }
-
-/* P0062: Am Handy klappt ein Griff den ganzen Kopfbereich zusammen — Chips, Reiter, Infoblock,
- * Nebenläufe und letzter Auftrag. Übrig bleibt die Titelzeile mit Status, Steuerung und Griff. */
-.head-fold { display: none; }
-@media (max-width: 1023px) {
-  .session-topbar .head-fold {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: var(--target); min-height: var(--target);
-    color: var(--fg-dim); background: transparent;
-    border: 1px solid var(--border); border-radius: var(--radius-sm);
-  }
-  .session-live[data-head="folded"] .session-topbar .head-fold { color: var(--accent); border-color: var(--accent); }
-  .session-live[data-head="folded"] .session-topbar .session-top-meta,
-  .session-live[data-head="folded"] .session-topbar .subtabs-wrap,
-  .session-live[data-head="folded"] .side-stories,
-  .session-live[data-head="folded"] .run-strip-row,
-  .session-live[data-head="folded"] .pinned-prompt { display: none; }
-}

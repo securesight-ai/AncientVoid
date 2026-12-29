@@ -58,6 +58,9 @@ interface SessionWindowMessage {
 
 type PopoutResult = "opened" | "focused" | "blocked";
 
+/** Ein Feld der Aktionsleiste im Kopf; die App liefert Wort und Handlung, das Feature die Form. */
+export type HeadItem = (label: string, run: () => void) => ComponentChildren;
+
 export type HubStatus = {
   connected: boolean;
   error: string;
@@ -65,6 +68,7 @@ export type HubStatus = {
   sessions: SessionRecord[];
   hosts: FleetHost[];
   pendingApprovals: number;
+  approvals: ApprovalRequest[];
   questionSessions: string[];
   adapters: AdapterInfo[];
   usage: Record<string, AdapterUsage>;
@@ -263,7 +267,7 @@ export type SessionFrame = {
   viewKindOfTab: (tab: string) => SessionViewKind | null;
   viewLabel: Record<SessionViewKind, string>;
   DetachButton: (props: { target: PopoutTarget; label: string; onDetached?: () => void; class?: string }) => ComponentChildren;
-  PhoneWindowMenuItem: (props: { run: (fn: () => void) => void }) => ComponentChildren;
+  PhoneWindowMenuItem: (props: { item: HeadItem }) => ComponentChildren;
   getHubStatus: () => HubStatus;
   publishHubStatus: (next: Partial<HubStatus>) => void;
   subscribeHubStatus: (fn: () => void) => () => void;
@@ -304,7 +308,7 @@ export type SessionFrame = {
   /** Persönliche Arbeitsnotiz je Session. */
   statusNotes: StatusNotesStore;
   /** Chat-Fassade: die Blase in der Sitzungskopfleiste; nur wenn dieser Hub einen Chat anbietet. */
-  chatEntry?: () => ComponentChildren;
+  chatEntry?: (item: HeadItem) => ComponentChildren;
   /** EPIC-P124 T124.5: Vorschlag für einen Zugang — die Karte im Chat. Fenster und Ablehnen bringt die App-Verdrahtung bei (Feature `access`). */
   accessProposals?: AccessProposalPort | undefined;
 };

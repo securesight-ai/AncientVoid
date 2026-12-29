@@ -53,7 +53,7 @@ test.describe("Repo-Galaxie (EPIC-P52)", () => {
     const pane = app.locator(".graph-pane");
     await expect(pane).toHaveAttribute("data-fullscreen", "1");
     await expect(app).toHaveURL(url => url.hash === `#/sessions/${id}/graph`);
-    await expect(app.locator(".session-topbar")).toBeHidden();
+    await expect(app.locator(".head")).toBeHidden();
     await expect(app.locator(".dock-stack")).toBeHidden();
     await expect(app.locator("#app > .session-live")).toHaveCSS("transform", "none");
     const back = app.getByRole("button", { name: "Vollbild verlassen" });
@@ -80,7 +80,7 @@ test.describe("Repo-Galaxie (EPIC-P52)", () => {
     await pane.press("Escape");
     await expect(app.getByRole("navigation", { name: "Ort" })).not.toContainText("›");
     await pane.press("Escape");
-    await expect(app.locator(".session-topbar")).toBeVisible();
+    await expect(app.locator(".head")).toBeVisible();
 
     await app.setViewportSize({ width: 915, height: 412 });
     await expect(app).toHaveURL(url => url.hash === `#/sessions/${id}/graph`);
@@ -90,7 +90,7 @@ test.describe("Repo-Galaxie (EPIC-P52)", () => {
     // wieder her (auch Querformat). Rot war die Spec, weil der kalte PWA-Boot
     // unter Suite-Last die 10-s-Erwartung sprengt; hence 30 s.
     await expect(app.locator(".graph-pane")).toHaveAttribute("data-fullscreen", "1", { timeout: 30_000 });
-    await expect(app.locator(".session-topbar")).toBeHidden();
+    await expect(app.locator(".head")).toBeHidden();
   });
 
   test("Ansicht überlebt Reload, ohne Bewegung kein Flug", async ({ app, hub }) => {

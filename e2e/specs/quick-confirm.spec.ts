@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, sessionTab } from "../support/fixtures.ts";
 
 /** Ja/Nein-Rückfragen als Buttons (QuickConfirm): endet die letzte
  * Assistant-Antwort auf „?“, stehen Ja/Nein über dem Composer — Klick
@@ -8,7 +8,7 @@ test.describe("Ja/Nein-Rückfrage ohne Tippen", () => {
     const id = await hub.createSession({ adapter: "claude", prompt: "JANEIN Änderung vorbereiten" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant" && String(e.payload.text).includes("committen?")), "Frage im Strom");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
 
     const confirm = app.locator(".quick-confirm");
     await expect(confirm).toBeVisible();
@@ -27,7 +27,7 @@ test.describe("Ja/Nein-Rückfrage ohne Tippen", () => {
     const id = await hub.createSession({ adapter: "claude", prompt: "JANEIN Zweite Probe" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".quick-confirm")).toBeVisible();
 
     await app.getByPlaceholder("Antworten…").fill("e");

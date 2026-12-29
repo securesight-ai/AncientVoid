@@ -1,4 +1,4 @@
-import { test, expect, dockGo, sessionTab } from "../support/fixtures.ts";
+import { test, expect, dockGo, sessionTab, expectHeadFacts, openHead, closeHead } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 import type { Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
@@ -93,60 +93,40 @@ test.describe("Zoom der Oberfläche (EPIC-P20 T20.2)", () => {
   }
 });
 
-test.describe("Schimmernde Kontextleiste (EPIC-P20 T20.5)", () => {
-  const bar = (app: Page) => app.locator(".run-strip .ctx-bar").first();
+test.describe("Kontext im Kopf (EPIC-P20 T20.5, ADR-0185)", () => {
+  const idle = (hub: TestHub, id: string) => hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
 
-  test("pi mit Fenster: Leiste mit Prozent, Normal-Stufe, Text unverändert", async ({ app, hub }) => {
+  test("pi mit Fenster: aufgeklappt stehen Prozent und freier Rest, zugeklappt nichts davon", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "pi", prompt: "Wie viele Zeilen?" });
-    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
+    await idle(hub, id);
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(bar(app)).toHaveAttribute("role", "meter");
-    await expect(bar(app)).toHaveAttribute("aria-valuenow", "1");
-    await expect(bar(app)).toHaveClass(/ok/);
-    await expect(bar(app)).toHaveAttribute("aria-valuetext", "Kontext 1 % · frei 129.962 von 131.072");
-    await expect(app.locator(".run-strip .run-tokens")).toHaveText("70 Tokens erzeugt · 2.224 Tokens verarbeitet · Kontext 1 % · frei 129.962 von 131.072");
-    // The filled part shimmers: an animation runs on the sweep.
-    const animated = await bar(app).locator(".ctx-fill").evaluate((el) => getComputedStyle(el, "::after").animationName);
-    expect(animated).toBe("ctx-shimmer");
+    await expect(app.locator(".head-title")).toBeVisible();
+    await expect(app.locator(".head-hint")).toHaveCount(0);
+    await expectHeadFacts(app, "1 % belegt", "129.962 von 131.072 frei", "70 Tokens erzeugt · 2.224 Tokens verarbeitet");
   });
 
-  test("bis unter 50 % grün, ab 50 % gelb, ab 70 % rot @desktop", async ({ app, hub }) => {
-    const warn = await hub.createSession({ adapter: "pi", prompt: "KONTEXT-WARN" });
-    const err = await hub.createSession({ adapter: "pi", prompt: "KONTEXT-FEHLER" });
-    const ok = await hub.createSession({ adapter: "pi", prompt: "KONTEXT-GRUEN" });
-    for (const id of [ok, warn, err]) await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
-    await app.goto(`${hub.origin}/#/sessions/${ok}`);
-    await expect(bar(app)).toHaveClass(/ok/);
-    await expect(bar(app)).toHaveAttribute("aria-valuenow", "40");
-    expect((await bar(app).boundingBox())?.width).toBeGreaterThan(48);
-    await app.goto(`${hub.origin}/#/sessions/${warn}`);
-    await expect(bar(app)).toHaveClass(/warn/);
-    await expect(bar(app)).toHaveAttribute("aria-valuenow", "50");
-    await app.goto(`${hub.origin}/#/sessions/${err}`);
-    await expect(bar(app)).toHaveClass(/err/);
-    await expect(bar(app)).toHaveAttribute("aria-valuenow", "70");
+  test("die Zeile meldet den Kontext erst ab 70 %, ein Tipp darauf klappt den Kopf auf @desktop", async ({ app, hub }) => {
+    const half = await hub.createSession({ adapter: "pi", prompt: "KONTEXT-WARN" });
+    const tight = await hub.createSession({ adapter: "pi", prompt: "KONTEXT-FEHLER" });
+    for (const id of [half, tight]) await idle(hub, id);
+    await app.goto(`${hub.origin}/#/sessions/${half}`);
+    await expectHeadFacts(app, "50 % belegt");
+    await expect(app.locator(".head-hint")).toHaveCount(0);
+    await app.goto(`${hub.origin}/#/sessions/${tight}`);
+    const hint = app.locator(".head-hint");
+    await expect(hint).toContainText("70 %");
+    await hint.click();
+    await expect(app.locator(".head-facts")).toContainText("70 % belegt");
   });
 
-  // EPIC-P43 T43.4 (Kleinkram-Regel 1): ohne Meldung keine Leiste in der Statuszeile; laut bleibt der Bericht.
-  test("ohne Meldung des Providers: keine Leiste, der Bericht nennt die fehlende Meldung", async ({ app, hub }) => {
+  // EPIC-P43 T43.4 (Kleinkram-Regel 1): ohne Meldung kein Wort im Kopf; laut bleibt der Bericht.
+  test("ohne Meldung des Providers: kein Kontext im Kopf, der Bericht nennt die fehlende Meldung", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".run-strip .ctx-bar")).toHaveCount(0);
+    await expect((await openHead(app)).locator(".run-tokens")).toHaveCount(0);
+    await closeHead(app);
     await sessionTab(app, "Bericht");
     await expect(app.locator(".kv-row").filter({ hasText: "Kontextfenster" })).toContainText("keine Meldung");
-  });
-
-  test("Einstellung „Schimmer“ und Systemvorgabe stoppen die Bewegung", async ({ app, hub }) => {
-    const id = await hub.createSession({ adapter: "pi", prompt: "Wie viele Zeilen?" });
-    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "turn over");
-    await app.goto(`${hub.origin}/#/sessions/${id}`);
-    const anim = () => bar(app).locator(".ctx-fill").evaluate((el) => getComputedStyle(el, "::after").animationName);
-    expect(await anim()).toBe("ctx-shimmer");
-    await app.evaluate(() => (document.documentElement.dataset.ctxMotion = "off"));
-    expect(await anim()).toBe("none");
-    await app.evaluate(() => (document.documentElement.dataset.ctxMotion = "on"));
-    await app.emulateMedia({ reducedMotion: "reduce" });
-    expect(await anim()).toBe("none");
   });
 });
 
@@ -184,7 +164,7 @@ test.describe("Diff in voller Breite (EPIC-P20 T20.1)", () => {
       expect((await fresh.boundingBox())!.width).toBeGreaterThan(main!.width * 0.95);
       // The composer folds away: the reply field is gone, the tab bar stays.
       await expect(app.getByPlaceholder("Antworten…")).toHaveCount(0);
-      await expect(app.getByRole("button", { name: "Chat" })).toBeVisible();
+      await expect(app.locator(".head-title")).toBeVisible();
       const scroll = await app.locator(".tile .tail-scroll").boundingBox();
       expect(scroll!.height).toBeGreaterThan(tile!.height * 0.75);
       // A click on a file jumps to its hunks.
@@ -193,7 +173,7 @@ test.describe("Diff in voller Breite (EPIC-P20 T20.1)", () => {
       // One tap brings the composer back; leaving the tab folds it again next time.
       await app.getByRole("button", { name: "Steuerung einblenden" }).click();
       await expect(app.getByPlaceholder("Antworten…")).toBeVisible();
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       await sessionTab(app, "Diff");
       await expect(app.getByPlaceholder("Antworten…")).toHaveCount(0);
     });

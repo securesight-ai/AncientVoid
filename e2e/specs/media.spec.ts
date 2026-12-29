@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { fileURLToPath } from "node:url";
-import { test, expect, dockGo } from "../support/fixtures.ts";
+import { test, expect, dockGo, sessionTab } from "../support/fixtures.ts";
 import { freePort } from "../support/ports.ts";
 
 /**
@@ -104,7 +104,7 @@ test.describe("Analyse: Videos analysieren (EPIC-P10.5)", () => {
     await result.getByLabel("Ziel-Session").selectOption(id);
     await result.getByRole("button", { name: "In Session verwenden" }).click();
     await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const chip = app.locator(".composer .attachment-chip");
     await expect(chip).toContainText("slides.video.md");
     await app.getByPlaceholder("Antworten…").fill("Wann geht es um die Tests?");
