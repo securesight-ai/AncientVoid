@@ -187,6 +187,9 @@ export function bewerte(roh: readonly SondeRoh[]): SondeFaehigkeiten {
   const models = frage("models");
   if (models?.form === "json") {
     hinweise.push(`models: erreichbar — ${models.detail ?? "Modellliste"}`);
+  } else if (models?.detail?.startsWith("nicht geladen")) {
+    // Die Tafel eines Pools kennt den Unterschied: im Katalog, aber kein Prozess (EPIC-P131).
+    hinweise.push(`models: ${models.detail}`);
   } else {
     hinweise.push(`models: nicht erreichbar (${namen(models)})`);
   }

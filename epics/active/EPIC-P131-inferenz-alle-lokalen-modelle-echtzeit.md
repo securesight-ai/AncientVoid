@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.5 umgesetzt, T131.6 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.8 umgesetzt, T131.9 zu zwei Dritteln (Doku ohne Deployment); offen: Auslieferung und Nachweis am Evo, wartet auf das Fenster. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -24,7 +24,7 @@ Startcheck für die Planung (29.12.2026) auf `main 89a6c3064`:
 - Der Zugang `evo` und die Werte des Evo sind nur über den Vermittler erreichbar; dieser Plan hat nichts
   davon angefasst. Die Sonde in T131.3 ist der erste echte Abruf.
 - Session-Worktrees haben kein `node_modules` (`CONTRIBUTING.md:44`): vor dem ersten Commit `npm ci`
-  darin, sonst leiht der Hook die Pakete des nachhängenden Haupt-Checkouts (`sim/P0053`).
+  darin, sonst leiht der Hook die Pakete des nachhängenden Haupt-Checkouts (`sim/P0065`).
 
 Startvermerk T131.1 (29.12.2026) auf `main 94ece09fa`:
 - Offene PRs gegen `main`: #2019 (P128 abgenommen, Bericht P118/P122 — Doku; berührt die Akte P118, nicht
@@ -366,7 +366,7 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   Secret-Scan das Fixture; Tafel und `GET /status`; Ausfall setzt „gesperrt“ vor dem Räumen. `scripts/evo/server.test.mjs` mit
   Strömen: Zeit bis zum ersten Stück, Zählung, Schluss ohne Ende, Abbruch durch den Treiber, zwei
   Antworten parallel, Durchsatz mit und ohne Zähler.
-  Beleg (PR zu T131.5, Nummer folgt): `scripts/evo/stromzaehler.mjs` (reiner Baustein, hängt an den vollständigen Zeilen
+  Beleg (PR #2028): `scripts/evo/stromzaehler.mjs` (reiner Baustein, hängt an den vollständigen Zeilen
   aus `toolNames().push()`, puffert nicht), `scripts/evo/metriken.mjs` (liest aus der Exposition nur
   Zähler, Live-Werte, Histogramm-Summen und KV-Pool; Echtzeit-Rate = Delta der Engine), Metrik-Leser
   im Takt (1 s unter Last, 10 s leerlauf; `EVO_METRIK_MS`/`EVO_METRIK_LEERLAUF_MS` wie `EVO_IDLE_MS`),
@@ -382,28 +382,70 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   die Denkzeit aus der Zeit bis zum ersten Stück. AC-P131-7 gemessen:
   [Messlauf 29.12.](../../docs/messlauf/2026-12-29-p131-stromzaehler.md) — mit Zähler 31/37 ms, ohne
   27/32 ms bei 3 000 Stücken; 0,77 µs je Stück.
-- [ ] **T131.6** Nach 5, Brücke (K5/K9, AC6/AC9). `GET /v1/status` hinter den drei Bedingungen;
+- [x] **T131.6** Nach 5, Brücke (K5/K9, AC6/AC9). `GET /v1/status` hinter den drei Bedingungen;
   Zwischenspeicher mit adaptivem Nachladen; Alter der Tafel im Antwortkopf; 502 mit Satz bei fehlendem
   Pool. `scripts/evo/bridge.test.mjs` mit einem Stand-in für `av-zugang`: 403 ohne Kennung und mit
   Origin, Verbote (Pfad, Anschluss, Prozess-ID), Zahl der Vermittler-Aufrufe je Minute unter Last und
   im Leerlauf.
-- [ ] **T131.7** Nach 6, Hub-Adapter `pool` (K7/K9, AC10/AC11/AC12/AC16). `lese` und `aufloesen` über
+  Beleg (PR #2030): `bridge.mjs` — `GET /v1/status` und `GET /v1/status/<id>` hinter den
+  drei Bedingungen; ein Pool-Aufruf liefert Liste und Details (`/status` am Socket trägt jetzt beides),
+  Zwischenspeicher mit adaptivem Nachladen (1 s unter Last, 10 s leerlauf, Schalter
+  `BRIDGE_TAFEL_MS`/`BRIDGE_TAFEL_LEERLAUF_MS`), gleichzeitige Leser teilen sich einen Lauf; ein frischer
+  Zwischenspeicher übersteht einen fehlenden Pool mit `alterS` und Kopfzeile `x-ancientvoid-tafel:
+  veraltet` (bis 30 s), dann 502 mit dem Satz ab „Evo: “; Pfade im Wortlaut gekürzt; Kappen bei 6 KB
+  (Liste) und 4 KB (Detail). `scripts/evo/bridge.test.mjs` 18/18 (sechs neue Fälle: 403, Liste/Detail aus
+  einem Abruf, Alter und Nachladen, adaptiver Takt gezählt, Pool fehlt, Weg steht nicht). Suite
+  `scripts/evo/` 65/65 in 53 s.
+- [x] **T131.7** Nach 6, Hub-Adapter `pool` (K7/K9, AC10/AC11/AC12/AC16). `lese` und `aufloesen` über
   die Registry — kein Zweig im Tracker; dynamische Quellen, Request-Store je Modell-ID;
   `kind: "pool"` in `config.ts`; `domain/loom.ts` bildet `loom_serve_*` auf die Normalform ab (Raten aus
   Deltas wie `promReading`, TTFT-Perzentile aus dem Histogramm, `poolBelegung` aus `pool_resident` /
   `pool_capacity`) — ein Adapter, zwei Stufen (AC-P131-21). `inference-tracker.test.ts`: drei Modelle, Wechsel lädt → aktiv,
   Brücke weg → ein Satz für alle `evo:*` bei grünem Halogen, Perzentile aus dem Store;
   `routes.test.ts`: 404 für unbekanntes Modell mit `verfuegbare`; Recovery-Test nach Hub-Neustart.
-- [ ] **T131.8** Nach 7, PWA (K10, AC2/AC3/AC10/AC13/AC18). Chips je Modell, Heldenzeilen, Kacheln,
+  Beleg (PR #2032): `application/pool-adapter.ts` — `aufloesen` liest `GET /v1/status`
+  und macht je Katalogmodell eine Tochterquelle `evo:<id>` (stabil für den Store, K7); `lese` holt das
+  Detail nur für nicht „verfügbar“ (K2: kein Abruf ohne Anlass) und trägt das `pool`-Feld an der Quelle.
+  `domain/loom.ts` bildet das Detail auf die Normalform ab: tok/s nur aus den Zählern der Engine
+  (AC-P131-21), Stücke/s nur im Hinweis (AC-P131-5), Fenster-Rate aus Zähler-Deltas, KV-Belegung,
+  Speicher aus `used`, Zeilen je Antwort aus dem Stromweg mit Modell-Präfix. Der Tracker kennt Verbunde
+  (Eltern trägt keine Werte, sein Ausfall ist der aller Töchter, AC-P131-11; erscheint nur, solange er
+  keine Töchter hat); `perRequest` gilt auch, wenn nur der Store Zeilen hat (K7 — nach dem Neustart
+  meldet die Tafel „verfügbar“, die Verteilung blieb sonst unsichtbar). Vertrag: `kontext` im
+  Listeneintrag; `bewerte` unterscheidet „nicht geladen“ von „nicht erreichbar“. Tests:
+  `pool-adapter.test.ts` 6/6, `routes.test.ts` + 1, Suite Inference 55/55, Contracts 15/15.
+- [x] **T131.8** Nach 7, PWA (K10, AC2/AC3/AC10/AC13/AC18). Chips je Modell, Heldenzeilen, Kacheln,
   Texte de und en, Satz für „keine Quellen“. `e2e/specs/inferenz-pool-echtzeit.spec.ts` mit
   Brücken-Attrappe am Test-Hub: Werte wechseln zwischen zwei Abrufen, ein Modell lädt, ein Modell nicht
   geladen, Brücke weg, Halogen bleibt, **Snapshot mit unbekannter Art rendert**. `layout.spec.ts` für
   390×844 mit sechs Chips.
+  Beleg (PR #2035): `InferencePage.tsx` liest nur das Feld `pool` und die `features` —
+  Zeichen je Zustand am Chip (⟳ lädt, … wartet, ⛔ gesperrt), nicht geladene hinter den geladenen, als
+  Tooltip der Zustand; nicht geladen zeigt „verfügbar, nicht geladen“ mit Planwert statt Helden voller
+  „—“; Zustandszeile mit Grund und Speicher; `use-inference.ts` liest die Liste alle 4 s, sobald eine
+  Quelle ein `pool`-Feld trägt (sonst 10 s). 13 Textschlüssel de/en im Katalog. `e2e/specs/
+  inferenz-pool-echtzeit.spec.ts` 6/6 mit Brücken-Attrappe (drei Bedingungen wie das Original): Chips je
+  Modell, tok/s wechselt zwischen zwei Abrufen (52,3 → 30,1), lädt am Chip, Brücke weg mit Halogen grün
+  und letztem Stand, unbekannte Art `xyz` per Abfangen rendert, 390×844 mit sechs Chips ohne Überlauf;
+  zusammen mit `inference-tempo.spec.ts` 11/11 (zweimal). **Befund:** Nicht geladene Modelle meldeten
+  `giB: null` — der Planwert fehlte, den P118 §3.1 will; der Pool meldet jetzt `plan` immer, `belegt` nur
+  geladen. **Befund:** `bewerte` fügte seine eigene `usage_strom`-Zeile neben die der Tafel — doppelt und
+  widersprüchlich; die Tafel antwortet, die allgemeine Bewertung schweigt dazu. Hinweise im Adapter
+  formatieren Zahlen deutsch („12,5 s“) wie die Seite.
 - [ ] **T131.9** Nach 8, Betrieb und Doku (K9, AC3/AC15). `scripts/evo/install.sh` verteilt Pool und
   Brücke; `docs/inference-token-tempo.md` (Zeile „Pool (`pool`)“, Checkliste „Neue Engine anbinden“,
   `hubctl inferenz sonde`), `docs/local-llm.md` (Karte, Werte, Grenzen „Stücke/s“),
   `docs/referenz-config.md`, `docs/referenz-hubctl.md`, `docs/funktionsinventar.md`. Nachweis am Evo:
   je zwei Modelle eine echte Antwort mit wandernden Werten in der App; Screenshot mit Link im Chat.
+  **Teilbeleg ohne Deployment (PR zu T131.9 Doku, Nummer folgt):** `docs/inference-token-tempo.md`
+  (Zeile „Pool (`pool`)“, Konfiguration des Pool-Eintrags, Checkliste „Eine neue Engine anbinden“ in
+  sechs Schritten), `docs/local-llm.md` (Abschnitt „Inferenz-Seite: die Modelle des Evo“: Zustände,
+  zwei Quellen der Zahlen, Stücke/s nur im Hinweis, Ausfall, Neustart), `docs/funktionsinventar.md`
+  (G115, Prüfung 29.12.), `docs/referenz-hubctl.md` (generiert, `inferenz sonde`), `referenz-config.md`
+  (generiert, unverändert). **Offen bis zum Evo-Fenster:** `install.sh` am Evo (startet Pool und Brücke
+  neu, unterbricht laufende Antworten), Nachweis mit einem echten Kaltstart und zwei echten Antworten
+  (Screenshot mit Link im Chat), Messung des Parallellaufs (`sim/P0059` V2).
+
 - [ ] **T131.10** Nach 9, Menschen-Abnahme (K2/K10). Sichtprüfung am Handy — Chips, Werte während einer Antwort, Wechsel des Modells, Alter der Tafel ohne Netz — nach P000 verschoben (Eintrag dort, §3). (T000.90)
 
 Reihenfolge: T131.1 → T131.2 → T131.3 zuerst (Grenze und Sonde, unabhängig vom Evo). Dann die Kette der

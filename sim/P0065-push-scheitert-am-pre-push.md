@@ -1,5 +1,5 @@
 ---
-id: P0053
+id: P0065
 title: Push scheitert am pre-push-Hook mit fremden TypeScript-Fehlern, weil ein frischer Worktree kein node_modules hat und die Workspace-Pakete des nachhaengenden Haupt-Checkouts leiht
 status: solved
 area: ci
@@ -11,7 +11,7 @@ skills: [gates, git-workflow]
 superseded_by:
 ---
 
-# P0053: Push scheitert am pre-push-Hook mit fremden TypeScript-Fehlern, weil ein frischer Worktree kein node_modules hat und die Workspace-Pakete des nachhaengenden Haupt-Checkouts leiht
+# P0065: Push scheitert am pre-push-Hook mit fremden TypeScript-Fehlern, weil ein frischer Worktree kein node_modules hat und die Workspace-Pakete des nachhaengenden Haupt-Checkouts leiht
 
 **Suspected cause:** Ein vom Hub angelegter Session-Worktree (`data/worktrees/<id>`) hat kein `node_modules` — so gewollt, der Hub „installiert nichts nach“ (`apps/hub/src/features/diagnostics/application/run.ts:181`), und `CONTRIBUTING.md:44` sagt es. Läuft `tsc` dort, findet Node `@ancientvoid/*` erst im `node_modules` des Haupt-Checkouts weiter oben im Pfad; deren Workspace-Links zeigen auf **dessen** `packages/*`. Hinkt der Haupt-Checkout hinter dem Stand des Worktrees her, fehlen dort ganze Dateien (hier `harness/deferred.ts` mit `AdapterDescriptor`, 36 Commits zurück) — und der Hook meldet elf TS2724 in Adapter-Dateien, die die Session nie berührt hat.
 

@@ -342,11 +342,12 @@ blockierte das `verify` von PR #2019. Review 29.12.2026 — geprüft und für g�
   Pool misst im Stromweg) fallen unter Fail-loud und Teilausfall — keine neue Kategorie.
 - Offen wie am 28.12.: EPIC-P129 (Premortem ohne IDs), EPIC-P121 und PM127-3.
 
-Zweiter Review desselben Tages auf dem Zweig von T131.5 (`feat/p131-pool`) — dieselben Befunde, mehr Einzelheit:
-
 EAD
-`main` stand bei 41 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem Review vom
-28.12.2026); `check:context` war auf dem Zweig von T131.5 rot. Geprüft:
+## Review 29.12.2026, Nachtrag (Drift-Prüfung zu EPIC-P131)
+
+` stand bei 41 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem Review vom
+28.12.2026); `check:context` war auf dem Zweig von T131.5 rot. Ein Review desselben Tages (oben, PR #2019)
+deckt die Umordnung aus EPIC-P130; dieser hier das neue EPIC-P131. Geprüft:
 
 - Die fünf Muster, der Satzbau und die Kategorien sind unverändert. Der `epic-creation`-Skill hat
   seit dem 28.12. einen Commit (294c0afc5: Pfade nach der Umordnung der Epics-Ordner), die Vorlage
@@ -369,4 +370,3 @@ EAD
 - Zählerstand als Zwischenstand (nicht der Vergleichslauf): 341 Zeilen der Form „AC-Pn-k: Wenn …“
   über alle Epics, 33 offene Epics → ≈ 10 je offenem Epic. Der Vergleich nach T98.5 (EPIC-P98)
   ist nicht Teil dieses Reviews.
-ol

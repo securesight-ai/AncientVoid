@@ -1,6 +1,5 @@
-import type { DeltaBook } from "../domain/prom.ts";
-import type { EngineReading } from "../domain/engine.ts";
 import { assertPromShape, promReading } from "../domain/prom-engines.ts";
+import { poolAdapter } from "./pool-adapter.ts";
 import { assertStrataShape, strataReading } from "../domain/strata.ts";
 
 /**
@@ -13,32 +12,8 @@ import { assertStrataShape, strataReading } from "../domain/strata.ts";
  * Konfigurationseintrag, ein Fixture-Test — Vertrag, Tracker und Seite bleiben, wie sie sind.
  */
 
-/** Eine Quelle, wie der Tracker sie führt. Der Adapter darf `book` (Zählerbuch) fortschreiben. */
-export interface Quelle {
-  id: string;
-  kind: string;
-  label: string;
-  url: string;
-  apiKeyFile?: string;
-  book: DeltaBook | null;
-  reading: EngineReading | null;
-  sampledAt: string | null;
-  status: { ok: true } | { ok: false; error: string };
-  /** Abrufe in Folge ohne Antwort des Dienstes — die Warnung kommt zum Wechsel, nicht je Abruf. */
-  fehlerSeit: number;
-}
-
-/** Ein Abruf mit Schlüssel und Fist schon ausgehandelt: wirft bei Ausfall mit dem Grund. */
-export type AdapterHolen = (url: string, accept: string) => Promise<string>;
-
-export interface EngineAdapter {
-  /** Die Art, unter der der Adapter in der Registry steht — gleicher Name wie `kind` der Quelle. */
-  readonly art: string;
-  /** Liest eine Quelle einmal und liefert die Normalform; fehlende Werte bleiben `null`. */
-  lese(quelle: Quelle, hol: AdapterHolen, umgebung: { now(): Date }): Promise<EngineReading>;
-}
-
-export type AdapterRegistry = Readonly<Record<string, EngineAdapter>>;
+import type { AdapterRegistry, EngineAdapter } from "./adapter-types.ts";
+export type { AdapterHolen, AdapterRegistry, EngineAdapter, Quelle, QuelleTeil } from "./adapter-types.ts";
 
 const STRATA_ACCEPT = "application/json";
 const PROM_ACCEPT = "text/plain; version=0.0.4";
@@ -85,16 +60,20 @@ function promAdapter(art: "llamacpp" | "halogen", nebenPfade: readonly string[],
 const halogenAdapter: EngineAdapter = promAdapter("halogen", ["/health", "/cache"], PROM_ACCEPT);
 const llamacppAdapter: EngineAdapter = promAdapter("llamacpp", [], PROM_ACCEPT);
 
-/** Die Standard-Registry. Weitere Arten kommen als eigener Adapter dazu — nicht als Zweig im Tracker. */
+/** Die staatenlosen Adapter. `pool` (EPIC-P131) ist stateful und entsteht je Registry in `registryMit`. */
 export const STANDARD_ADAPTER: AdapterRegistry = {
   strata: strataAdapter,
   halogen: halogenAdapter,
   llamacpp: llamacppAdapter,
 };
 
-/** Registry um Test- oder Projekt-Adapter ergänzen; eine Art überschreibt die Standard-Registry nie still, sondern bewusst. */
+/**
+ * Registry um Test- oder Projekt-Adapter ergänzen; eine Art überschreibt die Standard-Registry nie still,
+ * sondern bewusst. Der `pool`-Adapter hält Zustand je Quelle (Fenster-Buch, Verlauf), deshalb je Registry
+ * eine frische Instanz — nie eine geteilte zwischen zwei Trackern.
+ */
 export function registryMit(zusatz: AdapterRegistry | undefined): AdapterRegistry {
-  return { ...STANDARD_ADAPTER, ...(zusatz ?? {}) };
+  return { ...STANDARD_ADAPTER, pool: poolAdapter(), ...(zusatz ?? {}) };
 }
 
 /** Jede konfigurierte Art braucht einen Adapter — sonst Startfehler mit Satz, nie eine stille Quelle (K9). */

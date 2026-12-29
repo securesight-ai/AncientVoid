@@ -1,6 +1,6 @@
 import type { InferenceApi, InferenceSnapshot, InferenceSourceEntry, InferenceSourceList } from "@ancientvoid/contracts";
 import { type EngineReading, type RequestRecord } from "../domain/engine.ts";
-import { type AdapterHolen, adapterPruefen, type AdapterRegistry, registryMit, type Quelle } from "./adapters.ts";
+import { type AdapterHolen, adapterPruefen, type AdapterRegistry, type Quelle, type QuelleTeil, registryMit } from "./adapters.ts";
 import { createEngineModelle } from "./engine-modelle.ts";
 import { createRequestStore, type RequestStore } from "./store.ts";
 import { perfOf } from "../domain/perf.ts";
@@ -100,16 +100,49 @@ export function createInferenceTracker(
       if (!key) throw new Error(`Schlüsseldatei ${q.apiKeyFile} ist leer oder fehlt`);
       auth = { authorization: `Bearer ${key}` };
     }
-    const hol: AdapterHolen = async (url, accept) => {
+    const hol: AdapterHolen = async (url, accept, extra) => {
       // Frist ablaufen lassen, damit eine hängende Engine den Poll-Takt nicht legt.
       const frist = new Promise<never>((_, verwerf) => {
         setTimeout(() => verwerf(new Error(`${url}: keine Antwort in ${timeoutMs} ms`)), timeoutMs).unref?.();
       });
-      const res = await Promise.race([deps.httpGet(url, { headers: { accept, ...auth } }), frist]);
+      const res = await Promise.race([deps.httpGet(url, { headers: { accept, ...auth, ...(extra ?? {}) } }), frist]);
       if (!res.ok) throw new DienstAntwortFehler(res.status);
       return res.text();
     };
     return registry[q.kind]!.lese(q, hol, { now: deps.now });
+  }
+
+  /** EPIC-P131: ein Verbund (Adapter mit `aufloesen`) wird je Takt zu einer Tochterquelle je Modell. */
+  async function aufloesen(q: Quelle): Promise<void> {
+    const adapter = registry[q.kind]!;
+    if (!adapter.aufloesen) throw new Error(`Adapter ${adapter.art} löst keine Verbunde auf`);
+    const auth: Record<string, string> = {};
+    const hol: AdapterHolen = async (url, accept, extra) => {
+      const res = await deps.httpGet(url, { headers: { accept, ...auth, ...(extra ?? {}) } });
+      if (!res.ok) throw new DienstAntwortFehler(res.status);
+      return res.text();
+    };
+    const teile: QuelleTeil[] = await adapter.aufloesen(q, hol, { now: deps.now });
+    q.istEltern = true;
+    const gesehen = new Set<string>();
+    for (const teil of teile) {
+      gesehen.add(teil.id);
+      const id = `${q.id}:${teil.id}`;
+      const vorhanden = quellen.find((x) => x.id === id);
+      const stueck = { eltern: q.id, id: teil.id, ...(teil.kurz ? { kurz: teil.kurz } : {}) };
+      const kind: Quelle = vorhanden ?? {
+        id, kind: q.kind, label: teil.label, url: q.url, book: null, reading: null, sampledAt: null,
+        status: { ok: true }, fehlerSeit: 0, teil: stueck,
+      };
+      if (!vorhanden) quellen.push(kind);
+      kind.teil = stueck;
+      kind.label = teil.label;
+      if (teil.kurz) kind.pool = { zustand: teil.kurz.zustand, grund: teil.kurz.grund, seit: teil.kurz.seit, belegtGiB: teil.kurz.giB?.belegt ?? null, planGiB: teil.kurz.giB?.plan ?? null };
+    }
+    // Ein Modell, das der Katalog nicht mehr führt, bleibt sichtbar — mit dem Grund statt still (K9).
+    for (const kind of quellen)
+      if (kind.teil?.eltern === q.id && !gesehen.has(kind.teil.id))
+        kind.status = { ok: false, error: `Modell „${kind.teil.id}“ führt der Katalog auf dem Evo nicht mehr — die Historie bleibt bis zum Ablauf des Fensters` };
   }
 
   return {
@@ -127,6 +160,30 @@ export function createInferenceTracker(
     },
     async tickNow() {
       for (const q of quellen) {
+        // Eltern ist, wessen Adapter Verbunde auflöst — vom ersten Takt an, nicht erst nach dem ersten Erfolg.
+        if (!q.teil && registry[q.kind]?.aufloesen) {
+          // Der Elterneintrag trägt keine Werte; sein Ausfall ist der aller Töchter (AC-P131-11).
+          try {
+            await aufloesen(q);
+            q.sampledAt = deps.now().toISOString();
+            if (q.fehlerSeit > 0) deps.logger.info(`inference: ${q.id} — wieder erreichbar`);
+            q.status = { ok: true };
+            q.fehlerSeit = 0;
+          } catch (err) {
+            const zustand = dienstZustand(err);
+            const folge = "Messwerte sind gerade nicht verfügbar";
+            const grund = err instanceof Error ? err.message : String(err);
+            q.status = {
+              ok: false,
+              error: zustand ? dienstSatz("Modell-Dienst", q.label, hostOf(q.url), zustand, folge) : `Modell-Dienst „${q.label}“ auf ${hostOf(q.url)}: ${grund} — ${folge}`,
+            };
+            q.fehlerSeit += 1;
+            if (q.fehlerSeit === 1 || q.fehlerSeit % ERINNERUNG_TAKTE === 0) deps.logger.warn(`inference: ${q.id} — ${q.status.error}`);
+            for (const kind of quellen) if (kind.teil?.eltern === q.id) kind.status = q.status;
+          }
+          continue;
+        }
+        if (q.status && !q.status.ok && q.teil && !((quellen.find((x) => x.id === q.teil!.eltern)?.status ?? { ok: true }).ok)) continue;
         try {
           const reading = await hole(q);
           q.reading = reading;
@@ -155,12 +212,15 @@ export function createInferenceTracker(
     },
     faehigkeiten: () => modelle.ansicht(),
     sources(): InferenceSourceList {
-      const quellenListe: InferenceSourceEntry[] = quellen.slice(0, 16).map((q) => ({
+      // Ein Elterneintrag erscheint nur, solange er keine Töchter hat — sonst wäre die Brücke unsichtbar, wenn sie fehlt.
+      const sichtbar = quellen.filter((q) => q.teil || !registry[q.kind]?.aufloesen || !quellen.some((k) => k.teil?.eltern === q.id));
+      const quellenListe: InferenceSourceEntry[] = sichtbar.slice(0, 16).map((q) => ({
         id: q.id,
         kind: q.kind,
         label: q.label,
         url: q.url,
         status: q.status,
+        ...(q.pool ? { pool: q.pool } : {}),
         lastSampleAt: q.sampledAt,
         features: q.reading?.features ?? { perRequest: false, hardware: false, history: false, totals: false },
         kurz: {
@@ -172,10 +232,11 @@ export function createInferenceTracker(
     },
     snapshot(id: string, fensterH = windowHours): InferenceSnapshot | null {
       const q = quellen.find((x) => x.id === id);
-      if (!q) return null;
+      if (!q || (!q.teil && registry[q.kind]?.aufloesen)) return null;
       const lese = q.reading;
       const imFenster = store.window(fensterH, undefined, q.id).filter((r: RequestRecord) => r.id.length > 0);
-      const perRequest = lese?.features.perRequest ?? false;
+      // Einzel-Requests gelten auch, wenn nur der Store welche hat (K7: nach dem Neustart meldet die Tafel „verfügbar“).
+      const perRequest = (lese?.features.perRequest ?? false) || imFenster.length > 0;
       const perf = perRequest
         ? {
             ...perfOf(
@@ -233,6 +294,7 @@ export function createInferenceTracker(
         },
         perf,
         requests: letzten,
+        ...(q.pool ? { pool: q.pool } : {}),
         hinweise: [...(lese?.hints ?? []), ...(perRequest ? [] : ["Verteilungen brauchen Einzel-Requests — diese Engine meldet nur Gegenwerte"])].slice(0, HINWEIS_LIMIT),
       };
     },

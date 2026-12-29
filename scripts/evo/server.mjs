@@ -621,7 +621,9 @@ function kurz(id) {
     grund: zustand === "gesperrt" ? (g?.grund ?? "unbekannt") : null,
     seit: w ? iso(w.bereit ? w.bereitSeit : w.startSeit) : (g?.seit ?? null),
     letzt: w?.letztesEnde ? iso(w.letztesEnde) : null,
-    giB: w ? { belegt: runde(w.used), plan: cfg.limit } : null,
+    // Der Planwert steht immer (P118 §3.1: „verfügbar — Planwert in GiB“); belegt nur, wenn geladen.
+    giB: { belegt: w ? runde(w.used) : null, plan: cfg.limit },
+    kontext: cfg.context ?? null,
     live,
     laufend,
   };
@@ -640,7 +642,11 @@ function detail(id) {
     antworten: w?.antworten ?? [],
   };
 }
-const tafel = () => ({ erzeugt: iso(Date.now()), alterS: 0, modelle: [...models.keys()].map(kurz) });
+// Eine Antwort fuer die Bruecke: Liste und je Modell das Detail — ein Vermittler-Aufruf genuegt (PM131-4).
+const tafel = () => {
+  const ids = [...models.keys()];
+  return { erzeugt: iso(Date.now()), alterS: 0, modelle: ids.map(kurz), details: Object.fromEntries(ids.map((id) => [id, detail(id)])) };
+};
 const wartet = (id) => {
   wartend.set(id, (wartend.get(id) ?? 0) + 1);
   let fertig = false;

@@ -2,6 +2,12 @@
 
 **Art:** referenz
 
+**Prüfung 2026-12-29:** EPIC-P131 T131.8. Neu: G115 (die Modelle des Evo auf der Inferenz-Seite, je Modell
+eine Quelle mit Zustand). Die Seite liest dafür nur das Vertragsfeld `pool` und die `features`, nie die
+Engine-Art (ADR-0184); ein nicht geladenes Modell zeigt „verfügbar, nicht geladen“ mit Planwert. Der zugehörige
+Pool und die Brücke (T131.5/T131.6) sind gebaut, aber **noch nicht am Evo ausgeliefert** — bis dahin zeigt die
+Seite die Modelle nur, wenn die Brücke vor Ort den neuen Pfad `GET /v1/status` hat (T131.9, Evo-Fenster).
+
 **Prüfung 2026-12-28:** EPIC-P110 T110.8 (Netz-Cockpit). Neu: G109. Die Seite steht am PC ab Werk nicht in
 der Leiste (wie die anderen Werkzeuge seit Paket 1): Weg über die Suche oder nach dem Einblenden unter
 Einstellungen → Sidebar; „Mehr → Netz“ meint am PC den eingeblendeten Eintrag.
@@ -200,6 +206,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G112 | Chat-Anhänge: Datei, Foto oder Audio wählen oder Dateien per Drag/Drop ablegen; Chip mit Name und Größe, Entfernen vor dem Senden, ehrliche Fehler bei leer oder über 20 MB; der Anhang geht als Referenz mit der Frage, sein Text erscheint nicht als Prompt; Adapter ohne Datei/Bild blenden den Upload aus | Chat-Composer: Datei/Foto/Audio · Drag/Drop | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
 | G113 | Chat-Freigabe und Auto-Scroll: offene Freigabe steht als Karte im Verlauf und wird bei Ankunft in den Blick gerollt; Erlauben lässt das Tool laufen und die Antwort nennt die Ausgabe, Ablehnen verhindert den Lauf und die Antwort sagt es; neue Antworten bleiben am Fuß, wenn der Verlauf dort steht | Chat-Verlauf: Freigabekarte | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
 | G114 | Chat-Betrieb: ein kompakter Kopf zeigt Harness und tatsächlich gemeldetes Modell; wählbar sind nur vom Adapter gemeldete, startbereite Ziele; Hub-Auslastung, frühere Zugdauern und aus Installation-Logs gemessene Startdauern pro Modell und Engine ergeben eine live aktualisierte Warteschätzung; der Modellwechsel braucht Bestätigung, ein Harness-Wechsel nutzt die bestehende verlinkte Übergabe | Chat-Kopf → Betrieb | P0003 / ADR-0170 | live im Browser |
+| G115 | Inferenz-Seite: die Modelle des Evo als eigene Quellen (Chips mit Zustand lädt/wartet/gesperrt), nicht geladen ehrlich mit Planwert, Echtzeit-Tempo aus den Zählern der Engine, Zeit bis zum ersten Stück und letzte Antworten aus dem Stromweg, Ausfall der Brücke an allen Evo-Chips sichtbar | Statistik → Inferenz | EPIC-P131 / ADR-0184 | spec:inferenz-pool-echtzeit.spec.ts |
 
 ## Session
 

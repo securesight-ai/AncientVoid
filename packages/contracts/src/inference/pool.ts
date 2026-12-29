@@ -60,6 +60,8 @@ export const PoolModellKurz = z.object({
   /** Ende der letzten Antwort (ISO). */
   letzt: ISO.nullable(),
   giB: z.object({ belegt: ZAHL, plan: ZAHL }).nullable(),
+  /** Kontextfenster des Modells laut Katalog (Token). */
+  kontext: z.number().int().nullable(),
   live: PoolLive.nullable(),
   laufend: PoolLaufend.nullable(),
 });

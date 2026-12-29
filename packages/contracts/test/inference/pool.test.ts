@@ -28,6 +28,7 @@ function kurz(i: number, zustand: PoolModellKurz["zustand"]): PoolModellKurz {
     seit: ISO,
     letzt: ISO,
     giB: zustand === "verfügbar" ? null : { belegt: 21.8123456789, plan: 24 },
+    kontext: 160768,
     live: zustand === "verfügbar" ? null : { aktiv: 1, phase: "execute", alterAktivS: 11.2133154, wartende: 0, tempoTokS: 52.3412, tempoStueckeS: 51.9 },
     laufend: zustand === "aktiv" ? { seitS: 12.5, erstesNachS: 1.02, stuecke: 611 } : null,
   };
@@ -52,7 +53,7 @@ describe("Vertrag Pool (EPIC-P131 T131.4)", () => {
     assert.ok(bytes < POOL_GRENZEN.listeBytes, `Liste gemessen: ${bytes} Byte, Grenze ${POOL_GRENZEN.listeBytes}`);
     const text = JSON.stringify(liste);
     for (const verbot of ["/srv/", "dir", "pid", "127.0.0.1", "1834", "ancientvoid-local", "authorization"]) assert.ok(!text.includes(verbot), `kein ${verbot} in der Liste`);
-    assert.deepEqual(Object.keys(liste.modelle[0]!).sort(), ["giB", "grund", "id", "label", "laufend", "letzt", "live", "seit", "zustand"], "kein Feld außer dem Vertrag");
+    assert.deepEqual(Object.keys(liste.modelle[0]!).sort(), ["giB", "grund", "id", "kontext", "label", "laufend", "letzt", "live", "seit", "zustand"], "kein Feld außer dem Vertrag");
   });
 
   it("Detail: ein Modell mit 12 Antworten bleibt unter 4 KB", () => {

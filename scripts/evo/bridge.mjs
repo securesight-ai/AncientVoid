@@ -211,6 +211,92 @@ async function yieldHalogen(res, warm) {
   if (warm) res.write(event({ line: "Halogen wird angehalten" }));
 }
 
+// EPIC-P131 T131.6 (ADR-0184 §8): die Tafel lesen — GET /v1/status (Liste) und GET /v1/status/<id>
+// (Detail), hinter denselben drei Bedingungen wie der Chat. Jeder Abruf am Pool ist ein Start von
+// `av-zugang ssh`; die Brücke hält deshalb eine Tafel vor und holt nach, wenn ein Lesen älter ist als
+// der Takt: eine Sekunde, solange ein Modell antwortet, sonst zehn (AC-P131-9). Gleichzeitige Leser
+// teilen sich einen Lauf. Nur IDs, Labels und Zahlen gehen hinaus; Pfade im Satz der Engine werden
+// gekürzt (PM131-6).
+const tafelTaktMs = Number(process.env.BRIDGE_TAFEL_MS ?? 1000);
+const tafelLeerlaufMs = Number(process.env.BRIDGE_TAFEL_LEERLAUF_MS ?? 10000);
+const tafelMaxAltMs = Number(process.env.BRIDGE_TAFEL_MAX_ALT_MS ?? 30000);
+const LISTE_BYTES = 6144;
+const DETAIL_BYTES = 4096;
+const tafel = { stand: null, von: 0, lauf: null };
+const busy = (stand) =>
+  stand.modelle.some((m) => m.laufend != null || (m.live?.aktiv ?? 0) >= 1 || m.zustand === "lädt" || m.zustand === "wartet");
+const pfadWeg = (text) => String(text ?? "").replace(/\/[^\s"',;|)]{2,}/g, "…").slice(0, 200);
+function tafelHolen() {
+  if (tafel.lauf) return tafel.lauf;
+  tafel.lauf = (async () => {
+    const { status, text } = await ask("status", {});
+    if (status !== 200) throw Object.assign(Error("Pool antwortet mit HTTP " + status), { ursache: "der Pool auf dem Evo antwortet mit HTTP " + status });
+    const stand = JSON.parse(text);
+    if (typeof stand?.erzeugt !== "string" || !Array.isArray(stand.modelle)) throw Object.assign(Error("Tafel ohne Form"), { ursache: "der Pool auf dem Evo liefert die Tafel in unbekannter Form" });
+    for (const d of Object.values(stand.details ?? {})) if (d?.wortlaut != null) d.wortlaut = pfadWeg(d.wortlaut);
+    tafel.stand = stand;
+    tafel.von = Date.now();
+    return stand;
+  })().finally(() => {
+    tafel.lauf = null;
+  });
+  return tafel.lauf;
+}
+/** Die Tafel für einen Leser: frisch genug → Zwischenspeicher; sonst nachholen. Ein frischer Zwischenspeicher
+ *  übersteht einen fehlenden Pool mit seinem Alter; ist er zu alt, kommt der Satz der Brücke (502). */
+async function tafelLesen() {
+  const alt = Date.now() - tafel.von;
+  const takt = tafel.stand && busy(tafel.stand) ? tafelTaktMs : tafelLeerlaufMs;
+  if (tafel.stand && alt < takt) return { stand: tafel.stand, veraltet: false };
+  try {
+    await tafelHolen();
+    return { stand: tafel.stand, veraltet: false };
+  } catch (e) {
+    if (tafel.stand && Date.now() - tafel.von < tafelMaxAltMs) return { stand: tafel.stand, veraltet: true };
+    throw e;
+  }
+}
+const kappen = (wert, limit, schritt) => {
+  let text = JSON.stringify(wert);
+  if (text.length <= limit) return text;
+  // Zu groß: erst Live-Werte der ungeladenen Modelle, dann Antworten im Detail, dann Live-Werte ganz.
+  const kopie = JSON.parse(text);
+  const liste = kopie.modelle ?? [kopie.modell];
+  const ohne = (m, felder) => Object.fromEntries(Object.entries(m).filter(([name]) => !felder.includes(name)));
+  for (const m of liste) if (m.zustand === "verfügbar") Object.assign(m, ohne(m, ["live", "laufend"]));
+  schritt?.(kopie);
+  text = JSON.stringify(kopie);
+  if (text.length <= limit) return text;
+  kopie.modelle = liste.map((m) => ohne(m, ["live", "laufend"]));
+  return JSON.stringify({ ...kopie, gekuerzt: true });
+};
+async function tafelAntwort(req, res) {
+  try {
+    const { stand, veraltet } = await tafelLesen();
+    const alterS = (Date.now() - Date.parse(stand.erzeugt)) / 1000;
+    const kopf = { ...jsonType, "cache-control": "no-store", ...(veraltet ? { "x-ancientvoid-tafel": "veraltet" } : {}) };
+    if (req.url === "/v1/status") {
+      res.writeHead(200, kopf);
+      return res.end(kappen({ erzeugt: stand.erzeugt, alterS: runde(alterS), modelle: stand.modelle }, LISTE_BYTES));
+    }
+    const id = decodeURIComponent(req.url.slice("/v1/status/".length));
+    const modell = stand.details?.[id];
+    if (!modell) {
+      res.writeHead(404, jsonType);
+      return res.end(JSON.stringify({ error: { message: "Unbekanntes Evo-Modell „" + id.slice(0, 100) + "“." } }));
+    }
+    res.writeHead(200, kopf);
+    return res.end(kappen({ erzeugt: stand.erzeugt, alterS: runde(alterS), modell }, DETAIL_BYTES, (k) => {
+      k.modell.antworten = k.modell.antworten.slice(-4);
+    }));
+  } catch (e) {
+    log(e instanceof Refusal ? "refuse" : "fehler", e.message);
+    if (res.headersSent) return res.destroy();
+    res.writeHead(502, jsonType).end(JSON.stringify({ error: { message: e instanceof Refusal ? e.message : unreachable(e.ursache) } }));
+  }
+}
+const runde = (v) => Math.round(v * 10) / 10;
+
 // Halogen: Die Units gehören securesight. Die Brücke merkt sich, dass es läuft,
 // und zählt die Antworten, die über sie laufen. Der Lebenszyklus und der Beginn
 // einer Antwort laufen nacheinander: Was zwischen Prüfung und Stopp beginnt, weicht nicht.
@@ -371,6 +457,8 @@ createServer(async (req, res) => {
         data: ids.map((id) => ({ id, object: "model" })),
       }),
     );
+  if (req.method === "GET" && (req.url === "/v1/status" || req.url.startsWith("/v1/status/")))
+    return void tafelAntwort(req, res);
   const warm = req.url === "/v1/warm";
   if (req.method !== "POST" || (!warm && req.url !== "/v1/chat/completions"))
     return res.writeHead(404).end();

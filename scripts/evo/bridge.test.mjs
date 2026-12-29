@@ -136,7 +136,7 @@ function post(path, body) {
   });
 }
 
-async function start(state = "active", startResult = "active", weg = "") {
+async function start(state = "active", startResult = "active", weg = "", extraEnv = {}) {
   writeFileSync(join(home, "av-zugang"), broker, { mode: 0o755 });
   writeFileSync(unit, state);
   writeFileSync(log, "");
@@ -153,6 +153,7 @@ async function start(state = "active", startResult = "active", weg = "") {
       FAKE_POOL: poolUrl,
       FAKE_HALOGEN: address(engine),
       FAKE_WEG: weg,
+      ...extraEnv,
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -170,6 +171,27 @@ async function start(state = "active", startResult = "active", weg = "") {
     }
   }
 }
+// EPIC-P131 T131.6: die Tafel lesen — GET hinter denselben drei Bedingungen.
+function get(path, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port, path, method: "GET", headers }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (part) => (text += part));
+      res.on("end", () => resolve({ status: res.statusCode, text, headers: res.headers }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+const lesend = { authorization: "Bearer " + apiKey };
+const TAFEL_TAKT = { BRIDGE_TAFEL_MS: "200", BRIDGE_TAFEL_LEERLAUF_MS: "600", BRIDGE_TAFEL_MAX_ALT_MS: "1500" };
+const poolAbrufe = () => calls().filter((c) => c === "pool /status").length;
+const ISO = "2026-12-29T13:30:00.000Z";
+const tafelVon = (modelle) => ({ erzeugt: new Date().toISOString(), alterS: 0, modelle, details: Object.fromEntries(modelle.map((m) => [m.id, { ...m, zaehler: { anfragen: 3 }, histogramm: null, kv: null, sonde: { metrics: null, health: null, usageStrom: "nicht_gefragt" }, wortlaut: null, antworten: [] }])) });
+const MUSE = { id: "muse-glimmer-1.5-30b-uncensored", label: "Muse Glimmer 1.5 30B", zustand: "aktiv", grund: null, seit: ISO, letzt: ISO, giB: { belegt: 21.8, plan: 24 }, live: { aktiv: 0, phase: "idle", alterAktivS: 0, wartende: 0, tempoTokS: null, tempoStueckeS: null }, laufend: null };
+const GEMMA = { id: "gemma-4-12b", label: "Gemma 4 12B", zustand: "verfügbar", grund: null, seit: null, letzt: null, giB: null, live: null, laufend: null };
+const ok = (text) => ({ status: 200, text: JSON.stringify(text) });
 const chat = (model, content = "Hallo") =>
   post("/v1/chat/completions", { model, stream: true, messages: [{ role: "user", content }] });
 const warm = (model) => post("/v1/warm", { model });
@@ -375,4 +397,111 @@ test("Vorwärmen wartet auf Halogen und leitet Belegung des Pools ohne Stopp wei
   const busy = { error: "Evo: Eine Antwort läuft.", busy: true };
   scenario = { "/warm": () => ({ status: 200, type: ndjson, text: event(busy) }) };
   expect(lines(await warm("qwen4-35b")).at(-1)).toEqual(busy);
+});
+
+// EPIC-P131 T131.6 (ADR-0184 §8, AC-P131-6/-9/-11): die Tafel über die Brücke.
+test("Tafel: GET /v1/status liefert die Liste hinter den drei Bedingungen — ohne Kennung oder mit Origin 403", async () => {
+  await start();
+  scenario["/status"] = () => ok(tafelVon([MUSE, GEMMA]));
+  const res = await get("/v1/status", lesend);
+  expect(res.status).toBe(200);
+  const liste = JSON.parse(res.text);
+  expect(liste.modelle.map((m) => m.id)).toEqual([MUSE.id, GEMMA.id]);
+  expect(liste.modelle[0].live.phase).toBe("idle");
+  expect(liste.modelle[0].giB).toEqual({ belegt: 21.8, plan: 24 });
+  expect(typeof liste.alterS).toBe("number");
+  expect(res.headers["cache-control"]).toBe("no-store");
+  expect(JSON.stringify(liste).length).toBeLessThan(6144);
+  expect((await get("/v1/status")).status).toBe(403);
+  expect((await get("/v1/status", { ...lesend, origin: "https://boes.example" })).status).toBe(403);
+  expect((await get("/v1/status", { ...lesend, authorization: "Bearer falsch" })).status).toBe(403);
+  expect(poolAbrufe()).toBe(1);
+});
+
+test("Tafel: GET /v1/status/<id> liefert das Detail aus demselben Abruf; unbekanntes Modell ist 404; Pfade im Wortlaut sind gekürzt", async () => {
+  await start();
+  const stand = tafelVon([MUSE, GEMMA]);
+  stand.details[MUSE.id].wortlaut = "Start fehlgeschlagen für Muse: /srv/android/ancientvoid-gen/loom/muse konnte nicht geladen werden (RESOURCE_EXHAUSTED)";
+  stand.details[MUSE.id].antworten = [{ id: "a", at: ISO, dauerS: 1.5, erstesNachS: 0.2, stuecke: 7, eingabeToken: null, ausgabeToken: 9, finish: "stop" }];
+  scenario["/status"] = () => ok(stand);
+  const res = await get("/v1/status/" + MUSE.id, lesend);
+  expect(res.status).toBe(200);
+  const d = JSON.parse(res.text).modell;
+  expect(d.id).toBe(MUSE.id);
+  expect(d.antworten.length).toBe(1);
+  expect(d.wortlaut).toBe("Start fehlgeschlagen für Muse: … konnte nicht geladen werden (RESOURCE_EXHAUSTED)");
+  expect(JSON.stringify(res.text).length).toBeLessThan(4096);
+  expect(JSON.parse((await get("/v1/status", lesend)).text).modelle.length).toBe(2);
+  expect(poolAbrufe()).toBe(1);
+  expect((await get("/v1/status/nicht-da", lesend)).status).toBe(404);
+  expect(poolAbrufe()).toBe(1);
+});
+
+test("Tafel: das Alter wächst zwischen zwei Abrufen, die Brücke holt nach dem Takt nach", async () => {
+  await start("active", "active", "", TAFEL_TAKT);
+  scenario["/status"] = () => ok(tafelVon([GEMMA]));
+  const a = JSON.parse((await get("/v1/status", lesend)).text).alterS;
+  expect((await get("/v1/status", lesend)).status).toBe(200);
+  expect(poolAbrufe()).toBe(1);
+  await delay(700);
+  expect((await get("/v1/status", lesend)).status).toBe(200);
+  expect(poolAbrufe()).toBe(2);
+  expect(typeof a).toBe("number");
+});
+
+test("Tafel: adaptiver Takt — unter Last je Takt, im Leerlauf je Leerlauf-Takt (AC-P131-9)", async () => {
+  await start("active", "active", "", { ...TAFEL_TAKT, BRIDGE_TAFEL_MS: "100", BRIDGE_TAFEL_LEERLAUF_MS: "500" });
+  const museLaeuft = { ...MUSE, laufend: { seitS: 1, erstesNachS: 0.2, stuecke: 5 } };
+  scenario["/status"] = () => ok(tafelVon([museLaeuft, GEMMA]));
+  // 0,6 s lang alle 20 ms lesen: unter Last (100 ms Takt) → mindestens 4, höchstens 8 Abrufe.
+  for (let i = 0; i < 30; i++) {
+    await get("/v1/status", lesend);
+    await delay(20);
+  }
+  const last = poolAbrufe();
+  expect(last).toBeGreaterThanOrEqual(4);
+  expect(last).toBeLessThanOrEqual(8);
+  // Nun Leerlauf (500 ms Takt): 0,3 s lang lesen → genau der eine Abruf, der den Leerlauf meldet.
+  scenario["/status"] = () => ok(tafelVon([MUSE, GEMMA]));
+  for (let i = 0; i < 15; i++) {
+    await get("/v1/status", lesend);
+    await delay(20);
+  }
+  expect(poolAbrufe()).toBe(last + 1);
+  await delay(550);
+  await get("/v1/status", lesend);
+  expect(poolAbrufe()).toBe(last + 2);
+});
+
+test("Tafel: fehlt der Pool, kommt 502 mit dem Satz ab „Evo: “ — ein frischer Zwischenspeicher wird mit Alter und Kopfzeile ausgeliefert", async () => {
+  await start("active", "active", "", { BRIDGE_TAFEL_MS: "100", BRIDGE_TAFEL_LEERLAUF_MS: "200", BRIDGE_TAFEL_MAX_ALT_MS: "400" });
+  scenario["/status"] = () => ({ status: 503, text: JSON.stringify({ error: { message: "kaputt" } }) });
+  const tot = await get("/v1/status", lesend);
+  expect(tot.status).toBe(502);
+  expect(message(tot)).toMatch(/^Evo: über den Vermittler nicht erreichbar .*der Pool auf dem Evo antwortet mit HTTP 503/);
+  scenario["/status"] = () => ok(tafelVon([MUSE]));
+  expect((await get("/v1/status", lesend)).status).toBe(200);
+  // Der Pool fällt aus. Ein Lesen nach dem Leerlauf-Takt (200 ms), aber innerhalb des Maximalalters (400 ms):
+  // der Zwischenspeicher kommt mit Alter und Kopfzeile.
+  scenario["/status"] = () => ({ status: 503, text: "" });
+  await delay(250);
+  const alt = await get("/v1/status", lesend);
+  expect(alt.status).toBe(200);
+  expect(alt.headers["x-ancientvoid-tafel"]).toBe("veraltet");
+  expect(JSON.parse(alt.text).alterS).toBeGreaterThan(0.2);
+  expect(JSON.parse(alt.text).alterS).toBeLessThan(1);
+  // Älter als das Maximum: der Satz der Brücke statt alter Zahlen.
+  await delay(400);
+  const weg = await get("/v1/status", lesend);
+  expect(weg.status).toBe(502);
+  expect(message(weg)).toMatch(/^Evo: /);
+  expect(journal).toContain("evo-bridge fehler");
+});
+
+test("Tafel: der Weg zum Evo steht nicht — 502 mit der Zeile des Vermittlers, kein Lesen", async () => {
+  await start("active", "active", "ssh: connect to host evo port 22: No route to host");
+  const res = await get("/v1/status", lesend);
+  expect(res.status).toBe(502);
+  expect(message(res)).toContain("No route to host");
+  expect(res.text).not.toContain("<html>");
 });

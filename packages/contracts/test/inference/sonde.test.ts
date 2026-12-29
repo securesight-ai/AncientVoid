@@ -142,6 +142,20 @@ describe("Sonde: eine Bewertung an vier Rohformen (AC-P131-19)", () => {
     assert.ok(hinweise.every((h) => /^[a-z_]+: /.test(h)), "jeder Hinweis trägt den Namen seiner Frage");
   });
 
+  it("Tafel eines Pools: „nicht geladen“ ist nicht „nicht erreichbar“", async () => {
+    const roh: SondeRoh[] = [
+      { frage: "metrics", status: null, bytes: null, form: "fehlt", felder: [], detail: null },
+      { frage: "health", status: null, bytes: null, form: "fehlt", felder: [], detail: null },
+      { frage: "cache", status: null, bytes: null, form: "fehlt", felder: [], detail: null },
+      { frage: "models", status: null, bytes: null, form: "fehlt", felder: [], detail: "nicht geladen — im Katalog, kein Prozess" },
+      { frage: "usage_strom", status: null, bytes: null, form: "fehlt", felder: [], detail: "nicht gefragt" },
+    ];
+    const { features, hinweise } = bewerte(roh);
+    assert.deepEqual(features, { perRequest: false, hardware: false, history: false, totals: false });
+    assert.ok(hinweise.some((h) => h === "models: nicht geladen — im Katalog, kein Prozess"), hinweise.join(" | "));
+    assert.ok(!hinweise.some((h) => /nicht erreichbar/.test(h)), hinweise.join(" | "));
+  });
+
   it("Strata: JSON mit Einzel-Requests, Hardware und Takt — die Fähigkeiten kommen aus den Feldern", async () => {
     const e = endpunkt({ "/metrics": { status: 200, text: STRATA_JSON }, "/v1/models": { status: 200, text: JSON.stringify({ data: [{ id: "strata" }] }) } });
     const { features } = bewerte(await sondiere(e.hol, "http://strata/metrics"));

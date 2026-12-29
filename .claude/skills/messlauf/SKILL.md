@@ -58,7 +58,7 @@ Streuung (Median + Ausreißer), betroffene K-Nummer.
 | Abschnitt „Was das nicht sagt" | Vorbehalte gehören in den Bericht, nicht in den Kopf des Autors |
 | `n/a` statt `0` | Ein ungelesener Wert ist kein Nullwert |
 
-## Drei Fallen (aus Erfahrung anderer Projekte, hier vorwegnehmend)
+## Vier Fallen (aus Erfahrung anderer Projekte, hier vorwegnehmend)
 
 1. **Mittelwert über einen abgeschnittenen Lauf.** Ein einzelner Timeout
    verschiebt den Durchschnitt stark. Median statt Mittelwert, wenn ein
@@ -71,6 +71,11 @@ Streuung (Median + Ausreißer), betroffene K-Nummer.
    (STT-Latenz): welches Whisper-Modell, welche Quantisierung, lokal oder
    Server — das bestimmt die Zahl mit und gehört in die Messlauf-Datei, nicht
    nur ins Gedächtnis.
+4. **Der zuerst gestartete Prozess ist kalt.** Ein Vergleich „mit gegen ohne“
+   ohne Aufwärmlauf und in fester Reihenfolge maß das Doppelte (29.12.2026,
+   [Stromzähler](../../../docs/messlauf/2026-12-29-p131-stromzaehler.md)) —
+   Kaltstart, nicht das Gemessene. Erst je Seite ein Aufwärmlauf, dann mehrere
+   Läufe, Reihenfolge wechseln, Median neben der Streuung nennen.
 
 ## Wann dieser Skill **nicht** greift
 
