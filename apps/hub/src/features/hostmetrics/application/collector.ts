@@ -20,18 +20,22 @@ const SOURCES: readonly { name: string; run: (ctx: SourceContext) => Promise<Hos
   { name: "filesystems", run: collectFilesystems },
 ];
 
-/** Fällt eine Quelle aus, liefern die anderen weiter; der Ausfall steht in `errors` (K9). */
-export function createHostCollector(deps: HostCollectorDeps): HostCollector {
+/**
+ * Fällt eine Quelle aus, liefern die anderen weiter; der Ausfall steht in `errors` (K9).
+ * `external` sind die konfigurierten fremden Programme (ADR-0186).
+ */
+export function createHostCollector(deps: HostCollectorDeps, external: readonly { name: string; read(): Promise<HostMetricPoint[]> }[] = []): HostCollector {
   const rates = createRates();
   return {
     async collect() {
       const nowMs = deps.nowMs();
       const ctx: SourceContext = { deps, rates, nowMs };
       const errors: HostMetricsSample["errors"] = [];
+      const all = [...SOURCES.map(({ name, run }) => ({ name, read: () => run(ctx) })), ...external];
       const parts = await Promise.all(
-        SOURCES.map(async ({ name, run }) => {
+        all.map(async ({ name, read }) => {
           try {
-            return await run(ctx);
+            return await read();
           } catch (err) {
             errors.push({ source: name, error: (err instanceof Error ? err.message : String(err)).slice(0, 200) });
             return [];

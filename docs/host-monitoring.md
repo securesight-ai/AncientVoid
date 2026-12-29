@@ -43,6 +43,30 @@ Das RAPL-Recht gilt für alle Prozesse dieses Benutzers, also auch für Agenten
 "hostMetrics": { "sshHosts": [{ "id": "nas", "label": "NAS", "target": "<benutzer>@<adresse>", "identityFile": "~/.ssh/ancientvoid_hostmetrics" }] }
 ```
 
+## Externe Messprogramme (ADR-0186)
+
+Ein fremdes Programm kann dem eigenen Host Werte beisteuern. Der Hub ruft die konfigurierte
+Argumentliste ohne Shell auf (höchstens 20 s, im Hintergrund) und liest von stdout:
+
+```json
+{ "format": "ancientvoid.messwerte/1",
+  "points": [{ "key": "pc:watts", "device": "pc", "label": "Leistung", "unit": "W", "value": 42 }] }
+```
+
+`value: null` heißt nicht gemessen und trägt `reason`. Die Werte stehen unter „Leistung“ beim
+eigenen Host, haben einen Verlauf und zählen in **keiner** Summe. Ohne Eintrag ändert sich nichts.
+
+powermeter (Stromkosten, Netzwerk-Steckdosen): der Logger läuft weiter selbst
+(`powermeter service install`), AncientVoid liest über die Brücke. `<repo>` ist der Checkout:
+
+```json
+"hostMetrics": { "externalSources": [{ "id": "powermeter",
+  "command": ["node", "<repo>/scripts/messquellen/powermeter.mjs"] }] }
+```
+
+Ein anderer Datenordner: `"--data", "~/pfad"` anhängen. Ist `powermeter` nicht im `PATH` des
+Hub-Dienstes: `"--", "/voller/pfad/powermeter"` anhängen.
+
 ## Verlauf
 
 `hostmetrics.db` im Datenverzeichnis: Minuten 7 Tage, Viertelstunden 90 Tage, Tages-kWh

@@ -33,6 +33,8 @@ export function capabilities(cfg: PiConfig): AdapterCapabilities {
       questions: false,
       modelChoice: "start",
       modelSwitch: true,
+      // ADR-0158: pi nimmt eine Denkaufwand-Stufe (`--thinking`, `set_thinking_level`).
+      effortChoice: true,
       permissionModes: [],
       skills: false,
       agents: false,
