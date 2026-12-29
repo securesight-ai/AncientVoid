@@ -30,6 +30,7 @@ import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
+import { angebot } from "../domain/denkaufwand.ts";
 
 
 /**
@@ -155,6 +156,9 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           permissionModes={currentHarness?.permissionModes ?? []}
           loading={runtime.loading}
           onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
+          currentEffort={state.session?.effort ?? null}
+          efforts={angebot(currentHarness?.models ?? [], state.effectiveModel ?? state.session?.model ?? null, state.session?.effort ?? null)}
+          onEffort={(effort) => void ports.conversation.configure({ effort })}
           onModel={(model) => void ports.conversation.configure({ model })}
           onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
         />

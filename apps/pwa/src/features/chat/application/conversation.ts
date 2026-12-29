@@ -68,7 +68,7 @@ export interface ChatConversation {
   start(sessionId: string | null): Promise<void>;
   openSession(sessionId: string | null): Promise<void>;
   send(text: string, style: ChatStyle, attachmentIds?: readonly string[]): Promise<void>;
-  configure(input: { model?: string | null; permissionMode?: string | null }): Promise<ChatAck>;
+  configure(input: { model?: string | null; permissionMode?: string | null; effort?: string | null }): Promise<ChatAck>;
   handoverTo(adapter: string, model: string | null): Promise<ChatAck>;
   stop(): Promise<void>;
   loadHistory(): Promise<void>;
@@ -314,12 +314,13 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     publish();
   };
 
-  const configure = async (input: { model?: string | null; permissionMode?: string | null }): Promise<ChatAck> => {
-    settings.set(input);
+  const configure = async (input: { model?: string | null; permissionMode?: string | null; effort?: string | null }): Promise<ChatAck> => {
+    settings.set({ model: input.model, permissionMode: input.permissionMode }); // effort bleibt gesprächsbezogen
     if (state.sessionId === null) return { ok: true };
-    const apiInput: { model?: string; permissionMode?: string } = {};
+    const apiInput: { model?: string; permissionMode?: string; effort?: string | null } = {};
     if (typeof input.model === "string" && input.model !== "") apiInput.model = input.model;
     if (typeof input.permissionMode === "string" && input.permissionMode !== "") apiInput.permissionMode = input.permissionMode;
+    if (input.effort !== undefined) apiInput.effort = input.effort === "" ? null : input.effort;
     if (Object.keys(apiInput).length === 0) return { ok: true };
     const ack = await api.configure(state.sessionId, apiInput);
     if (!ack.ok) {

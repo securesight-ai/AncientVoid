@@ -20874,6 +20874,51 @@
       "key": "chat.status_over",
       "de": "dauert etwas länger als üblich",
       "en": "taking longer than usual"
+    },
+    {
+      "key": "chat.effort",
+      "de": "Denkaufwand",
+      "en": "Thinking effort"
+    },
+    {
+      "key": "chat.effort_default",
+      "de": "Standard des Modells",
+      "en": "Model default"
+    },
+    {
+      "key": "chat.effort_none",
+      "de": "ohne",
+      "en": "off"
+    },
+    {
+      "key": "chat.effort_low",
+      "de": "wenig",
+      "en": "low"
+    },
+    {
+      "key": "chat.effort_medium",
+      "de": "mittel",
+      "en": "medium"
+    },
+    {
+      "key": "chat.effort_high",
+      "de": "hoch",
+      "en": "high"
+    },
+    {
+      "key": "chat.effort_xhigh",
+      "de": "sehr hoch",
+      "en": "very high"
+    },
+    {
+      "key": "chat.effort_max",
+      "de": "höchster",
+      "en": "maximum"
+    },
+    {
+      "key": "chat.effort_hint",
+      "de": "Gilt ab dem nächsten Antwortzug dieses Gesprächs.",
+      "en": "Applies from the next answer of this conversation."
     }
   ]
 }
