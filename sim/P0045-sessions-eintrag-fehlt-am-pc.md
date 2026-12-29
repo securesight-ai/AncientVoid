@@ -1,5 +1,5 @@
 ---
-id: P0044
+id: P0045
 title: Sessions-Eintrag fehlt am PC in der Seitenleiste; Vermutung: gespeicherte Vorliebe blendet ihn aus
 status: solved
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0044: Sessions-Eintrag fehlt am PC in der Seitenleiste; Vermutung: gespeicherte Vorliebe blendet ihn aus
+# P0045: Sessions-Eintrag fehlt am PC in der Seitenleiste; Vermutung: gespeicherte Vorliebe blendet ihn aus
 
 **Suspected cause:** Eine gespeicherte Vorliebe im Browser blendet den Eintrag aus; der Code auf main zeigt ihn ab Werk.
 

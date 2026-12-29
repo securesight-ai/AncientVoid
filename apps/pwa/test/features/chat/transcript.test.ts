@@ -105,7 +105,8 @@ describe("chat: Statuszeile (domain)", () => {
 
   it("Sitzungszustand und Busy-Regel", () => {
     expect(statusFromSession({ status: "waiting_approval" })).toBe("approval");
-    expect(statusFromSession({ status: "working" })).toBe("working");
+    // Der Sitzungsstatus allein weiß nichts über Werkzeuge: ohne Werkzeugereignis schreibt die Sitzung.
+    expect(statusFromSession({ status: "working" })).toBe("writing");
     expect(statusFromSession({ status: "parked" })).toBe("paused");
     expect(statusFromSession({ status: "stopped" }, "done")).toBe("interrupted");
     expect(statusFromSession({ status: "idle" }, "done")).toBe("done");

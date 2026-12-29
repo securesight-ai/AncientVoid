@@ -77,8 +77,11 @@ export function statusFromSession(session: { status?: unknown } | null, fallback
   switch (typeof session.status === "string" ? session.status : "") {
     case "waiting_approval":
       return "approval";
+    // Der Sitzungsstatus allein weiß nichts über Werkzeuge. „Ich prüfe etwas“ ist nur ehrlich,
+    // wenn ein Werkzeug läuft (das melden die Ereignisse unten); sonst schreibt die Sitzung.
     case "working":
     case "starting":
+      return "writing";
     case "stopping":
       return "working";
     case "parked":

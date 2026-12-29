@@ -55,7 +55,7 @@ describe("Seitenleiste (EPIC-P128 T128.2, AC-P128-1)", () => {
   it("hält nur Ausgeblendetes für angepasst", () => {
     expect(parseSidebar(JSON.stringify({ order: V1_DEFAULT, hidden: ["pc"] })).hidden).toEqual(["pc"]);
   });
-  it("holt „Sessions“ einmal unter „Start“ zurück und achtet danach jede eigene Wahl (P0044)", () => {
+  it("holt „Sessions“ einmal unter „Start“ zurück und achtet danach jede eigene Wahl (P0045)", () => {
     const stored = { v: 2, order: ["dashboard", "new", "search", "sessions", "terminal"], hidden: ["media", "sessions"], minimized: false };
     const first = parseSidebar(JSON.stringify(stored));
     expect(visible(first).slice(0, 3)).toEqual(["dashboard", "sessions", "new"]);

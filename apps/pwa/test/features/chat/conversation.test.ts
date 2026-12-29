@@ -261,6 +261,20 @@ describe("chat: Unterhaltung (application)", () => {
     expect(missing.conversation.state().error?.key).toBe("chat.err_incomplete");
   });
 
+  it("lädt eine später eintreffende Auslagerung nach — und holt nicht ewig nach", async () => {
+    const offloaded: ChatEvent = { ...ev(3, "assistant", { preview: "Anfang…" }), summary: "Anfang…", blobRef: "sha256:abc" };
+    const h = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Preis?" })] } });
+    await h.conversation.openSession("s1");
+    h.push([offloaded]);
+    await new Promise((ready) => setTimeout(ready, 0));
+    h.push([offloaded]);
+    await new Promise((ready) => setTimeout(ready, 0));
+    // Genau ein Versuch: ohne die Grenze dreht die Fläche zwischen Nachladen und Neubau.
+    expect(h.calls.blob).toEqual(["abc"]);
+    expect(h.conversation.state().incomplete).toBe(true);
+    expect(h.conversation.state().error?.key).toBe("chat.err_incomplete");
+  });
+
   it("rechnet Quellen und Folgefragen zur letzten Antwort", async () => {
     const h = harness({
       eventsBySession: {

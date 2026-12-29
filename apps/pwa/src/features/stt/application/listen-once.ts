@@ -4,12 +4,15 @@ import type { SttFrame } from "./frame.ts";
 import { grund, waehlePfad } from "./mode.ts";
 import type { ContinuousSttHandle, SttRecorder } from "./ports.ts";
 
+/** Warum es keinen Text gab — für Oberflächen, die eigene Sätze dafür haben. */
+type ListenIssueCode = "denied" | "unsupported" | "unavailable" | "failed";
+
 export interface ListenCallbacks {
   onPartial(text: string): void;
   /** Aufgehört zu hören, der Text kommt gleich. */
   onHeard(): void;
   onText(text: string): void;
-  onError(message: string): void;
+  onError(message: string, code?: ListenIssueCode): void;
 }
 export interface Listening {
   /** Fertig gesprochen: erkennen. */
@@ -38,7 +41,7 @@ export function createListenOnce({ engine, mode }: Pick<SttFrame, "engine" | "mo
       offSilence();
       tell();
     };
-    const result = (text: string) => end(() => (text.trim() ? cb.onText(text.trim()) : cb.onError(tStt("stt.nothing_heard"))));
+    const result = (text: string) => end(() => (text.trim() ? cb.onText(text.trim()) : cb.onError(tStt("stt.nothing_heard"), "failed")));
     const stopLocal = async () => {
       const rec = recorder;
       recorder = null;
@@ -49,7 +52,7 @@ export function createListenOnce({ engine, mode }: Pick<SttFrame, "engine" | "mo
         result((await rec.transcribe(await rec.stop())).text);
       } catch (err) {
         void engine.refreshSttStatus().catch(() => undefined);
-        end(() => cb.onError(err instanceof Error ? err.message : tStt("stt.recognition_failed")));
+        end(() => cb.onError(err instanceof Error ? err.message : tStt("stt.recognition_failed"), "unavailable"));
       }
     };
     const stop = () => {
@@ -63,12 +66,15 @@ export function createListenOnce({ engine, mode }: Pick<SttFrame, "engine" | "mo
       if (over) return;
       const modus = mode.liesstModus();
       const path = waehlePfad(modus, can);
-      if (path === "kein") return end(() => cb.onError(grund(modus, can)));
+      if (path === "kein") {
+        const code: ListenIssueCode = can.aufnahmeMoeglich || can.browserFaehig ? "unavailable" : "unsupported";
+        return end(() => cb.onError(grund(modus, can), code));
+      }
       if (path === "browser") {
         browser = engine.startContinuousStt(sttLocale(), {
           onPreview: (text) => !over && cb.onPartial(text),
           onSegment: () => { if (!over) { cb.onHeard(); browser?.stop(); } },
-          onEnd: (info) => (info.reason === "fatal" ? end(() => cb.onError(info.message ?? tStt("stt.recognition_failed"))) : result(info.text)),
+          onEnd: (info) => (info.reason === "fatal" ? end(() => cb.onError(info.message ?? tStt("stt.recognition_failed"), "failed")) : result(info.text)),
         });
         return;
       }
@@ -76,7 +82,7 @@ export function createListenOnce({ engine, mode }: Pick<SttFrame, "engine" | "mo
       try {
         await rec.start(() => void stopLocal(), { onPartial: (text) => !over && cb.onPartial(text) });
       } catch {
-        return end(() => cb.onError(tStt("stt.mic_denied")));
+        return end(() => cb.onError(tStt("stt.mic_denied"), "denied"));
       }
       if (over) return rec.cancel();
       recorder = rec;
