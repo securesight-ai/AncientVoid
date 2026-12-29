@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { useChatFrame } from "../application/frame-context.ts";
+import { useChatRemove } from "../application/use-chat-remove.ts";
 import type { ChatHistoryRow } from "../domain/history.ts";
 import { tChat } from "../i18n.ts";
 import { shownAgo } from "./moment.ts";
@@ -29,17 +30,11 @@ export function ChatHistoryRail({ rows, openSessionId, onOpen, onCollapse }: Cha
   const ports = useChatFrame();
   /** Die Zeile, deren Löschung nachgefragt wird; `null` = keine. */
   const [askId, setAskId] = useState<string | null>(null);
-  /** Das Gespräch, das gerade gelöscht wird — die Zeile sagt es, statt still zu verschwinden. */
-  const [removingId, setRemovingId] = useState<string | null>(null);
-
-  const remove = (sessionId: string): void => {
-    setRemovingId(sessionId);
-    void ports.conversation.removeSession(sessionId).then((ack) => {
-      setRemovingId(null);
-      // War das gelöschte Gespräch offen, steht danach ein leeres bereit.
-      if (ack.ok && sessionId === openSessionId) ports.newChat();
-    });
-  };
+  /** Das Gespräch, das gerade gelöscht wird, und der Weg dorthin (gewartet wird außerhalb). */
+  const { removingId, remove } = useChatRemove(ports.conversation, (sessionId, ok) => {
+    // War das gelöschte Gespräch offen, steht danach ein leeres bereit.
+    if (ok && sessionId === openSessionId) ports.newChat();
+  });
 
   return (
     <aside class="chat-rail" aria-label={tChat("chat.history")}>

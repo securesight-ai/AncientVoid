@@ -26,6 +26,9 @@ const session = (overrides: Partial<ChatSessionView> = {}): ChatSessionView => (
   ...overrides,
 });
 
+/** Der Hub löscht eine Sitzung nicht, solange sie noch arbeitet (409). */
+const busyDelete = { ok: false, status: 409, detail: "Die Session läuft noch — erst stoppen, dann löschen." };
+
 const ev = (seq: number, type: string, payload: Record<string, unknown>): ChatEvent => ({
   seq,
   ts: "2026-12-27T10:00:00Z",
@@ -261,21 +264,19 @@ describe("chat: Unterhaltung (application)", () => {
     expect(noInterrupt.calls.stop).toEqual([]);
   });
 
-  it("löscht ein Gespräch aus dem Verlauf und zieht die Liste neu", async () => {
+  it("löscht ein Gespräch, zieht die Liste neu und verlässt die offene Unterhaltung", async () => {
     const h = harness({ sessions: [session({ id: "s1", title: "Erst" }), session({ id: "s2", title: "Zweit" })] });
-    await h.conversation.start(null);
-    expect(h.conversation.state().history.map((row) => row.id)).toEqual(["s1", "s2"]);
-
-    const ack = await h.conversation.removeSession("s1");
-    expect(ack.ok).toBe(true);
+    await h.conversation.openSession("s1");
+    expect((await h.conversation.removeSession("s1")).ok).toBe(true);
     expect(h.calls.remove).toEqual([{ id: "s1" }]);
     expect(h.conversation.state().history.map((row) => row.id)).toEqual(["s2"]);
+    expect(h.conversation.state().sessionId).toBeNull();
+    expect(h.conversation.state().entries).toEqual([]);
     expect(h.conversation.state().error).toBeNull();
   });
 
   it("schließt eine arbeitende Sitzung und löscht sie danach", async () => {
-    const busy = { ok: false, status: 409, detail: "Die Session läuft noch — erst stoppen, dann löschen." };
-    const h = harness({ removeOutcomes: [busy, { ok: true }] });
+    const h = harness({ removeOutcomes: [busyDelete, { ok: true }] });
     await h.conversation.start(null);
     expect((await h.conversation.removeSession("s1")).ok).toBe(true);
     expect(h.calls.stop).toEqual(["s1"]);
@@ -285,21 +286,12 @@ describe("chat: Unterhaltung (application)", () => {
   });
 
   it("meldet ein Gespräch ehrlich, das sich nicht schließen lässt, statt zu löschen", async () => {
-    const busy = { ok: false, status: 409, detail: "Die Session läuft noch — erst stoppen, dann löschen." };
-    const h = harness({ removeOutcomes: Array.from({ length: 8 }, () => busy) });
+    const h = harness({ removeOutcomes: Array.from({ length: 8 }, () => busyDelete) });
     await h.conversation.start(null);
     expect((await h.conversation.removeSession("s1")).ok).toBe(false);
     expect(h.calls.stop).toEqual(["s1"]);
     expect(h.conversation.state().error?.key).toBe("chat.err_delete_running");
     expect(h.conversation.state().history.map((row) => row.id)).toEqual(["s1"]);
-  });
-
-  it("verlässt die gelöschte Unterhaltung, wenn sie gerade offen war", async () => {
-    const h = harness();
-    await h.conversation.openSession("s1");
-    expect((await h.conversation.removeSession("s1")).ok).toBe(true);
-    expect(h.conversation.state().sessionId).toBeNull();
-    expect(h.conversation.state().entries).toEqual([]);
   });
 
   it("holt eine ausgelagerte Antwort vollständig und meldet einen Fehlversuch ehrlich", async () => {
