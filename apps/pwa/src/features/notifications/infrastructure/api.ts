@@ -1,3 +1,4 @@
+import { paketCheckPath, type PaketCheck } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { NotificationsApiPort, NotificationsClient } from "../application/ports.ts";
@@ -17,6 +18,7 @@ function clientFor({ api, apiResponse }: Pick<Http, "api" | "apiResponse">, host
       const res = await apiResponse(P(`/api/notifications?after=${after}&limit=200`));
       return { ...((await res.json()) as { items: HubNotification[]; lastId: number }), cachedAt: res.headers.get("X-AncientVoid-Cached-At") };
     },
+    pakete: update => api<PaketCheck | null>(P(paketCheckPath), update ? { method: "PUT", body: JSON.stringify(update) } : {}),
     pendingApprovals: () => api<{ sessionId: string }[]>(P("/api/approvals?status=pending")),
     /** EPIC-P67 T67.6: ruft genau den mitgelieferten Hub-Pfad. */
     runNotificationAction: (path) => api<unknown>(P(path), { method: "POST", body: "{}" }),

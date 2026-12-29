@@ -45,12 +45,13 @@ export function registerNetzRoutes(app: FastifyInstance, leser: NetzLeser, peers
   // Der eigene Abzug für den Home-Hub — Ist ohne Bewertung; Fleet-Token dürfen ihn lesen (ADR-0173 §4).
   // Ohne die Peers: sonst warteten zwei Hubs im Kreis aufeinander.
   app.get("/api/netz/abzug", async () => leser.abzug.report());
-  app.get(paketCheckPath, async () => leser.pakete?.read() ?? null);
+  app.get<{ Querystring: { modelle?: string } }>(paketCheckPath, async req =>
+    req.query.modelle === "1" ? await leser.pakete?.modelle() ?? [] : leser.pakete?.read() ?? null);
   app.put(paketCheckPath, async (req, reply) => {
     const update = PaketCheckUpdate.safeParse(req.body);
-    if (!update.success) return reply.code(400).send({ error: "enabled" });
+    if (!update.success) return reply.code(400).send({ error: "invalid_package_settings" });
     if (!leser.pakete) return reply.code(409).send({ error: "Traumzyklus inaktiv" });
-    return leser.pakete.save(update.data.enabled);
+    return leser.pakete.save(update.data);
   });
   app.get("/api/netz/traum", async () => leser.traum.report());
   app.get("/api/netz/traeume", async () => leser.traeume());

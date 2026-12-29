@@ -1,3 +1,4 @@
+import { PaketEntscheidung } from "./PaketEntscheidung.tsx";
 import type { Ref } from "preact";
 import { t } from "../../../shared/i18n/index.ts";
 import { fmtDate } from "../../../shared/i18n/format.ts";
@@ -18,7 +19,7 @@ function timeAgo(iso: string, now = Date.now()): string {
  * Fehler (rot), Rückfrage (blau), Fertig (grün), Sonstiges (gelb); die Farbe
  * trägt die CSS-Klasse je Abschnitt (14-notifications.css). */
 const SECTION_LABEL: Record<SectionKey, string> = { errors: t("notifications.section_errors"), questions: t("notifications.section_question"), done: tNotifications("notifications.section_done"), rest: t("notifications.section_rest") };
-function NotificationRow({ n, onOpen, onAction }: { n: FleetNotification; onOpen: (n: FleetNotification) => void; onAction: (n: FleetNotification) => void }) {
+function NotificationRow({ n, onOpen, onAction, pakete }: { pakete: boolean; n: FleetNotification; onOpen: (n: FleetNotification) => void; onAction: (n: FleetNotification) => void }) {
   return (
     <div class={`notif-item ${n.level}`}>
       <button class="notif-item-main" type="button" onClick={() => onOpen(n)}>
@@ -26,6 +27,7 @@ function NotificationRow({ n, onOpen, onAction }: { n: FleetNotification; onOpen
         {n.detail && <span class="notif-item-detail">{n.detail}</span>}
         <span class="notif-item-time">{timeAgo(n.createdAt)}</span>
       </button>
+      {pakete && <PaketEntscheidung />}
       {n.level === "error" && (
         <details class="notif-analysis">
           <summary>{tNotifications("notifications.analyze")}</summary>
@@ -110,7 +112,7 @@ export function NotificationPanel({ items, sections, expanded, corner, flow, pan
                     {SECTION_LABEL[key]} <span class="dim num">{list.length}</span>
                   </button>
                 </h3>
-                {expanded[key] && list.map((n) => <NotificationRow key={n.key} n={n} onOpen={onOpen} onAction={onAction} />)}
+                {expanded[key] && list.map((n) => <NotificationRow pakete={n === items.find(i => i.hostId === null && i.kind === "netz.pakete")} key={n.key} n={n} onOpen={onOpen} onAction={onAction} />)}
               </section>
             );
           })}

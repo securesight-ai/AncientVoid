@@ -8,13 +8,26 @@ export function useSecuritySettings() {
   const settingsFrame = useSettingsFrame();
   const [check, setCheck] = useState<import("@ancientvoid/contracts").PaketCheck | null>(null);
   const [checkError, setCheckError] = useState(false);
-  const [saving, setSaving] = useState(false);
-  async function toggleCheck(enabled: boolean) {
-    const previous = check;
-    if (check) setCheck({ ...check, enabled });
+  const [modelle, setModelle] = useState<string[]>([]);
+  async function ladeModelle() {
     setSaving(true);
     try {
-      setCheck(await settingsFrame.api.paketCheck(enabled));
+      const ids = await settingsFrame.api.paketModelle();
+      setModelle(ids);
+      setCheckError(!ids.length);
+    } catch {
+      setCheckError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+  const [saving, setSaving] = useState(false);
+  async function toggleCheck(update: Partial<Pick<NonNullable<typeof check>, "enabled" | "stunde" | "quelle" | "modell">>) {
+    const previous = check;
+    if (check) setCheck({ ...check, ...update });
+    setSaving(true);
+    try {
+      setCheck(await settingsFrame.api.paketCheck(update));
       setCheckError(false);
     } catch {
       setCheck(previous);
@@ -66,5 +79,5 @@ export function useSecuritySettings() {
     }
   };
 
-  return { check, checkError, saving, toggleCheck, projectCount, passkey, passkeyBusy, passkeyError, registerPasskey, hasToken: Boolean(settingsFrame.api.currentToken()) };
+  return { check, checkError, saving, modelle, ladeModelle, toggleCheck, projectCount, passkey, passkeyBusy, passkeyError, registerPasskey, hasToken: Boolean(settingsFrame.api.currentToken()) };
 }

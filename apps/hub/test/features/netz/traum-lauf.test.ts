@@ -34,9 +34,9 @@ function aufbau(opts: { autofix?: boolean } = {}) {
     abschliessen: () => undefined,
   };
   const pruefungen: Date[] = [];
-  const stand = () => ({ enabled: true, checkedAt: null, failed: false, issues: [] });
+  const stand = () => ({ enabled: true, datum: null, quelle: "lokal" as const, stunde: 2, modell: "", checkedAt: null, failed: false, issues: [] });
   const deps: TraumLaufDeps = {
-    pakete: { read: stand, save: stand, run: async () => void pruefungen.push(jetzt) },
+    pakete: { modelle: async () => [], read: stand, save: async () => stand(), tick: async () => void pruefungen.push(jetzt) },
     hostId: HOST,
     reader: { report: () => ({ generatedAt: jetzt.toISOString(), befunde: [], truncated: 0, ohneNachtlauf: [], meldungen: [] }) },
     abzug: {
@@ -70,7 +70,7 @@ describe("Traumlauf (T110.11–T110.13)", () => {
     await a.lauf.tick();
     expect(a.lauf.traeume().laeufe.map((l) => l.datum)).toEqual(["2026-12-28"]);
     expect(a.notizen).toHaveLength(1);
-    expect(a.pruefungen).toEqual([um(28, 4)]);
+    expect(a.pruefungen).toEqual([um(28, 3), um(28, 4), um(28, 4)]);
   });
 
   it("AC-P110-12: ohne Ja läuft nichts — je Vorhaben eine Freigabe unter der Kennung des Laufs, Löschen als destruktiv", async () => {

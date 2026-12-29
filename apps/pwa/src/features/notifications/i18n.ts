@@ -23,8 +23,15 @@ const de = {
   "notifications.minutes_ago": "vor {n} min",
   "notifications.more_suffix": "weitere Meldungen",
   "notifications.now": "gerade eben",
+  "notifications.p_error":
+    "Befunde oder Entscheidung nicht verfügbar. Zugang github-issues prüfen.",
+  "notifications.p_no": "Nein",
+  "notifications.p_skip": "Abgelehnt",
+  "notifications.p_unknown": "Versand unklar. Bitte auf GitHub prüfen.",
+  "notifications.p_yes": "Ja",
   "notifications.provider":
     "Prüfe im Ereignisprotokoll den letzten erfolgreichen Schritt und die Provider-Meldung. Bei einem Limit die angegebene Wartezeit beachten.",
+  "notifications.publish": "Öffentliches GitHub-Issue in {repo} anlegen?",
   "notifications.recovery":
     "Prüfe vor dem Neustart, ob der Prozess oder ein Hintergrundauftrag noch läuft.",
   "notifications.section_done": "Fertig",
@@ -48,8 +55,14 @@ const en: Record<keyof typeof de, string> = {
   "notifications.minutes_ago": "{n} min ago",
   "notifications.more_suffix": "more notifications",
   "notifications.now": "just now",
+  "notifications.p_error": "Findings or decision unavailable. Check github-issues access.",
+  "notifications.p_no": "No",
+  "notifications.p_skip": "Declined",
+  "notifications.p_unknown": "Delivery uncertain. Check GitHub.",
+  "notifications.p_yes": "Yes",
   "notifications.provider":
     "Check the last successful step and provider message in Events. For a rate limit, wait the indicated time.",
+  "notifications.publish": "Create a public GitHub issue in {repo}?",
   "notifications.recovery":
     "Before restarting, check whether the process or a background job is still running.",
   "notifications.section_done": "Done",

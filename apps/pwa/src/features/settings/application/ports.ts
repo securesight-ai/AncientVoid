@@ -50,7 +50,8 @@ export interface SettingsClient extends ConnectionsClient {
   setCompactionSettings(settings: CompactionSettings): Promise<CompactionSettings>;
   formatters(): Promise<FormatterView>;
   saveFormatters(body: FormatterSettings): Promise<FormatterView>;
-  paketCheck(enabled?: boolean): Promise<PaketCheck | null>;
+  paketModelle(): Promise<string[]>;
+  paketCheck(update?: import("@ancientvoid/contracts").PaketCheckUpdate): Promise<PaketCheck | null>;
   sessionRules(): Promise<SessionRulesView>;
   saveSessionRules(body: SessionRulesUpdate): Promise<SessionRulesView>;
   ttsSettings(): Promise<{ tts: TtsSettingsView }>;

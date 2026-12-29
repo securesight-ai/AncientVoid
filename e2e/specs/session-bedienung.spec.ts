@@ -39,15 +39,49 @@ test("Chatsteuerung am unteren Rand @desktop", async ({ app, hub }) => {
 
 test.describe("Traumzyklus", () => {
   test.use({ hubOptions: { netzTraum: true } });
-  test("Paketprüfung ist ab Werk an und bleibt nach Neuladen aus @desktop", async ({ app }) => {
+  test("Paketprüfung ist ab Werk aus und behält die gewählte Uhrzeit @desktop", async ({ app }) => {
     await dockGo(app, "Einstellungen");
     const toggle = app.getByRole("checkbox", { name: "Nächtliche Paketprüfung" });
-    await expect(toggle).toBeChecked();
-    const saved = app.waitForResponse(r => r.url().endsWith("/api/netz/traum/pakete") && r.request().method() === "PUT");
-    await toggle.uncheck();
+    await expect(toggle).not.toBeChecked();
+    await app.getByLabel("Startstunde").selectOption("6");
+    await expect(toggle).toBeEnabled();
+    const saved = app.waitForResponse(r => r.url().endsWith("/api/netz/traum/pakete") && r.request().method() === "PUT" && r.request().postDataJSON().enabled === true);
+    await app.route("**/api/netz/traum/pakete?modelle=1", route => route.fulfill({ json: ["demo"] }));
+    await app.getByRole("button", { name: "Modelle laden", exact: true }).first().click();
+    await app.getByRole("combobox", { name: "Modell-ID für Zusammenfassung" }).selectOption("demo");
+    await toggle.check();
     expect((await saved).ok()).toBe(true);
     await app.reload();
-    await expect(toggle).toBeVisible();
-    await expect(toggle).not.toBeChecked();
+    await expect(toggle).toBeChecked();
+    await expect(app.getByLabel("Modell-ID für Zusammenfassung")).toHaveValue("demo");
+    await expect(app.getByLabel("Startstunde")).toHaveValue("6");
+    if (process.env.CHAT_SHOT) await toggle.locator("xpath=ancestor::section[1]").screenshot({ path: process.env.CHAT_SHOT + "/Paketcheck.png" });
   });
+});
+
+test("Paketbefunde einzeln in der Glocke entscheiden @desktop", async ({ app }) => {
+  const seit = new Date().toISOString();
+  const issues = ["eins", "zwei"].map(id => ({ id, seit, paket: id + "@1", hinweis: "deprecated" }));
+  const antworten: boolean[] = [];
+  await app.route("**/api/notifications?*", route => route.fulfill({ json: { lastId: 99, items: [
+    { id: 99, kind: "netz.pakete", level: "warning", sessionId: "", createdAt: seit, title: "Testbefunde", detail: null },
+  ] } }));
+  await app.route("**/api/netz/traum/pakete", route => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      antworten.push(body.ja);
+      Object.assign(issues.find(i => i.id === body.id)!, { entscheidung: body.ja ? 43 : "nein" });
+    }
+    return route.fulfill({ json: { issues } });
+  });
+  await app.reload();
+  await app.getByRole("button", { name: /^Benachrichtigungen/ }).first().click();
+  const row = app.locator(".notif-item").filter({ hasText: "Testbefunde" });
+  await expect(row).toContainText("securesight-ai/AncientVoid");
+  if (process.env.CHAT_SHOT) await app.locator(".notif-panel").screenshot({ path: process.env.CHAT_SHOT + "/Befunde.png" });
+  await row.getByRole("button", { name: "Nein", exact: true }).first().click();
+  await expect(row).toContainText("Abgelehnt");
+  await row.getByRole("button", { name: "Ja", exact: true }).click();
+  await expect(row.getByRole("link")).toHaveAttribute("href", "https://github.com/securesight-ai/AncientVoid/issues/43");
+  expect(antworten).toEqual([false, true]);
 });

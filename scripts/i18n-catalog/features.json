@@ -2,6 +2,76 @@
   "area": "features",
   "entries": [
     {
+      "key": "settings.package_osv",
+      "de": "Lockfile + OSV",
+      "en": "Lockfile + OSV"
+    },
+    {
+      "key": "settings.load_package_models",
+      "de": "Modelle laden",
+      "en": "Load models"
+    },
+    {
+      "key": "settings.package_hour",
+      "de": "Startstunde (Hub-Ortszeit)",
+      "en": "Start hour (hub time)"
+    },
+    {
+      "key": "settings.package_source",
+      "de": "Prüfquelle",
+      "en": "Check source"
+    },
+    {
+      "key": "settings.package_local",
+      "de": "Nur Lockfile",
+      "en": "Lockfile only"
+    },
+    {
+      "key": "settings.package_model",
+      "de": "Modell-ID für Zusammenfassung",
+      "en": "Summary model ID"
+    },
+    {
+      "key": "settings.package_none",
+      "de": "Ohne Modell",
+      "en": "No model"
+    },
+    {
+      "key": "settings.package_model_hint",
+      "de": "Optional. Sendet bis zu 50 Paketbefunde über den Zugang paket-modell an das konfigurierte Modell.",
+      "en": "Optional. Sends up to 50 package findings to the configured model through paket-modell."
+    },
+    {
+      "key": "notifications.publish",
+      "de": "Öffentliches GitHub-Issue in {repo} anlegen?",
+      "en": "Create a public GitHub issue in {repo}?"
+    },
+    {
+      "key": "notifications.p_yes",
+      "de": "Ja",
+      "en": "Yes"
+    },
+    {
+      "key": "notifications.p_no",
+      "de": "Nein",
+      "en": "No"
+    },
+    {
+      "key": "notifications.p_skip",
+      "de": "Abgelehnt",
+      "en": "Declined"
+    },
+    {
+      "key": "notifications.p_unknown",
+      "de": "Versand unklar. Bitte auf GitHub prüfen.",
+      "en": "Delivery uncertain. Check GitHub."
+    },
+    {
+      "key": "notifications.p_error",
+      "de": "Befunde oder Entscheidung nicht verfügbar. Zugang github-issues prüfen.",
+      "en": "Findings or decision unavailable. Check github-issues access."
+    },
+    {
       "key": "access.setup_failed",
       "de": "Kopieren fehlgeschlagen",
       "en": "Copy failed"
@@ -15035,8 +15105,8 @@
     },
     {
       "key": "settings.package_hint",
-      "de": "Hubweit im Traumzyklus. Sendet öffentliche npm-Paketnamen und Versionen von AncientVoid an OSV. Prüft auch das Lockfile auf abgekündigte Pakete. Befunde bleiben lokal.",
-      "en": "Hub-wide during the dream cycle. Sends AncientVoid public npm package names and versions to OSV. Also checks the lockfile for deprecated packages. Issues stay local."
+      "de": "Hubweit im Traumzyklus. Das Lockfile zeigt Abkündigungen. Nur mit OSV werden öffentliche npm-Namen und Versionen für den Abgleich bekannter Schwachstellen gesendet.",
+      "en": "Hub-wide during the dream cycle. The lockfile shows deprecations. Only OSV sends public npm names and versions to check known vulnerabilities."
     },
     {
       "key": "settings.package_error",

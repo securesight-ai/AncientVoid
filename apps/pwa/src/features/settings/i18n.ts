@@ -153,6 +153,7 @@ const de = {
   "settings.light": "Hell",
   "settings.link": "Link",
   "settings.llm": "LLM",
+  "settings.load_package_models": "Modelle laden",
   "settings.local_background": "Lokales Hintergrundbild",
   "settings.look": "Erscheinungsbild",
   "settings.main_branch": "Hauptbranch",
@@ -182,8 +183,16 @@ const de = {
   "settings.package_error": "Paketprüfung konnte nicht geladen oder gespeichert werden.",
   "settings.package_failed": "Prüfung unvollständig. Frühere Befunde bleiben sichtbar.",
   "settings.package_hint":
-    "Hubweit im Traumzyklus. Sendet öffentliche npm-Paketnamen und Versionen von AncientVoid an OSV. Prüft auch das Lockfile auf abgekündigte Pakete. Befunde bleiben lokal.",
+    "Hubweit im Traumzyklus. Das Lockfile zeigt Abkündigungen. Nur mit OSV werden öffentliche npm-Namen und Versionen für den Abgleich bekannter Schwachstellen gesendet.",
+  "settings.package_hour": "Startstunde (Hub-Ortszeit)",
   "settings.package_issues": "Offene Paketbefunde ({count})",
+  "settings.package_local": "Nur Lockfile",
+  "settings.package_model": "Modell-ID für Zusammenfassung",
+  "settings.package_model_hint":
+    "Optional. Sendet bis zu 50 Paketbefunde über den Zugang paket-modell an das konfigurierte Modell.",
+  "settings.package_none": "Ohne Modell",
+  "settings.package_osv": "Lockfile + OSV",
+  "settings.package_source": "Prüfquelle",
   "settings.passkey": "Passkey",
   "settings.pc_input": "PC-Eingabe",
   "settings.phone_preset":
@@ -467,6 +476,7 @@ const en: Record<keyof typeof de, string> = {
   "settings.light": "Light",
   "settings.link": "Link",
   "settings.llm": "LLM",
+  "settings.load_package_models": "Load models",
   "settings.local_background": "Local background image",
   "settings.look": "Appearance",
   "settings.main_branch": "Main branch",
@@ -496,8 +506,16 @@ const en: Record<keyof typeof de, string> = {
   "settings.package_error": "Could not load or save package check settings.",
   "settings.package_failed": "Incomplete check. Previous findings are retained.",
   "settings.package_hint":
-    "Hub-wide during the dream cycle. Sends AncientVoid public npm package names and versions to OSV. Also checks the lockfile for deprecated packages. Issues stay local.",
+    "Hub-wide during the dream cycle. The lockfile shows deprecations. Only OSV sends public npm names and versions to check known vulnerabilities.",
+  "settings.package_hour": "Start hour (hub time)",
   "settings.package_issues": "Open package issues ({count})",
+  "settings.package_local": "Lockfile only",
+  "settings.package_model": "Summary model ID",
+  "settings.package_model_hint":
+    "Optional. Sends up to 50 package findings to the configured model through paket-modell.",
+  "settings.package_none": "No model",
+  "settings.package_osv": "Lockfile + OSV",
+  "settings.package_source": "Check source",
   "settings.passkey": "Passkey",
   "settings.pc_input": "PC input",
   "settings.phone_preset":

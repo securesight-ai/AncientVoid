@@ -1,3 +1,4 @@
+import { paketDienste } from "../features/netz/infrastructure/paket-dienste.ts";
 /**
  * EPIC-P110 T110.3/T110.4/T110.7 — Composition-Bindung für netz (ADR-0154, ADR-0146, ADR-0173): hostmetrics hinter
  * den Messwert-Port, Soll aus der Datei im Paket, die Abzüge hinter Sammler und Abzug-Port, Restic hinter den
@@ -125,6 +126,7 @@ export function wireNetz(input: {
         ? {
             store: createSqliteTraumStore(input.db),
             pakete: createPaketCheck({
+              ...paketDienste(config.broker.socket),
               dir: input.dataDir ?? config.dataDir,
               lock: () => JSON.parse(readFileSync(new URL("../../../../package-lock.json", import.meta.url), "utf8")),
               fragen: body => fetch("https://api.osv.dev/v1/querybatch", {

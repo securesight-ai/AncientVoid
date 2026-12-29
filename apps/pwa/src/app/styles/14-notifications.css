@@ -474,3 +474,10 @@ a[href] {
 .notif-analysis { font-size: var(--text-sm); overflow-wrap: anywhere; }
 .notif-analysis summary { padding-block: 8px; cursor: pointer; color: var(--accent); }
 .notif-analysis textarea { width: 100%; margin-top: 6px; font: inherit; }
+.notif-analysis > .package-finding {
+  border-top: 1px solid var(--bg-chip);
+  padding-block: 12px 4px;
+  margin-top: 8px;
+}
+.package-finding p { margin: 6px 0 10px; }
+.package-finding button + button { margin-inline-start: 10px; }
