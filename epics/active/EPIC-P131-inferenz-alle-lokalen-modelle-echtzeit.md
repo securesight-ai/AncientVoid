@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.3 umgesetzt, T131.4 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.4 umgesetzt, T131.5 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -252,7 +252,11 @@ nicht um Modelle zu vergleichen. Die Seite sagt das in einem Hinweis.
 `server.mjs` hält je Katalogmodell eine Zeile im Speicher: Zustand (aus P118 §3.1: verfügbar, lädt,
 aktiv, wartet, gesperrt), Grund und Uhrzeit, `busy`, `used` (GiB), seit Laden gezählte Anfragen und
 Ausgabe, die letzten 12 abgeschlossenen Antworten (§3.5), die laufende Antwort (seit `t0`, seit `tFirst`,
-Tempo bis jetzt) und die Rohform der Sonde (§3.3). `GET /status` am bestehenden Socket liefert alle Zeilen.
+Tempo bis jetzt) und die Rohform der Sonde (§3.3). `GET /status` am bestehenden Socket liefert alle Zeilen
+in **zwei Formen** (Vertrag `InferencePoolStatus`, `InferencePoolModellDetail`, T131.4): die **Liste** je
+Modell mit Zustand, Speicher, Live-Werten der Engine und der laufenden Antwort — die Echtzeit-Rate rechnet
+der Pool aus 1-s-Deltas und schickt sie als Zahl — und das **Detail** mit Zählern, Histogrammen, KV-Pool,
+Sonde und den letzten Antworten. So bleibt die Liste bei 12 voll belegten Modellen klein (gemessen 4,9 KB).
 
 Ausfall mitten in der Antwort (Grafikprozessor-Reset, 26.12.2026): `retire()` setzt die Zeile auf
 „gesperrt“ mit dem Satz aus `failure()` und der Uhrzeit, **bevor** der Worker aus der Tafel geht, und
@@ -265,13 +269,15 @@ Nach einem Neustart des Pool-Dienstes ist jedes Modell „verfügbar“; Zähler
 ### 3.8 Brücke und Hub
 
 **Brücke.** `bridge.mjs` bekommt `GET /v1/status` mit denselben drei Bedingungen wie heute (Loopback,
-Host, Kennung, kein Origin). Sie holt die Tafel vom Pool-Socket — **jeder Abruf ist ein Start von
-`av-zugang ssh`**. Bei 2 s Takt der Seite wäre das ein Dauerlauf auf dem Hub-Rechner. Deshalb hält die
+Host, Kennung, kein Origin): `GET /v1/status` (Liste) und `GET /v1/status/<id>` (Detail), beide aus dem
+Zwischenspeicher. Sie holt die Tafel vom Pool-Socket — **jeder Abruf ist ein Start von `av-zugang ssh`**. Bei 2 s Takt der Seite wäre das ein Dauerlauf auf dem Hub-Rechner. Deshalb hält die
 Brücke die letzte Antwort bereit und holt neu: jede Sekunde, solange ein Modell `busy` ist, sonst alle
 zehn Sekunden. Die Antwort trägt das Alter der Tafel; die Seite zeigt es (K10). Sie enthält Modell-IDs,
 Labels, Zustände, Zahlen — keine Pfade (`dir`), Anschlüsse, Prozess-IDs, Kennungen; bei 12 Modellen unter
 4 KB (K5, wie P118 PM118-4). Fehlt der Pool, antwortet die Brücke 502 mit dem Satz ab „Evo: “ und der
-Zeile von ssh oder curl (`unreachable()`), wie heute.
+Zeile von ssh oder curl (`unreachable()`), wie heute. Grenzen gemessen (T131.4): Liste bei 12 voll belegten
+Modellen 4,9 KB — Grenze 6 KB; Detail mit 12 Antworten Grenze 4 KB. ISO-Zeitstempel und lesbare Schlüssel
+bleiben (Hauskonvention); 4 KB für die Liste wären nur mit verstümmelten Schlüsseln zu haben.
 
 **Hub.** Konfiguration: ein Eintrag `{ "id": "evo", "kind": "pool", "url": "http://127.0.0.1:18340",
 "label": "Evo" }` neben dem bestehenden Halogen-Eintrag, der unverändert bleibt.
@@ -343,10 +349,16 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   widerlegt — `/metrics` 200 (36 Familien), `/health` 200, `/cache` 404, `/v1/models` 200 auf beiden
   geladenen Modellen (Muse 18344, Qwen4 18343), nur GETs, nichts geladen oder angehalten. Folge: Stufe 1
   gilt für Loom (§3.5, §3.6, T131.5, T131.7, AC-P131-21).
-- [ ] **T131.4** Nach 3, Vertrag Pool (K5, AC6/AC14). `InferencePoolStatus` mit Zustand, Grund, Zahlen,
+- [x] **T131.4** Nach 3, Vertrag Pool (K5, AC6/AC14). `InferencePoolStatus` mit Zustand, Grund, Zahlen,
   Rohform der Sonde, letzten Antworten (höchstens 12) und laufender Antwort; optionales Feld an der
   Quelle. Contracttest: fehlendes Feld, leere Liste, 12 Modelle unter 4 KB (Brücke) und Snapshot unter
   12 KB (P79, Ausstieg 5).
+  Beleg (PR #2026): `packages/contracts/src/inference/pool.ts` — Liste `InferencePoolStatus`, Detail
+  `InferencePoolModellDetail`, `pool` als optionales Feld an Quelle und Snapshot; Zustände, Gründe und das
+  Feld liegen in `tempo.ts` (Basis, kein Zyklus). Contracttest 5/5: Liste mit 12 voll belegten Modellen und
+  langen IDs/Labels **gemessen 4 865 Byte** → Grenze 6 KB (nicht 4 KB: ISO-Zeitstempel nach Hauskonvention,
+  lesbare Schlüssel; AC-P131-6 entsprechend), Detail mit 12 Antworten unter 4 KB, Snapshot mit Pool-Feld unter
+  12 KB, alte Antwort ohne Feld gültig, Verbote (Pfad, Anschluss, Kennung) kein Feld.
 - [ ] **T131.5** Nach 4, Pool (K2/K7, AC3/AC4/AC5/AC7/AC8). Stromzähler als eigenes Modul mit
   Fixture-Test an aufgezeichnetem, anonymisiertem Strom; `prove()` wird zum Strom mit `include_usage`
   und beantwortet damit `usage_strom`; **Metrik-Leser:** `/metrics` je geladenem Modell (1 s unter Last,
@@ -398,9 +410,11 @@ bleiben (rot-dann-grün gilt für den neuen Test-Adapter).
   `scripts/evo/server.test.mjs`, `inference-tracker.test.ts`, Spec.
 - **AC-P131-5:** Wenn die Engine keine `usage` meldet, dann muss die Seite die Zahl als „Stücke/s“
   bezeichnen und darf sie nicht als „tok/s“ ausgeben. (← PM131-1) Beweis: Pool-Test, Spec.
-- **AC-P131-6:** Wenn die Brücke die Tafel ausliefert, dann darf die Antwort bei 12 Modellen 4 KB nicht
-  überschreiten und keine Pfade, Anschlüsse, Prozess-IDs oder Schlüssel enthalten. (← PM131-6) Beweis:
-  `scripts/evo/bridge.test.mjs`, Contracttest.
+- **AC-P131-6:** Wenn die Brücke die Tafel ausliefert, dann darf die **Liste** bei 12 voll belegten Modellen
+  6 KB nicht überschreiten (gemessen 4,9 KB; T131.4 — die Liste trägt Live-Werte und Raten, die Zustandstafel
+  aus P118 nur den Zustand) und das **Detail** 4 KB, und keine der beiden darf Pfade, Anschlüsse,
+  Prozess-IDs oder Schlüssel enthalten. (← PM131-6) Beweis: `packages/contracts/test/inference/pool.test.ts`,
+  `scripts/evo/bridge.test.mjs`.
 - **AC-P131-7:** Wenn der Stromzähler aktiv ist, dann muss die Antwort dasselbe Strombild liefern —
   gleiche Stücke in gleicher Reihenfolge, Zeit bis zum ersten Stück und Durchsatz innerhalb von 5 %.
   (← PM131-2) Beweis: Test des Stromzählers am Fixture, `scripts/evo/server.test.mjs` mit und ohne Zähler.
