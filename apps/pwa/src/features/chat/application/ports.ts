@@ -37,6 +37,8 @@ export interface ChatSessionView {
   adapter: string | null;
   model: string | null;
   permissionMode: string | null;
+  /** Die gewählte Denkaufwand-Stufe dieser Sitzung; fehlt sie, gilt der Standard des Modells. */
+  effort?: string | null;
   updatedAt: string;
   lastSeq: number;
   /** true, wenn das Gespräch abgelegt ist — es bleibt sichtbar, damit es gelöscht werden kann. */
@@ -90,7 +92,7 @@ export interface ChatApi {
   approvals(id: string): Promise<ApprovalRequest[]>;
   create(input: ChatCreateInput): Promise<ChatSessionView | ChatAck>;
   steer(id: string, input: ChatSteerInput): Promise<ChatAck>;
-  configure(id: string, input: { model?: string; permissionMode?: string }): Promise<ChatAck>;
+  configure(id: string, input: { model?: string; permissionMode?: string; effort?: string | null }): Promise<ChatAck>;
   handoverDraft(id: string): Promise<ChatHandoverDraft>;
   handover(id: string, input: ChatHandoverInput): Promise<ChatSessionView | ChatAck>;
   stop(id: string): Promise<ChatAck>;
@@ -130,6 +132,10 @@ export interface ChatModelOption {
   id: string;
   label?: string;
   startupMs?: number;
+  /** Die Denkaufwand-Stufen, die dieses Modell nachweislich annimmt (ADR-0158). */
+  efforts?: readonly string[];
+  /** Die Standardstufe des Anbieters — nur zur Anzeige, nie gesendet. */
+  defaultEffort?: string;
 }
 
 /** Nur belegte Adapterangaben — nichts aus einer Modellliste erfunden. */
