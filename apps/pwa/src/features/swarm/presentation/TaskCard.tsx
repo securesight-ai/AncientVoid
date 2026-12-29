@@ -10,7 +10,7 @@ export function TaskCard({ task, swarmTitle }: { task: Swarm["tasks"][number]; s
   const disp = swarmDisplay(task.status);
   const shell = swarmFrame.shell;
   return (
-    <div class={`card swarm-task-card st-${taskTone(task.status)}`} data-testid="swarm-task-card" data-task={task.id}>
+    <div tabIndex={-1} id={"sw-task-" + task.id} class={`card swarm-task-card st-${taskTone(task.status)}`} data-testid="swarm-task-card" data-task={task.id}>
       <div class="row">
         <strong class="session-title">{task.title}</strong>
         <StatusDot {...disp} label={false} />
@@ -27,6 +27,13 @@ export function TaskCard({ task, swarmTitle }: { task: Swarm["tasks"][number]; s
           {task.result.blobRef && <p class="swarm-blob dim">{tSwarm("swarm.result_blob")} {task.result.blobRef}</p>}
         </div>
       )}
+      {task.dispatches.length > 1 && <details>
+        <summary>{tSwarm("swarm.previous")} · {task.dispatches.length - 1}</summary>
+        {task.dispatches.slice(0, -1).map(d => <p key={d.id}>
+          <a href={shell.sessionHash(d.sessionId)}>#{d.generation} · {d.adapter} {d.model} ↗</a>
+          {" · "}{label(d.status)} · <time dateTime={d.startedAt}>{new Date(d.startedAt).toLocaleString()}</time>
+        </p>)}
+      </details>}
       {current && (
         <div class="swarm-task-card-actions">
           <a class="link-btn row-action" href={shell.sessionHash(current.sessionId)} title={current.sessionId}>{tSwarm("swarm.session_arrow")}</a>

@@ -99,6 +99,10 @@ export class SessionStart {
       const notOffered = await refuseEffort(registered.adapter, parsed.model ?? defaultModelOf(registered) ?? null, effort);
       if (notOffered) throw new Error(notOffered);
     }
+    const skillName = readSkillName(parsed.args);
+    const requiredChain = options.requireSkill && skillName
+      ? await this.deps.collaborators.skills.resolveSkillChain(parsed.project, skillName) : null;
+    if (options.requireSkill && !requiredChain) throw new Error(`Projekt-Skill fehlt: ${skillName}`);
     const adoptsInPlace = parsed.adoptNativeSessionId !== undefined && parsed.adoptFork !== true;
     // ADR-0057: Arbeitsort-Wahl vor Spawn prüfen — nicht unterstützte Kombinationen scheitern hier, nicht mitten im Start.
     const id = this.deps.createId();
@@ -216,7 +220,6 @@ export class SessionStart {
       });
     }
 
-    const skillName = readSkillName(parsed.args);
     let startSpec = parsed;
     if (parsed.adoptNativeSessionId) {
       // Adoption: the first start resumes the adopted native session; the
@@ -229,7 +232,7 @@ export class SessionStart {
     }
     if (skillName) {
       session.skillName = skillName;
-      const chain = await this.deps.collaborators.skills.resolveSkillChain(parsed.project, skillName);
+      const chain = requiredChain ?? await this.deps.collaborators.skills.resolveSkillChain(parsed.project, skillName);
       if (chain) {
         // ADR-0100: nativeSkills-Adapter expandieren die Kette selbst — der
         // Hub liefert sie in diesem Lauf nie selbst nach.

@@ -17573,6 +17573,126 @@
       "en": "· Models: "
     },
     {
+      "key": "swarm.harness",
+      "de": "Harness",
+      "en": "Harness"
+    },
+    {
+      "key": "swarm.missing_skill",
+      "de": "Skill fehlt im Projekt. Ersetzen oder Feld leeren.",
+      "en": "Skill missing from project. Replace it or clear this field."
+    },
+    {
+      "key": "swarm.no_catalog",
+      "de": "Projektkatalog nicht erreichbar.",
+      "en": "Project catalog unavailable."
+    },
+    {
+      "key": "swarm.workflow",
+      "de": "Workflow",
+      "en": "Workflow"
+    },
+    {
+      "key": "swarm.phase",
+      "de": "Phase",
+      "en": "Phase"
+    },
+    {
+      "key": "swarm.task",
+      "de": "Aufgabe",
+      "en": "Task"
+    },
+    {
+      "key": "swarm.skill",
+      "de": "Skill",
+      "en": "Skill"
+    },
+    {
+      "key": "swarm.model",
+      "de": "Modell",
+      "en": "Model"
+    },
+    {
+      "key": "swarm.default_model",
+      "de": "Harness-Standard",
+      "en": "Harness default"
+    },
+    {
+      "key": "swarm.custom_plan",
+      "de": "Eigener Ablauf",
+      "en": "Custom workflow"
+    },
+    {
+      "key": "swarm.learning",
+      "de": "Learning-Loop",
+      "en": "Learning loop"
+    },
+    {
+      "key": "swarm.choose",
+      "de": "Planung",
+      "en": "Planning"
+    },
+    {
+      "key": "swarm.add_task",
+      "de": "Aufgabe ergänzen",
+      "en": "Add task"
+    },
+    {
+      "key": "swarm.remove",
+      "de": "Entfernen",
+      "en": "Remove"
+    },
+    {
+      "key": "swarm.custom_target",
+      "de": "Eigene Besetzung",
+      "en": "Override assignment"
+    },
+    {
+      "key": "swarm.order",
+      "de": "Aufgabe vor Skill vor Phase vor Workflow. Aufgaben derselben Phase dürfen parallel laufen. Die nächste Phase wartet auf alle Ergebnisse.",
+      "en": "Task overrides skill, then phase, then workflow. Tasks in the same phase can run together. The next phase waits for all results."
+    },
+    {
+      "key": "swarm.catalog_failed",
+      "de": "Katalog nicht erreichbar. Modell-ID direkt eingeben oder Standard verwenden.",
+      "en": "Catalog unavailable. Enter a model ID or use the default."
+    },
+    {
+      "key": "swarm.analyse",
+      "de": "Lies Stand und Problemindex. Prüfe frühere Versuche und formuliere eine überprüfbare Hypothese.",
+      "en": "Read the status and problem index. Review prior attempts and formulate a testable hypothesis."
+    },
+    {
+      "key": "swarm.experiment",
+      "de": "Halte die Erwartung vor dem Versuch fest. Führe die Änderung und den gezielten Test durch. Dokumentiere auch Fehlschläge.",
+      "en": "Record expectations before the experiment. Make the change and run a focused test. Record failures too."
+    },
+    {
+      "key": "swarm.verify",
+      "de": "Vergleiche Erwartung und Ergebnis anhand der Belege. Nenne Risiken und eine begründete Entscheidung.",
+      "en": "Compare the expected and actual results against the evidence. Report risks and a reasoned decision."
+    },
+    {
+      "key": "swarm.record",
+      "de": "Prüfe die Entscheidung, aktualisiere Akte, Index und Projektstand. Nenne noch offene Punkte.",
+      "en": "Check the decision and update the record, index and project status. List outstanding items."
+    },
+    {
+      "key": "swarm.skill_note",
+      "de": "Der Hub lädt die Skill-Kette beim Start der Aufgabe.",
+      "en": "The hub loads the skill chain when the task starts."
+    },
+    {
+      "key": "swarm.skill_roles",
+      "de": "Besetzung nach Skill",
+      "en": "Assignments by skill"
+    },
+    {
+      "key": "swarm.invalid_flow",
+      "de": "Prüfe Aufgaben, Skill-Namen und Harness-Auswahl.",
+      "en": "Check tasks, skill names and harness choices."
+    },
+    {
       "key": "swarm.new_swarm",
       "de": "Neuer Swarm",
       "en": "New swarm"
@@ -20157,6 +20277,146 @@
       "key": "vault.format_markdown",
       "de": "Markdown",
       "en": "Markdown"
+    },
+    {
+      "key": "swarm.back",
+      "de": "Zurück",
+      "en": "Back"
+    },
+    {
+      "key": "swarm.next",
+      "de": "Weiter",
+      "en": "Next"
+    },
+    {
+      "key": "swarm.plan",
+      "de": "Plan",
+      "en": "Plan"
+    },
+    {
+      "key": "swarm.work",
+      "de": "Arbeit",
+      "en": "Work"
+    },
+    {
+      "key": "swarm.review",
+      "de": "Prüfung",
+      "en": "Review"
+    },
+    {
+      "key": "swarm.delivery",
+      "de": "Lieferung",
+      "en": "Delivery"
+    },
+    {
+      "key": "swarm.given",
+      "de": "Vorgegebener Plan",
+      "en": "Supplied plan"
+    },
+    {
+      "key": "swarm.active",
+      "de": "aktiv",
+      "en": "active"
+    },
+    {
+      "key": "swarm.parallel_limit",
+      "de": "parallel möglich",
+      "en": "can run in parallel"
+    },
+    {
+      "key": "swarm.frame",
+      "de": "Rahmen",
+      "en": "Configuration"
+    },
+    {
+      "key": "swarm.previous",
+      "de": "Frühere Versuche",
+      "en": "Previous attempts"
+    },
+    {
+      "key": "swarm.turn",
+      "de": "Du bist dran",
+      "en": "Your turn"
+    },
+    {
+      "key": "swarm.questions",
+      "de": "Rückfragen öffnen",
+      "en": "Open questions"
+    },
+    {
+      "key": "swarm.goal",
+      "de": "Ziel",
+      "en": "Goal"
+    },
+    {
+      "key": "swarm.team",
+      "de": "Team",
+      "en": "Team"
+    },
+    {
+      "key": "swarm.launch",
+      "de": "Los",
+      "en": "Launch"
+    },
+    {
+      "key": "swarm.of",
+      "de": "von",
+      "en": "of"
+    },
+    {
+      "key": "swarm.finished",
+      "de": "fertig",
+      "en": "done"
+    },
+    {
+      "key": "automations.back",
+      "de": "Zurück",
+      "en": "Back"
+    },
+    {
+      "key": "automations.next",
+      "de": "Weiter",
+      "en": "Next"
+    },
+    {
+      "key": "automations.what",
+      "de": "Was",
+      "en": "What"
+    },
+    {
+      "key": "automations.when",
+      "de": "Wann",
+      "en": "When"
+    },
+    {
+      "key": "automations.save_step",
+      "de": "Sichern",
+      "en": "Save"
+    },
+    {
+      "key": "automations.next_day",
+      "de": "Nächste 24 Stunden",
+      "en": "Next 24 hours"
+    },
+    {
+      "key": "automations.check",
+      "de": "Prüfen",
+      "en": "Check"
+    },
+    {
+      "key": "team.trusted",
+      "de": "Gekoppelte Hubs",
+      "en": "Paired hubs"
+    },
+    {
+      "key": "team.trust_hint",
+      "de": "Die Kopplung zeigt das Vertrauen zwischen Hubs. VPN und laufende Sessions werden hier nicht geprüft.",
+      "en": "Pairing shows trust between hubs. VPN connectivity and running sessions are not checked here."
+    },
+    {
+      "key": "team.since",
+      "de": "Seit",
+      "en": "Since"
     }
   ]
 }

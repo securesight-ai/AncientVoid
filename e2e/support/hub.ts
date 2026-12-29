@@ -33,6 +33,7 @@ export interface HubOptions {
   /** EPIC-P114 T114.9: der Dummy meldet jede Auftragzeile nach der ersten als Shell-Aufruf
    * (e2e/specs/skill-suggestions.spec.ts). */
   commandsDummy?: boolean;
+  swarmDummy?: boolean;
   /** Factory-Tests: maki über den lokalen ACP-Prozess registrieren. */
   maki?: boolean;
   /** Park steer prompts behind the approval queue (T2.4). */
@@ -311,7 +312,7 @@ export class TestHub {
       adapters: [
         {
           id: "dummy",
-          module: this.options.interruptedDummy ? join(repoRoot, "e2e/support/interrupted-dummy.ts") : this.options.limitDummy ? join(repoRoot, "e2e/support/limit-dummy.ts") : this.options.commandsDummy ? join(repoRoot, "e2e/support/commands-dummy.ts") : "@ancientvoid/adapter-dummy",
+          module: this.options.swarmDummy ? join(repoRoot, "e2e/support/swarm-dummy.ts") : this.options.interruptedDummy ? join(repoRoot, "e2e/support/interrupted-dummy.ts") : this.options.limitDummy ? join(repoRoot, "e2e/support/limit-dummy.ts") : this.options.commandsDummy ? join(repoRoot, "e2e/support/commands-dummy.ts") : "@ancientvoid/adapter-dummy",
           config: { hubResume: this.options.interruptedDummy?.resume ?? this.options.limitDummy === true, failResume: this.options.interruptedDummy?.failResume ?? false, eventsPerSecond: this.options.dummyEventsPerSecond ?? 20, autoStopAfterEvents: this.options.dummyAutoStop ?? 14, liveFrames: this.options.dummyLiveFrames ?? false, blockLeadMs: this.options.dummyBlockLeadMs ?? 0, liveThinkingFrames: this.options.dummyLiveThinkingFrames ?? false, liveChunks: this.options.dummyLiveChunks ?? 2, liveChunkDelayMs: this.options.dummyLiveChunkDelayMs ?? 0, cycleTypes: this.options.dummyCycleTypes ?? true },
         },
         {

@@ -683,7 +683,7 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
   align-items: center;
   gap: 9px;
   padding: 6px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, rgba(128, 128, 128, 0.35));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
   text-decoration: none;
@@ -703,5 +703,5 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
   aspect-ratio: 16 / 9;
   border: 0;
   border-radius: 12px;
-  background: #000;
+  background: black;
 }
