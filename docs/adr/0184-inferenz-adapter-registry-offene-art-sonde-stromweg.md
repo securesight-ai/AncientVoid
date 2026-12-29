@@ -14,11 +14,13 @@ Tracker (`application/tracker.ts:99, 114, 128–130`) und in `promReading(kind)`
 76, 192`). Die Fähigkeiten einer Engine stehen dort fest eingetragen (`prom-engines.ts:187`), nicht gemessen.
 Die Seite hingegen verzweigt nirgends auf die Art; sie rendert aus `features` und den `null`-Blöcken.
 
-Die Modelle des Evo laufen über den Pool (`scripts/evo/server.mjs`) als `loom-serve`, und `loom-serve` meldet
-nach dem Stand des Repos keine Tempo- oder Zeitwerte: Der Pool fragt nur `/v1/status` nach der Registrierung
-(`server.mjs:146–152`), die Loom-Raten im Messlauf vom 23.12. kamen von einer äußeren Sonde. Eine vierte Art
-(`pool`) und jede weitere (vLLM, Ollama, ein zweiter Pool) würden heute vier Stellen samt Vertrag und ADR
-berühren — und die Seite hätte trotzdem keine Quelle für die Werte.
+Die Modelle des Evo laufen über den Pool (`scripts/evo/server.mjs`) als `loom-serve`. Im Repo las niemand
+dessen `/metrics`; der Pool fragt nur `/v1/status` nach der Registrierung (`server.mjs:146–152`), und die
+Loom-Raten im Messlauf vom 23.12. kamen von einer äußeren Sonde. Die Planung schloss daraus, die Engine
+melde keine Werte. **Die Sonde am 29.12.2026 widerlegte das**
+([P0059](../../sim/P0059-was-kann-loom-serve-melden.md)): `/metrics` liefert 36 Familien `loom_serve_*` —
+Token-Zähler, Live-Zustand, Anfragen-Zähler, Histogramme für Dauer und Zeit bis zur ersten Ausgabe, KV-Pool;
+`/health` antwortet `{"status":"ok"}`; `/cache` fehlt.
 
 ## Entscheidung
 
@@ -54,12 +56,16 @@ Stromweg (ein Proxy misst, was er weiterleitet: Zeit bis zum ersten Stück, Temp
 Parallelität), Stufe 3 Erreichbarkeit (`/v1/models`, Unit, Prozess). Fehlt eine Stufe, bleibt `null`, und die
 Seite nennt den Grund.
 
-**6. Die Echtzeitwerte der Pool-Modelle entstehen im Stromweg.** Der Pool leitet jede Antwort weiter und
-misst dabei, an den bereits zeilenweise zerlegten Stücken, ohne zu puffern und ohne den Strom zu ändern. Der
-Stromzähler ist ein eigener Baustein ohne Abhängigkeit vom Pool. Heißt die Engine keine `usage`, heißt die
-Zahl auf der Seite „Stücke/s“, nicht „tok/s“. Vorlaufraten bleiben für Pool-Modelle `null`, solange die Sonde
-keine eigene Vorlaufzeit findet (auf Loom ist die Zeit bis zum ersten Stück von der Länge unabhängig).
-
+**6. Die Echtzeitwerte der Pool-Modelle entstehen an zwei Stellen: bei der Engine und im Stromweg.** Der
+Pool liest `/metrics` je geladenem Modell auf Loopback des Evo und reicht nur die gebrauchten Zähler, Gauges
+und Histogramm-Summen durch — Tempo heißt „tok/s“, weil `output_tokens_total` ein echter Token-Zähler ist;
+Live-Zustand, TTFT- und Dauer-Histogramm und KV-Pool kommen dazu. Dazu leitet der Pool jede Antwort weiter
+und misst dabei, an den bereits zeilenweise zerlegten Stücken, ohne zu puffern und ohne den Strom zu ändern:
+die exakte Zeile je Antwort für Protokoll und Verteilung. Der Stromzähler ist ein eigener Baustein ohne
+Abhängigkeit vom Pool. Heißt die Einheit „Stücke/s“, meldet die Engine keinen Token-Zähler
+(`server_counters_available 0`) oder der erste Delta steht noch aus — nie heißt sie „tok/s“. Vorlaufraten
+bleiben für Pool-Modelle `null`, solange die Sonde keine eigene Vorlaufzeit findet (auf Loom ist die Zeit
+bis zum ersten Stück von der Länge unabhängig).
 **7. Wiederherstellung (K7).** Die Tafel des Pools ist flüchtig: Nach einem Neustart des Dienstes ist jedes
 Modell „verfügbar“, Zähler und Antworten beginnen neu, rekonstruierbar aus der Prozesstabelle. Die
 Verteilungen überleben im Hub (`inference-requests.jsonl`, eine Zeile je Antwort mit der Modell-ID als

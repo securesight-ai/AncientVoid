@@ -77,9 +77,6 @@ genau diese Bereiche geändert sind, vor jedem Bugfix-/Epic-PR, und immer in
 `npm test`/`gate`/`nightly.yml`. Datei auf die Slow-Liste setzen: gemessene
 Dauer in den Commit.
 
-Nach roten Workspace-/Service-Läufen können verwaiste Fake-Services Ports
-belegen (gemessen 66 `node`-Prozesse). Rezept in BUG-0170 — niemals nach
-Prozessnamen killen, der eigene Agent läuft auf Node.
 
 ## Voller Lauf — nur auf ausdrücklichen Auftrag
 
@@ -97,7 +94,9 @@ Verhalten stimmt (`AGENTS.md`: „Fertig heißt verifiziert“).
 
 ## Wenn ein Gate rot ist
 
-1. **Ursache lesen, nicht Symptom.** Die Meldung nennt Datei und Zeile.
+1. **Ursache lesen, nicht Symptom.** Die Meldung nennt Datei und Zeile — und zwar die **volle**
+   Ausgabe, nicht ihr Ende: knip z. B. nennt ungenutzte Exporte oben und nur Hinweise unten;
+   wer die Hinweise liest, hält einen roten Wächter für Altlast (29.12.2026, PR #2022).
 2. **Das Gate nicht entschärfen.** Test skippen, Typ auf `any` weichspülen,
    ESLint-Regel ausnehmen — das alles verschiebt den Fehlschlag, es behebt
    nichts.

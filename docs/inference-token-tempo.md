@@ -47,7 +47,11 @@ Welche Werte eine Art liefert, entscheidet allein ihr Adapter in
 Tippfehler wie `halgon` — lässt den Hub beim Start abbrechen und nennt die bekannten Arten;
 sie wird nie zu einer stillen Quelle ohne Werte. Eine neue Engine anbinden heißt: Adapter in
 die Registry, Fixture-Test an aufgezeichneten Rohdaten, Eintrag in `inference.engines` —
-Vertrag, Tracker und Seite bleiben unverändert.
+Vertrag, Tracker und Seite bleiben unverändert. Was ein Endpunkt kann, sagt vor dem Adapterbau
+`hubctl inferenz sonde --url <basis> [--schluessel-datei <pfad>]`: Es stellt die lesenden Fragen des
+festen Katalogs (`/metrics`, `/health`, `/cache`, `/v1/models`), bewertet die Rohform mit der einen
+Bewertung aus dem Vertrag und nennt bei jeder fehlenden Fähigkeit die Frage und den Grund (nur Lesen;
+Exit 0 erreichbar, 3 nichts beantwortet).
 
 Für eine Rate aus Zählern braucht der Tracker mindestens zwei erfolgreiche
 Abrufe und ausreichend Arbeit im Messfenster. Bei einer nicht erreichbaren

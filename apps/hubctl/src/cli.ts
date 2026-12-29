@@ -272,6 +272,12 @@ async function main(): Promise<void> {
       process.exitCode = await zugangCommand(args, { out: process.stdout, err: process.stderr, env: process.env });
       break;
     }
+    case "inferenz": {
+      // EPIC-P131 T131.3: Sonde — fester Fragekatalog, eine Bewertung; nur lesend.
+      const { inferenzCommand } = await import("./inferenz.ts");
+      process.exitCode = await inferenzCommand(args, { out: process.stdout, err: process.stderr, env: process.env });
+      break;
+    }
     case "mockup": {
       // EPIC-P99 T99.8: lokal, liest das Projekt selbst — kein Hub, kein Token.
       const { mockupCommand } = await import("./mockups.ts");
