@@ -10,6 +10,8 @@ describe("policy: Netz-Cockpit", () => {
     expect(operationOf("GET", "/api/netz/abzug", undefined)).toBe("read");
     expect(operationOf("GET", "/api/netz/datenorte?klasse=kalt", undefined)).toBe("settings.manage");
     expect(operationOf("GET", "/api/netz/traum", undefined)).toBe("settings.manage");
+    expect(operationOf("GET", "/api/netz/traum/pakete", undefined)).toBe("settings.manage");
+    expect(operationOf("PUT", "/api/netz/traum/pakete", { enabled: false })).toBe("settings.manage");
     expect(operationOf("GET", "/api/netz/traeume", undefined)).toBe("settings.manage");
   });
 

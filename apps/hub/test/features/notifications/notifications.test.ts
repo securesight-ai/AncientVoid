@@ -201,6 +201,7 @@ describe("Loop-Benachrichtigungen (EPIC-P19, AC-P19-2)", () => {
     expect(notificationFor(ev("thinking", "der Adapter sagt process exited with code 0 im Text"), ctx)).toBeNull();
     expect(notificationFor(ev("assistant", "laut log: process exited with code 0"), ctx)).toBeNull();
     // Echte System-Events melden weiterhin einen Absturz.
+    expect(notificationFor(ev("system", "opencode: process exited with code 0"), ctx)).toBeNull();
     expect(notificationFor(ev("system", "opencode: process exited with code 3"), ctx)).toMatchObject({ level: "error", kind: "process.exit" });
   });
 });

@@ -1,5 +1,29 @@
 # Stand
 
+## Hub-Start-Hänger (BUG-0487, 29.12.2026, `sim/P0053`)
+
+Ursache im Test nachgestellt: verwaiste Worker-FIFOs blockierten Nodes Threadpool. Behoben mit `O_RDWR`, noch nicht
+live. Als Nächstes: mit dem nächsten Rollout prüfen; bei erneutem Hänger zuerst die `wchan` der Hub-Threads lesen.
+Netz-Tab: Alarme und Fehler öffnen „Neue Session“ mit Analyse-Auftrag (`sim/P0043`, PR #1995), noch nicht live.
+
+## Session und Paketprüfung (29.12.2026, sim/P0056)
+
+Die Glocke bündelt gleiche Fehler und Warnungen je Host und Sitzung und zeigt den Lesestand vor dem Öffnen.
+Filter Alle und Neu sowie zwei Stunden Ruhe für identische In-App-Hinweise lokal geprüft (P0056 V7–V8).
+Beim Abgleich mit main erhielt diese Akte P0056. Routeninventar und 76 weitere Tests grün.
+
+Die Chat-Karte für neue API-Zugänge ist lokal für die eigene Sitzung getestet (ADR-0183).
+Die Paketprüfung ist ab Werk aus. Im aktiven Traumzyklus sind Stunde, Prüfquelle und optionales
+Modell einstellbar. Erst Ja in der Glocke sendet einen Titel an GitHub. 48 gezielte Tests und
+fünf Chromium-Fälle grün, externe Dienste simuliert. Die vorigen Änderungen am Desktopdialog
+und an der Chatsteuerung bleiben erhalten.
+
+Offen bleiben Rollout und Live-Abnahme. Der laufende Hub weist den Vorschlag noch mit 403 ab.
+Live-Abgleich über hub-lesen erfolgreich. Von 29 Fehlern betreffen 23 den Fetch von origin/main bei voidz.
+Je zwei Meldungen betreffen Netz, Kontingent und Adapter. github-issues und paket-modell fehlen.
+
+## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0052`, BUG-0515)
+
 ## Swarm-Leitstand mit Workflow-Besetzung (29.12.2026, sim/P0054, sim/P0055, ADR-0182)
 
 PR #2007 (Entwurf, Branch `feat/swarm-workflow-besetzung`), nicht live. P103 ist abgeschlossen
@@ -72,6 +96,19 @@ und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollou
 `kiosk-release.EzpXWt/rollout/2026-12-29-kontingent`. Der erste Start hing wieder vor `listening` (BUG-0487, neu
 geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
 Netz-Daten der Peers in der Oberfläche.
+
+## EPIC-P131 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, PR #1996, Go erteilt)
+
+Nutzerauftrag: die Inferenz-Seite soll neben Halogen die Modelle des Evo erkennen und ihre Echtzeitwerte zeigen;
+Nachtrag am selben Tag: Inferenz-Schicht und Sonde abgekapselt für jede künftige Engine. Go der Entwicklerin am 29.12. („für alles“); zehn Karten, kein Code, Umsetzung beginnt mit T131.1. Befund am `main 89a6c3064`: Die Seite verzweigt nirgends auf die Engine-Art; die Kopplung
+liegt im Hub (Vertrags-Enum, Config-Enum, Tracker- und `promReading`-Zweige). `loom-serve` meldet keine Tempo-
+oder Zeitwerte (Messlauf 23.12.), deshalb misst der Pool, was er weiterleitet. Design: nur der Adapter kennt seine
+Engine (Registry, `kind` offen, unbekannte Art = Startfehler, Wächter dagegen), eine Sonde mit festem
+Fragekatalog und einer Bewertung, Stufenleiter „reichste Quelle zuerst, nie erfunden“, Stromzähler als eigener
+Baustein; eine neue Engine ist Adapter + Config-Eintrag + Fixture. Brücke (`GET /v1/status` mit Zwischenspeicher —
+jeder Abruf ist ein Vermittler-Start), Vertrag und Adapter-Art `pool` teilt sich das Epic mit P118; Reihenfolge durch das Go:
+P131 baut die Leitung, P118 setzt darauf auf. Menschen-Abnahme T000.90. Vormals P130 — die Nummer war durch
+„Epics-Ordner entzerren“ vergeben; der Merge von main hatte die README-Links P120–P130 still zurückgedreht, gegen `origin/main` behoben.
 
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
@@ -246,6 +283,16 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
+- EPIC-P131 (PR #1996, bereit): Go erteilt (29.12.); nächster Schritt T131.1 (Start, ADR, Tracker-Issue) im eigenen Branch.
+- `sim/P0053` (vormals P0043, viermal vergeben; P0050–P0052 waren belegt): Frische Session-Worktrees haben kein `node_modules`
+  und leihen die Pakete des nachhängenden Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci`
+  im Worktree hilft (6 s). Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die
+  nächste frische Worktree-Session (Erwartung steht in der Akte).
+- `sim/`: P0035 und P0043 sind auf main weiterhin doppelt (fremde Akten, parallel angelegt) — der Index führt je zwei Zeilen.
+- `sim/P0043`: Frische Session-Worktrees haben kein `node_modules` und leihen die Pakete des nachhängenden
+  Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci` im Worktree hilft (6 s).
+  Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die nächste frische
+  Worktree-Session (Erwartung steht in der Akte).
 - Der produktive Hub läuft noch `live/main-1228c`; er braucht einen Neustart/Auslieferung auf main,
   damit Session-Plan und dynamische Startzeiten dort sichtbar werden.
 - Der Wächter setzt `automerge` auf jeden PR, der kein Entwurf ist, auch in den Kreuzfreigabe-Bereichen

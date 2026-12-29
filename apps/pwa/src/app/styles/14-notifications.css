@@ -287,6 +287,9 @@
   color: var(--fg-dim);
   font-size: var(--text-sm);
 }
+.notif-repeat {
+  font-variant-numeric: tabular-nums;
+}
 .event.system.provider-error {
   border-color: var(--err);
 }
@@ -471,7 +474,49 @@ a[href] {
   margin: 0;
   padding: 0;
 }
+<<<<<<< HEAD
+=======
+.notif-analysis { font-size: var(--text-sm); overflow-wrap: anywhere; }
+.notif-analysis summary { padding-block: 8px; cursor: pointer; color: var(--accent); }
+.notif-analysis textarea { width: 100%; margin-top: 6px; font: inherit; }
+.notif-analysis > .package-finding {
+  border-top: 1px solid var(--bg-chip);
+  padding-block: 12px 4px;
+  margin-top: 8px;
+}
+.package-finding p { margin: 6px 0 10px; }
+.package-finding button + button { margin-inline-start: 10px; }
+
+.notif-filters {
+  display: flex;
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.notif-filters button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  min-height: 40px;
+  font: inherit;
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+.notif-filters button[aria-pressed="true"], .notif-new {
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg));
+  color: var(--accent);
+  font-weight: 600;
+}
+.notif-new {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: var(--text-xs);
+}
 
 /* Die eigene Reihenfolge der Gruppen: zwei kleine Knöpfe am Gruppennamen. */
 .section-move { margin-left: auto; display: inline-flex; gap: 4px; }
 .section-move button { min-width: 26px; padding: 0 6px; font-size: 13px; line-height: 1.4; }
+

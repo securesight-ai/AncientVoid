@@ -3,7 +3,7 @@
  * Freigabe an und führt selbst höchstens die Allowlist aus. Jeder Lauf hat seine eigene Kennung
  * `traum-<Datum>`, unter der seine Freigaben stehen; was lief, steht im Protokoll.
  */
-import type { NetzTraeumeReport } from "@ancientvoid/contracts";
+import type { PaketCheckUpdate, PaketCheck, NetzTraeumeReport } from "@ancientvoid/contracts";
 import { berichtNotiz, freigabeKlasse, freigabePlan, laufFaellig, traumVorhaben, type TraumFix, type TraumVorhaben } from "../domain/traum-fix.ts";
 import type { NetzAbzugPort } from "./ports.ts";
 import type { NetzTraumReader } from "./traum.ts";
@@ -57,6 +57,7 @@ export interface TraumAusfuehrer {
 }
 
 export interface TraumLaufDeps {
+  pakete?: { modelle(): Promise<string[]>; tick(now: Date): Promise<void>; read(): PaketCheck; save(update: PaketCheckUpdate): Promise<PaketCheck> } | undefined;
   hostId: string;
   reader: NetzTraumReader;
   abzug: NetzAbzugPort;
@@ -139,13 +140,18 @@ export function createTraumLauf(deps: TraumLaufDeps): TraumLauf {
 
   async function tick(): Promise<void> {
     if (laeuft) return;
-    const datum = laufFaellig(deps.now(), deps.stunde, deps.store.letztesDatum());
-    if (!datum) return;
+
     laeuft = true;
     try {
-      await lauf(datum);
+      const datum = laufFaellig(deps.now(), deps.stunde, deps.store.letztesDatum());
+      if (datum) await lauf(datum);
     } catch (error) {
-      deps.logger.warn("netz dream run failed", { datum, error: meldung(error) });
+      deps.logger.warn("netz dream run failed", { error: meldung(error) });
+    }
+    try {
+      await deps.pakete?.tick(deps.now());
+    } catch (error) {
+      deps.logger.warn("Paketprüfung fehlgeschlagen", { error: meldung(error) });
     } finally {
       laeuft = false;
     }

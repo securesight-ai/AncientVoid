@@ -50,6 +50,7 @@ test.describe("Dock im Querformat", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort", 20_000);
     await app.setViewportSize({ width: 412, height: 915 });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.locator(".dock-actions .composer-input").first().focus();
     await expect(app.getByLabel("Modus")).toBeVisible();
   });
 });

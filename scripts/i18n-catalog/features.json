@@ -2,6 +2,96 @@
   "area": "features",
   "entries": [
     {
+      "key": "notifications.all_groups",
+      "de": "Alle · {n}",
+      "en": "All · {n}"
+    },
+    {
+      "key": "notifications.new_groups",
+      "de": "Neu · {n}",
+      "en": "New · {n}"
+    },
+    {
+      "key": "notifications.fresh",
+      "de": "Neu",
+      "en": "New"
+    },
+    {
+      "key": "notifications.caught_up",
+      "de": "Keine neuen Meldungen",
+      "en": "No new notifications"
+    },
+    {
+      "key": "settings.package_osv",
+      "de": "Lockfile + OSV",
+      "en": "Lockfile + OSV"
+    },
+    {
+      "key": "settings.load_package_models",
+      "de": "Modelle laden",
+      "en": "Load models"
+    },
+    {
+      "key": "settings.package_hour",
+      "de": "Startstunde (Hub-Ortszeit)",
+      "en": "Start hour (hub time)"
+    },
+    {
+      "key": "settings.package_source",
+      "de": "Prüfquelle",
+      "en": "Check source"
+    },
+    {
+      "key": "settings.package_local",
+      "de": "Nur Lockfile",
+      "en": "Lockfile only"
+    },
+    {
+      "key": "settings.package_model",
+      "de": "Modell-ID für Zusammenfassung",
+      "en": "Summary model ID"
+    },
+    {
+      "key": "settings.package_none",
+      "de": "Ohne Modell",
+      "en": "No model"
+    },
+    {
+      "key": "settings.package_model_hint",
+      "de": "Optional. Sendet bis zu 50 Paketbefunde über den Zugang paket-modell an das konfigurierte Modell.",
+      "en": "Optional. Sends up to 50 package findings to the configured model through paket-modell."
+    },
+    {
+      "key": "notifications.publish",
+      "de": "Öffentliches GitHub-Issue in {repo} anlegen?",
+      "en": "Create a public GitHub issue in {repo}?"
+    },
+    {
+      "key": "notifications.p_yes",
+      "de": "Ja",
+      "en": "Yes"
+    },
+    {
+      "key": "notifications.p_no",
+      "de": "Nein",
+      "en": "No"
+    },
+    {
+      "key": "notifications.p_skip",
+      "de": "Abgelehnt",
+      "en": "Declined"
+    },
+    {
+      "key": "notifications.p_unknown",
+      "de": "Versand unklar. Bitte auf GitHub prüfen.",
+      "en": "Delivery uncertain. Check GitHub."
+    },
+    {
+      "key": "notifications.p_error",
+      "de": "Befunde oder Entscheidung nicht verfügbar. Zugang github-issues prüfen.",
+      "en": "Findings or decision unavailable. Check github-issues access."
+    },
+    {
       "key": "access.setup_failed",
       "de": "Kopieren fehlgeschlagen",
       "en": "Copy failed"
@@ -9533,6 +9623,41 @@
       "en": "Writes into pi's models.json (with a backup beforehand). Other providers there stay untouched; pi reloads the file when the model picker opens."
     },
     {
+      "key": "notifications.analyze",
+      "de": "Fehler analysieren",
+      "en": "Investigate error"
+    },
+    {
+      "key": "notifications.provider",
+      "de": "Prüfe im Ereignisprotokoll den letzten erfolgreichen Schritt und die Provider-Meldung. Bei einem Limit die angegebene Wartezeit beachten.",
+      "en": "Check the last successful step and provider message in Events. For a rate limit, wait the indicated time."
+    },
+    {
+      "key": "notifications.recovery",
+      "de": "Prüfe vor dem Neustart, ob der Prozess oder ein Hintergrundauftrag noch läuft.",
+      "en": "Before restarting, check whether the process or a background job is still running."
+    },
+    {
+      "key": "notifications.approval",
+      "de": "Vergleiche die aktuellen Argumente mit der Freigabe. Prüfe jede Änderung vor einer neuen Freigabe.",
+      "en": "Compare current arguments with the approval. Review changes before approving again."
+    },
+    {
+      "key": "notifications.diagnose",
+      "de": "Was wolltest du erreichen? Öffne die Meldung und prüfe, was zuletzt funktioniert hat. Wiederhole nur einen sicheren Schritt und vergleiche das Ergebnis.",
+      "en": "What were you trying to do? Open the notification and check what last worked. Repeat only a safe step and compare results."
+    },
+    {
+      "key": "notifications.for_chat",
+      "de": "Zum Kopieren in den betroffenen Chat",
+      "en": "Copy into the affected chat"
+    },
+    {
+      "key": "notifications.help_prompt",
+      "de": "Hilf mir, die Fehlermeldung vom {time} einzuordnen. Frag mich nach meinem Ziel. Prüfe, ob das Problem noch besteht, und trenne Belege von Vermutungen. Schlag mir einen sicheren Schritt und eine Erfolgskontrolle vor. Warte vor Änderungen auf mein Okay.",
+      "en": "Help me investigate the error at {time}. Ask about my goal. Check whether the problem persists and separate evidence from guesses. Suggest a safe step and a way to verify it. Wait for my approval before making changes."
+    },
+    {
       "key": "notifications.empty",
       "match": "noch keine Meldungen",
       "de": "noch keine Meldungen",
@@ -11417,13 +11542,13 @@
     },
     {
       "key": "session.level_details",
-      "de": "Schritte",
-      "en": "Steps"
+      "de": "Werkzeuge",
+      "en": "Tools"
     },
     {
       "key": "session.level_all",
-      "de": "Verlauf",
-      "en": "History"
+      "de": "Ereignisse",
+      "en": "Events"
     },
     {
       "key": "session.level_overview_hint",
@@ -15092,6 +15217,36 @@
       "key": "settings.session_rules_version",
       "de": "Fassung {version}",
       "en": "Version {version}"
+    },
+    {
+      "key": "settings.package_check",
+      "de": "Nächtliche Paketprüfung",
+      "en": "Nightly package check"
+    },
+    {
+      "key": "settings.package_hint",
+      "de": "Hubweit im Traumzyklus. Das Lockfile zeigt Abkündigungen. Nur mit OSV werden öffentliche npm-Namen und Versionen für den Abgleich bekannter Schwachstellen gesendet.",
+      "en": "Hub-wide during the dream cycle. The lockfile shows deprecations. Only OSV sends public npm names and versions to check known vulnerabilities."
+    },
+    {
+      "key": "settings.package_error",
+      "de": "Paketprüfung konnte nicht geladen oder gespeichert werden.",
+      "en": "Could not load or save package check settings."
+    },
+    {
+      "key": "settings.package_failed",
+      "de": "Prüfung unvollständig. Frühere Befunde bleiben sichtbar.",
+      "en": "Incomplete check. Previous findings are retained."
+    },
+    {
+      "key": "settings.package_issues",
+      "de": "Offene Paketbefunde ({count})",
+      "en": "Open package issues ({count})"
+    },
+    {
+      "key": "settings.deprecated",
+      "de": "abgekündigt – Ersatz prüfen",
+      "en": "deprecated – review alternatives"
     },
     {
       "key": "settings.security_connection",

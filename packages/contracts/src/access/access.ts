@@ -117,3 +117,5 @@ export const AccessInventory = z.object({
   findings: z.array(AccessFinding),
 });
 export type AccessInventory = z.infer<typeof AccessInventory>;
+
+export const sessionProposalPath = (id: string): string => `/api/sessions/${encodeURIComponent(id)}/access-proposal`;

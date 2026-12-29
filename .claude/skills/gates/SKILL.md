@@ -108,6 +108,11 @@ Verhalten stimmt (`AGENTS.md`: „Fertig heißt verifiziert“).
    Altlast-Ratsche eingeführt werden (z. B. `eslint --max-warnings`), gilt:
    wer eine Altlast behebt, streicht ihre Zeile; wer eine neue einbaut, wird
    blockiert.
+5. **Fremde Fehler in unberührten Dateien** (Typecheck meldet Exporte als
+   fehlend, die im eigenen Stand da sind): Ein frischer Worktree hat kein
+   `node_modules` und leiht die Workspace-Pakete des Haupt-Checkouts, der
+   hinterherhinken kann. `npm ci` im Worktree, dann das Gate wiederholen —
+   nie `--no-verify` (`CONTRIBUTING.md`, `sim/P0053`).
 
 ## Grenzen
 

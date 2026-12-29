@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { open, stat, writeFile } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
-import { watch } from "node:fs";
+import { constants, watch } from "node:fs";
 import { secretGuard } from "@ancientvoid/contracts";
 
 /**
@@ -58,11 +58,14 @@ export function stdinPath(logPath: string): string {
   return `${logPath}.in`;
 }
 
-/** Writes in order into the worker's stdin FIFO. The pane keeps a reader
- * open, so opening for write never blocks. The handle must be closed when
+/** Writes in order into the worker's stdin FIFO. Opened read-write: opening
+ * write-only blocks until a reader exists, and a worker that died while the hub
+ * was away has none. Each such open would occupy one of the four libuv threads
+ * for good; four of them stop every file access of the hub (BUG-0487). The
+ * handle must be closed when
  * the worker ends — Node 26 treats a handle left to GC as an error. */
 export function pipeWriter(fifo: string): { write: (data: string) => void; close: () => void } {
-  const handle = open(fifo, "w");
+  const handle = open(fifo, constants.O_RDWR);
   let chain: Promise<unknown> = handle;
   let closed = false;
   return {

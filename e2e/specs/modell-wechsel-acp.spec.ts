@@ -10,6 +10,7 @@ test.describe("Modellwechsel bei ACP-Harnesses", () => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Hallo" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.locator(".dock-actions .composer-input").first().focus();
     await app.getByLabel("Modell").selectOption("lokal/klein");
     await expect(app.getByLabel("Modell")).toHaveValue("lokal/klein");
     await hub.until(async () => (await hub.events(id)).some((e) => (e.payload as { kind?: string }).kind === "acp.model"), "Modell-Event");

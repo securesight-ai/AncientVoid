@@ -3,8 +3,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { closeSync, constants, openSync } from "node:fs";
 import { TmuxRunner, TMUX_PREFIX } from "../src/tmux.ts";
-import { offsetPath } from "../src/tmux-io.ts";
+import { offsetPath, stdinPath } from "../src/tmux-io.ts";
 import { hasTmux, tmux0 } from "./tmux.support.ts";
 
 const itTmux = hasTmux ? it : it.skip;
@@ -96,6 +97,44 @@ describe("Ende eines tmux-Workers (BUG-0487)", () => {
       expect(nachgezogen).toEqual([]);
     } finally {
       await tmux0(["kill-session", "-t", name]).catch(() => undefined);
+    }
+  });
+
+  // Vier sind die Größe des libuv-Threadpools: blockiert jedes Öffnen eines verwaisten FIFOs einen
+  // Thread, steht danach jeder Dateizugriff des Hubs — und damit sein Start.
+  itTmux("vier gestorbene Pipe-Worker zu übernehmen blockiert keinen Dateizugriff", async () => {
+    const ids = [1, 2, 3, 4].map((n) => `5555555${n}-pipe`);
+    const fifos: string[] = [];
+    const restart = new TmuxRunner(join(dir, "logs"));
+    let frei = false;
+    try {
+      for (const id of ids) {
+        const name = `${TMUX_PREFIX}${id}`;
+        const log = join(dir, "logs", `${id}.log`);
+        await writeFile(log, "");
+        execFileSync("mkfifo", ["-m", "600", stdinPath(log)]);
+        fifos.push(stdinPath(log));
+        await tmux0(["new-session", "-d", "-s", name, "-c", dir, "sleep", "30"]);
+        for (const [key, value] of [
+          ["@ancientvoid_owner", restart.owner],
+          ["@ancientvoid_session", id],
+          ["@ancientvoid_log", log],
+          ["remain-on-exit", "on"],
+        ] as const)
+          await tmux0(["set-option", "-t", name, key, value]);
+        await tmux0(["respawn-pane", "-k", "-t", name, "-c", dir, "true"]);
+      }
+      const uebernahme = (async () => {
+        for (const id of ids) await restart.adopt(id);
+        await readFile(join(dir, "logs", `${ids[0]}.log`), "utf8");
+        frei = true;
+      })();
+      await Promise.race([uebernahme, new Promise((r) => setTimeout(r, 3000))]);
+      expect(frei).toBe(true);
+    } finally {
+      // Hängende Öffner lösen (synchron, ohne Threadpool), sonst endet der Testlauf nicht.
+      for (const fifo of fifos) closeSync(openSync(fifo, constants.O_RDONLY | constants.O_NONBLOCK));
+      for (const id of ids) await tmux0(["kill-session", "-t", `${TMUX_PREFIX}${id}`]);
     }
   });
 });
