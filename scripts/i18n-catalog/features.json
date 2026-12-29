@@ -12137,6 +12137,16 @@
       "en": "has changed the\n                        draft:"
     },
     {
+      "key": "session.head_background",
+      "de": "{n} Aufgaben laufen im Hintergrund",
+      "en": "{n} tasks running in the background"
+    },
+    {
+      "key": "session.head_background_one",
+      "de": "Eine Aufgabe läuft im Hintergrund",
+      "en": "One task running in the background"
+    },
+    {
       "key": "session.head_beside",
       "de": "Nebenbei",
       "en": "Alongside"

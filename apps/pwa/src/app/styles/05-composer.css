@@ -32,7 +32,7 @@
   padding: 11px 48px 6px 14px;
   font: inherit;
   line-height: 1.5;
-  resize: none;
+  resize: vertical;
   scrollbar-width: thin;
   min-height: 44px;
   /* QoL 2026-10-29: Auto-Wachstum mit Deckel — danach scrollt das Feld. */
@@ -628,6 +628,7 @@
   padding-block: 0;
   line-height: 44px;
   overflow: hidden;
+  resize: none;
 }
 
 .composer.compact .composer-more {

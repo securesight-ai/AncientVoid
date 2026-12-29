@@ -25,6 +25,8 @@ import { liveRefreshOf } from "../domain/live-refresh.ts";
 import { currentProviderFailure } from "../domain/handover.ts";
 
 import { lastKnownAt, leadOf } from "../domain/lead.ts";
+import { isTurnEnd } from "../domain/turns.ts";
+import type { SessionEvent } from "../domain/session-event.ts";
 
 import { lastAssistantQuestion } from "./QuickConfirm.tsx";
 
@@ -58,6 +60,9 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
   const activeBackground =
     record.openActivities?.filter(({ id }: { id: string }) => !id.startsWith("tool:")) ??
     backgroundActivities(events);
+  // Der Zug ist zu Ende, die Session arbeitet aber weiter: Dann läuft nur noch etwas im Hintergrund.
+  const lastTurnMark = events.findLast((e: SessionEvent) => e.type === "user" || isTurnEnd(e));
+  const onlyBackground = activeBackground.length > 0 && lastTurnMark !== undefined && isTurnEnd(lastTurnMark);
   const providerFailure = observerOnly ? null : currentProviderFailure(events);
   // EPIC-P117 T117.15: die Führung aus dem gezeigten Verlauf (führt, wechselt, abgegeben, gesperrt) — ohne Verbindung
   // ist das der gespeicherte des Geräts, nicht die leeren Live-Ereignisse (BUG-0486).
@@ -146,6 +151,7 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     plan,
     checkpoint,
     activeBackground,
+    onlyBackground,
     providerFailure,
     lead,
     standVon,

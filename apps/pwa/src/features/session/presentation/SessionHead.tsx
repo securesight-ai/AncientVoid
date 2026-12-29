@@ -28,7 +28,7 @@ export function SessionHead(props: { detach: ComponentChildren; pc: { open: bool
   const v = useViewModel();
   const {
     session, record, tile, status, conn, title, plan, checkpoint, progress, features, observerOnly, pause, stop, resumeFromHead, adapterResume,
-    sendText, onNavigate, renaming, liveContextFill, windowTokens, quota, providerFailure, estimate,
+    sendText, onNavigate, renaming, liveContextFill, windowTokens, quota, providerFailure, estimate, activeBackground, onlyBackground,
   } = v;
   const [open, setOpen] = useState(false);
   const [noteAsked, setNoteAsked] = useState(false);
@@ -67,10 +67,13 @@ export function SessionHead(props: { detach: ComponentChildren; pc: { open: bool
     : undefined;
 
   const now = plan?.tasks.find((task: { status: string }) => task.status === "in_progress")?.title;
+  // Läuft nur noch etwas nebenher, ist das die Nachricht, nicht der letzte Satz des beendeten Zugs.
+  const beside = !onlyBackground ? null
+    : activeBackground.length === 1 ? tSession("session.head_background_one") : tSession("session.head_background", { n: activeBackground.length });
   const live =
     conn !== "live" && conn !== undefined && !v.online ? tSession("session.head_offline")
     : state === "asks" ? (pending?.summary ?? statusLabel(status))
-    : state === "working" ? (now ?? liveActivity(record.lastActivity) ?? statusLabel(status))
+    : state === "working" ? (beside ?? now ?? liveActivity(record.lastActivity) ?? statusLabel(status))
     : state === "error" && providerFailure ? providerFailure.title
     : state === "paused" || state === "error" || status === "stopped" ? statusLabel(status)
     : left > 0 ? tSession("session.head_ready_open", { n: left })

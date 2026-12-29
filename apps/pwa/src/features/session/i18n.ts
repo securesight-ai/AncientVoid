@@ -208,6 +208,8 @@ const de = {
   "session.handover_text_first_input": "Übergabetext (wird als erste Eingabe gesendet)",
   "session.has_changed_draft":
     "hat den\n                        Entwurf geändert:",
+  "session.head_background": "{n} Aufgaben laufen im Hintergrund",
+  "session.head_background_one": "Eine Aufgabe läuft im Hintergrund",
   "session.head_beside": "Nebenbei",
   "session.head_context": "Kontext",
   "session.head_context_free": "{free} von {window} frei",
@@ -832,6 +834,8 @@ const en: Record<keyof typeof de, string> = {
   "session.handover_text_first_input": "Handover text (sent as the first input)",
   "session.has_changed_draft":
     "has changed the\n                        draft:",
+  "session.head_background": "{n} tasks running in the background",
+  "session.head_background_one": "One task running in the background",
   "session.head_beside": "Alongside",
   "session.head_context": "Context",
   "session.head_context_free": "{free} of {window} free",

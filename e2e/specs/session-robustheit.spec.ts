@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, openHead } from "../support/fixtures.ts";
 
 test("Status zeigt Hub, Checkout und gebaute Oberfläche getrennt @desktop", async ({ app, hub }) => {
   const health = (await hub.api<{ deployment: { runtimeSha: string; checkoutSha: string; pwaSha: string } }>("/api/health")).body;
@@ -20,13 +20,14 @@ test("Hintergrundarbeit bleibt bis zum letzten Job aktiv @desktop", async ({ app
   await activity("gate", "running");
   await activity("watcher", "running");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
-  await expect(app.getByText("Hintergrundarbeit aktiv · 2 offene Aktivitäten")).toBeVisible();
-  const jobs = app.getByRole("list", { name: "Aktive Hintergrundaufgaben" });
+  const live = app.locator(".head-live-text");
+  await expect(live).toHaveText("2 Aufgaben laufen im Hintergrund");
+  const jobs = (await openHead(app)).getByRole("list", { name: "Aktive Hintergrundaufgaben" });
   await expect(jobs.getByText("Job gate")).toBeVisible();
   await expect(jobs.getByText("Job watcher")).toBeVisible();
   await activity("gate", "completed");
   expect((await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status).toBe("working");
-  await expect(app.getByText("Hintergrundarbeit aktiv · 1 offene Aktivität", { exact: true })).toBeVisible();
+  await expect(live).toHaveText("Eine Aufgabe läuft im Hintergrund");
   await expect(jobs.getByText("Job gate")).toHaveCount(0);
   await activity("watcher", "completed");
   await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "last job ended");
