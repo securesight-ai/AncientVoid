@@ -93,6 +93,7 @@ GET /api/hostmetrics/history
 GET /api/hostmetrics/host
 GET /api/hosts/:hostId/*
 GET /api/hosts/:hostId/events/:id/tail
+GET /api/inference/faehigkeiten
 GET /api/inference/gate
 GET /api/inference/snapshot
 GET /api/inference/sources
@@ -279,6 +280,7 @@ HEAD /api/hostmetrics/history
 HEAD /api/hostmetrics/host
 HEAD /api/hosts/:hostId/*
 HEAD /api/hosts/:hostId/events/:id/tail
+HEAD /api/inference/faehigkeiten
 HEAD /api/inference/gate
 HEAD /api/inference/snapshot
 HEAD /api/inference/sources
