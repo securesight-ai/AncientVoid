@@ -2290,6 +2290,11 @@ html:has(.chat-shell) body {
 }
 
 /* Die vergangene Zeit neben der Zusammenfassungs-Zeile — heller, kleiner, kein Fortschritt. */
+.chat-status-estimate {
+  color: var(--fg-dim);
+  font-size: 0.78rem;
+}
+
 .chat-status-since {
   color: var(--fg-dim);
   font-size: 0.78rem;

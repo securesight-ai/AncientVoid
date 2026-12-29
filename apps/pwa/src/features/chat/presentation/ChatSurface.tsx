@@ -8,6 +8,7 @@ import { dedupeAttachments } from "../domain/attachments.ts";
 import { ohneWiederholung } from "../domain/followups.ts";
 import { speakableText, withTranscript } from "../domain/voice.ts";
 import { useChatAttachments } from "../application/use-chat-attachments.ts";
+import { useChatCompactions } from "../application/use-chat-compactions.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
@@ -51,6 +52,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const [railOpen, setRailOpen] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
   /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet, mit Vorschau. */
   const { attached, note, uploading, previews, pick, remove, clear } = useChatAttachments(ports.attachments);
+  // Die gemessenen Verdichtungsläufe des Hub — die Grundlage, wenn eine Zahl genannt wird.
+  const { grundlagen } = useChatCompactions(ports.compactions);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   /** Eine frisch gestellte Frage rollt die Fläche nach — auch nach späterem Mitlesen. */
   const justAsked = useRef(false);
@@ -224,7 +227,11 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             pending={state.pending}
             live={state.live}
             status={state.status}
-          compactingSince={state.compactingSince}
+          zusammenfassung={
+            state.compactingSince
+              ? { seit: state.compactingSince, grundlagen, adapter: state.session?.adapter ?? "", model: state.effectiveModel ?? "" }
+              : null
+          }
             busy={isBusy(state.status)}
             loading={state.loading}
             sources={ready?.sources ?? []}

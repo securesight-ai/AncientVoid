@@ -1,4 +1,4 @@
-import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
+import type { ApprovalRequest, ChatProfileView, VerdichtungsMitte } from "@ancientvoid/contracts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { EmittedStreamFrame } from "@ancientvoid/contracts";
@@ -211,6 +211,15 @@ export interface ChatAttachmentRef {
 export type ChatUploadOutcome =
   | { ok: true; ref: ChatAttachmentRef }
   | { ok: false; reason: "empty_file" | "too_big" | "failed" };
+
+/**
+ * WP5 — der Port für gemessene Verdichtungsläufe. Der Hub hat sie gezählt; die Fläche fragt sie
+ * ab, um eine laufende Zusammenfassung einzuschätzen. Kein Port, keine Schätzung: dann bleibt
+ * es bei der vergangenen Zeit.
+ */
+export interface ChatCompactionPort {
+  compactions(): Promise<VerdichtungsMitte[]>;
+}
 
 export interface ChatAttachmentPort {
   upload(file: File): Promise<ChatUploadOutcome>;

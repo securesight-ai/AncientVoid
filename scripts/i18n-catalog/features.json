@@ -20859,6 +20859,21 @@
       "key": "chat.status_minutes",
       "de": "seit {n} Minuten",
       "en": "for {n} minutes"
+    },
+    {
+      "key": "chat.status_still_seconds",
+      "de": "noch ca. {n} Sekunden",
+      "en": "about {n} seconds left"
+    },
+    {
+      "key": "chat.status_still_minutes",
+      "de": "noch ca. {n} Minuten",
+      "en": "about {n} minutes left"
+    },
+    {
+      "key": "chat.status_over",
+      "de": "dauert etwas länger als üblich",
+      "en": "taking longer than usual"
     }
   ]
 }
