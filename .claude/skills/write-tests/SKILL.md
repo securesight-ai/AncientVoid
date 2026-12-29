@@ -59,7 +59,7 @@ für den Test).
 
 Vier-Schichten-Features testen an Ports (Fakes), nicht an Hub-Interna —
 Vorbild `apps/hub/test/features/vault/` (Zielstruktur
-[EPIC-P112](../../../epics/EPIC-P112-architektur-note-1.md) §3.4 /
+[EPIC-P112](../../../epics/done/EPIC-P112-architektur-note-1.md) §3.4 /
 [ADR-0146](../../../docs/adr/0146-feature-schichten-architektur.md)).
 Bestehende Dateien (`server.test.ts`, `session-manager.test.ts`) nicht
 umbenennen. Keine Tests unter `packages/core` (Paket ist weg, P106).
@@ -164,4 +164,4 @@ Skip-Bedingung: <keine | kein tmux> (E2E: keine)
 - [`AGENTS.md`](../../../AGENTS.md)
 - [`gates`](../gates/SKILL.md)
 - [`architecture-best-practices`](../architecture-best-practices/SKILL.md)
-- [`epics/EPIC-P4.5-testing-observability.md`](../../../epics/EPIC-P4.5-testing-observability.md)
+- [`epics/done/EPIC-P4.5-testing-observability.md`](../../../epics/done/EPIC-P4.5-testing-observability.md)

@@ -13,7 +13,7 @@ einer einzelnen Aufgabe innerhalb eines Epics: [`concept-phase`](../concept-phas
 
 Eine neue Phase (`EPIC-Pn`) wird nach dem in diesem Repo bereits etablierten,
 schlanken Schema angelegt — kein 8-Schritt-Apparat, kein separates Manifest.
-Vorbild: [`epics/EPIC-P3-adapter-flotte-sprachsuche.md`](../../../epics/EPIC-P3-adapter-flotte-sprachsuche.md)
+Vorbild: [`epics/done/EPIC-P3-adapter-flotte-sprachsuche.md`](../../../epics/done/EPIC-P3-adapter-flotte-sprachsuche.md)
 (reichste Struktur bisher).
 
 ## Wann benutzen (Trigger)
@@ -92,7 +92,7 @@ git worktree list
 1. **Startcheck und vorige Phase prüfen** — Exit-Kriterien/DoD von `EPIC-P(n-1)-*.md`
    tatsächlich grün? Sonst: Epic-Gating verletzt, nicht anlegen.
 2. **Datei anlegen** unter `epics/EPIC-Pn-<kebab-titel>.md`, Schema oben
-   ausfüllen. `epics/EPIC-P3-adapter-flotte-sprachsuche.md` als Formatvorbild
+   ausfüllen. `epics/done/EPIC-P3-adapter-flotte-sprachsuche.md` als Formatvorbild
    nehmen (Design-Details-Unterabschnitte, nummerierte AC, 4-Punkt-Premortem).
 3. **Premortem**: mindestens 3–4 realistische Failure-Modi mit Mitigation —
    nicht generisch, sondern spezifisch für diese Phase.

@@ -1,6 +1,6 @@
 # EPIC-P130 — Epics-Ordner entzerren: Unterordner nach Status
 
-**Status:** offen (Planung) · **Phase:** P130 · **Dauer:** 1 Agenten-Woche · **Abhängigkeit:** keine fachliche; P129 abgeschlossen (Code + Tests grün, Menschen-Abnahme → P000). Epic-Gating fachlich nicht anwendbar: reines Repo-Struktur-Epic ohne Produktverhalten.
+**Status:** abgeschlossen 2026-12-29 (Code + automatisierte Tests grün; Migration in diesem PR) · **Phase:** P130 · **Dauer:** 1 Agenten-Woche · **Abhängigkeit:** keine fachliche; P129 abgeschlossen (Code + Tests grün, Menschen-Abnahme → P000). Epic-Gating fachlich nicht anwendbar: reines Repo-Struktur-Epic ohne Produktverhalten.
 
 > **Planungs-PR zuerst:** Dieses Epic wird zuerst als Planungs-PR gegen `main` eingereicht (nur diese Datei + `epics/README.md`-Zeile). **Keine Verschiebung bestehender Epics, bis der Planungs-PR gemergt ist.** P30/P31 bleiben on hold (Nutzerentscheid 15.11.2026) — sie wandern nur in `on-hold/`, ihre Sperrung bleibt unverändert.
 
@@ -68,11 +68,11 @@ epics/
 
 ## 4. Aufgaben
 
-- [ ] **T130.1** Planungs-PR mit diesem Epic + README-Zeile mergen (keine Verschiebung). (← PM130-1)
-- [ ] **T130.2** `epic-status.mjs` rekursiv + K5 (Ordner↔Status) mit Tests rot-dann-grün. (← PM130-2)
-- [ ] **T130.3** `check-ids.mjs` + `finish-gate.mjs` + `issue-audit.mjs` rekursiv, Tests nachgezogen. (← PM130-3)
-- [ ] **T130.4** Migration per `git mv` nach §3.2, README-Links und lebende Referenzen aktualisiert. (← PM130-4)
-- [ ] **T130.5** `check-context.mjs` prüfen/anpassen, `npm run gate` grün, Statuszeile + README synchron.
+- [x] **T130.1** Planungs-PR mit diesem Epic + README-Zeile mergen (keine Verschiebung). (← PM130-1)
+- [x] **T130.2** `epic-status.mjs` rekursiv + K5 (Ordner↔Status) mit Tests rot-dann-grün. (← PM130-2)
+- [x] **T130.3** `check-ids.mjs` + `finish-gate.mjs` + `issue-audit.mjs` rekursiv, Tests nachgezogen. (← PM130-3)
+- [x] **T130.4** Migration per `git mv` nach §3.2, README-Links und lebende Referenzen aktualisiert. (← PM130-4)
+- [x] **T130.5** `check-context.mjs` prüfen/anpassen, `npm run gate` grün, Statuszeile + README synchron.
 
 ## 5. Acceptance Criteria
 
@@ -92,7 +92,7 @@ epics/
 
 ## 7. Definition of Done
 
-- [ ] Alle 7 Abschnitte vorhanden, Premortem mit IDs, AC mit Rückreferenz und Beweis.
-- [ ] Planungs-PR gemergt (nur Plan + Epic-Datei, AC-P130-5 belegt).
-- [ ] Nach Migration: `npm run check:epics`, `check:ids`, `check:context`, `lint`, `typecheck` grün; betroffene Script-Tests grün; vor Epic-Abschluss `npm run gate` grün.
-- [ ] Statuszeile und `epics/README.md` synchron; keine Menschen-Abnahme nötig (reine Repo-Struktur, automatisiert belegt) — kein P000-Eintrag erforderlich.
+- [x] Alle 7 Abschnitte vorhanden, Premortem mit IDs, AC mit Rückreferenz und Beweis.
+- [x] Planungs-PR gemergt (nur Plan + Epic-Datei, AC-P130-5 belegt).
+- [x] Nach Migration: `npm run check:epics`, `check:ids`, `check:context`, `lint`, `typecheck` grün; betroffene Script-Tests grün; vor Epic-Abschluss `npm run gate` grün.
+- [x] Statuszeile und `epics/README.md` synchron; keine Menschen-Abnahme nötig (reine Repo-Struktur, automatisiert belegt) — kein P000-Eintrag erforderlich.
