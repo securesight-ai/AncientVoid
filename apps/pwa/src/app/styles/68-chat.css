@@ -2258,3 +2258,24 @@ html:has(.chat-shell) body {
   .chat-followups-zeile { flex-direction: column; }
   .chat-followups .chat-followup { width: 100%; }
 }
+
+/* Abgelegte Gespräche: eigens darunter, eingeklappt, aber erreichbar — auch zum Löschen. */
+.chat-rail-archiv {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+
+.chat-rail-archiv-head {
+  width: 100%;
+  background: none;
+  border: 0;
+  color: var(--fg-dim);
+  font-size: 0.78rem;
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+}
+
+.chat-rail-archiv-head:hover {
+  color: var(--fg);
+}

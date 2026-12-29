@@ -48,6 +48,8 @@ export interface ChatConversationState {
   /** true, wenn eine ausgelagerte Antwort (K5) nicht vollständig geladen werden konnte. */
   incomplete: boolean;
   history: ChatHistoryRow[];
+  /** Die abgelegten Gespräche — sichtbar, damit sie gelöscht werden können. */
+  archiv: ChatHistoryRow[];
   /** Brauchte diese Sitzung auf dem Weg eine Freigabe? (Herkunft, nicht Werkzeugprotokoll.) */
   neededApproval: boolean;
   /** Jüngste gesehene Ereignis-Nummer — die Freigabekarte lädt bei jeder Änderung nach. */
@@ -125,6 +127,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     neededApproval: false,
     lastSeq: 0,
     history: [],
+    archiv: [],
     effectiveModel: null,
     error: null,
     live: NO_LIVE,

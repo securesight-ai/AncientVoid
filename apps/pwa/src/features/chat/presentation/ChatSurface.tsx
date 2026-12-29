@@ -215,6 +215,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       rail={railOpen && (
         <ChatHistoryRail
           rows={state.history}
+          archiv={state.archiv}
           openSessionId={sessionId}
           onOpen={(id) => ports.showSession(id)}
           onCollapse={() => setRailOpen(false)}

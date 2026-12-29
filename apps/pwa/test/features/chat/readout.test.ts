@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { followUpsOf, MAX_FOLLOW_UPS } from "../../../src/features/chat/domain/followups.ts";
-import { historyRows, titleOf } from "../../../src/features/chat/domain/history.ts";
+import { archivRows, historyRows, titleOf } from "../../../src/features/chat/domain/history.ts";
 import { provenanceOf } from "../../../src/features/chat/domain/provenance.ts";
 import { sourcesOf } from "../../../src/features/chat/domain/sources.ts";
 import type { ChatAnswer, ChatQuestion } from "../../../src/features/chat/domain/transcript.ts";
@@ -122,6 +122,13 @@ describe("chat: Verlauf (domain)", () => {
   it("ohne Profil kein Verlauf; archived bleibt draußen", () => {
     expect(historyRows(sessions, null)).toEqual([]);
     expect(historyRows(sessions, { project: "/srv/hub/chat" }).some((row) => row.id === "s4")).toBe(false);
+  });
+
+  it("abgelegte Gespräche stehen eigens da — sichtbar, also auch löschbar", () => {
+    const scope = { project: "/srv/hub/chat" };
+    expect(archivRows(sessions, scope).map((row) => row.id)).toEqual(["s4"]);
+    expect(archivRows(sessions, null)).toEqual([]);
+    expect(historyRows(sessions, scope).some((row) => row.id === "s4")).toBe(false);
   });
 
   it("Titel: eigener, sonst die Kurz-Id — nie ein erfundenes Thema", () => {

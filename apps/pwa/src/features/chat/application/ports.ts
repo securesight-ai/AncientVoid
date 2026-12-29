@@ -39,6 +39,8 @@ export interface ChatSessionView {
   permissionMode: string | null;
   updatedAt: string;
   lastSeq: number;
+  /** true, wenn das Gespräch abgelegt ist — es bleibt sichtbar, damit es gelöscht werden kann. */
+  archived?: boolean;
 }
 
 /** Die Antwort des Hubs auf Steuern/Anlegen — `ok:false` mit Grund, nie eine erfundene Antwort. */
