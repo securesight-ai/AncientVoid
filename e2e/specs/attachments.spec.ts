@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { test, expect, dockGo } from "../support/fixtures.ts";
+import { test, expect, dockGo, sessionTab } from "../support/fixtures.ts";
 
 const fixture = (name: string) => fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
 
@@ -14,7 +14,7 @@ test.describe("Anhänge (T7.10)", () => {
     await expect(chips.filter({ hasText: "dokument.docx" })).toContainText(/Zeichen · Office/);
     await app.getByPlaceholder("Refactore den Auth-Flow…").fill("Was steht in den Anhängen?");
     await app.getByRole("button", { name: "Starten" }).click();
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     // opencode takes the image as a file (-f); the DOCX rides as its text
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Was steht in den Anhängen\? .* Dateien: 1 · Texte: office: Rechnung Nr\. 4711/)).toBeVisible();
     const own = app.locator(".event.own").first();
@@ -44,7 +44,7 @@ test.describe("Anhänge (T7.10)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await app.getByLabel("Dateien anhängen").setInputFiles([fixture("dokument.docx"), fixture("bild-mit-text.png")]);
     await app.getByRole("button", { name: "bild-mit-text.png entfernen" }).click();
     await expect(app.locator(".composer .attachment-chip")).toHaveCount(1);

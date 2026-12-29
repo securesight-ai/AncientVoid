@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect, sessionTab, hostedRunner } from "../support/fixtures.ts";
+import { test, expect, sessionTab, hostedRunner, viewBar } from "../support/fixtures.ts";
 import { manifestProject } from "../support/workspace-project.ts";
 
 /**
@@ -149,8 +149,8 @@ test.describe("EPIC-P29: Workspace-Runtime (T29.7)", () => {
     await expect(app.getByPlaceholder("Antworten…")).toBeVisible();
     // Kleinkram-Regel 2 (Umgebungs-Fix 2026-11-24): Nachweislich kein Workspace
     // (Anfang geladen, kein workspace.*-Event) → kein „Umgebung“ unter „Mehr“.
-    const bar = app.locator(".subtabs-wrap").first();
-    await bar.locator('[aria-haspopup="menu"]').click();
+    const bar = await viewBar(app);
+    await bar.locator(".subtabs-more-wrap > button").click();
     const menu = app.getByRole("menu", { name: "Weitere Ansichten" });
     await expect(menu).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Umgebung", exact: true })).toHaveCount(0);

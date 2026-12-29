@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, sessionTab, dockGo, seeAll } from "../support/fixtures.ts";
+import { test, expect, sessionTab, dockGo, seeAll, viewBar, openHead, closeHead } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 /**
@@ -36,8 +36,9 @@ test.describe("Kleinkram-Regeln (EPIC-P43 T43.5)", () => {
   test("Regel 1: Unbekanntes schweigt in der Leiste und steht im Bericht", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".session-top-title").first()).toBeVisible();
-    await expect(app.locator(".run-strip").first()).not.toContainText("unbekannt");
+    await expect(app.locator(".head-name b").first()).toBeVisible();
+    await expect((await openHead(app)).locator(".head-facts")).not.toContainText("unbekannt");
+    await closeHead(app);
     await sessionTab(app, "Bericht");
     await expect(app.locator(".kv-row").filter({ hasText: "Kontextfenster" })).toContainText("keine Meldung");
     await expect(app.locator(".kv-row").filter({ hasText: "Kontingent" })).toContainText(/unbekannt|keine Meldung/);
@@ -45,17 +46,17 @@ test.describe("Kleinkram-Regeln (EPIC-P43 T43.5)", () => {
 
   test("Regel 2: ein Reiter ohne Inhalt sagt in einem Satz, was fehlt — mit einer Aktion", async ({ app, hub }) => {
     await idleSession(app, hub, "Nur lesen");
-    const bar = app.locator(".subtabs-wrap").first();
+    const bar = await viewBar(app);
     // EPIC-P119 T119.1 (Nutzerwunsch 19.12.2026): „Änderungen“ steht immer in der Leiste — ohne Diff mit Satz und Aktion.
     await expect(bar.getByRole("button", { name: /^Änderungen/ })).toHaveCount(1);
     await sessionTab(app, "Änderungen");
     const empty = app.locator(".ui-empty").first();
     await expect(empty).toContainText("noch nichts geändert");
     await empty.getByRole("button", { name: "Zum Chat" }).click();
-    await expect(bar.getByRole("button", { name: /^Chat/ })).toHaveAttribute("aria-current", "page");
+    await expect((await viewBar(app)).getByRole("button", { name: /^Chat/ })).toHaveAttribute("aria-current", "page");
 
     // „Datei“ ist kein Menüpunkt mehr: der Dateibaum hängt am Reiter „Befehle“ und öffnet dort von selbst.
-    await bar.locator('[aria-haspopup="menu"]').click();
+    await (await viewBar(app)).locator(".subtabs-more-wrap > button").click();
     const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
     await expect(menu.getByRole("menuitem", { name: "Datei", exact: true })).toHaveCount(0);
     await app.keyboard.press("Escape");
@@ -65,10 +66,10 @@ test.describe("Kleinkram-Regeln (EPIC-P43 T43.5)", () => {
     await expect(app.locator(".code-pane").first()).toBeVisible();
   });
 
-  test("EPIC-P119 T119.1: Chat, Änderungen, Git, Suche und Befehle stehen immer in der Leiste — am Handy als Icons in einer Reihe", async ({ app, hub }) => {
+  test("EPIC-P119 T119.1: Chat, Änderungen, Git, Suche und Befehle stehen immer bereit — am Handy hinter einem Knopf, mit Zeichen und Wort", async ({ app, hub }) => {
     await idleSession(app, hub, "Nur lesen");
-    const bar = app.locator(".subtabs-wrap").first();
-    const knoepfe = bar.getByRole("button");
+    const bar = await viewBar(app);
+    const knoepfe = bar.locator(".head-views-list").getByRole("button");
     // Fünf Ansichten und „Mehr“ — ohne Diff, ohne Workspace, ohne PC-offene Session.
     await expect(knoepfe).toHaveCount(6);
     for (const name of [/^Chat$/, /^Änderungen$/, /^Git$/, /^Suche$/, /^Befehle$/]) await expect(bar.getByRole("button", { name })).toBeVisible();
@@ -77,12 +78,13 @@ test.describe("Kleinkram-Regeln (EPIC-P43 T43.5)", () => {
       await sessionTab(app, name);
       await expect(app.locator(flaeche).first()).toBeVisible();
     }
-    // Am Handy Icons in einer Reihe: jedes sichtbar, das Wort auf 1 px gefaltet (Name bleibt), Tippfläche ≥ 44 × 44 px.
+    // Am Handy eine Liste: jeder Eintrag mit Zeichen und Wort, Tippfläche ≥ 44 × 44 px.
+    await viewBar(app);
     const geist = await knoepfe.evaluateAll((els) =>
       els.map((el) => {
         const r = el.getBoundingClientRect();
         const wort = el.querySelector(".lb");
-        const icon = el.querySelector(".tab-icon");
+        const icon = el.querySelector(".head-icon");
         return {
           top: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width),
           wortBreite: wort ? Math.round(wort.getBoundingClientRect().width) : null,
@@ -90,10 +92,9 @@ test.describe("Kleinkram-Regeln (EPIC-P43 T43.5)", () => {
         };
       }),
     );
-    expect(geist.map((k) => k.top)).toEqual(geist.map(() => geist[0]!.top));
     for (const k of geist) {
       expect(k.icon, `Icon ${JSON.stringify(k)}`).not.toBe("none");
-      expect(k.wortBreite, `Wort ${JSON.stringify(k)}`).toBeLessThanOrEqual(1);
+      expect(k.wortBreite, `Wort ${JSON.stringify(k)}`).toBeGreaterThan(10);
       expect(k.h, `Höhe ${JSON.stringify(k)}`).toBeGreaterThanOrEqual(44);
       expect(k.w, `Breite ${JSON.stringify(k)}`).toBeGreaterThanOrEqual(44);
     }

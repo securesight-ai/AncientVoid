@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, sessionTab } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 import type { TestHub } from "../support/hub.ts";
 
@@ -10,7 +10,7 @@ import type { TestHub } from "../support/hub.ts";
 test.describe("Dateipfade im Chat", () => {
   async function chatOeffnen(app: Page, hub: TestHub, id: string): Promise<void> {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
   }
 
   test("ein Klick auf die Antwort klappt keinen ungerenderten Abdruck auf", async ({ app, hub }) => {
@@ -40,7 +40,7 @@ test.describe("Dateipfade im Chat", () => {
     for (const link of [nackt, inBackticks]) {
       await link.click();
       await expect(app.getByTestId("file-viewer").getByTestId("md-view")).toContainText("Bericht");
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
     }
   });
 });

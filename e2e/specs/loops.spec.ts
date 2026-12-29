@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, openHead, closeHead, headAction } from "../support/fixtures.ts";
 
 /**
  * EPIC-P19 T19.6: die Loop-Auswahl im Start-Formular. Echte Loops (aSPARK-Factory, securesight-factory) ohne
@@ -83,8 +83,9 @@ test.describe("Loop / Dark Factory im Start-Formular", () => {
 
   test("Kopf-Abzeichen und Panel zeigen Betriebsart, Fortschritt und Gate; Pause und Betriebsart gehen an den Loop (T19.6)", async ({ app }) => {
     await startLoop(app);
-    await expect(app.locator(".session-top-meta .loop-badge")).toHaveText("Loop · fake-loop · ruhig");
-    await app.locator(".session-top-title").click();
+    await expect((await openHead(app)).locator(".loop-badge")).toHaveText("Loop · fake-loop · ruhig");
+    await closeHead(app);
+    await headAction(app, /^Sitzungsdetails/);
     const details = app.getByRole("dialog", { name: "Sitzungsdetails" });
     await expect(details).toContainText("fake-loop");
     await expect(details.locator(".kv-row").filter({ hasText: "Betriebsart" }).locator("dd")).toHaveText("ruhig");
@@ -97,7 +98,8 @@ test.describe("Loop / Dark Factory im Start-Formular", () => {
 
     await app.getByRole("button", { name: "Pausieren" }).click();
     await expect(app.getByRole("button", { name: "Weiter" })).toBeVisible();
-    await expect(app.locator(".session-top-meta .loop-badge")).toHaveText("Loop · fake-loop · ruhig · pausiert");
+    await expect((await openHead(app)).locator(".loop-badge")).toHaveText("Loop · fake-loop · ruhig · pausiert");
+    await closeHead(app);
     await app.getByRole("button", { name: "Weiter" }).click();
     await expect(app.getByRole("button", { name: "Pausieren" })).toBeVisible();
 
@@ -105,16 +107,19 @@ test.describe("Loop / Dark Factory im Start-Formular", () => {
     // (Rückfrage im Base-Modal statt Browser-Dialog).
     await app.getByLabel("Betriebsart des Loops").selectOption("scharf");
     await app.getByTestId("modal").getByRole("button", { name: "Abbrechen" }).click();
-    await expect(app.locator(".session-top-meta .loop-badge")).toHaveText("Loop · fake-loop · ruhig");
+    await expect((await openHead(app)).locator(".loop-badge")).toHaveText("Loop · fake-loop · ruhig");
+    await closeHead(app);
     await app.getByLabel("Betriebsart des Loops").selectOption("scharf");
     await app.getByTestId("modal").getByRole("button", { name: "OK" }).click();
-    await expect(app.locator(".session-top-meta .loop-badge")).toHaveText("Loop · fake-loop · scharf");
+    await expect((await openHead(app)).locator(".loop-badge")).toHaveText("Loop · fake-loop · scharf");
+    await closeHead(app);
   });
 
   test("ein gestörter Loop fällt sofort auf: Abzeichen und Warnung mit Grund (T19.6)", async ({ app }) => {
     await startLoop(app, "FEHLER");
     await expect(app.locator(".loop-alert.bad")).toContainText("Loop gestört: offline");
-    await expect(app.locator(".session-top-meta .loop-badge")).toHaveText("Loop · fake-loop · ruhig · gestört");
+    await expect((await openHead(app)).locator(".loop-badge")).toHaveText("Loop · fake-loop · ruhig · gestört");
+    await closeHead(app);
   });
 
   test("Neues Repo anbinden: Felder und Token, abgelehntes Token bleibt im Formular, dann startet die Session auf der neuen Linie", async ({ app, hub }) => {

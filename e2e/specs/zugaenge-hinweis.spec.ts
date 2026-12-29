@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { appendFile, chmod, mkdir, writeFile } from "node:fs/promises";
 import { Broker } from "../../apps/broker/src/broker.ts";
 import { services } from "../../apps/broker/src/services.ts";
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, sessionTab } from "../support/fixtures.ts";
 
 /**
  * EPIC-P97 T97.2/T97.3: Eine Nachricht mit Passwort wird angehalten; der Entwurf bleibt. „Trotzdem
@@ -17,7 +17,7 @@ test.describe("Zugänge im Chat (EPIC-P97)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat", exact: true }).click();
+    await sessionTab(app, "Chat");
     const draft = ["-----BEGIN ", "PRIVATE KEY-----\nQUJD\n-----END ", "PRIVATE KEY-----"].join("");
     const field = app.locator(".composer-input");
     await field.fill(draft);
@@ -40,7 +40,7 @@ test.describe("Zugänge im Chat (EPIC-P97)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const feld = app.locator(".composer-input");
     await feld.fill(`Sudo pw ist ${value}`);
     await app.getByRole("button", { name: "Senden" }).click();

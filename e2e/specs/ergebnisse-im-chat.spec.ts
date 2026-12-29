@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, sessionTab } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 import type { TestHub } from "../support/hub.ts";
 
@@ -11,7 +11,7 @@ import type { TestHub } from "../support/hub.ts";
 test.describe("Ergebnisse im Chat (EPIC-P92)", () => {
   async function chatOeffnen(app: Page, hub: TestHub, id: string): Promise<void> {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
   }
 
   test("Karte unter der Antwort: Miniatur, gesichert, Öffnen zeigt den Bericht mit relativem Bild, Download trägt den Namen", async ({ app, hub }) => {
@@ -41,7 +41,7 @@ test.describe("Ergebnisse im Chat (EPIC-P92)", () => {
 
     // Herunterladen: Originalbytes unter Originalnamen.
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     const zeile2 = app.getByTestId("artifacts-row");
     await zeile2.locator('[data-testid="artifact-card"][data-path="output/chart.png"]').scrollIntoViewIfNeeded();
     const [download] = await Promise.all([app.waitForEvent("download"), zeile2.locator('[data-testid="artifact-card"][data-path="output/chart.png"]').getByRole("button", { name: "Herunterladen" }).click()]);

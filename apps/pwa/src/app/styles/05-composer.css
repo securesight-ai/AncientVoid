@@ -4,20 +4,46 @@
   gap: 6px;
 }
 
+/* Eine Fläche für Text und Werkzeuge: das Feld selbst hat keinen Rahmen, die Karte trägt ihn. */
+.composer-card {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--fg) 14%, var(--bg-elev));
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--fg) 3%, var(--bg-elev));
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  container: eingabe / inline-size;
+}
+
+.composer-card:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--bg-elev));
+  background: var(--bg-elev);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
 .composer-input {
-  background: var(--bg);
-  border: 1px solid var(--fg-dim);
+  background: none;
+  border: 0;
+  outline: 0;
   color: var(--fg);
-  border-radius: var(--radius);
-  padding: 10px;
+  padding: 11px 48px 6px 14px;
   font: inherit;
+  line-height: 1.5;
   resize: vertical;
+  scrollbar-width: thin;
   min-height: 44px;
   /* QoL 2026-10-29: Auto-Wachstum mit Deckel — danach scrollt das Feld. */
   max-height: min(26rem, 60vh);
   width: 100%;
   max-width: 100%;
   min-width: 0;
+}
+
+.composer-input::placeholder {
+  color: var(--fg-faint);
 }
 
 /* Nutzerwunsch 2026-10-29 (Handy): große Schreibfläche. Bewusst NICHT als
@@ -38,28 +64,129 @@
 .composer-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-
-.composer-actions .btn {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 9px 6px;
-  font-size: var(--text-md);
-}
-
-/* Voice und Verbessern als Icon-Knöpfe: spart Breite auf kleinen Displays, Touch-Ziel bleibt ≥ 40 px. */
-.composer-actions .btn.icon-btn {
-  flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 40px;
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 8px 10px;
+  gap: 2px;
 }
 
-.composer-actions .btn.icon-btn.recording {
+.composer-glyph {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Werkzeuge der Eingabe: ruhige Zeichen, die Fläche kommt mit dem Zeiger. */
+.composer-actions .ui-button:not(.composer-send) {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--fg-dim);
+  transition: background 0.2s, color 0.2s;
+}
+
+.composer-actions .ui-button:not(.composer-send):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg);
+}
+
+/* Vergrößern gehört zum Feld, nicht zu den Werkzeugen: es sitzt in seiner Ecke. */
+.composer-actions .ui-button.composer-expand {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+}
+
+.composer-expand .composer-glyph {
+  width: 17px;
+  height: 17px;
+}
+
+/* Rechts: wann es ankommt und der Knopf dafür. */
+.composer-send-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.composer-actions .composer-send {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  transition: transform 0.2s var(--ease-out), background 0.25s, opacity 0.2s;
+}
+
+.composer-send .composer-glyph {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.1;
+  animation: composer-send-in 0.28s var(--ease-out);
+}
+
+.composer-actions .composer-send:disabled:not(.busy) {
+  background: color-mix(in srgb, var(--fg) 9%, var(--bg-elev));
+  color: var(--fg-faint);
+  opacity: 1;
+}
+
+.composer-actions .composer-send:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, var(--fg));
+  transform: translateY(-1px);
+}
+
+.composer-send.busy .composer-glyph {
+  animation: enhance-rotate 0.9s linear infinite;
+}
+
+/* Handy: alles in einer Reihe; ganz schmal weicht das Wort im Schalter, dann ist wieder Platz. */
+@container eingabe (max-width: 400px) {
+  .composer-actions {
+    gap: 0;
+  }
+  .composer-actions .ui-button:not(.composer-send, .composer-expand) {
+    width: 38px;
+    min-width: 38px;
+  }
+  .composer-send-group {
+    gap: 4px;
+  }
+}
+
+@container eingabe (max-width: 350px) {
+  .composer-actions .ui-button:not(.composer-send, .composer-expand) {
+    width: 44px;
+    min-width: 44px;
+  }
+}
+
+@keyframes composer-send-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.8);
+  }
+}
+
+.composer-actions .ui-button.recording {
   color: var(--err);
   border-color: currentColor;
 }
@@ -109,7 +236,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enhance-spinner::before {
+  .enhance-spinner::before,
+  .composer-send .composer-glyph,
+  .delivery-choice b {
     animation: none;
   }
 }
@@ -120,10 +249,6 @@
   align-self: center;
   color: var(--fg-dim);
   font-size: var(--text-sm);
-}
-
-.composer-actions .btn:disabled {
-  opacity: 0.5;
 }
 
 .composer-notice {
@@ -468,10 +593,6 @@
   min-width: 0;
 }
 
-.composer-actions .btn.attach-btn {
-  flex: 0 0 44px;
-}
-
 /* T8.4: drafts — a conflict to decide. */
 
 .draft-conflict {
@@ -502,12 +623,12 @@
 /* EPIC-P43 T43.4: einzeilig, solange niemand schreibt; Fokus oder Text klappt die Eingabe auf.
  * „Verbessern“ braucht Text und erscheint erst dann. */
 .composer.compact .composer-input {
-  height: var(--target);
-  min-height: var(--target);
+  height: 44px;
+  min-height: 44px;
   padding-block: 0;
-  line-height: var(--target);
-  resize: none;
+  line-height: 44px;
   overflow: hidden;
+  resize: none;
 }
 
 .composer.compact .composer-more {

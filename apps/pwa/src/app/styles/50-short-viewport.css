@@ -6,8 +6,7 @@
 @media (max-height: 520px) {
   /* BUG-0053: im Querformat nur Modus/Modell, Eingabe, Senden, Tabs.
    * Fortschritt und Kontingent stehen weiter im Bericht. */
-  .dock-stack .dock-filter-bar,
-  .run-strip {
+  .dock-stack .dock-filter-bar {
     display: none;
   }
   .dock-stack .composer-input {
@@ -30,23 +29,20 @@
     padding-top: 6px;
     padding-bottom: 8px;
   }
-  /* Unter 520 px Höhe ist der Dock der größte Block (gemessen 229 von 412 px,
-   * der Chat bekam 48 px). Deshalb: Tabs flacher, Sprung-Chip kleiner, und
-   * Eingabe + Symbolknöpfe in einer Reihe statt untereinander. */
-  .subtabs-wrap button {
-    min-height: 34px;
-    padding: 6px 4px;
-  }
+
   .chip.new-jump {
     min-height: 24px;
     padding: 2px 8px;
   }
-  .composer.compact {
+  .composer.compact .composer-card {
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+    align-items: center;
   }
   .composer.compact .composer-actions {
     flex-wrap: nowrap;
+  }
+  .composer.compact .composer-actions .ui-button.composer-expand {
+    position: static;
   }
   /* Die Warteschlange zeigt Titel + genau eine Zeile (gemessen 18 + 40 px); mehr
    * wäre verschwendet, weniger schneidet den Eintrag mittendurch ab. */
@@ -72,9 +68,7 @@
   .chip.new-jump {
     display: none;
   }
-  .subtabs-wrap button {
-    min-height: 30px;
-  }
+
   .dock-stack .composer-input {
     min-height: 30px;
   }

@@ -1,14 +1,23 @@
 # Stand
 
-## Handy: Session-Kopf und Ergebnisse einklappbar (29.12.2026, sim/P0062)
+## EPIC-P128 abgenommen (29.12.2026)
 
-Ein Griff in der Titelzeile klappt am Handy und Tablet (unter 1024 px) Chips, Reiter, Infoblock,
-Nebenläufe und letzten Auftrag zusammen; das Gerät merkt sich die Wahl. Ergebnis-Karten sind am Handy
-schmale Zeilen und klappen als „Ergebnisse · n“. Das Benachrichtigungs-Panel ist mindestens 360 px breit
-(Tablet vorher 202 px), bleibt im Fenster und rollt nie waagrecht. Belege: kopf-einklappen.spec.ts,
-benachrichtigung-breite.spec.ts. Mitbehoben: zwei
-Ratschenverstöße von main (BUG-0513). Offen: funktionsinventar.spec.ts S02/S23/S25 (Kachel am Desktop)
-ist auf main rot, Ursache nicht untersucht.
+EPIC-P128 (Arbeitsplatz für parallele Sessions) ist abgenommen. Alle sechs Pakete sind gebaut und
+implementiert (T128.1–T128.25). Die Menschen-Abnahmen T000.82–T000.86 in EPIC-000 sind markiert.
+Bericht zu offenen Punkten in P118 und P122: `docs/bericht-p118-p122-offene-punkte.md`.
+
+## Benachrichtigungen und Wächter (29.12.2026, sim/P0062, sim/P0064, BUG-0513)
+
+- Das Benachrichtigungs-Panel ist 360 bis 420 px breit und rollt nie waagrecht (P0062, #2026). Den
+  Einklapp-Griff für den Session-Kopf aus P0062 hat main inzwischen durch einen einzeiligen Kopf ersetzt
+  (P0063, ADR-0185).
+- Toasts verdecken das offene Panel nicht mehr. Beim Öffnen verschwinden sie, und bei offenem Panel
+  entstehen keine neuen (P0064, `toasts-unter-panel.spec.ts`).
+- BUG-0513 behoben: `css-tokens` und `ui-primitives` laufen per `import.meta.glob` bei jeder PWA-Änderung
+  im PR mit, ohne Änderung an `ci.yml`.
+- `funktionsinventar.spec.ts` ist wieder grün (11/11). Der Test kannte zwei gewollte Änderungen von main
+  nicht: Am PC fährt die Chatsteuerung auf einen Griff ein (Hover nötig), und der Provider-Status steht unter „System“.
+- Als Nächstes: Sichtprüfung am Gerät nach dem Rollout.
 
 ## Live-Stand (29.12.2026, 11:02)
 

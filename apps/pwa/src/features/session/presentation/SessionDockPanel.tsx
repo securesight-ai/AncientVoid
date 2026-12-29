@@ -14,7 +14,7 @@ import { QuickConfirm } from "./QuickConfirm.tsx";
 
 import { SessionApprovals } from "./SessionApprovals.tsx";
 
-import { Button, Chip } from "../../../shared/ui/index.ts";
+import { Button } from "../../../shared/ui/index.ts";
 
 
 
@@ -22,7 +22,8 @@ import { Button, Chip } from "../../../shared/ui/index.ts";
 
 import { ChatLevelSwitch } from "./ChatLevelSwitch.tsx";
 
-import { BoltGlyph, WaitGlyph } from "./DeliveryGlyphs.tsx";
+import { DeliveryGlyph, DeliverySwitch } from "./DeliveryGlyphs.tsx";
+import { HeadIcon } from "./HeadIcon.tsx";
 
 import { useViewModel } from "./use-view-model.ts";
 
@@ -61,6 +62,11 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
   // EPIC-P119 T119.2: steht der Composer, teilt sich die Steuerung eine Zeile mit dem Verlaufsknopf
   // (links die Wahlen, rechts „Verlauf“) — statt einer eigenen Zeile darunter. Ohne Composer bleibt sie, wo sie war.
   const composerDa = showReply;
+  const sendLabel = replyBusy
+    ? t("common.loading_dots")
+    : running
+      ? delivery === "now" ? tSession("session.steer_now") : tSession("session.queue_up")
+      : status === "stopped" || status === "parked" ? tSession("session.next") : t("session.send");
 
   return !tile?.only ? (
     <div class="dock-stack" data-retract={showReply && !controlsFolded && !providerFailure && !agentQuestion && !reply && !replyAttachments.length ? "" : undefined} ref={dockRef}>
@@ -86,7 +92,8 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           aria-expanded={!controlsFolded}
           onClick={toggleControls}
         >
-          {controlsFolded ? `▴ ${tSession("session.show_controls")}` : "▾"}
+          <HeadIcon name="chevron" />
+          {controlsFolded && tSession("session.show_controls")}
         </button>
       </div>
       {controlsFolded && observerOnly && status !== "stopped" && (
@@ -180,47 +187,20 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
               historyLead={configure}
               extraActions={
                 <>
-                  {running ? (
-                    <div class="composer-delivery">
-                      <Button
-                        aria-busy={replyBusy}
-                        data-testid={delivery === "now" ? "send-now" : "send-queue"}
-                        onClick={() => void sendReply(false, delivery === "queue")}
-                        disabled={replyBusy || !online || (!reply.trim() && replyAttachments.length === 0)}
-                        variant="primary"
-                        class={replyBusy ? "busy" : undefined}
-                      >
-                        {replyBusy ? t("common.loading_dots") : delivery === "now" ? tSession("session.steer_now") : tSession("session.queue_up")}
-                      </Button>
-                      {midTurnInput && (
-                        <Chip
-                          class="delivery-choice"
-                          data-testid="delivery-toggle"
-                          active={delivery === "now"}
-                          aria-label={delivery === "now" ? tSession("session.delivery_steer_now") : tSession("session.delivery_wait")}
-                          title={delivery === "now" ? tSession("session.steer_now_hint") : tSession("session.wait_hint")}
-                          onClick={() => chooseDelivery(delivery === "now" ? "queue" : "now")}
-                        >
-                          {delivery === "now" ? <BoltGlyph /> : <WaitGlyph />}
-                          {delivery === "now" ? "lenken" : tSession("session.at_turn_end")}
-                        </Chip>
-                      )}
-                    </div>
-                  ) : (
-                    <Button
-                      aria-busy={replyBusy}
-                      onClick={() => void sendReply()}
-                      disabled={replyBusy || !online || (!reply.trim() && replyAttachments.length === 0)}
-                      variant="primary"
-                      class={replyBusy ? "busy" : undefined}
-                    >
-                      {replyBusy
-                        ? t("common.loading_dots")
-                        : status === "stopped" || status === "parked"
-                          ? tSession("session.next")
-                          : t("session.send")}
-                    </Button>
-                  )}
+                  {running && midTurnInput && <DeliverySwitch now={delivery === "now"} onToggle={() => chooseDelivery(delivery === "now" ? "queue" : "now")} />}
+                  <Button
+                    icon
+                    variant="primary"
+                    class={`composer-send${replyBusy ? " busy" : ""}`}
+                    aria-busy={replyBusy}
+                    {...(running ? { "data-testid": delivery === "now" ? "send-now" : "send-queue" } : {})}
+                    title={sendLabel}
+                    onClick={() => void sendReply(false, running ? delivery === "queue" : undefined)}
+                    disabled={replyBusy || !online || (!reply.trim() && replyAttachments.length === 0)}
+                  >
+                    <DeliveryGlyph name="senden" />
+                    <span class="sr-only">{sendLabel}</span>
+                  </Button>
                 </>
               }
             />

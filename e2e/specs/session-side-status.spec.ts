@@ -1,11 +1,11 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, openHead, headAction } from "../support/fixtures.ts";
 
 /**
  * EPIC-P100 T100.5 (AC-P100-1, AC-P100-4, AC-P100-7): ein registrierter Hintergrundjob zeigt „Background Task“
- * neben dem Hauptstatus; ab zwei Stories ist die Sektion „Nebenläufe“ zugeklappt und listet beim Aufklappen die Labels.
+ * an Karte und Fenster; in der Session steht er unter „Nebenbei“ im aufgeklappten Kopf.
  */
 test.describe("Session-Nebenstatus", () => {
-  test("zwei Hintergrundjobs: eine Marke, Sektion zugeklappt, aufgeklappt mit Labels", async ({ app, hub }) => {
+  test("zwei Hintergrundjobs stehen mit Namen im aufgeklappten Kopf", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Nebenstatus zeigen" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
     for (const [jobId, label] of [["build", "Build läuft"], ["watch", "Datei-Beobachter"]] as const) {
@@ -18,26 +18,18 @@ test.describe("Session-Nebenstatus", () => {
     }, "Nebenstatus background im Hub");
 
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    const marks = app.locator(".session-top-titlerow [data-side]");
-    await expect(marks).toHaveCount(1);
-    await expect(marks.first()).toContainText("Background Task");
-    await expect(marks.first()).toContainText("×2");
-
-    const section = app.getByTestId("side-stories");
-    await expect(section).toBeVisible();
-    await expect(section.locator("ul")).toBeHidden();
-    await section.locator("summary").click();
-    await expect(section.locator("li")).toHaveCount(2);
-    await expect(section).toContainText("Build läuft");
-    await expect(section).toContainText("Datei-Beobachter");
+    // ADR-0185: im Kopf stehen die Nebenläufe unter „Nebenbei“, erst aufgeklappt.
+    const beside = (await openHead(app)).locator(".head-facts div").filter({ has: app.getByText("Nebenbei", { exact: true }) });
+    await expect(beside.locator("li")).toHaveCount(2);
+    await expect(beside).toContainText("Build läuft");
+    await expect(beside).toContainText("Datei-Beobachter");
   });
 
-  test("ohne Nebenlauf erscheint weder Marke noch Sektion", async ({ app, hub }) => {
+  test("ohne Nebenlauf steht dort nichts davon", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Ruhig" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.getByTestId("side-stories")).toHaveCount(0);
-    await expect(app.getByTestId("side-marks")).toHaveCount(0);
+    await expect(await openHead(app)).not.toContainText("Nebenbei");
   });
 
   /**
@@ -87,8 +79,7 @@ test.describe("Session-Nebenstatus", () => {
 
     // Handy-Karte: die Session liegt als Fenster ab; der Wechsler zeigt ihre Karte mit Zustand, Marke und Namen.
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.locator(".session-menu summary").click();
-    await app.getByRole("button", { name: /Als Fenster ablegen/ }).click();
+    await headAction(app, /Als Fenster ablegen/);
     await app.goto(`${hub.origin}/#/`);
     await app.getByRole("button", { name: /Offene Fenster \(1\)/ }).click();
     const windowCard = app.getByRole("dialog", { name: "Fenster" }).locator(".pw-card").filter({ hasText: "Läufe überall sichtbar" }).locator(".pw-card-side");

@@ -57,7 +57,7 @@ test("Code-Suchergebnisse öffnen zusätzliche Karten; Hintergrundkarten überne
   await app.goto(`${hub.origin}/#/sessions/${id}`);
   await enableAutoTiling(app);
   const first = app.locator('.tile[data-tile="1"]');
-  await first.getByRole("button", { name: "Befehle", exact: true }).click();
+  await sessionTab(first, "Befehle");
   const search = app.locator('.tile[data-tile="2"]');
   await search.getByLabel("Code durchsuchen").fill("parseToken");
   await search.getByRole("button", { name: "Suchen", exact: true }).click();
@@ -67,7 +67,7 @@ test("Code-Suchergebnisse öffnen zusätzliche Karten; Hintergrundkarten überne
   await expect(file.locator(".code-lines li.hit code")).toContainText("export function parseToken");
   await expect(search.getByLabel("Code durchsuchen")).toHaveValue("parseToken");
   await expect(search.locator(".code-hit").first()).toBeVisible();
-  await first.locator(".session-top-title").click();
+  await first.locator(".head-name b").click();
   await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
   await app.reload();
   await expect(file.locator(".code-lines li.hit code")).toContainText("export function parseToken");
