@@ -114,7 +114,7 @@ Verhalten stimmt (`AGENTS.md`: „Fertig heißt verifiziert“).
    fehlend, die im eigenen Stand da sind): Ein frischer Worktree hat kein
    `node_modules` und leiht die Workspace-Pakete des Haupt-Checkouts, der
    hinterherhinken kann. `npm ci` im Worktree, dann das Gate wiederholen —
-   nie `--no-verify` (`CONTRIBUTING.md`, `sim/P0063`).
+   nie `--no-verify` (`CONTRIBUTING.md`, `sim/P0065`).
 
 ## Grenzen
 
