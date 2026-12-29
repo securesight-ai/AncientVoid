@@ -5,7 +5,7 @@ import { grund, waehlePfad } from "./mode.ts";
 import type { ContinuousSttHandle, SttRecorder } from "./ports.ts";
 
 /** Warum es keinen Text gab — für Oberflächen, die eigene Sätze dafür haben. */
-export type ListenIssueCode = "denied" | "unsupported" | "unavailable" | "failed";
+type ListenIssueCode = "denied" | "unsupported" | "unavailable" | "failed";
 
 export interface ListenCallbacks {
   onPartial(text: string): void;

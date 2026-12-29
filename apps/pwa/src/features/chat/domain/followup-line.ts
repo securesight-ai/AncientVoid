@@ -6,7 +6,7 @@
  * Was nicht den Regeln passt, bleibt Teil der Antwort — nichts wird erfunden, nichts
  * weggeschnitten, was wie Inhalt aussieht. Rein, kein Dom, gut prüfbar.
  */
-export const MAX_SUGGESTIONS = 3;
+const MAX_SUGGESTIONS = 3;
 const MAX_SUGGESTION_CHARS = 110;
 
 /** Die Anfänge, die das Modell dafür kennt (Deutsch und Englisch — die Antwortsprache folgt dem Menschen). */
