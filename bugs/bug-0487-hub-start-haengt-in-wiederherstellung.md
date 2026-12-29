@@ -192,3 +192,13 @@ Wiederherstellung sind. **Widerlegt.**
   laufenden tmux-Workern auf einem Test-Hub nachstellen. Erwartung vor dem Test: Genau ein Schritt wartet auf einen
   der offenen Worker.
 
+## Zweite Ursache gefunden und behoben (29.12.2026, `sim/P0053`)
+
+`pipeWriter` öffnete das stdin-FIFO eines übernommenen Workers nur zum Schreiben. Ohne Leser (Worker tot, Pane
+steht wegen `remain-on-exit`) kehrt das Öffnen nie zurück und belegt einen der vier libuv-Threads. Ab vier solchen
+Workern steht jeder Dateizugriff: Wiederherstellung und Start enden nicht, bei fast keiner Rechenzeit. Fix:
+`O_RDWR`. Regressionstest in `packages/workers/test/tmux-ende.test.ts` (ohne Fix rot).
+
+Offen bis zum Live-Beleg: ein Rollout mit dem Fix. Hängt der Start erneut, zeigt
+`cat /proc/<hub-pid>/task/*/wchan` mit `wait_for_partner`, ob ein FIFO die Ursache ist.
+

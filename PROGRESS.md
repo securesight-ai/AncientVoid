@@ -1,5 +1,11 @@
 # Stand
 
+## Hub-Start-Hänger (BUG-0487, 29.12.2026, `sim/P0053`)
+
+Ursache im Test nachgestellt: verwaiste Worker-FIFOs blockierten Nodes Threadpool. Behoben mit `O_RDWR`, noch nicht
+live. Als Nächstes: mit dem nächsten Rollout prüfen; bei erneutem Hänger zuerst die `wchan` der Hub-Threads lesen.
+Netz-Tab: Alarme und Fehler öffnen „Neue Session“ mit Analyse-Auftrag (`sim/P0043`, PR #1995), noch nicht live.
+
 ## Session und Paketprüfung (29.12.2026, sim/P0056)
 
 Die Glocke bündelt gleiche Fehler und Warnungen je Host und Sitzung und zeigt den Lesestand vor dem Öffnen.
