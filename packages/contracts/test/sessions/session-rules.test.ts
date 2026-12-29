@@ -38,6 +38,15 @@ describe("Sitzungsregeln (EPIC-P114, ADR-0153)", () => {
     expect(sessionRulesText({ ...state(false, null), plan: true, chat: true }, null)).not.toContain(PLAN_RULE);
   });
 
+  it("nennt die Lernorte des Projekts; eine Fortschrittsdatei ist der Stand (ADR-0187)", () => {
+    const learning = { global: "/h/global.md", project: "/h/p.md", globalExists: true, projectExists: true, places: { progress: "/h/p/PROGRESS.md", sim: "sim", adr: "/h/p/docs/adr" } };
+    const text = sessionRulesText({ ...state(false, null), learning }, null);
+    expect(text).toContain("Lernorte dieses Projekts: Stand `/h/p/PROGRESS.md`, Versuche `sim`, Entscheidungen `/h/p/docs/adr`.");
+    expect(text).toContain("nie zusätzlich im Repo");
+    expect(sessionRulesText({ ...state(false, "STAND.md"), learning }, null)).toContain("Stand `STAND.md`");
+    expect(sessionRulesText({ ...state(false, null), learning: { global: learning.global, project: learning.project, globalExists: true, projectExists: true } }, null)).not.toContain("Lernorte");
+  });
+
   it("bleibt mit längstem Pfad unter 2 KB", () => {
     expect(Buffer.byteLength(sessionRulesText(state(true, "x".repeat(200)), null))).toBeLessThan(2048);
   });

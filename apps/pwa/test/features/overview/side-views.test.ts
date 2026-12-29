@@ -11,7 +11,7 @@ import { HostsView } from "../../../src/features/overview/presentation/HostsView
 /** EPIC-P123 T123.7 (AC-P123-13): Projekt- und Host-Karte tragen die Marke ihrer Sessions mit „arbeitet“, Zahl, Name und Laufzeit. */
 
 // Die Ansichten nutzen den Frame nur im Klick und für Skill-Vorschläge; für das Zeichnen genügt eine leere Bindung.
-const frame = { openFilesRoot: () => undefined, renderSkillSuggestions: () => null } as unknown as OverviewFrame;
+const frame = { openFilesRoot: () => undefined, renderSkillSuggestions: () => null, renderProjectMemory: () => null } as unknown as OverviewFrame;
 
 const session = (id: string, extra: Partial<OverviewSession> = {}): OverviewSession => ({
   id,
