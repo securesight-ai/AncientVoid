@@ -1,6 +1,6 @@
 # EPIC-P132 — Projektgedächtnis: Lernorte außerhalb des Arbeitsbaums, eine Seite, eine Zeile
 
-**Status:** in Umsetzung (Go des Entwicklers 29.12.2026) · **Phase:** P132 · **Dauer:** ca. 4 Agenten-Tage (geschätzt, ohne Messgrundlage) · **Abhängigkeit:** P130 abgeschlossen; fachlich baut es auf ADR-0153, ADR-0176 und ADR-0180 auf. Messlatte: K7 (kein neuer Hub-Zustand ohne Recovery-Pfad), K10 (Seite zeigt offline den letzten Stand mit Zeitstempel).
+**Status:** in Umsetzung (Go des Entwicklers 29.12.2026) · **Phase:** P132 · **Dauer:** ca. 4 Agenten-Tage (geschätzt, ohne Messgrundlage) · **Abhängigkeit:** P130 abgeschlossen; fachlich baut es auf ADR-0153, ADR-0176 und ADR-0180 auf. Messlatte: K7 (kein neuer Hub-Zustand ohne Recovery-Pfad), K10 (die Seite nennt, wann sie gelesen hat; ohne Hub gibt es keine Zeile und keinen Rest).
 
 ## 1. Ziel
 
@@ -13,8 +13,11 @@ Projekt gelernt hat: eine Seite mit vier Abschnitten und eine Zeile auf der Proj
 - **M1 Lernorte:** Fehlt einem Projekt ein Ort im Repo, legt der Hub ihn im verwalteten Bereich an und nennt dem Agenten die Pfade.
 - **M2 Leser:** Der Hub liest Stand, Versuche, Entscheidungen und Anleitungen beim Aufruf und liefert Zahlen, Alter und Lücken.
 - **M3 Seite „Projektgedächtnis“:** vier Abschnitte untereinander: Wo stehen wir · Was wurde geprüft · Was ist entschieden ·
-  Wie machen wir es wieder; dazu Lücken.
-- **M4 Zeile auf der Projektkarte:** Anzahl Entscheidungen, Anzahl geprüfter Ergebnisse, Alter der Statusseite; nur bei Neuem.
+  Wie machen wir es wieder; dazu Lücken. Sie öffnet als Blatt aus der Zeile, ohne eigene Adresse: Eine Seiten-Kennung steckt
+  in rund 18 Dateien, und der einzige Einstieg ist die Zeile. Folge: Ohne Neues ist die Seite bis zur nächsten Akte nicht
+  erreichbar (offen benannt, Entscheidung beim Menschen).
+- **M4 Zeile auf der Projektkarte:** Anzahl Entscheidungen, Anzahl geprüfter Ergebnisse, Alter der Statusseite; nur bei Neuem
+  und nur auf Karten mit Sitzungen (wie die Skill-Vorschläge; sonst liest die Übersicht jedes Projekt, ~80 ms je Projekt).
 
 ### Out (Nutzerentscheid 29.12.2026, Prüfung `anti-over-engineering`: kein belegter Fall)
 - **Frage beim ersten Start:** Die Anzeige schreibt nichts, braucht also keine Zustimmung. Für das Schreiben ins Repo gibt es
@@ -87,8 +90,9 @@ jeden Rechner, und eigene Änderungen bleiben unangetastet.
 - `packages/contracts/src/sessions/session-rules.ts` — `LearningLoopState` bekommt die Orte; `sessionRulesText` nennt sie;
   `SESSION_RULES_VERSION` steigt, damit laufende Sessions den neuen Text bekommen.
 - `packages/contracts` — Vertrag `ProjectMemoryView` und Pfad der Route; Hub-Route nur lesend, nur für bekannte Projekte.
-- `apps/pwa/src/features/project-memory/` — Seite; `apps/pwa/src/features/overview/presentation/ProjectsView.tsx` — Zeile
-  nach dem Öffnen-Knopf der Karte (neben `renderSkillSuggestions`, kein Knopf im Knopf). Texte deutsch und englisch.
+- `apps/pwa/src/features/project-memory/` — Zeile und Seite (Blatt); `apps/pwa/src/features/overview/presentation/ProjectsView.tsx`
+  — Slot `renderProjectMemory` nach dem Öffnen-Knopf der Karte (wie `renderSkillSuggestions`, kein Knopf im Knopf). Texte
+  deutsch und englisch; Spec `e2e/specs/project-memory.spec.ts`.
 
 ## 4. Aufgaben
 

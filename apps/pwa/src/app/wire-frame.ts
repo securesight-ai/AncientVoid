@@ -22,6 +22,7 @@ import { createNewSessionHttpClient } from "../features/new-session/infrastructu
 import { wireNyxFeature } from "./wire-nyx.ts";
 import { useObsidianLink, wireAppsFeature } from "./wire-apps.ts";
 import { wireSkillSuggestions } from "./wire-skill-suggestions.ts";
+import { wireProjectMemory } from "./wire-project-memory.ts";
 import { createSessionFeature } from "../features/session/index.ts";
 import type {
   PushDevicePort,
@@ -321,6 +322,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     subscribeHubStatus: hub.subscribeHubStatus,
   }));
   const skillSuggestions = wireSkillSuggestions(use);
+  const projectMemory = wireProjectMemory(use);
   use(wireNotificationsFeature({ sound: opts.settingsSound, registerShortcut: opts.registerShortcut }));
   use(wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus }));
   use(wireNyxFeature({
@@ -356,6 +358,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     registerShortcut: opts.registerShortcut,
     hostApi: opts.hostApi,
     renderSkillSuggestions: skillSuggestions.render,
+    renderProjectMemory: projectMemory.render,
     openFilesRoot: files.requestOpenRoot,
     discovery,
     approvals,
