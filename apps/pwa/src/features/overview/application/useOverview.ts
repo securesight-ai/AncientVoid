@@ -26,8 +26,8 @@ export const OVERVIEW_VIEW_TITLE: Record<(typeof OVERVIEW_VIEWS)[number], string
   hosts: t("common.hosts"),
 };
 
-function section(display: OverviewDisplay, seen: OverviewShell["seen"], s: OverviewSession): Section {
-  return sectionOf(display, s, seen.isUnseen(seen.key(s.hostId ?? "", s.id), s.lastSeq));
+function section(display: OverviewDisplay, seen: OverviewShell["seen"], s: OverviewSession, chatProject: string | null): Section {
+  return sectionOf(display, s, seen.isUnseen(seen.key(s.hostId ?? "", s.id), s.lastSeq), chatProject);
 }
 
 function sessionKey(seen: OverviewShell["seen"], s: OverviewSession): string {
@@ -174,36 +174,38 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     [sessions, override, deleted],
   );
   const cardDialog = useCardDialog(withOverride, deleted, (s) => sessionKey(overviewFrame.shell.seen, s));
+  // Der Ordner der Chat-Flaeche: Unterhaltungen darin bekommen ihre eigene Gruppe.
+  const chatProject = overviewFrame.chatProject?.() ?? null;
   const visible = useMemo(() => {
     const base = sessionsForOverview(withOverride, showArchived)
       .filter((s) => (hostFilter ? (s.hostId ?? "local") === hostFilter : true))
       .filter((s) =>
         showArchived ||
         (statusFilter === "waiting"
-          ? section(overviewFrame.display, overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
+          ? section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject) === "braucht" /* i18n-ignore: Daten-Key */
           : statusFilter === "active"
-            ? section(overviewFrame.display, overviewFrame.shell.seen, s) === "aktiv" /* i18n-ignore: Daten-Key */ ||
-              section(overviewFrame.display, overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
+            ? section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject) === "aktiv" /* i18n-ignore: Daten-Key */ ||
+              section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject) === "braucht" /* i18n-ignore: Daten-Key */
             : true),
       );
     return filterWithHits(base, (x) => matchesSession(x, query.trim()), contentHits);
-  }, [withOverride, showArchived, query, statusFilter, hostFilter, contentHits, readRevision]);
+  }, [withOverride, showArchived, query, statusFilter, hostFilter, contentHits, readRevision, chatProject]);
   const sorted = useMemo(() => [...visible].sort(compareByActivity), [visible]);
   const selectedVisible = sorted.filter((s) => selected.has(sessionKey(overviewFrame.shell.seen, s)));
   const [decided, setDecided] = useState<Set<string>>(new Set());
   const open = useMemo(() => approvals.filter((a) => !decided.has(a.id)), [approvals, decided]);
   const sections = useMemo(() => {
-    const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], fertig: [], zuletzt: [] };
-    for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.display, overviewFrame.shell.seen, s)].push(s);
+    const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], chat: [], fertig: [], zuletzt: [] };
+    for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject)].push(s);
     out.braucht.sort(compareQueue((s) => (remoteHost(s.hostId) ? null : (pendingFor(open, s.id)?.timeoutAt ?? null))));
     return out;
-  }, [sorted, showArchived, open]);
+  }, [sorted, showArchived, open, chatProject]);
   const [quietChoice, setQuietChoiceState] = useState<boolean | null>(() => overviewFrame.prefs.quietChoice());
   const setQuietChoice = (open: boolean) => {
     overviewFrame.prefs.setQuietChoice(open);
     setQuietChoiceState(open);
   };
-  const counts = { braucht: sections.braucht.length, aktiv: sections.aktiv.length, pins: sections.pins.length, fertig: sections.fertig.length, zuletzt: sections.zuletzt.length };
+  const counts = SECTION_ORDER.reduce((alle, key) => ({ ...alle, [key]: sections[key].length }), {} as Record<Section, number>);
   const quietShown = quietOpen(quietChoice ?? (embedded ? true : null), counts, showArchived || query.trim() !== "" || hostFilter !== null || statusFilter === "recent");
   const [collapsed, setCollapsed] = useState(() => new Set(SECTION_ORDER.filter((key) => !overviewFrame.prefs.sectionOpen(key))));
   const foldedSection = (key: Section) => !showArchived && !query.trim() && (key === "zuletzt" ? !quietShown : collapsed.has(key));
