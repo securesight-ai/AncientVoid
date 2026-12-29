@@ -67,3 +67,16 @@ nur staunen. Token in `localStorage` wirkt erst nach Reload — erst setzen, dan
 Review-Token mit `apps/hubctl` ausstellen, nach der Prüfung **widerrufen**, Datei
 mit `shred -u` entfernen, und ohne Token erneut 401 verlangen. Browser danach
 schließen (`close --all`): der Browser belegt GPU-Speicher, der dem Modell fehlt.
+
+## 6. Flotte mitziehen (Default, ADR-0188)
+
+Ohne Rückfrage, sobald der eigene Hub belegt läuft. Aus einem sauberen Checkout von `origin/main`, PWA frisch gebaut:
+
+1. `hubctl fleet peers` — jeder gekoppelte Hub zählt, auch ein stiller.
+2. Je Ziel `/version.json`, Dienststatus und `hub.config.json` lesen; `hub.db` sichern.
+3. `scripts/fleet-deploy.sh <ssh-ziel> <host-id> <netz-ip> <project-root>` mit den Werten aus der vorhandenen Config
+   (sie bleibt stehen; die Unit wird neu geschrieben, Drop-ins bleiben).
+4. Belegen: Sha gleich `origin/main`, `dirty:false`, Dienst aktiv, „recovery finished“, Config unverändert.
+
+Anhalten und Freigabe einholen: Hub stand schon vorher, Schritt scheitert, Windows-Ziel, Root nötig, laufende Arbeit
+würde abbrechen, fremder Rollout läuft. Pool und Brücke (`scripts/evo/install.sh`) gehören nicht dazu.
