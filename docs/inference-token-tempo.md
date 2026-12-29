@@ -41,6 +41,14 @@ Die Schwelle filtert kleine Prefill-Proben nach frisch gelesenen Token.
 | Halogen (`halogen`) | Prometheus-Zähler und optionale JSON-Daten von `/health` und `/cache`. Raten entstehen aus Zählerdifferenzen, Einzel-Request-Verteilungen fehlen. |
 | llama.cpp (`llamacpp`) | Prometheus-Zähler von `/metrics` bei aktiviertem `--metrics`. Raten entstehen aus Zählerdifferenzen, Einzel-Request-Verteilungen fehlen. |
 
+Die Art (`kind`) ist ein offener Name ([ADR-0184](adr/0184-inferenz-adapter-registry-offene-art-sonde-stromweg.md)):
+Welche Werte eine Art liefert, entscheidet allein ihr Adapter in
+`apps/hub/src/features/inference/application/adapters.ts`. Eine unbekannte Art — etwa ein
+Tippfehler wie `halgon` — lässt den Hub beim Start abbrechen und nennt die bekannten Arten;
+sie wird nie zu einer stillen Quelle ohne Werte. Eine neue Engine anbinden heißt: Adapter in
+die Registry, Fixture-Test an aufgezeichneten Rohdaten, Eintrag in `inference.engines` —
+Vertrag, Tracker und Seite bleiben unverändert.
+
 Für eine Rate aus Zählern braucht der Tracker mindestens zwei erfolgreiche
 Abrufe und ausreichend Arbeit im Messfenster. Bei einer nicht erreichbaren
 Quelle zeigt der Reiter den Fehler. Bei leerer Liste `inference.engines`

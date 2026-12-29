@@ -1,8 +1,6 @@
-import type { InferenceApi, InferenceEngineKind, InferenceSnapshot, InferenceSourceEntry, InferenceSourceList } from "@ancientvoid/contracts";
+import type { InferenceApi, InferenceSnapshot, InferenceSourceEntry, InferenceSourceList } from "@ancientvoid/contracts";
 import { type EngineReading, type RequestRecord } from "../domain/engine.ts";
-import { assertPromShape, promReading } from "../domain/prom-engines.ts";
-import type { DeltaBook } from "../domain/prom.ts";
-import { assertStrataShape, strataReading } from "../domain/strata.ts";
+import { type AdapterHolen, adapterPruefen, type AdapterRegistry, registryMit, type Quelle } from "./adapters.ts";
 import { createRequestStore, type RequestStore } from "./store.ts";
 import { perfOf } from "../domain/perf.ts";
 import { DienstAntwortFehler, dienstSatz, dienstZustand, hostOf } from "../domain/modell-dienst.ts";
@@ -16,6 +14,8 @@ import { DienstAntwortFehler, dienstSatz, dienstZustand, hostOf } from "../domai
  * K9: eine erreichbarkeitshalber fehlgeschlagene Engine bleibt als Fehlerzustand
  * sichtbar, statt aus der Liste zu verschwinden.
  * EPIC-P112 T112.38: HTTP über `httpGet` (nicht `fetch`, N6).
+ * EPIC-P131 T131.2 (ADR-0184): der Tracker kennt nur Adapter (`adapters.ts`) und
+ * verzweigt auf keine Engine-Art; eine unbekannte Art scheitert beim Start.
  */
 
 export interface InferenceTrackerDeps {
@@ -29,7 +29,7 @@ export interface InferenceTrackerDeps {
 
 export interface InferenceEngineConfig {
   id?: string;
-  kind: InferenceEngineKind;
+  kind: string;
   url: string;
   label?: string;
   /** Datei mit dem Bearer-Schlüssel — nie der Schlüssel selbst (ADR-0011). */
@@ -42,22 +42,11 @@ export interface InferenceTrackerOptions {
   minReadPrefill?: number;
   storeFile?: string;
   timeoutMs?: number;
+  /** ADR-0184: weitere Adapter je Art, über die Standard-Registry gelegt (Tests, Projekte). */
+  adapter?: AdapterRegistry;
 }
 
 export type InferenceTracker = Pick<InferenceApi, "sources" | "snapshot" | "start" | "stop" | "tickNow">;
-type Quelle = {
-  id: string;
-  kind: InferenceEngineKind;
-  label: string;
-  url: string;
-  apiKeyFile?: string;
-  book: DeltaBook | null;
-  reading: EngineReading | null;
-  sampledAt: string | null;
-  status: { ok: true } | { ok: false; error: string };
-  /** Abrufe in Folge ohne Antwort des Dienstes — die Warnung kommt zum Wechsel, nicht je Abruf. */
-  fehlerSeit: number;
-};
 
 const HISTORY_LIMIT = 120;
 const REQUEST_LIMIT = 12;
@@ -74,6 +63,9 @@ export function createInferenceTracker(
   const windowHours = opts.windowHours ?? 72;
   const minReadPrefill = opts.minReadPrefill ?? 4_000;
   const timeoutMs = opts.timeoutMs ?? 4_000;
+  // ADR-0184: jede konfigurierte Art braucht einen Adapter — vorher, nicht beim ersten Abruf.
+  const registry = registryMit(opts.adapter);
+  adapterPruefen(registry, engines);
   const store: RequestStore = createRequestStore(
     { readFile: deps.readFile, appendFile: deps.appendFile, now: deps.now },
     opts.storeFile ?? "inference-requests.jsonl",
@@ -94,44 +86,23 @@ export function createInferenceTracker(
   let timer: ReturnType<typeof setInterval> | null = null;
 
   async function hole(q: Quelle): Promise<EngineReading> {
-    // Accept strikt nach Quelle: Strata liefert auf „text/plain“ seine Prometheus-
-    // Exposition statt des JSON-Snapshots (im Live-Betrieb gegen die Engine beobachtet).
-    const headers: Record<string, string> = { accept: q.kind === "strata" ? "application/json" : "text/plain; version=0.0.4" };
+    // Schlüssel nur als Dateireferenz, einmal je Abruf gelesen (ADR-0011).
+    let auth: Record<string, string> = {};
     if (q.apiKeyFile) {
       const key = (await deps.readFile(q.apiKeyFile))?.trim();
       if (!key) throw new Error(`Schlüsseldatei ${q.apiKeyFile} ist leer oder fehlt`);
-      headers.authorization = `Bearer ${key}`;
+      auth = { authorization: `Bearer ${key}` };
     }
-    const hol = async (url: string) => {
-      // Frist ablauf lassen wirlaufen, damit eine hängende Engine den Poll-Takt nicht legt.
+    const hol: AdapterHolen = async (url, accept) => {
+      // Frist ablaufen lassen, damit eine hängende Engine den Poll-Takt nicht legt.
       const frist = new Promise<never>((_, verwerf) => {
         setTimeout(() => verwerf(new Error(`${url}: keine Antwort in ${timeoutMs} ms`)), timeoutMs).unref?.();
       });
-      const res = await Promise.race([deps.httpGet(url, { headers }), frist]);
+      const res = await Promise.race([deps.httpGet(url, { headers: { accept, ...auth } }), frist]);
       if (!res.ok) throw new DienstAntwortFehler(res.status);
       return res.text();
     };
-    if (q.kind === "strata") {
-      return strataReading(assertStrataShape(JSON.parse(await hol(q.url)), q.url), deps.now().toISOString());
-    }
-    const promText = await hol(q.url);
-    // /health und /cache sind optional (ältere Halogen-Bauten, andere Engines)
-    // und liegen neben /metrics, nicht darunter.
-    const basis = q.url.replace(/\/$/, "").replace(/\/metrics$/, "");
-    const extra = async (pfad: string): Promise<unknown> => {
-      try {
-        return JSON.parse(await hol(`${basis}${pfad}`));
-      } catch {
-        return null;
-      }
-    };
-    const health = q.kind === "halogen" ? await extra("/health") : null;
-    const cache = q.kind === "halogen" ? await extra("/cache") : null;
-    const built = promReading(q.kind, promText, { prev: q.book, nowMs: deps.now().getTime(), health, cache });
-    // Das Zählerbuch muss überleben, sonst entstehen aus zwei Abrufen nie Raten.
-    q.book = built.book;
-    assertPromShape(promText, q.url);
-    return built.reading;
+    return registry[q.kind]!.lese(q, hol, { now: deps.now });
   }
 
   return {
