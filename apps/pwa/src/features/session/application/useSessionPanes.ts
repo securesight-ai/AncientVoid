@@ -54,6 +54,12 @@ export function useSessionPanes(opts: {
       sessionFrame.device.saveRunOpen(value);
       return value;
     });
+  const [headFolded, setHeadFoldedState] = useState(() => !tile && sessionFrame.device.loadHeadFolded());
+  const toggleHead = (): void =>
+    setHeadFoldedState((folded) => {
+      sessionFrame.device.saveHeadFolded(!folded);
+      return !folded;
+    });
   const [controlsHidden, setControlsHidden] = useState(() => {
     if (tile) return tile.compact && !tastaturLaeuft();
     return sessionFrame.device.loadControlsHidden() ?? (window.innerHeight < SHORT_VIEWPORT_PX && !tastaturLaeuft());
@@ -223,6 +229,8 @@ export function useSessionPanes(opts: {
     setMoreOpen,
     runOpen,
     setRunOpen,
+    headFolded,
+    toggleHead,
     openFile,
     setOpenFile,
     openFileRendered,
