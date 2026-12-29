@@ -28,6 +28,8 @@ import {
 import type { ChatApprovalRenderPort } from "../features/chat/application/frame.ts";
 import type { ChatDictationPort } from "../features/chat/application/ports.ts";
 import { appHttp } from "../shared/session/http.ts";
+import { createConversationFiles } from "../features/session/infrastructure/conversation-files.ts";
+import { fileHash } from "./route.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
 import { wireChatVoice } from "./wire-chat-voice.ts";
 import { isPopoutWindow } from "./windows/windows.ts";
@@ -64,6 +66,8 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
   const voice = wireChatVoice(appHttp, dictation);
   return createChatFeature({
     profile,
+    // Dateien und Bilder der Unterhaltung: derselbe Weg, den die klassische Fläche nutzt.
+    files: createConversationFiles(appHttp, fileHash),
     draft: createDraftStore(),
     style: createChatStyleStore(),
     settings: createChatSettingsStore(),

@@ -22,6 +22,8 @@ export interface ProvenanceInput {
   neededApproval: boolean;
   /** Wie viele Fragen in dieser Sitzung schon gestellt wurden. */
   questionCount: number;
+  /** Was der Zug nachweislich getan hat (Suchen, Lesen, Ausführen) — nur Belegtes wird gezeigt. */
+  work?: { searched: boolean; read: boolean; ran: boolean };
 }
 
 export interface ProvenanceFact {
@@ -36,22 +38,41 @@ const present = (value: string | null): string | null => {
 };
 
 /** Die Herkunft als geordnete, kurze Faktenliste — leere Zeilen gibt es nicht. */
-export function provenanceOf(input: ProvenanceInput): ProvenanceFact[] {
+/**
+ * Die Erklärung unter einer Antwort, in drei Teilen:
+ * `summary` — was in Alltagssprache getan wurde; `facts` — die paar Zeilen, die etwas nutzen;
+ * `technical` — Adapter, Ordner, Kennung: richtig fürs Nachsehen, aber nicht im Weg.
+ */
+export interface Provenance {
+  summary: string[];
+  facts: ProvenanceFact[];
+  technical: ProvenanceFact[];
+}
+
+export const NO_PROVENANCE: Provenance = { summary: [], facts: [], technical: [] };
+
+export function provenanceOf(input: ProvenanceInput): Provenance {
+  const summary: string[] = [];
   const facts: ProvenanceFact[] = [];
-  const push = (id: string, value: string | null | number, suffix = ""): void => {
+  const technical: ProvenanceFact[] = [];
+  const push = (into: ProvenanceFact[], id: string, value: string | null | number, suffix = ""): void => {
     const text = typeof value === "number" ? String(value) : present(value);
     if (text === null || text === "") return;
-    facts.push({ id, value: `${text}${suffix}` });
+    into.push({ id, value: `${text}${suffix}` });
   };
-  push("adapter", input.adapter);
-  push("model", input.model);
-  push("project", input.project);
-  push("session", input.sessionTitle ?? input.sessionId);
-  push("session_id", input.sessionTitle ? input.sessionId : null);
-  push("answered_at", input.answeredAt);
-  push("style", input.style);
-  if (input.sourceCount > 0) push("sources", input.sourceCount);
+  const work = input.work;
+  if (work?.searched) summary.push("did_search");
+  if (work?.read) summary.push("did_read");
+  if (work?.ran) summary.push("did_run");
+  push(facts, "answered_at", input.answeredAt);
+  push(facts, "style", input.style);
+  if (input.sourceCount > 0) push(facts, "sources", input.sourceCount);
   if (input.neededApproval) facts.push({ id: "approval", value: "ja" });
-  push("turns", input.questionCount);
-  return facts;
+  push(technical, "adapter", input.adapter);
+  push(technical, "model", input.model);
+  push(technical, "project", input.project);
+  push(technical, "session", input.sessionTitle ?? input.sessionId);
+  push(technical, "session_id", input.sessionTitle ? input.sessionId : null);
+  push(technical, "turns", input.questionCount);
+  return { summary, facts, technical };
 }

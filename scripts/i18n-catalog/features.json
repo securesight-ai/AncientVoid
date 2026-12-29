@@ -2665,8 +2665,28 @@
     },
     {
       "key": "chat.why",
-      "de": "Warum diese Antwort?",
-      "en": "Why this answer?"
+      "de": "Woher diese Antwort?",
+      "en": "Where does this answer come from?"
+    },
+    {
+      "key": "chat.why_did_read",
+      "de": "In deinen Unterlagen gelesen",
+      "en": "Read through your notes"
+    },
+    {
+      "key": "chat.why_did_run",
+      "de": "Etwas für dich erledigt",
+      "en": "Took care of something for you"
+    },
+    {
+      "key": "chat.why_did_search",
+      "de": "Im Netz gesucht",
+      "en": "Looked things up online"
+    },
+    {
+      "key": "chat.why_technical",
+      "de": "Technische Einzelheiten",
+      "en": "Technical details"
     },
     {
       "key": "chat.why_adapter",

@@ -59,27 +59,34 @@ describe("chat: Folgefragen (domain)", () => {
 });
 
 describe("chat: Herkunft (domain)", () => {
-  it("zählt nur belegte Fakten; fehlende fallen weg", () => {
-    const facts = provenanceOf({
-      adapter: "claude-lokal",
-      model: null,
-      project: "/srv/hub/chat",
-      sessionId: "3f1b9afd-f0f0-467a-8298-266f28036549",
-      sessionTitle: "Ladetarife vergleichen",
-      answeredAt: "2026-12-27T10:00:04Z",
-      style: "ausfuehrlich",
-      sourceCount: 2,
-      neededApproval: true,
-      questionCount: 3,
-    });
-    const ids = facts.map((fact) => fact.id);
-    expect(ids).toEqual(["adapter", "project", "session", "session_id", "answered_at", "style", "sources", "approval", "turns"]);
-    expect(facts.find((fact) => fact.id === "session")?.value).toBe("Ladetarife vergleichen");
-    expect(facts.find((fact) => fact.id === "session_id")?.value).toBe("3f1b9afd-f0f0-467a-8298-266f28036549");
+  const belegt = {
+    adapter: "claude-lokal",
+    model: null,
+    project: "/srv/hub/chat",
+    sessionId: "3f1b9afd-f0f0-467a-8298-266f28036549",
+    sessionTitle: "Ladetarife vergleichen",
+    answeredAt: "2026-12-27T10:00:04Z",
+    style: "ausfuehrlich",
+    sourceCount: 2,
+    neededApproval: true,
+    questionCount: 3,
+  };
+
+  it("ordnet Belegtes den Alltagszeilen zu und das Übrige dahinter", () => {
+    const herkunft = provenanceOf(belegt);
+    expect(herkunft.facts.map((fact) => fact.id)).toEqual(["answered_at", "style", "sources", "approval"]);
+    expect(herkunft.technical.map((fact) => fact.id)).toEqual(["adapter", "project", "session", "session_id", "turns"]);
+    expect(herkunft.technical.find((fact) => fact.id === "session")?.value).toBe("Ladetarife vergleichen");
+    expect(herkunft.technical.find((fact) => fact.id === "session_id")?.value).toBe("3f1b9afd-f0f0-467a-8298-266f28036549");
+  });
+
+  it("sagt in Alltagsworten, was der Zug getan hat", () => {
+    const herkunft = provenanceOf({ ...belegt, work: { searched: true, read: true, ran: false } });
+    expect(herkunft.summary).toEqual(["did_search", "did_read"]);
   });
 
   it("ohne Titel bleibt die Sitzungs-Id als Beleg, ohne Freigabe keine Freigabe-Zeile", () => {
-    const facts = provenanceOf({
+    const herkunft = provenanceOf({
       adapter: "pi",
       model: "qwen3.8-flash-next",
       project: null,
@@ -91,8 +98,9 @@ describe("chat: Herkunft (domain)", () => {
       neededApproval: false,
       questionCount: 1,
     });
-    expect(facts.map((fact) => fact.id)).toEqual(["adapter", "model", "session", "turns"]);
-    expect(facts.map((fact) => fact.value)).toEqual(["pi", "qwen3.8-flash-next", "abc123", "1"]);
+    expect(herkunft.facts).toEqual([]);
+    expect(herkunft.technical.map((fact) => fact.id)).toEqual(["adapter", "model", "session", "turns"]);
+    expect(herkunft.technical.map((fact) => fact.value)).toEqual(["pi", "qwen3.8-flash-next", "abc123", "1"]);
   });
 });
 

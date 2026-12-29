@@ -248,3 +248,8 @@ If a problem turns out to be the wrong question, set `status: superseded` and pu
 
 **Precedence:** if a task forbids reading other files, for example in a blinded evaluation, neither read nor write any of these places.
 <!-- END learning-agents -->
+
+## Lokale Suche
+
+Gibt es auf dem Rechner den Befehl `suche` (eigene Suchmaschine, `http://127.0.0.1:8888`), nutze ihn für jede Web- und Bildersuche; ferne Dienste sind die Ausnahme.
+`suche [--bilder] [--art KATEGORIE] [--json] WÖRTER …` meldet Exit-Code 3, wenn sie nicht erreichbar ist; dann `docker start searxng`.

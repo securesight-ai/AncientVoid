@@ -2,11 +2,12 @@ import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
 import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
-import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
+import { isBusy, NO_WORK, statusFromSession, statusOf, workOf, type ChatStatusId, type ChatWork } from "../domain/status.ts";
 import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
 import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
 import { chatPlanOf, type ChatPlan } from "../domain/plan.ts";
 import { createOffloadedTexts, offloadedOf } from "./offloaded-texts.ts";
+import { finishEntries } from "./surface-entries.ts";
 import { splitFollowUpLine } from "../domain/followup-line.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
@@ -40,6 +41,8 @@ export interface ChatConversationState {
   /** Eigene Fragen, die der Hub noch nicht bestätigt hat — sie stehen sofort in der Fläche. */
   pending: ChatQuestion[];
   status: ChatStatusId;
+  /** Was der letzte Zug nachweislich getan hat — für „Woher diese Antwort?“. */
+  work: ChatWork;
   loading: boolean;
   /** true, wenn eine ausgelagerte Antwort (K5) nicht vollständig geladen werden konnte. */
   incomplete: boolean;
@@ -113,6 +116,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     plan: null,
     pending: [],
     status: "idle",
+    work: NO_WORK,
     loading: false,
     incomplete: false,
     neededApproval: false,
@@ -134,13 +138,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
   /** Die Ereignisform der Fläche: Fragen und Antworten, Denk- und Werkzeugzeilen nie. */
   const rebuild = (): void => {
     const ordered = [...events.values()].sort((a, b) => a.seq - b.seq);
-    const entries = transcriptOf(ordered).map((entry): ChatEntry => {
-      if (entry.kind !== "answer" || entry.blobRef === null) return entry;
-      const whole = offloaded.text(entry.seq);
-      if (whole === undefined) return entry;
-      const written = splitFollowUpLine(stripStyleMarker(whole));
-      return { ...entry, text: written.text, suggestions: written.suggestions, blobRef: null };
-    });
+    const entries = finishEntries(transcriptOf(ordered), (seq) => offloaded.text(seq));
     // Eine eigene Frage gilt als bestätigt, sobald der Hub dieselbe Frage meldet.
     const asked = new Set(
       entries.filter((entry): entry is ChatQuestion => entry.kind === "question").map((entry) => entry.text.trim()),
@@ -154,6 +152,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       entries,
       plan: chatPlanOf(ordered),
       effectiveModel,
+      work: workOf(ordered),
       pending,
       neededApproval: ordered.some((event) => event.type === "gate"),
       lastSeq: ordered.length > 0 ? (ordered[ordered.length - 1]?.seq ?? 0) : 0,
@@ -230,7 +229,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     offloaded.clear();
 
     if (sessionId === null) {
-      set({ sessionId: null, session: null, entries: [], plan: null, status: "idle", loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
+      set({ sessionId: null, session: null, entries: [], plan: null, status: "idle", work: NO_WORK, loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
       return;
     }
     set({ sessionId, loading: true, error: null });

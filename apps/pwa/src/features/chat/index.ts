@@ -47,6 +47,8 @@ export interface ChatFeatureDeps {
   clipboard: ChatClipboardPort;
   /** WP4: injizierte Freigabe-Karte aus dem Approvals-Feature. */
   approvals: ChatApprovalRenderPort;
+  /** Dateien und Bilder der Unterhaltung — der Weg kommt aus der App. */
+  files: ChatFrame["files"];
 }
 
 export interface ChatFeature {
@@ -74,6 +76,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     read: deps.read,
     clipboard: deps.clipboard,
     approvals: deps.approvals,
+    files: deps.files,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(ChatFrameContext.Provider, { value: frame }, children) as VNode;
   return { Provider, frame, Surface: ChatSurface, Notice: ChatNotice };
@@ -86,7 +89,8 @@ export { createChatHarnessPort } from "./infrastructure/harness-api.ts";
 export { createChatRuntimePort } from "./infrastructure/runtime-api.ts";
 export { createChatAttachmentPort } from "./infrastructure/attachments.ts";
 export { createChatSpeechPort } from "./infrastructure/speech.ts";
-export { createChatReadAloudPort } from "./infrastructure/read-aloud.ts";
+export { createChatReadAloudPort, withDeviceVoice } from "./infrastructure/read-aloud.ts";
+export { createBrowserVoicePort } from "./infrastructure/read-aloud-browser.ts";
 export type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "./application/ports.ts";
 
 export { createConversation } from "./application/conversation.ts";
