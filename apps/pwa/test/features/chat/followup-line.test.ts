@@ -14,7 +14,7 @@ describe("chat: die Vorschlagszeile des Modells (domain)", () => {
 
   it("behält höchstens drei und ignoriert leere Stücke", () => {
     const got = splitFollowUpLine("Antwort.\nFolgefragen: Eine? | Zwei? | Drei? | Vier? |  ");
-    expect(got.suggestions).toEqual(["Eine?", "Zwei?", "Drei?"]);
+    expect(got.suggestions).toEqual(["Eine", "Zwei", "Drei"]);
     expect(got.text).toBe("Antwort.");
   });
 
@@ -36,5 +36,17 @@ describe("chat: die Vorschlagszeile des Modells (domain)", () => {
   it("erkennt die englische Form ebenfalls", () => {
     const got = splitFollowUpLine("An answer.\nFollow-ups: Which one first? | What does it cost?");
     expect(got.suggestions).toEqual(["Which one first?", "What does it cost?"]);
+  });
+
+  it("verwirft eine Vorschlagsfrage, die die Antwort selbst schon gestellt hat", () => {
+    const text = "Der Filter sitzt hinten am Rad.\n\nWie oft solltest du ihn wechseln?\n\nFolgefragen: Wie oft solltest du ihn wechseln? | Was kostet ein neuer Filter?";
+    const split = splitFollowUpLine(text);
+    expect(split.suggestions).toEqual(["Was kostet ein neuer Filter?"]);
+    expect(split.text).not.toContain("Folgefragen:");
+  });
+
+  it("lässt das Fragezeichen weg, wenn der Vorschlag kein Fragesatz ist", () => {
+    const got = splitFollowUpLine("Antwort.\nFolgefragen: Erklär es genauer? | Welches Fenster nehme ich? | Zeig mir ein Beispiel?");
+    expect(got.suggestions).toEqual(["Erklär es genauer", "Welches Fenster nehme ich?", "Zeig mir ein Beispiel"]);
   });
 });

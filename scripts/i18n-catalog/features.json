@@ -2665,8 +2665,28 @@
     },
     {
       "key": "chat.why",
-      "de": "Warum diese Antwort?",
-      "en": "Why this answer?"
+      "de": "Woher diese Antwort?",
+      "en": "Where does this answer come from?"
+    },
+    {
+      "key": "chat.why_did_read",
+      "de": "In deinen Unterlagen gelesen",
+      "en": "Read through your notes"
+    },
+    {
+      "key": "chat.why_did_run",
+      "de": "Etwas für dich erledigt",
+      "en": "Took care of something for you"
+    },
+    {
+      "key": "chat.why_did_search",
+      "de": "Im Netz gesucht",
+      "en": "Looked things up online"
+    },
+    {
+      "key": "chat.why_technical",
+      "de": "Technische Einzelheiten",
+      "en": "Technical details"
     },
     {
       "key": "chat.why_adapter",
@@ -2737,6 +2757,36 @@
       "key": "chat.sources_empty",
       "de": "Keine Quellen in dieser Antwort.",
       "en": "No sources in this answer."
+    },
+    {
+      "key": "chat.plan_count",
+      "de": "{done} von {total} erledigt",
+      "en": "{done} of {total} done"
+    },
+    {
+      "key": "chat.plan_all_done",
+      "de": "Alles erledigt",
+      "en": "All done"
+    },
+    {
+      "key": "chat.plan_now",
+      "de": "Gerade: {title}",
+      "en": "Now: {title}"
+    },
+    {
+      "key": "chat.plan_state_done",
+      "de": "Erledigt",
+      "en": "Done"
+    },
+    {
+      "key": "chat.plan_state_running",
+      "de": "In Arbeit",
+      "en": "In progress"
+    },
+    {
+      "key": "chat.plan_state_open",
+      "de": "Offen",
+      "en": "Open"
     },
     {
       "key": "chat.pending",
@@ -15000,8 +15050,8 @@
     },
     {
       "key": "settings.session_rules_note",
-      "de": "Der Hub hängt diese Regeln an die erste Nachricht einer Session und nach einer Verdichtung erneut an. Sie lenken den Agenten, sie erzwingen nichts: Belege prüfen weiterhin Tests und Menschen.",
-      "en": "The hub appends these rules to a session’s first message and again after a compaction. They steer the agent, they do not enforce anything: evidence is still checked by tests and people."
+      "de": "Der Hub hängt diese Regeln an die erste Nachricht einer Session und nach einer Verdichtung erneut an. Sie lenken den Agenten, sie erzwingen nichts: Belege prüfen weiterhin Tests und Menschen. Unabhängig davon bekommt jede Session die To-do-Liste und die Learning-Loop vorgegeben.",
+      "en": "The hub appends these rules to a session’s first message and again after a compaction. They steer the agent, they do not enforce anything: evidence is still checked by tests and people. Regardless of this switch, every session is told to keep a to-do list and to follow the learning loop."
     },
     {
       "key": "settings.session_rules_off",

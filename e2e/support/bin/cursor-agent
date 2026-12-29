@@ -6,6 +6,8 @@
 //   FEHLER    the run fails with a rate-limit error line
 //   LIMIT     the run dies on Cursor's ActionRequiredError out-of-usage line
 //   LANGSAM   the turn takes 60 s (busy/stuck paths)
+// Der Hub hängt seine Vorgaben an die Nachricht (ADR-0153, ADR-0180); die Attrappe wiederholt nur, was der Mensch schrieb.
+const human = (text) => text.split("\n\n[AncientVoid]")[0];
 const args = process.argv.slice(2);
 const flag = (name) => {
   const i = args.indexOf(name);
@@ -46,7 +48,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // real shape: top-level thinking deltas, then completed — then the answer
   for (const part of ["Kurz ", "nachdenken."]) emit({ type: "thinking", subtype: "delta", text: part, session_id: chat });
   emit({ type: "thinking", subtype: "completed", session_id: chat });
-  emit({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: `Antwort auf: ${prompt.split("\n").pop()} · cursor${flag("--resume") ? " (fortgesetzt)" : ""}` }] }, session_id: chat });
+  emit({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: `Antwort auf: ${human(prompt).split("\n").pop()} · cursor${flag("--resume") ? " (fortgesetzt)" : ""}` }] }, session_id: chat });
   emit({ type: "result", subtype: "success", result: "ok", session_id: chat, usage: { inputTokens: 1500, outputTokens: 42 } });
   process.exit(0);
 })();

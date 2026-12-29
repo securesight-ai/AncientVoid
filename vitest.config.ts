@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { cpus } from "node:os";
+import { cpus, tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig } from "vitest/config";
 
 // Slow-Test-Split (Laufzeit 2026-11-16): Der PR-Gate läuft nur den schnellen
@@ -16,6 +17,8 @@ export default defineConfig({
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   test: {
     globalSetup: ["./scripts/vitest-global-setup.mjs"],
+    // ADR-0180: der Hub legt fehlende Learning-Loop-Dateien an — im Test nie im echten Heimordner.
+    env: { ANCIENTVOID_LEARNING_LOOP_GLOBAL: join(tmpdir(), "ancientvoid-vitest-learning-loop", "global.md") },
     include: slowSet === "slow" ? slowFiles : allGlobs,
     ...(slowSet === "fast" ? { exclude: ["**/node_modules/**", "**/dist/**", ...slowFiles] } : {}),
     testTimeout: 15_000,

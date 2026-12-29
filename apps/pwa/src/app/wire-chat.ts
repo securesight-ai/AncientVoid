@@ -7,10 +7,10 @@
  * - Merken, wo der Mensch zuletzt in der klassischen Oberfläche war, damit der Umschalter
  *   dorthin zurückführt und nicht auf die Übersicht fällt.
  *
- * Das Chat-Profil wird einmal beim Start gelesen. Kein Chat (ausgeschaltet, nicht erreichbar,
- * 501) bedeutet: der Umschalter erscheint nicht, die klassische Oberfläche bleibt wie sie war.
+ * Das Chat-Profil lesen die Einstiege nach der Anmeldung (`useChatStatus`). Ein Hub ohne Chat
+ * (abgeschaltet, 404, 501) bedeutet: der Umschalter erscheint nicht, die klassische Oberfläche
+ * bleibt wie sie war.
  */
-import type { ChatProfileView } from "@ancientvoid/contracts";
 import {
   createChatAttachmentPort,
   createChatFeature,
@@ -28,6 +28,8 @@ import {
 import type { ChatApprovalRenderPort } from "../features/chat/application/frame.ts";
 import type { ChatDictationPort } from "../features/chat/application/ports.ts";
 import { appHttp } from "../shared/session/http.ts";
+import { createConversationFiles } from "../features/session/infrastructure/conversation-files.ts";
+import { fileHash } from "./route.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
 import { wireChatVoice } from "./wire-chat-voice.ts";
 import { isPopoutWindow } from "./windows/windows.ts";
@@ -64,6 +66,8 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
   const voice = wireChatVoice(appHttp, dictation);
   return createChatFeature({
     profile,
+    // Dateien und Bilder der Unterhaltung: derselbe Weg, den die klassische Fläche nutzt.
+    files: createConversationFiles(appHttp, fileHash),
     draft: createDraftStore(),
     style: createChatStyleStore(),
     settings: createChatSettingsStore(),
@@ -71,7 +75,9 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     runtime: createChatRuntimePort({ http: appHttp }),
     // WP3: die Unterhaltung kennt nur Ports — HTTP, WebSocket und Uhr kommen von außen.
     conversation: createConversation({
-      profile,
+      // Scheitert der Abruf hier, bleibt es beim ehrlichen „kein Chat“ der Fläche; die Einstiege
+      // wiederholen ihn (`useChatStatus`, BUG-0515).
+      profile: { profile: () => profile.profile().catch(() => null) },
       settings: createChatSettingsStore(),
       api: createChatApi({ http: appHttp }),
       tail: createChatTail({
@@ -91,8 +97,4 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     clipboard: voice.clipboard,
     approvals,
   });
-}
-
-export function loadChatProfile(feature: ChatFeature): Promise<ChatProfileView | null> {
-  return feature.frame.profile.profile();
 }

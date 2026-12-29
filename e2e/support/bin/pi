@@ -65,7 +65,8 @@ if (argv[0] !== "-p" || argv[1] !== "--mode" || argv[2] !== "json" || messages.l
   console.error(`fake pi: unexpected argv ${JSON.stringify(argv)}`);
   process.exit(2);
 }
-const prompt = messages[0];
+// Der Hub hängt seine Vorgaben an die Nachricht (ADR-0153, ADR-0180); die Attrappe wiederholt nur, was der Mensch schrieb.
+const prompt = String(messages[0] ?? "").split("\n\n[AncientVoid]")[0];
 const emit = (line) => process.stdout.write(`${JSON.stringify(line)}\n`);
 const update = (e) => emit({ type: "message_update", assistantMessageEvent: e });
 const usage = { input: 1057, output: 35, cacheRead: 0, cacheWrite: 0, totalTokens: 1092 };

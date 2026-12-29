@@ -13,7 +13,7 @@ export const en: Record<HubctlMsgKey, string> = {
   checkpoint_usage: "checkpoint <sessionId> --note <sentence> [--reason milestone|validated|handover|end] [--file PROGRESS.md --section <heading> [--replaces <fingerprint>]]",
   plan_checkpoint: "Last checkpoint",
   plan_none: "No plan reported",
-  plan_usage: "plan <sessionId> [--title <title>] [\"[x] Done\" \"[/] Running\" \"[ ] Open\"]",
+  plan_usage: "plan <sessionId> [--title <title>] \"[/] <first item>\" \"[ ] <second item>\" | plan <sessionId> --done 1[,2] [--start 3]",
   progress_conflict: "Section “{heading}” already has content. Work it in and run again with --replaces {fingerprint}. Nothing was changed. Current content:\n\n{current}",
   progress_locked: "The progress file is locked ({file}). Nothing was changed.",
   progress_needs_text: "The section needs a heading and text on stdin.",

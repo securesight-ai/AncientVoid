@@ -1,7 +1,7 @@
 /**
  * Composition: Sessions samt Dark-Factory und Loops (aus legacy.ts gelöst, EPIC-P106 T106.67).
  */
-import { learningLoopForProject } from "./learning-loop.ts";
+import { createLearningLoop } from "./learning-loop.ts";
 import { chatFaceFor } from "./chat-face.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { compactionSettingsKey } from "@ancientvoid/contracts";
@@ -43,11 +43,11 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     mirrorDataDir: opencodeDataDir,
     defaultPermissionMode: config.defaultPermissionMode,
     mainSyncSettings: mainSyncService.resolver(),
-    // Die Chat-Fassade: Gespräche in Adapter und Projekt der Config laufen in Alltagssprache —
-    // ohne Sitzungsregeln, Learning-Loop, Fortschrittsdatei und Plan-Meldung (Chat-Block statt Werkstatt-Block).
+    // Die Chat-Fassade: Gespräche im Projekt der Config antworten in Alltagssprache, mit jedem Harness.
+    // Die übrigen Vorgaben bekommen sie im Hintergrund (ADR-0180).
     chatFace: chatFaceFor(config.chat),
     sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand() },
-    learningLoop: learningLoopForProject,
+    learningLoop: createLearningLoop((msg, fields) => logger.warn(msg, fields)),
     pforte: config.inference?.gate ? inferenzPforte : null,
     toolPermissions: {
       approvals,
@@ -60,6 +60,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
       ...(gatekeeper ? { gatekeeper } : {}),
     },
     aiTitles: assistantModel ?? null,
+    chatProject: config.chat?.project ?? null,
     notifier: (n) => push.notify(n),
     artifactStorage: { dataDir, attachments, importRoots: config.artifactImportRoots },
     tokens: identity.tokens,

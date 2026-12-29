@@ -1,5 +1,44 @@
 # Stand
 
+## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0052`, BUG-0515)
+
+Die Chat-Einstiege (Kopfzeile, Seitenleiste, Kachel) waren am PC laut Meldung weg. Am Live-Stand `e998acfbd`
+und auf main sind sie in frischen Profilen überall da, auch im Fenster „Bildschirm 2“ und im echten Fenster
+(Aufnahme 09:44 Uhr). Belegt ist ein Weg: Scheitert der Abruf von `/api/chat/profile` beim Start, blieben alle
+drei bis zum Neuladen weg. Jetzt bleibt der Zustand „unbekannt“ und der Abruf wird wiederholt. Offen: welches
+Fenster der Nutzer meinte.
+
+## Chat-Flaeche: sechs Funde aus der Nutzung (29.12.2026, `sim/P0049`)
+
+Uhrzeit an jeder Blase; die Statuszeile nennt, was gerade geschieht (suchen / lesen /
+erledigen) statt eines ewigen „Ich pruefe etwas“; „Woher diese Antwort?“ zeigt zuerst in
+Alltagsworten, was der Zug getan hat und hält Adapter, Ordner und Kennung dahinter;
+Vorlesen spricht auch ohne Sprachdienst am Hub (Stimme des Geraets); die Flaeche rollt nach
+dem Fragen mit; ein Vorschlag ohne Fragesatz traegt kein Fragezeichen. Dazu: Quellen-Pills sind
+echte Links, Dateien und Bilder des Unterhaltungsordners werden klickbar bzw. sichtbar, und eine
+angesprochene Video-Adresse wird eine Karte, deren Spieler erst nach dem Klick (cookie-frei)
+laedt.
+
+## Chat-Fläche: Zuhören bis zum Knopfdruck, Vorschläge ohne Selbstwiederholung (29.12.2026, `sim/P0048`)
+
+Nutzerwunsch: das Mikrofon im Chat soll mitlaufen und von Hand beendet werden, und die
+Vorschlagsfragen sollen nicht die Fragen wiederholen, die die Antwort selbst schon stellt.
+Die gemeinsame Erkennung hat jetzt ein durchgehendes Zuhören (kein Zeitlimit, kein Ende beim
+ersten Stück); die Alltagsweisung schließt Selbstwiederholungen und allgemeine Angebote aus,
+und die Fläche filtert wortgleiche Wiederholungen zusätzlich heraus. Beleg: 9/9, 2/2 und 6/6
+Prüfungen plus Browsernachweis (Knopf bleibt an bis zum zweiten Drücken, Text bleibt stehen).
+
+
+## Chat-Fläche: Nachlese der letzten Änderungen (29.12.2026, `sim/P0047`)
+
+Nach dem Zusammenführen wurde die eigene Arbeit noch einmal komplett gelesen. Drei Funde:
+ein gemeldetes Merkmal (ruhiger Strich an der wachsenden Antwort) war nie im Code; fehl-
+geschlagene Volltext-Anfragen blieben über den Wechsel der Unterhaltung gemerkt und schnitten
+dort eine holbare Antwort ab; und eine nicht holbare lange Antwort stand doppelt in der Fläche.
+Alle drei korrigiert. Beleg: zwei neue Tests sind vorher rot, nachher 16/16 grün; der Strich
+ist im Browser nachgemessen (45 → 1015 → 1820 Zeichen, danach eine Blase pro Antwort).
+
+
 ## Sessions-Übersicht: fehlender Eintrag und Alt+Super (29.12.2026, `sim/P0045`)
 
 Der Eintrag „Sessions“ fehlte am PC, weil er in der gespeicherten Seitenleiste ausgeblendet war; kein
@@ -66,7 +105,7 @@ Fünf Punkte aus der Rückmeldung zur Chat-Fläche, jeweils im Browser geprüft 
 
 Nebenbefund und behoben (`sim/P0044`):
 
-**Mikrofon im Chat (`sim/P0043`):** der Chat hatte eine eigene Aufnahme und fragte nur den Hub —
+**Mikrofon im Chat (`sim/P0046`):** der Chat hatte eine eigene Aufnahme und fragte nur den Hub —
 dieser Hub hat keine lokale Erkennung, also begann nie eine Aufnahme (24 Stunden Protokoll: kein
 einziger Erkennungs-Aufruf vom Chat). Jetzt hört der Chat über dieselbe Stelle wie das Diktat
 der Arbeitsfläche: Quelle, Wahl und Gründe sind eins, die eigene Aufnahme ist weg. Nachweis im

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { MAX_EVENT_PAYLOAD_BYTES, type NormalizedEvent } from "@ancientvoid/contracts";
+import { MAX_EVENT_PAYLOAD_BYTES, type NormalizedEvent, PLAN_RULE } from "@ancientvoid/contracts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../../../src/features/sessions/domain/handover.ts";
 import { checkpoints, counts, create, journal, planSetup, planUpdates, shown, todowrite, until } from "./session-plan.support.ts";
 
@@ -228,7 +228,7 @@ describe("Checkpoints und Fortschrittsdatei (ADR-0153, ADR-0174)", () => {
     const hub = t.boot();
     const id = await create(hub, t.dir);
     await hub.sessions.steer(id, { kind: "prompt", text: "Weiter" });
-    expect(t.received[0]).toContain(`hubctl plan ${id} "[x] Fertig" "[/] Läuft" "[ ] Offen"`);
+    expect(t.received[0]).toContain(`hubctl plan ${id} --done 1`);
     expect(t.received[0]).not.toContain("Regeln für diese Session");
     expect(t.received[1]).toBe("Weiter");
     t.emit(id, { type: "system", summary: "verdichtet", payload: { kind: "plan.compaction_end" } });
@@ -238,7 +238,9 @@ describe("Checkpoints und Fortschrittsdatei (ADR-0153, ADR-0174)", () => {
     const other = await planSetup(cleanups);
     const quiet = other.boot();
     await create(quiet, other.dir);
-    expect(other.received).toEqual(["Los"]);
+    // Ohne die Meldung bleibt es bei der Vorgabe für alle (ADR-0180): kein Satz über ein fehlendes Werkzeug.
+    expect(other.received[0]).toContain(PLAN_RULE);
+    expect(other.received[0]).not.toContain("Dieses Harness hat kein");
   });
 
   it("vor einer Übergabe steht ein Checkpoint im Journal der Quelle; das Ziel beginnt mit eigenem Plan", async () => {

@@ -60,6 +60,8 @@ function inline(nodes: Inline[], fileLinks?: FileLinkContext): ComponentChildren
           if (!path) return n.raw;
           return dateiLink(path, inline(n.children, fileLinks), fileLinks, i);
         }
+        const video = videoTarget(n.href);
+        if (video !== null) return <VideoCard key={i} id={video} label={linkText(n.children)} />;
         return (
           <a key={i} href={n.href} target="_blank" rel="noopener noreferrer nofollow">
             {inline(n.children, fileLinks)}
@@ -226,4 +228,66 @@ function block(b: Block, fileLinks?: FileLinkContext, i = 0, takeCommand?: TakeC
     case "rule":
       return <hr key={i} />;
   }
+}
+
+/**
+ * Eine angesprochene Video-Adresse (YouTube: normal, Kurzlink, Einbettung) wird zur Karte.
+ * Mehr als diese eine Quelle wird nicht angerührt — andere Links bleiben Links.
+ */
+function videoTarget(href: string): string | null {
+  try {
+    const url = new URL(href);
+    const host = url.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") return /^\/[\w-]{6,}$/.test(url.pathname) ? url.pathname.slice(1) : null;
+    if (host !== "youtube.com" && host !== "youtube-nocookie.com" && !host.endsWith(".youtube.com")) return null;
+    const param = url.searchParams.get("v");
+    if (param && /^[\w-]{6,}$/.test(param)) return param;
+    const kurz = /^\/(shorts|embed|live)\/([\w-]{6,})/.exec(url.pathname);
+    return kurz ? kurz[2] : null;
+  } catch {
+    return null;
+  }
+}
+
+function linkText(nodes: Inline[]): string {
+  return nodes.map((n) => (n.kind === "text" ? n.text : n.kind === "link" ? linkText(n.children) : "")).join("").trim();
+}
+
+/**
+ * Erst der Knopf, dann der Spieler: die Video-Adresse wird erst geladen, wenn jemand sie
+ * haben will (kein stiller Drittanbieter-Ladevorgang in einer Antwort).
+ */
+function VideoCard({ id, label }: { id: string; label: string }) {
+  const [offen, setOffen] = useState(false);
+  const adresse = `https://www.youtube-nocookie.com/embed/${id}`;
+  const text = label === "" ? id : label;
+  if (!offen) {
+    return (
+      <a
+        class="md-video"
+        href={adresse}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="md-video"
+        onClick={(e) => {
+          e.preventDefault();
+          setOffen(true);
+        }}
+      >
+        <span class="md-video-zeichen" aria-hidden="true" />
+        <span class="md-video-text">{text}</span>
+      </a>
+    );
+  }
+  return (
+    <iframe
+      class="md-video-spieler"
+      src={adresse}
+      title={text}
+      loading="lazy"
+      allow="accelerometer; encrypted-media; picture-in-picture"
+      allowFullScreen
+      data-testid="md-video-player"
+    />
+  );
 }

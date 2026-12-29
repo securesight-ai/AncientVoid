@@ -1,6 +1,6 @@
 # 0177: Chat-Sitzungen erhalten eine Alltagsweisung statt des Werkstatt-Blocks
 
-- **Status:** accepted
+- **Status:** accepted, geändert durch [ADR-0180](0180-to-do-liste-und-learning-loop-gelten.md): Der Chat bekommt die Vorgaben im Hintergrund, erkannt wird nur das Projekt
 - **Date:** 2026-12-28
 - **Evidence:** [P0035](../../sim/P0035-chats-starten-mit-technischen-hinweisen.md)
 

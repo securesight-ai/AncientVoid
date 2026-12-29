@@ -112,7 +112,8 @@ export const baseConfig = {
   /** EPIC-P117 T117.11 (ADR-0155 §3): ohne Ergebnis nach so vielen Minuten endet ein Auftrag der Zweitmeinung `fehlgeschlagen { reason: "timeout" }`. */
   secondOpinionTimeoutMinutes: z.number().int().min(1).default(10),
   /** EPIC-P114 (ADR-0153): short honesty rules sent along with the first prompt of every session
-   * and again after a compaction. Off until the comparison in T114.6 is done. */
+   * and again after a compaction. Off: the comparison in T114.6 came out worse with them. The to-do list
+   * and the learning loop do not depend on this switch, every session gets them (ADR-0180). */
   sessionRules: z.object({ enabled: z.boolean().default(false) }).strict().prefault({}),
   steerWaitMs: z.number().int().min(100).max(600_000).default(30_000),
   /** T2.7 (EPIC-P2 §3 "Tages-Cap pro Rechner"): sum of every session's

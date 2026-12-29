@@ -53,4 +53,23 @@ test.describe("Chat-Fenster aus der Seitenleiste — mit Hub-Profil", () => {
     await popup.getByRole("button", { name: /bisherige Oberfläche öffnen/ }).click();
     await zu;
   });
+
+  test("nach einem gescheiterten Profil-Abruf kommen die Einstiege zurück, ohne neu zu laden @desktop", async ({ app, hub, context }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Erzaehl kurz was" });
+    const profil = "**/api/chat/profile";
+    await context.route(profil, (route) => route.abort());
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    // Kopfzeile und Kachel fragen je einmal; beide müssen gescheitert sein, bevor der Weg frei ist.
+    const abrufe = [1, 2].map(() => app.waitForEvent("requestfailed", { predicate: (r) => r.url().includes("/api/chat/profile") }));
+    await app.reload();
+    await Promise.all(abrufe);
+    await expect(app.locator(".session-topbar").first()).toBeVisible();
+    await expect(app.locator(".chat-entry-button")).toHaveCount(0);
+    await expect(app.getByRole("button", { name: "Chat in eigenem Fenster öffnen" })).toHaveCount(0);
+
+    await context.unroute(profil);
+    await app.evaluate(() => { window.dispatchEvent(new Event("focus")); });
+    await expect(app.locator(".session-chat-entry")).toHaveCount(1);
+    await expect(app.getByRole("button", { name: "Chat in eigenem Fenster öffnen" })).toBeVisible();
+  });
 });

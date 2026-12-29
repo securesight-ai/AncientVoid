@@ -241,7 +241,7 @@ const de = {
   "settings.services": "Dienste",
   "settings.session_rules": "Sitzungsregeln",
   "settings.session_rules_note":
-    "Der Hub hängt diese Regeln an die erste Nachricht einer Session und nach einer Verdichtung erneut an. Sie lenken den Agenten, sie erzwingen nichts: Belege prüfen weiterhin Tests und Menschen.",
+    "Der Hub hängt diese Regeln an die erste Nachricht einer Session und nach einer Verdichtung erneut an. Sie lenken den Agenten, sie erzwingen nichts: Belege prüfen weiterhin Tests und Menschen. Unabhängig davon bekommt jede Session die To-do-Liste und die Learning-Loop vorgegeben.",
   "settings.session_rules_off": "aus",
   "settings.session_rules_on": "an",
   "settings.session_rules_saved": "Gespeichert.",
@@ -548,7 +548,7 @@ const en: Record<keyof typeof de, string> = {
   "settings.services": "Services",
   "settings.session_rules": "Session rules",
   "settings.session_rules_note":
-    "The hub appends these rules to a session’s first message and again after a compaction. They steer the agent, they do not enforce anything: evidence is still checked by tests and people.",
+    "The hub appends these rules to a session’s first message and again after a compaction. They steer the agent, they do not enforce anything: evidence is still checked by tests and people. Regardless of this switch, every session is told to keep a to-do list and to follow the learning loop.",
   "settings.session_rules_off": "off",
   "settings.session_rules_on": "on",
   "settings.session_rules_saved": "Saved.",

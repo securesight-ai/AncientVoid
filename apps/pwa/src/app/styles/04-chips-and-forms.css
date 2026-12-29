@@ -676,3 +676,32 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
 @container (min-width: 560px) {
   .new-session-form .start-action button { justify-self: end; min-width: 12rem; }
 }
+
+/* Angesprochene Video-Adresse: erst die Karte, nach dem Klick der Spieler. */
+.md-video {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, rgba(128, 128, 128, 0.35));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+  text-decoration: none;
+}
+
+.md-video-zeichen {
+  width: 0;
+  height: 0;
+  border-left: 9px solid currentColor;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+.md-video-spieler {
+  display: block;
+  width: min(100%, 560px);
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+  background: #000;
+}

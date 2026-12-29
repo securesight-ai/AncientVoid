@@ -1,54 +1,61 @@
 import { describe, expect, it } from "vitest";
 import { createChatSpeechPort } from "../../../src/features/chat/infrastructure/speech.ts";
-import type { ChatDictationPort, ChatListenEvent } from "../../../src/features/chat/application/ports.ts";
+import type { ChatDictationPort, ChatListenEvent, ChatListenHandle } from "../../../src/features/chat/application/ports.ts";
 
-/** Das gemeinsame Hören der App als Double: sagt eine Quelle zu und liefert Text oder Grund. */
-function dictation(over: Partial<ChatDictationPort> = {}): { port: ChatDictationPort; heard: () => ChatListenEvent[] } {
-  const events: ChatListenEvent[] = [];
+/** Das gemeinsame Zuhören der App — hier als Attrappe, die bis zum Stopp durchhört. */
+function dictation(path: "lokal" | "browser" | "kein") {
+  const calls: { stop: number; cancel: number } = { stop: 0, cancel: 0 };
+  let handlers: Parameters<ChatDictationPort["listen"]>[0] | null = null;
   const port: ChatDictationPort = {
-    probe: async () => ({ path: "browser" }),
-    listen: (handlers) => {
-      handlers.onHeard();
-      handlers.onText("Vier Tomaten, zwei Tage");
-      return { stop: () => undefined, cancel: () => undefined };
+    probe: async () => (path === "kein" ? { path, grund: "keine Quelle" } : { path }),
+    listen: (h) => {
+      handlers = h;
+      const handle: ChatListenHandle = {
+        stop: () => {
+          calls.stop += 1;
+          handlers?.onEnd({ reason: "stopped", heard: true, text: "Ein ganzer Satz aus zwei Stücken" });
+        },
+        cancel: () => {
+          calls.cancel += 1;
+        },
+      };
+      return handle;
     },
-    ...over,
   };
-  return { port, heard: () => events };
+  return { port, calls, fire: () => handlers };
 }
 
-describe("chat: das Mikrofon hört über die gemeinsame Erkennung (adapter)", () => {
-  it("meldet eine benutzbare Quelle und gibt den verstandenen Text weiter", async () => {
-    const { port } = dictation();
-    const speech = createChatSpeechPort({ dictation: port });
-    await expect(speech.capability()).resolves.toEqual({ recordable: true, available: true, engine: "browser" });
+describe("chat: das Mikrofon der Fläche (infrastructure)", () => {
+  it("meldet eine benutzbare Quelle und lässt das Zuhören bis zum Stopp laufen", async () => {
+    const d = dictation("browser");
+    const speech = createChatSpeechPort({ dictation: d.port });
+    const cap = await speech.capability();
+    expect(cap).toMatchObject({ recordable: true, available: true, engine: "browser" });
     const seen: ChatListenEvent[] = [];
-    speech.listen((event) => seen.push(event));
-    expect(seen.map((e) => e.state)).toEqual(["listening", "transcribing", "text"]);
-    const text = seen.find((e) => e.state === "text");
-    expect(text && text.state === "text" ? text.text : "").toBe("Vier Tomaten, zwei Tage");
+    const handle = speech.listen((event) => seen.push(event));
+    expect(seen[0]).toEqual({ state: "listening" });
+    d.fire()?.onPreview("Was schon");
+    d.fire()?.onSegment("Was schon verstanden ist");
+    d.fire()?.onPreview("Was schon verstanden ist und weitergeht");
+    // Kein Ende nach dem ersten Stück: beendet wird nur von Hand.
+    expect(seen.filter((event) => event.state === "ended")).toHaveLength(0);
+    handle.stop();
+    expect(d.calls.stop).toBe(1);
+    expect(seen.filter((event) => event.state === "preview").map((event) => (event as { text: string }).text)).toEqual([
+      "Was schon",
+      "Was schon verstanden ist",
+      "Was schon verstanden ist und weitergeht",
+    ]);
+    expect(seen.at(-1)).toMatchObject({ state: "ended", heard: true, text: "Ein ganzer Satz aus zwei Stücken" });
   });
 
-  it("sagt ehrlich ab, wenn keine Quelle spricht", async () => {
-    const speech = createChatSpeechPort({
-      dictation: { probe: async () => ({ path: "kein", grund: "Keine Erkennung erreichbar." }), listen: () => ({ stop: () => undefined, cancel: () => undefined }) },
-    });
-    await expect(speech.capability()).resolves.toEqual({ recordable: false, available: false, engine: "kein" });
-  });
-
-  it("gibt den Grund der Erkennung an die Fläche weiter", () => {
-    const speech = createChatSpeechPort({
-      dictation: {
-        probe: async () => ({ path: "browser" }),
-        listen: (handlers) => {
-          handlers.onError("Mikrofon abgelehnt", "denied");
-          return { stop: () => undefined, cancel: () => undefined };
-        },
-      },
-    });
+  it("gibt eine unbenutzbare Quelle ehrlich weiter", async () => {
+    const d = dictation("kein");
+    const speech = createChatSpeechPort({ dictation: d.port });
+    expect(await speech.capability()).toMatchObject({ recordable: false, available: false });
     const seen: ChatListenEvent[] = [];
     speech.listen((event) => seen.push(event));
-    const error = seen.find((e) => e.state === "error");
-    expect(error && error.state === "error" ? error.reason : "").toBe("denied");
+    d.fire()?.onEnd({ reason: "no-source", message: "keine Quelle", heard: false, text: "" });
+    expect(seen.at(-1)).toMatchObject({ state: "ended", reason: "no-source", heard: false });
   });
 });

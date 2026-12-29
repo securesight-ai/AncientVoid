@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useChatFrame } from "../application/frame-context.ts";
 import { CHAT_STYLE_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
-import { provenanceOf } from "../domain/provenance.ts";
+import { NO_PROVENANCE, provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
 import { speakableText, withTranscript } from "../domain/voice.ts";
 import { uploadAttachments } from "../application/attachments.ts";
@@ -19,6 +19,7 @@ import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatEmpty } from "./ChatEmpty.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { ChatPlan } from "./ChatPlan.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 import { useChatRuntime } from "../application/use-chat-runtime.ts";
@@ -27,6 +28,7 @@ import { useChatSpeech } from "../application/use-chat-speech.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
+
 
 /**
  * Chat-Fassade — die Fläche: große Eingabe, drei Vorschläge, Antwortlänge, Marken-Kopf und
@@ -37,6 +39,9 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const ports = useChatFrame();
   const state = useChatConversation(ports.conversation, sessionId);
   const [draft, setDraft] = useState(() => ports.draft.read());
+  /** Der Eingabestand in dem Moment, in dem das Zuhören anfängt — das Diktat setzt darauf auf. */
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const [style, setStyle] = useState<ChatStyle>(() => ports.style.get());
   /** Ein Dialog auf einmal: Aussehen, Laufzeit oder Quellen. Der Verlauf ist die Leiste daneben. */
   const [sheet, setSheet] = useState<"none" | "appearance" | "runtime" | "sources">("none");
@@ -48,10 +53,14 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const [attachNote, setAttachNote] = useState("");
   const [uploading, setUploading] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  /** Eine frisch gestellte Frage rollt die Fläche nach — auch nach späterem Mitlesen. */
+  const justAsked = useRef(false);
   const gateCount = useRef(0);
-  const speech = useChatSpeech(ports.speech, (text) =>
-    setDraft((prev) => withTranscript(prev, text)),
-  );
+  const speech = useChatSpeech(ports.speech, {
+    onAppend: (text) => setDraft((prev) => withTranscript(prev, text)),
+    onField: (text) => setDraft(text),
+    base: () => draftRef.current,
+  });
   const read = useChatRead(ports.read);
   const copy = useChatCopy(ports.clipboard);
   const gate = useChatApprovals(ports.conversation, sessionId, state.status === "approval", state.lastSeq);
@@ -71,8 +80,11 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     if (!el) return;
     const arrived = gate.items.length > gateCount.current;
     gateCount.current = gate.items.length;
+    // Eine eigene Frage holt die Antwort hervor, egal wie weit jemand vorher gelesen hat.
+    const asked = justAsked.current;
+    justAsked.current = false;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    if (nearBottom || arrived) el.scrollTop = el.scrollHeight;
+    if (nearBottom || arrived || asked) el.scrollTop = el.scrollHeight;
   }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
 
   const chooseStyle = (next: ChatStyle): void => {
@@ -82,6 +94,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
 
   const ask = (): void => {
     if (draft.trim() === "") return;
+    justAsked.current = true;
     const ids = attached.map((one) => one.id);
     void ports.conversation.send(draft, style, ids);
     setDraft("");
@@ -111,6 +124,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const canVideo = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
+  const fileLinks = state.sessionId ? ports.files(state.sessionId) : null;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
   const why = ready
@@ -124,11 +138,12 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         style: style ? tChat(CHAT_STYLE_KEYS[style]) : null,
         sourceCount: ready.sources.length,
         neededApproval: state.neededApproval,
+        work: state.work,
         questionCount: state.entries.filter(
           (entry) => entry.kind === "question",
         ).length,
       })
-    : [];
+    : NO_PROVENANCE;
 
   useEffect(() => {
     if (profile === null) return;
@@ -243,6 +258,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
               void ports.conversation.send(prompt, style);
             }}
             onSources={() => setSheet("sources")}
+            files={fileLinks}
             onStop={() => void ports.conversation.stop()}
             copiedSeq={copy.copiedSeq}
             copyFailedSeq={copy.failedSeq}
@@ -250,6 +266,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             read={read}
             onSpeak={(seq, text) => read.toggle(seq, speakableText(text))}
           />
+          {state.plan !== null && <ChatPlan plan={state.plan} />}
           {gate.items.length > 0 && (
             <div class="chat-approvals">
               {gate.items.map((req) => (
