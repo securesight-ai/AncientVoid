@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { followUpsOf, MAX_FOLLOW_UPS } from "../../../src/features/chat/domain/followups.ts";
-import { historyRows, titleOf } from "../../../src/features/chat/domain/history.ts";
+import { archivRows, historyRows, titleOf } from "../../../src/features/chat/domain/history.ts";
 import { provenanceOf } from "../../../src/features/chat/domain/provenance.ts";
 import { sourcesOf } from "../../../src/features/chat/domain/sources.ts";
 import type { ChatAnswer, ChatQuestion } from "../../../src/features/chat/domain/transcript.ts";
@@ -47,7 +47,9 @@ describe("chat: Folgefragen (domain)", () => {
     expect(followUpsOf(answer("Hier der Code:\n```ts\nconst a = 1;\n```"), question("Mach Code"))).toEqual(["explain_code", "example"]);
     expect(followUpsOf(answer("Text mit [Quelle](https://example.org/x)."), null, 1)).toEqual(["summarize_sources", "deeper"]);
     expect(followUpsOf(answer("x".repeat(1500)), null)).toEqual(["shorter"]);
-    expect(followUpsOf(answer("Knapp."), null)).toEqual(["deeper"]);
+    // Punkt 7: ohne Inhalt kein Knopf — „Erklär es genauer" nach einer Floskel war der Fehlgriff.
+    expect(followUpsOf(answer("Knapp."), null)).toEqual([]);
+    expect(followUpsOf(answer("Die Tomate braucht sechs Stunden direktes Licht am Tag."), null)).toEqual(["deeper"]);
   });
 
   it("ohne Antwort keine Vorschläge, und nie mehr als drei", () => {
@@ -120,6 +122,13 @@ describe("chat: Verlauf (domain)", () => {
   it("ohne Profil kein Verlauf; archived bleibt draußen", () => {
     expect(historyRows(sessions, null)).toEqual([]);
     expect(historyRows(sessions, { project: "/srv/hub/chat" }).some((row) => row.id === "s4")).toBe(false);
+  });
+
+  it("abgelegte Gespräche stehen eigens da — sichtbar, also auch löschbar", () => {
+    const scope = { project: "/srv/hub/chat" };
+    expect(archivRows(sessions, scope).map((row) => row.id)).toEqual(["s4"]);
+    expect(archivRows(sessions, null)).toEqual([]);
+    expect(historyRows(sessions, scope).some((row) => row.id === "s4")).toBe(false);
   });
 
   it("Titel: eigener, sonst die Kurz-Id — nie ein erfundenes Thema", () => {

@@ -13,7 +13,7 @@ export interface InferenceSettings {
 }
 
 /** Was die Routen vom Tracker lesen. */
-export type InferenceSources = Pick<InferenceTracker, "sources" | "snapshot">;
+export type InferenceSources = Pick<InferenceTracker, "sources" | "snapshot" | "faehigkeiten">;
 
 /** Was die Routen von der Pforte lesen (Pfortenlage). */
 export type InferenceGateView = Pick<Pforte, "abgedeckte" | "zustand">;

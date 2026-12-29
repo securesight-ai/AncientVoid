@@ -21,9 +21,11 @@ interface SessionRow {
   adapter?: string | null;
   model?: string | null;
   permissionMode?: string | null;
+  effort?: string | null;
   status: string;
   updatedAt: string;
   lastSeq?: number;
+  archived?: boolean;
 }
 
 interface RawEvent {
@@ -44,8 +46,10 @@ const viewOf = (row: SessionRow): ChatSessionView => ({
   adapter: row.adapter ?? null,
   model: row.model ?? null,
   permissionMode: row.permissionMode ?? null,
+  effort: typeof row.effort === "string" ? row.effort : null,
   updatedAt: row.updatedAt,
   lastSeq: row.lastSeq ?? 0,
+  archived: row.archived === true,
 });
 
 /** Ein Fehler des Hubs als ehrliche Quittung (HTTP-Status für 428/409 in der Fläche). */
@@ -162,7 +166,7 @@ export function createChatApi(deps: ChatApiDeps): ChatApi {
       }
     },
 
-    async configure(id: string, input: { model?: string; permissionMode?: string }): Promise<ChatAck> {
+    async configure(id: string, input: { model?: string; permissionMode?: string; effort?: string | null }): Promise<ChatAck> {
       try {
         const ack = await http.api<{ ok?: boolean; detail?: string }>(`/api/sessions/${encodeURIComponent(id)}/steer`, {
           method: "POST",
@@ -170,6 +174,8 @@ export function createChatApi(deps: ChatApiDeps): ChatApi {
             kind: "configure",
             ...(input.model !== undefined ? { model: input.model } : {}),
             ...(input.permissionMode !== undefined ? { permissionMode: input.permissionMode } : {}),
+            // `null` ist eine Aussage: zurück auf den Standard des Modells.
+            ...(input.effort !== undefined ? { effort: input.effort } : {}),
             clientId: clientId(),
           }),
         });

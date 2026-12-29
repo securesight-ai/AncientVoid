@@ -18,6 +18,8 @@ export type ChatStatusId =
   | "reading"
   | "running"
   | "approval"
+  /** Das Gespräch wird zusammengefasst — eine eigene ruhige Zeile, kein „Ich prüfe etwas“. */
+  | "compacting"
   | "paused"
   | "done"
   | "failed"
@@ -61,6 +63,16 @@ function workStatusOf(event: ChatEvent): ChatStatusId {
   return WORK_KINDS.find((kind) => kind.test.test(name))?.id ?? "working";
 }
 
+/**
+ * Die Meldungen der Harnesses zum Zusammenfassen (ADR-0177-freie Zählung): FreeHand/ACP,
+ * Claude, Codex und pi melden start/end verschieden, pi zusätzlich automatisch.
+ */
+function compactionMeldung(event: ChatEvent): "start" | "end" | null {
+  const kind = typeof event.payload.kind === "string" ? event.payload.kind : "";
+  if (!/(?:\.|_)(?:auto_)?compaction_(start|end)$/.test(kind)) return null;
+  return kind.endsWith("start") ? "start" : "end";
+}
+
 const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean; resolve?: (event: ChatEvent) => ChatStatusId }[] = [
   { id: "sending", when: (e) => e.type === "user" || e.payload.kind === "session.prompt" },
   {
@@ -72,6 +84,9 @@ const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean;
       e.payload.kind === "session.turn_model",
   },
   { id: "thinking", when: (e) => e.type === "thinking" },
+  { id: "compacting", when: (e) => compactionMeldung(e) === "start" },
+  // Zu Ende oder abgebrochen: eine spätere Antwort oder Aktion löst die Zeile ohnehin ab.
+  { id: "writing", when: (e) => compactionMeldung(e) === "end" },
   { id: "working", when: (e) => e.type === "tool_use" || e.type === "tool_result", resolve: workStatusOf },
   { id: "approval", when: (e) => e.type === "gate" || e.payload.kind === "session.gate" || e.payload.kind === "approval.requested" },
   { id: "working", when: (e) => e.payload.kind === "session.approval_decided" && e.payload.status === "approved" },
@@ -103,6 +118,34 @@ export function statusOf(events: readonly ChatEvent[], fallback: ChatStatusId = 
     }
   }
   return current;
+}
+
+/**
+ * Seit wann die Zusammenfassung läuft — `null`, wenn keine läuft.
+ *
+ * Fehlt das Ende (Absturz, Neustart), endet die Anzeige mit der nächsten Antwort oder Aktion:
+ * `statusOf` entscheidet, und die Zeile hängt nur, solange die Zusammenfassung die letzte
+ * Meldung ist.
+ */
+export function compactingSince(events: readonly ChatEvent[]): string | null {
+  let seit: string | null = null;
+  for (const event of [...events].sort((a, b) => a.seq - b.seq)) {
+    const meldung = compactionMeldung(event);
+    if (meldung === "start") seit = event.ts;
+    else if (meldung === "end") seit = null;
+  }
+  return seit;
+}
+
+/**
+ * Die Dauer in Alltagssprache, geglättet: unter anderthalb Minuten in Zehnerschritten, danach
+ * in Minuten. Eine Sekundenzahl, die bei jedem Blick anders ist, nimmt niemand als Auskunft ab.
+ */
+export function dauerSeit(seitIso: string, jetztMs: number = Date.now()): { key: "chat.status_seconds" | "chat.status_minutes"; n: number } {
+  const begonn = Date.parse(seitIso);
+  const Sekunden = Number.isFinite(begonn) ? Math.max(0, Math.round((jetztMs - begonn) / 1000)) : 0;
+  if (Sekunden < 90) return { key: "chat.status_seconds", n: Math.max(10, Math.round(Sekunden / 10) * 10) };
+  return { key: "chat.status_minutes", n: Math.max(1, Math.round(Sekunden / 60)) };
 }
 
 /**

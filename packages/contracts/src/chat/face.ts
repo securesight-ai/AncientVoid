@@ -16,7 +16,7 @@ export const CHAT_FACE_LINES = [
   "Web- und Bildersuche laufen über den Befehl suche auf diesem Rechner (Bilder: suche --bilder …); er ist die erste Wahl. Nur wenn er nicht antwortet, weiche auf etwas anderes aus und sage das dazu.",
   "Schreib die eigentliche Antwort zuletzt, nach allen Schritten im Hintergrund.",
   "Freundlich und in kurzen Absätzen; wie lang die Antwort wird, entscheidet die gewählte Antwortlänge der Oberfläche, nicht dieser Text.",
-  "Setze ganz ans Ende deiner Antwort genau eine Zeile in dieser Form: Folgefragen: Frage 1 | Frage 2 | Frage 3 — drei kurze Fragen in der Sprache des Menschen, die genau zu dem passen, was du gerade gesagt hast. Keine davon darf eine Frage wiederholen, die du in der Antwort selbst schon gestellt hast, und keine darf ein allgemeines Angebot sein (wie \"Was steht heute an?\" oder \"Kann ich dir helfen?\"); frag stattdessen etwas, das aus deinem Gesagten folgt und das der Mensch noch nicht gefragt hat. Lass die Zeile ganz weg, wenn deine Antwort kein Inhalt hatte oder wirklich keine Frage passt.",
+  "Setze ganz ans Ende deiner Antwort genau eine Zeile mit drei kurzen Vorschlägen: Folgefragen: Vorschlag 1 | Vorschlag 2 | Vorschlag 3 (auch erlaubt: dieselbe Zeile mit >> am Anfang, oder die drei Vorschläge als Aufzählung unter einer kurzen Überschrift). Formuliere jeden Vorschlag so, wie der Mensch ihn selbst schreiben würde — ein Auftrag oder eine Frage, die aus deinem Gesagten folgt, nie ein allgemeines Angebot wie \"Was steht heute an?\" oder \"Kann ich dir helfen?\", und nie eine Frage, die du in der Antwort schon selbst gestellt hast. Lass die Zeile ganz weg, wenn deine Antwort keinen Inhalt hatte oder wirklich nichts passt.",
 ] as const;
 
 /**

@@ -1,4 +1,4 @@
-import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
+import type { ApprovalRequest, ChatProfileView, VerdichtungsMitte } from "@ancientvoid/contracts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { EmittedStreamFrame } from "@ancientvoid/contracts";
@@ -37,8 +37,12 @@ export interface ChatSessionView {
   adapter: string | null;
   model: string | null;
   permissionMode: string | null;
+  /** Die gewählte Denkaufwand-Stufe dieser Sitzung; fehlt sie, gilt der Standard des Modells. */
+  effort?: string | null;
   updatedAt: string;
   lastSeq: number;
+  /** true, wenn das Gespräch abgelegt ist — es bleibt sichtbar, damit es gelöscht werden kann. */
+  archived?: boolean;
 }
 
 /** Die Antwort des Hubs auf Steuern/Anlegen — `ok:false` mit Grund, nie eine erfundene Antwort. */
@@ -88,7 +92,7 @@ export interface ChatApi {
   approvals(id: string): Promise<ApprovalRequest[]>;
   create(input: ChatCreateInput): Promise<ChatSessionView | ChatAck>;
   steer(id: string, input: ChatSteerInput): Promise<ChatAck>;
-  configure(id: string, input: { model?: string; permissionMode?: string }): Promise<ChatAck>;
+  configure(id: string, input: { model?: string; permissionMode?: string; effort?: string | null }): Promise<ChatAck>;
   handoverDraft(id: string): Promise<ChatHandoverDraft>;
   handover(id: string, input: ChatHandoverInput): Promise<ChatSessionView | ChatAck>;
   stop(id: string): Promise<ChatAck>;
@@ -128,6 +132,10 @@ export interface ChatModelOption {
   id: string;
   label?: string;
   startupMs?: number;
+  /** Die Denkaufwand-Stufen, die dieses Modell nachweislich annimmt (ADR-0158). */
+  efforts?: readonly string[];
+  /** Die Standardstufe des Anbieters — nur zur Anzeige, nie gesendet. */
+  defaultEffort?: string;
 }
 
 /** Nur belegte Adapterangaben — nichts aus einer Modellliste erfunden. */
@@ -209,6 +217,15 @@ export interface ChatAttachmentRef {
 export type ChatUploadOutcome =
   | { ok: true; ref: ChatAttachmentRef }
   | { ok: false; reason: "empty_file" | "too_big" | "failed" };
+
+/**
+ * WP5 — der Port für gemessene Verdichtungsläufe. Der Hub hat sie gezählt; die Fläche fragt sie
+ * ab, um eine laufende Zusammenfassung einzuschätzen. Kein Port, keine Schätzung: dann bleibt
+ * es bei der vergangenen Zeit.
+ */
+export interface ChatCompactionPort {
+  compactions(): Promise<VerdichtungsMitte[]>;
+}
 
 export interface ChatAttachmentPort {
   upload(file: File): Promise<ChatUploadOutcome>;

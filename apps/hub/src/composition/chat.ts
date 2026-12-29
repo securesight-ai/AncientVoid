@@ -13,6 +13,7 @@ import {
   type ChatConfig,
   type ChatFeature,
 } from "../features/chat/index.ts";
+import type { VerdichtungsDb, VerdichtungsQuellen } from "../features/chat/infrastructure/verdichtungs-laeufe.ts";
 import type { AdapterRegistry } from "./adapter-registry.ts";
 
 export interface WireChatInput {
@@ -20,6 +21,10 @@ export interface WireChatInput {
   config: ChatConfig | null;
   projectRoots: readonly string[];
   registry: AdapterRegistry;
+  /** Die Hub-Datenbank für die Messtabelle `compaction_runs`. */
+  db: VerdichtungsDb;
+  /** Die alten Verläufe (Sessions und ihre Journale) zum einmaligen Nachfüllen. */
+  verdichtungsQuellen: VerdichtungsQuellen;
 }
 
 /** Die Capability-Sicht auf das Adapterverzeichnis — ohne einen Prozess zu starten. */
@@ -47,5 +52,10 @@ export function wireChat(input: WireChatInput): ChatFeature {
     projectIsGit: input.config?.enabled === true && project !== "" ? isGitRepo(project) : false,
   });
   if (!check.ok) throw new Error(`chat in hub.config.json: ${check.reason}`);
-  return createChatFeature({ profile: check.profile, startupSources: input.config?.startupMetrics?.sources ?? [] });
+  return createChatFeature({
+    profile: check.profile,
+    startupSources: input.config?.startupMetrics?.sources ?? [],
+    db: input.db,
+    verdichtungsQuellen: input.verdichtungsQuellen,
+  });
 }
