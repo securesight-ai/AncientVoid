@@ -1,7 +1,7 @@
 ---
 id: BUG-0513
 slug: pwa-ratchet-waechter-laufen-nicht-im-pr
-status: open
+status: fixed
 severity: S3
 area: ci
 instance: dev
@@ -72,3 +72,14 @@ PR-CI“ nennt die Grenze nicht.
 
 Ohne Korrektur fängt es nur der Nightly (04:37 und 16:37 UTC), mindestens zwölf Stunden später.
 `.github/**` braucht die Kreuzfreigabe der anderen Seite; in diesem Lauf nichts geändert.
+
+## Behoben (29.12.2026)
+
+Ohne Änderung an `.github/**`: Beide Wächter rufen am Kopf
+`import.meta.glob(["../src/**/*.{css,ts,tsx}", "./css-ratchet.json"], { query: "?raw" })` auf, nicht eager.
+Damit hängen alle PWA-Quellen im Abhängigkeitsgraphen der Wächter, und `vitest --changed` wählt sie aus.
+
+Beleg: Gegen einen Commit, der den Glob schon enthält, wählt `vitest list --changed HEAD` nach
+einer reinen Änderung an `40-turns.css` genau `css-tokens.test.ts` und `ui-primitives.test.ts` aus. Bei einer
+Änderung an `ChatHistoryRail.tsx` sind beide ebenfalls dabei. Vorher, mit CSS- und TSX-Änderungen
+gegen `origin/main`, war es keiner von beiden. Beide Tests sind grün (21/21, unter 1 s).
