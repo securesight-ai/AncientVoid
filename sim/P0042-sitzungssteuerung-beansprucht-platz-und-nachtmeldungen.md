@@ -76,3 +76,23 @@ superseded_by:
   - **Result:** 403, reporter token not allowed here.
   - **Decision:** Live-Abnahme bleibt offen. Kein Issue versendet.
   - **Evidence:** hubctl zugang vorschlagen, github-issues, lokale CLI gegen laufenden Hub.
+
+- V7 2026-12-29
+  - **Context:** Codex, P64 Glocke, PWA, K6, lokale Tests und aggregierte Live-Daten
+  - **Change:** Wiederholungen bündeln, Wiederholungston und Toast dämpfen, Neu-Filter vor Lesemarkierung
+  - **Why:** 23 Fetch-Fehler und keine sichtbare Unterscheidung nach Öffnen.
+  - **Hypothesis:** Verschiedene IDs umgehen die Transport-Deduplizierung, Öffnen löscht den sichtbaren Lesestand.
+  - **Expected (before the test):** Zwei gleiche Fehler ergeben eine Karte und eine Ankündigung. Andere Hosts und Freigaben bleiben getrennt. Neu bleibt bis zum Schließen sichtbar.
+  - **Result:** Vorher zwei Ankündigungen, danach eine. merge.test.ts 7 grün, Live-Aggregat für voidz eine Sitzung ohne Aktion.
+  - **Decision:** Gruppierung innerhalb derselben Sitzung übernehmen, zwei Stunden Ruhe nach gleicher Meldung.
+  - **Evidence:** merge.test.ts und aggregierter GET /api/notifications.
+
+- V8 2026-12-29
+  - **Context:** Chromium, Desktop und Mobil, synthetische 23 Wiederholungen
+  - **Change:** Gemischte Liste, Filter und gespeicherter Lesestand
+  - **Why:** Öffnen darf die Unterscheidung nicht verschwinden lassen.
+  - **Hypothesis:** Mit vorherigem Lesestand kann die Ansicht Neu und Alle trennen.
+  - **Expected (before the test):** 2 Karten, 1 neu, nach Neuladen 0 neu. Lint, Typen und i18n grün.
+  - **Result:** 23× in einer Karte, 2 Karten gesamt und 1 neu, danach 0 neu. Drei mobile Fälle grün. Desktop lief erst nach Ergänzung des Projekttags, ebenfalls grün. Typecheck, Lint, i18n und max-lines grün.
+  - **Decision:** Übernehmen. Gelesen gilt weiterhin je Browser und Host ab Öffnen. Keine Änderungen am externen Push-Versand.
+  - **Evidence:** notification-groups.spec.ts und notifications.spec.ts, Screenshots Glocke-desktop.png und Glocke-mobile.png im Arbeitsordner data.

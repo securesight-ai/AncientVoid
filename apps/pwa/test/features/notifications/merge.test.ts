@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyNotificationPage, type FleetNotification } from "../../../src/features/notifications/domain/merge.ts";
+import { groupNotifications, applyNotificationPage, type FleetNotification } from "../../../src/features/notifications/domain/merge.ts";
 
 /** BUG-0222: überlappende Polls dürfen nichts nachspielen — kein Doppel in
  * Liste und Toast. `key` = `<host>#<id>`, `known` = Cursor des Hosts. */
@@ -59,4 +59,14 @@ describe("applyNotificationPage (BUG-0222)", () => {
     expect(out.next).toHaveLength(100);
     expect(out.next[0]?.key).toBe("#120");
   });
+});
+
+it("bündelt Wiederholungen ohne erneute Ankündigung und trennt Hosts und Freigaben", () => {
+  const err = (id: number, over = {}) => n(id, { title: "Fetch", kind: "mainsync.failed", level: "error", ...over });
+  const first = applyNotificationPage([], [err(2), err(1)], 0);
+  expect(first.added.map(x => x.id)).toEqual([2]);
+  expect(applyNotificationPage(first.next, [err(3)], 2).added).toEqual([]);
+  expect(applyNotificationPage(first.next, [err(4, { createdAt: "2026-11-20T12:00:00Z" })], 2).added).toHaveLength(1);
+  const ask = { kind: "tool.permission_requested" };
+  expect(groupNotifications([err(6, ask), err(5, ask), err(4, { hostId: "peer" }), err(3, { detail: "DNS" }), ...first.next]).map(g => g.length)).toEqual([1,1,1,1,2]);
 });

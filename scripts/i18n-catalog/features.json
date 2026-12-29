@@ -2,6 +2,26 @@
   "area": "features",
   "entries": [
     {
+      "key": "notifications.all_groups",
+      "de": "Alle · {n}",
+      "en": "All · {n}"
+    },
+    {
+      "key": "notifications.new_groups",
+      "de": "Neu · {n}",
+      "en": "New · {n}"
+    },
+    {
+      "key": "notifications.fresh",
+      "de": "Neu",
+      "en": "New"
+    },
+    {
+      "key": "notifications.caught_up",
+      "de": "Keine neuen Meldungen",
+      "en": "No new notifications"
+    },
+    {
       "key": "settings.package_osv",
       "de": "Lockfile + OSV",
       "en": "Lockfile + OSV"

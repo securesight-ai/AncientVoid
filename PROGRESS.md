@@ -2,6 +2,9 @@
 
 ## Session und Paketprüfung (29.12.2026, sim/P0042)
 
+Die Glocke bündelt gleiche Fehler und Warnungen je Host und Sitzung und zeigt den Lesestand vor dem Öffnen.
+Filter Alle und Neu sowie zwei Stunden Ruhe für identische In-App-Hinweise lokal geprüft (P0042 V7–V8).
+
 Die Chat-Karte für neue API-Zugänge ist lokal für die eigene Sitzung getestet (ADR-0179).
 Die Paketprüfung ist ab Werk aus. Im aktiven Traumzyklus sind Stunde, Prüfquelle und optionales
 Modell einstellbar. Erst Ja in der Glocke sendet einen Titel an GitHub. 48 gezielte Tests und

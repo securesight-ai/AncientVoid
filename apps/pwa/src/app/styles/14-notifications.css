@@ -481,3 +481,32 @@ a[href] {
 }
 .package-finding p { margin: 6px 0 10px; }
 .package-finding button + button { margin-inline-start: 10px; }
+
+.notif-filters {
+  display: flex;
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.notif-filters button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  min-height: 40px;
+  font: inherit;
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+.notif-filters button[aria-pressed="true"], .notif-new {
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg));
+  color: var(--accent);
+  font-weight: 600;
+}
+.notif-new {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: var(--text-xs);
+}
