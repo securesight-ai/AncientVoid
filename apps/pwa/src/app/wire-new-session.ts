@@ -10,6 +10,8 @@ import { createNewSessionDrafts } from "../features/new-session/infrastructure/p
 import type { NewSessionHubStatus, NewSessionKit } from "../features/new-session/application/ports.ts";
 import { loopsFeature } from "./wire-loops.ts";
 import { consumeSources, sourcesBlock, sourcesOf } from "./sources.ts";
+import { mitAuftrag } from "../features/netz/domain/netz-model.ts";
+import { analyseKopf } from "../features/netz/presentation/netz-texte.ts";
 import { pageHash, sessionHash } from "./route.ts";
 import { takeShareInbox } from "./share-inbox.ts";
 import { appHttp } from "../shared/session/http.ts";
@@ -19,6 +21,13 @@ import { appHttp } from "../shared/session/http.ts";
  *  das mit T112.104 weg ist. Die Formularkinder holen ihre HTTP über `frame.api.forHost`. */
 function HostScope({ children }: Parameters<NewSessionKit["HostScope"]>[0]) {
   return children;
+}
+
+/** „Fehler analysieren“ aus dem Netz-Cockpit: vorbefülltes „Neue Session“, der Start bleibt ein Klick. */
+export function openAnalysis(auftrag: string): void {
+  const drafts = createNewSessionDrafts();
+  drafts.writePrompt(mitAuftrag(drafts.readPrompt(), auftrag, analyseKopf()));
+  location.hash = pageHash("new");
 }
 
 /** Einmal aus wirePwaFrame. */

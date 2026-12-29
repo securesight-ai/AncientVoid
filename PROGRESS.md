@@ -1,5 +1,19 @@
 # Stand
 
+## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
+
+Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
+Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
+grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
+
+## Live-Stand (29.12.2026, 01:01)
+
+Der Live-Hub läuft auf `e998acfbd` (System-Seite, Terminal-Nachladen, Harness-Versionen, EPIC-P95 mit GLM-Kontingent
+und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollout:
+`kiosk-release.EzpXWt/rollout/2026-12-29-kontingent`. Der erste Start hing wieder vor `listening` (BUG-0487, neu
+geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
+Netz-Daten der Peers in der Oberfläche.
+
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
 Muse Glimmer schrieb den Werkzeugnamen mit Namensraum (`bash.bash`, je nach Prompt 8 von 8), pi kannte
@@ -30,19 +44,10 @@ Nicht hochgeladen: main ist lokal drei Schritte voraus und vier zurück.
 Seitenleiste: ein Eintrag „System“ für Provider-Status, Netz, Statistik, Pentest, Release-Notes und PC (PR #1977).
 Terminal-Ladefehler nach Hub-Update behoben (`sim/P0036`, PR #1971, gemergt). Harness-Versionen je Adapter aus dem
 echten Programm (PR #1973). Netz zeigt Platten- und Swap-Werte der Peers aus deren Host-Metriken (PR #1974, gemergt);
-evox2 und silenttz-server laufen noch auf 58b43d75 ohne `/api/netz/abzug`, ihr Update steht aus.
+Die Peers sind seit dem 29.12. aktualisiert.
 EPIC-P95 abgeschlossen für claude/codex und lokale Engines (`sim/P0040`, ADR-0178): Kontingentbalken mit Rest und
 Neustart, Stand überlebt Hub-Neustart (`<dataDir>/usage-snapshots.json`), Ø-Strom 5 h/7 d je Engine-Rechner.
 Seit 29.12.: GLM-Kontingent und DeepSeek-Guthaben als eigene Karten (`accountQuota` in der Hub-Config, `sim/P0041`);
-evox2 und silenttz-server laufen auf `61f03c68f`. Offen: Netz-Umbau mit
-„Fehler analysieren“-Modal ist noch nicht begonnen.
-
-## Live-Stand (28.12.2026, 21:21)
-
-Der Live-Hub läuft auf `07181401e`; alles unten zu Routing, Plan-Lesen, BUG-0501, Sessions-Modal und Neustart-Verhalten
-ist damit ausgeliefert. Rollout: `kiosk-release.EzpXWt/rollout/2026-12-28-bugs-p102` (6 Sessions wiederhergestellt,
-Health über Loopback, Tailscale und NetBird 200). Offen: Test von Menschenhand. Unabhängig davon antwortet Halogen auf
-:18099 nicht.
 
 ## EVO (28.12.2026, P0029 V5/V6)
 

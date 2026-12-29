@@ -1,6 +1,6 @@
-import type { NetzAlarmKind, NetzDienstArt, NetzDienstStatus, NetzKlasse, NetzLevel, NetzTraumBefund, NetzTraumReihe } from "@ancientvoid/contracts";
+import type { NetzAlarmKind, NetzDienstArt, NetzDienstStatus, NetzKlasse, NetzTraumBefund, NetzTraumReihe } from "@ancientvoid/contracts";
 import { sttLocale } from "../../../shared/i18n/index.ts";
-import { alterMs } from "../domain/netz-model.ts";
+import { alterMs, gemeldet, type HostStufe } from "../domain/netz-model.ts";
 import { tNetz, type NetzI18nKey } from "../i18n.ts";
 
 const ALARM: Record<NetzAlarmKind, NetzI18nKey> = {
@@ -12,7 +12,7 @@ const ALARM: Record<NetzAlarmKind, NetzI18nKey> = {
   raid_degraded: "netz.alarm_raid_degraded",
   read_slow: "netz.alarm_read_slow",
 };
-const AMPEL: Record<NetzLevel, NetzI18nKey> = { ok: "netz.ampel_ok", warn: "netz.ampel_warn", crit: "netz.ampel_crit" };
+const AMPEL: Record<HostStufe, NetzI18nKey> = { unbekannt: "netz.ampel_unbekannt", ok: "netz.ampel_ok", warn: "netz.ampel_warn", crit: "netz.ampel_crit" };
 const STATUS: Record<NetzDienstStatus, NetzI18nKey> = { running: "netz.status_running", failed: "netz.status_failed", stopped: "netz.status_stopped", unknown: "netz.status_unknown" };
 const ART: Record<NetzDienstArt, NetzI18nKey> = { unit: "netz.art_unit", "user-unit": "netz.art_user_unit", container: "netz.art_container" };
 const KLASSE: Record<NetzKlasse, NetzI18nKey> = { heiss: "netz.klasse_heiss", warm: "netz.klasse_warm", kalt: "netz.klasse_kalt" };
@@ -52,7 +52,7 @@ const QUELLE: Record<string, NetzI18nKey> = {
 };
 
 export const alarmText = (kind: NetzAlarmKind): string => tNetz(ALARM[kind]);
-export const ampelText = (level: NetzLevel): string => tNetz(AMPEL[level]);
+export const ampelText = (level: HostStufe): string => tNetz(AMPEL[level]);
 export const statusText = (status: NetzDienstStatus): string => tNetz(STATUS[status]);
 export const artText = (art: NetzDienstArt): string => tNetz(ART[art]);
 export const klasseText = (klasse: NetzKlasse): string => tNetz(KLASSE[klasse]);
@@ -105,4 +105,25 @@ export function grossText(bytes: number | null): string {
     stufe++;
   }
   return `${wert.toLocaleString(sttLocale(), { maximumFractionDigits: stufe > 0 && wert < 10 ? 1 : 0 })} ${einheiten[stufe]}`;
+}
+
+/** Die erste Zeile jedes Analyse-Auftrags — an ihr erkennt das Formular einen früheren. */
+export const analyseKopf = (): string => tNetz("netz.auftrag_kopf");
+
+/**
+ * Der vorbereitete Auftrag „Fehler analysieren“: was wo gemeldet ist, als Daten gekennzeichnet, und wie
+ * vorzugehen ist. Er wird nur vorbefüllt — starten muss ihn der Mensch.
+ */
+export function analyseAuftrag(host: { id: string; label: string }, fehler: string, gegenstand: string, seit: string | null): string {
+  return [
+    analyseKopf(),
+    "",
+    tNetz("netz.auftrag_daten"),
+    `- ${tNetz("netz.host")}: ${gemeldet(host.label)} (${gemeldet(host.id)})`,
+    `- ${tNetz("netz.auftrag_fehler")}: ${gemeldet(fehler)}`,
+    ...(gegenstand ? [`- ${tNetz("netz.auftrag_gegenstand")}: ${gemeldet(gegenstand)}`] : []),
+    ...(seit ? [`- ${tNetz("netz.seit_spalte")}: ${gemeldet(seit)}`] : []),
+    "",
+    tNetz("netz.auftrag_vorgehen"),
+  ].join("\n");
 }
