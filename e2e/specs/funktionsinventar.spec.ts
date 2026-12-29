@@ -89,10 +89,14 @@ const settingsGroup = (name: string): Entry["reach"] => async (c) => {
   await nav(c, "Einstellungen");
   await expect(c.page.getByRole("heading", { name, exact: true }).first()).toBeVisible();
 };
-/** Composer sichtbar machen: in einer Kachel kann die Steuerung eingeklappt sein. */
+/** Composer sichtbar machen: in einer Kachel kann die Steuerung eingeklappt sein. Am PC mit Maus
+ * fährt die Chatsteuerung zudem auf einen 22-px-Griff ein und erst beim Darüberfahren aus
+ * (13-status-and-inventory.css, `.dock-stack[data-retract]`) — wie ein Mensch erst hinzeigen. */
 const controls = async (c: Ctx) => {
   const show = c.s.getByRole("button", { name: "Steuerung einblenden" });
   if (await show.count()) await c.tap(show);
+  const dock = c.s.locator(".dock-stack[data-retract]");
+  if (await dock.count()) await dock.first().hover();
 };
 
 const GLOBAL: Entry[] = [
@@ -127,7 +131,7 @@ const GLOBAL: Entry[] = [
   { id: "G18", name: "PC-Eingabe (Am PC eintippen)", from: "start", reach: async (c) => { await nav(c, "Einstellungen"); await c.tap(c.page.locator("[data-testid=pc-input] summary")); await expect(c.page.locator("[data-testid=pc-input]").locator(".desktop-page, [data-testid=desktop-setup], .desktop-head").first()).toBeVisible(); } },
   { id: "G19", name: "Freigaben-Seite (Deeplink)", from: "#/freigaben", reach: async (c) => { await expect(c.page.locator(".approval-queue, .approvals-pane, .empty, .ui-empty").first()).toBeVisible(); await expect(c.page).toHaveURL(/#\/freigaben$/); } },
   { id: "G20", name: "Provider-Status", from: "start", reach: async (c) => { await c.tap(c.page.locator(".nyx-button")); await c.tap(c.page.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" })); await expect(c.page.locator(".status-page")).toBeVisible(); } },
-  { id: "G59", name: "Provider-Status über „Mehr“", forms: TOUCH, from: "start", reach: async (c) => { if (c.wide) await c.tap(dock(c, "Provider-Status")); else { await c.tap(dock(c, "Mehr")); await c.tap(dock(c, "Provider-Status")); } await expect(c.page.locator(".status-page")).toBeVisible(); } },
+  { id: "G59", name: "Provider-Status über „Mehr“", forms: TOUCH, from: "start", reach: async (c) => { if (c.wide) /* sidebar.ts: Provider-Status ist eine System-Seite und Vorgabe von „System“. */ await c.tap(dock(c, "System")); else { await c.tap(dock(c, "Mehr")); await c.tap(dock(c, "Provider-Status")); } await expect(c.page.locator(".status-page")).toBeVisible(); } },
   { id: "G60", name: "Suchen im Kopf", from: "start", reach: async (c) => { await c.tap(c.page.locator(".command-open")); await expect(auftragOderSuchkarte(c)).toBeVisible(); } },
   { id: "G21", name: "Benachrichtigungen (Glocke)", from: "start", reach: async (c) => { await c.tap(c.page.getByRole("button", { name: /^Benachrichtigungen/ }).first()); await expect(c.page.getByRole("dialog", { name: "Benachrichtigungen" })).toBeVisible(); } },
   { id: "G22", name: "Auftrag in Worten (Taste)", from: "start", reach: async (c) => { await c.tap(c.page.getByRole("button", { name: "Auftrag in Worten (Strg+K)" })); await expect(auftragOderSuchkarte(c)).toBeVisible(); } },
@@ -179,7 +183,7 @@ const GLOBAL: Entry[] = [
 
 const SESSION: Entry[] = [
   { id: "S01", name: "Reiter Chat", from: "session", reach: async (c) => { await views(c); await c.tap(tab(c, "Chat")); await expect(c.s.locator(".tail-scroll").getByText(/Antwort auf: Inventar-Aufgabe/)).toBeVisible(); } },
-  { id: "S02", name: "Chat: große Ausgaben filtern", from: "session", reach: async (c) => { await c.tap(c.s.getByTestId("chat-level-all")); await controls(c); await c.tap(c.s.getByTestId("hide-large-results")); await expect(c.s.getByTestId("hide-large-results")).toHaveAttribute("aria-pressed", "true"); }, max: 5 },
+  { id: "S02", name: "Chat: große Ausgaben filtern", from: "session", reach: async (c) => { await controls(c); await c.tap(c.s.getByTestId("chat-level-all")); await controls(c); await c.tap(c.s.getByTestId("hide-large-results")); await expect(c.s.getByTestId("hide-large-results")).toHaveAttribute("aria-pressed", "true"); }, max: 5 },
   { id: "S03", name: "Mehr: Bericht", from: "session", reach: async (c) => { await more(c, "Bericht"); await expect(card(c).locator(".kv-list").first()).toContainText("Dauer"); } },
   { id: "S04", name: "Reiter Änderungen (Diff und Bericht) — immer sichtbar, auch ohne Änderungen", from: "session", reach: async (c) => { await views(c); await c.tap(tab(c, "Änderungen")); await expect(card(c).locator("[data-testid=diff-review], .ui-empty").first()).toBeVisible(); } },
   { id: "S05", name: "Mehr: Graph", from: "session", reach: async (c) => { await more(c, "Graph"); await expect(card(c).locator(".graph-pane")).toBeVisible(); } },
