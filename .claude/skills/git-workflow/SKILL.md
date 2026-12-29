@@ -79,7 +79,7 @@ pro Aufgabe (Hard Rules).
 
 Frischer Worktree: zuerst `npm ci` darin — er hat kein `node_modules` und
 leiht sonst die Workspace-Pakete des Haupt-Checkouts (`CONTRIBUTING.md`,
-`sim/P0043`; Folgebild in [`gates`](../gates/SKILL.md), „Wenn ein Gate rot ist“).
+`sim/P0053`; Folgebild in [`gates`](../gates/SKILL.md), „Wenn ein Gate rot ist“).
 
 Dieselben Gates wie [`gates`](../gates/SKILL.md): `npm test && npm run lint
 && npm run typecheck`. Lokale Hooks: `.githooks/commit-msg` (Notation) und

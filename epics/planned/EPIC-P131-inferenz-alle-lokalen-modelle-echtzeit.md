@@ -1,14 +1,14 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
-**Status:** Planungsentwurf (Nutzerauftrag 29.12.2026: „Unsere Inferenz-Seite muss auch andere Modelle
-außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag am selben Tag: Inferenz-
-Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“). Keine Karte umgesetzt;
-Umsetzung beginnt mit dem Go der Entwicklerin. · **Phase:** P130 · **Dauer:** 10 Karten, etwa sechs
-Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** noch keine Issue.
-**Abhängigkeit:** keine blockierende Vorgänger-Phase. [P129](EPIC-P129-sessionstart-companions-harnesses.md)
+**Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben, Umsetzung
+beginnt mit T131.1; keine Karte umgesetzt. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
+Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
+10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** noch keine Issue (T131.1 legt sie an).
+**Abhängigkeit:** keine blockierende Vorgänger-Phase. [P129](../active/EPIC-P129-sessionstart-companions-harnesses.md)
 läuft parallel und berührt weder `features/inference` noch `scripts/evo`; das Gating „P129 grün vor P131“
 wird mit dem Go der Entwicklerin außer Kraft gesetzt, wie bei P117 und P118. Enger Bezug:
-[P118 — Zustand der lokalen Modelle](EPIC-P118-lokale-modelle-zustand.md) teilt mit diesem Epic Quelle,
+[P118 — Zustand der lokalen Modelle](../active/EPIC-P118-lokale-modelle-zustand.md) teilt mit diesem Epic Quelle,
 Brücke und Adapter-Art (§3.9).
 
 Startcheck für die Planung (29.12.2026) auf `main 89a6c3064`:
@@ -16,14 +16,15 @@ Startcheck für die Planung (29.12.2026) auf `main 89a6c3064`:
   (Chat-Fläche, PWA), #1984–#1986 (Dependabot). Keiner berührt `apps/hub/src/features/inference`,
   den Inferenz-Teil von `apps/pwa/src/features/statistics` oder `scripts/evo`.
 - Worktrees mit Bezug: keiner (`feat/netz-*`, `docs/p102-stand-live`, `ralph_EPIC-P101` arbeiten woanders).
-- P118 ist Planungsentwurf ohne umgesetzte Karte. Vor T131.5 ist festzulegen, welches Epic die gemeinsame
-  Leitung baut (§3.9); dieses Epic nimmt sie, wenn P118 nicht schon läuft.
+- P118 ist Planungsentwurf ohne umgesetzte Karte. Mit dem Go baut **P131 die gemeinsame Leitung** samt
+  Zustandszeilen (§3.9); P118 setzt Karte „Lokale Modelle“ und Dock-Zeichen darauf. T131.1 prüft am Tag des
+  Begins, ob P118 inzwischen gestartet ist, und hält es im Startvermerk fest.
 - Weg zum Evo: `av-zugang check evo` war am 29.12.2026, 00:31 Uhr in Ordnung (`sim/P0042`); die Brücke auf
   dem Hub-Rechner steht noch auf dem 26.12.2026 (`bash scripts/evo/install.sh` holt sie auf `main`).
 - Der Zugang `evo` und die Werte des Evo sind nur über den Vermittler erreichbar; dieser Plan hat nichts
   davon angefasst. Die Sonde in T131.3 ist der erste echte Abruf.
 - Session-Worktrees haben kein `node_modules` (`CONTRIBUTING.md:44`): vor dem ersten Commit `npm ci`
-  darin, sonst leiht der Hook die Pakete des nachhängenden Haupt-Checkouts (`sim/P0043`).
+  darin, sonst leiht der Hook die Pakete des nachhängenden Haupt-Checkouts (`sim/P0053`).
 
 ## 1. Ziel
 
@@ -37,7 +38,7 @@ Rechner —: **ein Adapter und ein Konfigurationseintrag** genügen, und die Sei
 Engine hergibt, und sagt bei jedem fehlenden Wert, warum er fehlt. Vertrag, Tracker und Seite bleiben
 unberührt.
 
-Erfolg im [PRD §9](2026-09-12-PRD-Unified-AI-Agent-Command-Center.md) misst sich an flüssigem Verlauf
+Erfolg im [PRD §9](../2026-09-12-PRD-Unified-AI-Agent-Command-Center.md) misst sich an flüssigem Verlauf
 (K2), kleinen Antworten (K5), Rekonstruktion nach Neustart (K7), sichtbarem Grund statt stillem Versagen
 (K9) und Anzeige ohne Netz (K10).
 
@@ -49,7 +50,7 @@ Erfolg im [PRD §9](2026-09-12-PRD-Unified-AI-Agent-Command-Center.md) misst sic
 | **Sonde mit festem Fragekatalog und einer Bewertung**, als Baustein und als `hubctl`-Befehl | Die P59-Seite „KI-Server-Metriken“ (`aimetrics`, Halogen-Log) — gleiche Kopplung, eigener Auftrag (§3.2) |
 | Chips je Modell des Evo, auch wenn es nicht geladen ist | Start und Stopp eines Modells aus der App (die Wahl lädt, T7.5) |
 | Echtzeitwerte während einer Antwort: Tempo, Zeit seit dem ersten Stück, Speicher, laufende Antworten | Gerätewerte des Evo (Auslastung, Strom, Temperatur) — kommen weiter von P81 |
-| Letzte 12 Antworten je Pool-Modell mit Zeit bis zum ersten Stück, Dauer, Ende | Qualitäts- oder Benchmarkmessung ([Masterplan](../docs/messlauf/2026-12-19-halobench-evo.md)) |
+| Letzte 12 Antworten je Pool-Modell mit Zeit bis zum ersten Stück, Dauer, Ende | Qualitäts- oder Benchmarkmessung ([Masterplan](../../docs/messlauf/2026-12-19-halobench-evo.md)) |
 | Verteilungen (Perzentile) für Pool-Modelle aus der eigenen Historie | Die Frage-Karte (`ModellFrage.tsx`) an Pool-Modelle — eigener Auftrag |
 | Eine Leitung: Pool → Brücke → Hub, Zustand **und** Werte in einem Abruf | |
 | Die Seite sagt, welche Zahl eine Messung ist und welche eine Zählung | |
@@ -135,7 +136,7 @@ Antwort: Fähigkeit `false` und ein Hinweis mit dem Namen der Frage — geworfen
 Loopback-Engines auf dem Evo der Pool, wenn ein Modell bereit wird: `prove()` sendet heute schon eine
 Ein-Token-Anfrage — sie wird zum Strom mit `include_usage`, und was die Engine darauf antwortet, geht als
 Rohform in `/v1/status` (größenbegrenzt). Die Bewertung bleibt im Hub: **eine Bewertung, viele Fragende**
-(PM130-9). Heute fest eingetragene Fähigkeiten (`prom-engines.ts:187`) werden dadurch gemessen.
+(PM131-9). Heute fest eingetragene Fähigkeiten (`prom-engines.ts:187`) werden dadurch gemessen.
 
 **Als Befehl.** `hubctl inferenz sonde --url <basis> [--schluessel-datei <pfad>]` druckt die Fähigkeiten
 eines Endpunkts — um eine neue Engine vor dem Adapterbau einzuschätzen. Gleiche Funktion, kein zweiter Weg.
@@ -241,13 +242,13 @@ Zeile von ssh oder curl (`unreachable()`), wie heute.
 
 P118 plant für den **Zustand** (`/status`, Brücke, Adapter-Art `pool`, optionales Vertragsfeld) genau die
 Leitung, die dieses Epic für die **Werte** braucht, und schließt Leistungswerte ausdrücklich aus. Zwei
-Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM130-7). Deshalb:
+Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
 
 - Ein Endpunkt (`/status`), ein Vertrag (`InferencePoolStatus` als optionales Feld der Inferenz-Quelle,
   erweitert um die Zahlen aus §3.5 und die Rohform aus §3.3), ein ADR.
-- T131.1 legt vor T131.5 fest, in welcher Reihenfolge P118 und P131 bauen: P131 die Leitung samt
-  Zustandszeilen (die Zeile fällt beim Messen mit an), P118 Karte „Lokale Modelle“ und Zeichen im Dock
-  darauf — oder umgekehrt. Die Entscheidung steht im Startvermerk von T131.1.
+- **Reihenfolge durch das Go festgelegt (29.12.2026):** P131 baut die Leitung samt Zustandszeilen (die Zeile
+  fällt beim Messen mit an), P118 setzt Karte „Lokale Modelle“ und Zeichen im Dock darauf. T131.1 prüft am Tag
+  des Begins, ob P118 inzwischen gestartet ist, und hält das im Startvermerk fest.
 - Die Änderungen am Vertrag (`kind` offen, `InferencePoolStatus`, Fragekatalog) brauchen das ADR
   (Regel 1, `docs/adr/`, nächste freie Nummer 0179).
 
@@ -267,9 +268,10 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM130-7). Deshalb:
 ## 4. Aufgaben (Checkliste T131.m)
 
 - [ ] **T131.1** Start und ADR (K9, AC1/AC14). Startcheck am Tag des Begins (PRs, Sessions, Stand von
-  P118) und Reihenfolgeentscheidung aus §3.9 im Startvermerk. ADR: Grenze für alle Engines (offener
-  `kind`, Registry, Seite aus `features`), Werte im Stromweg, Fragekatalog der Sonde, Wiederherstellung;
-  je drei Fundstellen mit Zeile für Registry, Pool, Brücke.
+  P118); Reihenfolge aus §3.9 bestätigen (durch das Go festgelegt: P131 zuerst); Tracker-Issue anlegen und
+  in die Statuszeile eintragen. ADR: Grenze für alle Engines (offener `kind`, Registry, Seite aus
+  `features`), Werte im Stromweg, Fragekatalog der Sonde, Wiederherstellung; je drei Fundstellen mit Zeile
+  für Registry, Pool, Brücke.
 - [ ] **T131.2** Nach 1, Grenze (K9, AC16/AC17/AC18). `EngineAdapter` und Registry in `application/`;
   `strata`, `halogen`, `llamacpp` als Adapter hinter der Schnittstelle, Accept-Kopf und Nebenpfade beim
   Adapter; `kind` offen in Vertrag und `config.ts`; unbekannte Art → Startfehler mit den bekannten.
@@ -329,21 +331,21 @@ bleiben (rot-dann-grün gilt für den neuen Test-Adapter).
   Stück, Ausgabe und Dauer der letzten 12 Antworten und deren Perzentile zeigen. Beweis:
   `scripts/evo/server.test.mjs`, `inference-tracker.test.ts`, Spec.
 - **AC-P131-5:** Wenn die Engine keine `usage` meldet, dann muss die Seite die Zahl als „Stücke/s“
-  bezeichnen und darf sie nicht als „tok/s“ ausgeben. (← PM130-1) Beweis: Pool-Test, Spec.
+  bezeichnen und darf sie nicht als „tok/s“ ausgeben. (← PM131-1) Beweis: Pool-Test, Spec.
 - **AC-P131-6:** Wenn die Brücke die Tafel ausliefert, dann darf die Antwort bei 12 Modellen 4 KB nicht
-  überschreiten und keine Pfade, Anschlüsse, Prozess-IDs oder Schlüssel enthalten. (← PM130-6) Beweis:
+  überschreiten und keine Pfade, Anschlüsse, Prozess-IDs oder Schlüssel enthalten. (← PM131-6) Beweis:
   `scripts/evo/bridge.test.mjs`, Contracttest.
 - **AC-P131-7:** Wenn der Stromzähler aktiv ist, dann muss die Antwort dasselbe Strombild liefern —
   gleiche Stücke in gleicher Reihenfolge, Zeit bis zum ersten Stück und Durchsatz innerhalb von 5 %.
-  (← PM130-2) Beweis: Test des Stromzählers am Fixture, `scripts/evo/server.test.mjs` mit und ohne Zähler.
+  (← PM131-2) Beweis: Test des Stromzählers am Fixture, `scripts/evo/server.test.mjs` mit und ohne Zähler.
 - **AC-P131-8:** Wenn ein Modell mitten in der Antwort ausfällt, dann muss die Tafel „gesperrt“ mit
   Grund und Uhrzeit mindestens einen Abstand lang melden und die Antwort als abgebrochen führen.
-  (← PM130-3) Beweis: `scripts/evo/server.test.mjs`.
+  (← PM131-3) Beweis: `scripts/evo/server.test.mjs`.
 - **AC-P131-9:** Wenn die Seite offen ist, dann darf die Brücke höchstens 60 Vermittler-Aufrufe je
-  Minute unter Last und 6 im Leerlauf starten. (← PM130-4) Beweis: `scripts/evo/bridge.test.mjs`.
+  Minute unter Last und 6 im Leerlauf starten. (← PM131-4) Beweis: `scripts/evo/bridge.test.mjs`.
 - **AC-P131-10:** Wenn das aktive Modell wechselt, dann muss jede Zahl die Modell-ID und die Uhrzeit des
   letzten Stücks tragen, und ein Modell ohne Antwort seit dem Laden muss `live: null` melden.
-  (← PM130-5) Beweis: `inference-tracker.test.ts`, Spec.
+  (← PM131-5) Beweis: `inference-tracker.test.ts`, Spec.
 - **AC-P131-11:** Wenn die Brücke nicht antwortet, dann müssen die Pool-Chips „nicht erreichbar“ mit
   Zeitpunkt zeigen und die Halogen-Quelle unverändert bleiben. Beweis: `routes.test.ts`, Spec.
 - **AC-P131-12:** Wenn der Hub neu startet, dann müssen die Verteilungen der Pool-Modelle aus der
@@ -351,60 +353,60 @@ bleiben (rot-dann-grün gilt für den neuen Test-Adapter).
 - **AC-P131-13:** Wenn die App kein Netz hat, dann muss die Seite den letzten Stand mit Uhrzeit zeigen.
   Beweis: Spec.
 - **AC-P131-14:** Wenn P118 und P131 beide umgesetzt sind, dann muss ein Abruf der Brücke Zustand und
-  Werte je Modell tragen — es gibt keinen zweiten Lese-Pfad. (← PM130-7) Beweis: Contracttest, ADR.
+  Werte je Modell tragen — es gibt keinen zweiten Lese-Pfad. (← PM131-7) Beweis: Contracttest, ADR.
 - **AC-P131-15:** Der Ablauf ist am Evo mit mindestens zwei Modellen belegt, mit Screenshot und Link im
   Chat. Beweis: T131.9.
 - **AC-P131-16:** Wenn ein Adapter unter einer neuen Art in der Registry eingetragen ist, dann muss der
   Tracker Quellen und Snapshot dafür liefern, ohne dass Tracker, Vertrag oder Seite geändert werden.
-  (← PM130-10) Beweis: `inference-tracker.test.ts` mit einem Test-Adapter über die Registry;
+  (← PM131-10) Beweis: `inference-tracker.test.ts` mit einem Test-Adapter über die Registry;
   `check:arch`-Regel aus §3.2 Regel 5.
 - **AC-P131-17:** Wenn die Konfiguration eine Art nennt, die kein Adapter kennt, dann muss der Hub beim
-  Start abbrechen und die bekannten Arten nennen. (← PM130-11) Beweis: Config-Test.
+  Start abbrechen und die bekannten Arten nennen. (← PM131-11) Beweis: Config-Test.
 - **AC-P131-18:** Wenn ein Snapshot eine unbekannte Art trägt, dann muss die Seite unverändert aus
-  `features` rendern — Karten aus `null` als „—“ mit Hinweis, kein Absturz. (← PM130-10) Beweis: Spec.
+  `features` rendern — Karten aus `null` als „—“ mit Hinweis, kein Absturz. (← PM131-10) Beweis: Spec.
 - **AC-P131-19:** Wenn die Sonde eine unbekannte oder leere Antwort erhält, dann muss sie die Fähigkeit
-  mit `false` und einem Hinweis mit dem Namen der Frage melden, nie werfen und nie raten. (← PM130-9)
+  mit `false` und einem Hinweis mit dem Namen der Frage melden, nie werfen und nie raten. (← PM131-9)
   Beweis: `sonde.test.ts` an vier Fixtures.
 - **AC-P131-20:** Wenn eine Engine nur Erreichbarkeit meldet (Stufe 3), dann muss die Seite Zustand und
   Modellname zeigen und für jede fehlende Gruppe den Grund nennen. Beweis: Tracker-Test, Spec.
 
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **PM130-1 Erfundene Token.** Loom meldet keine `usage`; der Pool zählt Stücke, und die Seite schreibt
+1. **PM131-1 Erfundene Token.** Loom meldet keine `usage`; der Pool zählt Stücke, und die Seite schreibt
    „52 tok/s“, obwohl es 52 Stücke waren. Die Zahl ist mit Halogens tok/s nicht vergleichbar und würde
    Modelle falsch ordnen. ⇒ Sonde zuerst (T131.3); ohne `usage` heißt die Zahl „Stücke/s“, mit Hinweis;
    nie „tok/s“ (AC-P131-5).
-2. **PM130-2 Der Zähler bremst den Strom.** Ein zweiter Parser oder ein Puffer je Stück verzögert die
+2. **PM131-2 Der Zähler bremst den Strom.** Ein zweiter Parser oder ein Puffer je Stück verzögert die
    Antwort; die Seite misst ein Tempo, das der Pool selbst verursacht hat (K2). ⇒ Der Zähler arbeitet
    auf den bereits zerlegten Zeilen in `relay()`, ohne zu puffern; Vergleich mit und ohne Zähler
    (AC-P131-7).
-3. **PM130-3 Ausfall fällt unter den Tisch.** Der Grafikprozessor resettet, `retire()` räumt den Worker
+3. **PM131-3 Ausfall fällt unter den Tisch.** Der Grafikprozessor resettet, `retire()` räumt den Worker
    weg, und die Seite zeigt unter dem Modellnamen die Werte der letzten Antwort weiter, als liefe sie.
    ⇒ „gesperrt“ mit Grund und Uhrzeit vor dem Räumen, einen Abstand lang; die Antwort als abgebrochen
    (AC-P131-8).
-4. **PM130-4 Vermittler als Flasche.** Jeder Abruf der Brücke startet `av-zugang ssh`; bei 2 s Takt
+4. **PM131-4 Vermittler als Flasche.** Jeder Abruf der Brücke startet `av-zugang ssh`; bei 2 s Takt
    entsteht ein Dauerlauf auf dem Hub-Rechner, oder der Vermittler drosselt und die Brücke antwortet
    immer langsamer. ⇒ Zwischenspeicher in der Brücke, adaptiv; gemessene Obergrenze (AC-P131-9).
-5. **PM130-5 Werte beim Wechsel vertauscht.** Zwischen zwei Abrufen wechselt das Modell (Halogen ↔
+5. **PM131-5 Werte beim Wechsel vertauscht.** Zwischen zwei Abrufen wechselt das Modell (Halogen ↔
    Pool, Qwen4 ↔ Muse); die Seite zeigt die Zahlen des alten unter dem Namen des neuen. ⇒ jede Zahl
    trägt Modell-ID und Uhrzeit des letzten Stücks; ohne Antwort seit Laden ist `live: null` (AC-P131-10).
-6. **PM130-6 Brücke als Loch.** `/v1/status` gibt mehr frei als nötig: Modellordner (`dir`), Anschlüsse,
+6. **PM131-6 Brücke als Loch.** `/v1/status` gibt mehr frei als nötig: Modellordner (`dir`), Anschlüsse,
    Prozess-IDs, die Kennung. ⇒ Antwort nur mit IDs, Labels und Zahlen; Test auf Verbote (AC-P131-6).
-7. **PM130-7 Zwei Leitungen.** P118 baut `/status` für den Zustand, P130 für die Werte — zwei Formate,
+7. **PM131-7 Zwei Leitungen.** P118 baut `/status` für den Zustand, P131 für die Werte — zwei Formate,
    zwei Pfade, zwei Wahrheiten. ⇒ ein Endpunkt, ein Vertrag, ein ADR; Reihenfolge in T131.1 festgelegt
    (AC-P131-14).
-8. **PM130-8 Planungsunsicherheit, kein Störfall.** Ob der Vermittler dem Hub den Pfad `/metrics` von
+8. **PM131-8 Planungsunsicherheit, kein Störfall.** Ob der Vermittler dem Hub den Pfad `/metrics` von
    Halogen auf dem Evo freigibt, ist aus dem Repo nicht zu sehen (P0041: gesperrte Abfragepfade). Das
    betrifft den Halogen-Chip, nicht die Pool-Modelle. Im Startcheck von T131.1 prüfen; fehlt der Zugang,
    per `hubctl zugang vorschlagen` melden, nicht umgehen.
-9. **PM130-9 Kopierte Sonde.** Jede Engine bringt ihre eigene Frage-Logik mit; drei Sonden driften
+9. **PM131-9 Kopierte Sonde.** Jede Engine bringt ihre eigene Frage-Logik mit; drei Sonden driften
    auseinander und bewerten dieselbe Antwort verschieden. ⇒ ein Fragekatalog im Vertrag, eine Bewertung
    im Hub; Fragende liefern nur Rohform (AC-P131-19).
-10. **PM130-10 Der Zweig kommt zurück.** Jemand verzweigt im Tracker oder in der Seite doch auf die Art
+10. **PM131-10 Der Zweig kommt zurück.** Jemand verzweigt im Tracker oder in der Seite doch auf die Art
     („nur schnell für vLLM“), und die Grenze ist weg, ohne dass es auffällt. ⇒ Wächter: Test-Adapter
     über die Registry, Spec mit unbekannter Art, `check:arch`-Regel gegen `kind ===` (AC-P131-16,
     AC-P131-18).
-11. **PM130-11 Offene Art als Loch.** `kind` ohne Enum nimmt jeden Text; ein Tippfehler in der
+11. **PM131-11 Offene Art als Loch.** `kind` ohne Enum nimmt jeden Text; ein Tippfehler in der
     Konfiguration ergibt eine stille Quelle ohne Adapter und ohne Werte. ⇒ Startfehler, der die
     bekannten Arten nennt (AC-P131-17).
 
@@ -412,10 +414,10 @@ bleiben (rot-dann-grün gilt für den neuen Test-Adapter).
 
 Tests, Lint und Typecheck grün; jede neue Fläche und jeder Ablauf hat eine Spec in `e2e/specs/`;
 `npm run gate` lokal grün; der GitHub-Actions-Lauf (`verify`, `e2e`) auf dem Abschluss-PR grün. Rote CI
-nur wegen der Umgebung wird benannt, nie als Pass gezählt ([docs/testing-e2e.md](../docs/testing-e2e.md)).
+nur wegen der Umgebung wird benannt, nie als Pass gezählt ([docs/testing-e2e.md](../../docs/testing-e2e.md)).
 
 Erreichbarkeit: Die Chips sind Teil der Inferenz-Seite, ohne neue Route; das Funktionsinventar nennt
 sie. Die Checkliste „Neue Engine anbinden“ steht in der Doku, und der Wächter aus §3.2 Regel 5 ist Teil
 von `check:arch`. Der Ablauf ist am Evo mit mindestens zwei Modellen belegt (AC-P131-15), nicht nur an
 der Attrappe. Das ADR ist angenommen oder beim Menschen zur Annahme offen gelegt. Die Menschen-Abnahme
-am Handy ist in [P000](EPIC-000-testsuite-fuer-menschen.md) eingetragen (T000.90).
+am Handy ist in [P000](../EPIC-000-testsuite-fuer-menschen.md) eingetragen (T000.90).
