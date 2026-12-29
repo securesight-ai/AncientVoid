@@ -5,6 +5,7 @@ import type { ChatConversation } from "./conversation.ts";
 import type {
   ChatAppearancePort,
   ChatAttachmentPort,
+  ChatCompactionPort,
   ChatClipboardPort,
   ChatDraftStore,
   ChatHarnessPort,
@@ -79,6 +80,8 @@ export interface ChatFrame {
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
+  /** WP5: gemessene Verdichtungsläufe — die Grundlage der Zusammenfassungs-Schätzung. */
+  compactions: ChatCompactionPort;
   /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
   speech: ChatSpeechPort;
   read: ChatReadAloudPort;
