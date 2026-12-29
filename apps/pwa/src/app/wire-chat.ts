@@ -12,6 +12,7 @@
  * bleibt wie sie war.
  */
 import {
+  createChatCompactionPort,
   createChatAttachmentPort,
   createChatFeature,
   createChatHarnessPort,
@@ -94,6 +95,7 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     showSession,
     appearance: createChatAppearancePort(),
     attachments: createChatAttachmentPort({ http: appHttp }),
+    compactions: createChatCompactionPort({ http: appHttp }),
     speech: voice.speech,
     read: voice.read,
     clipboard: voice.clipboard,

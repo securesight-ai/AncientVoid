@@ -45,9 +45,23 @@ export function titleOf(session: ChatSessionLike): string {
  * irgendwelche Hub-Sitzungen als Chats auszugeben.
  */
 export function historyRows(sessions: readonly ChatSessionLike[], scope: ChatScope | null): ChatHistoryRow[] {
+  return Auswahl(sessions, scope, false);
+}
+
+/**
+ * Die abgelegten Gespräche desselben Arbeitsplatzes.
+ *
+ * Abgelegtes war vorher unsichtbar — niemand konnte es löschen. Es steht jetzt eigens da:
+ * nicht zwischen den laufenden, aber erreichbar.
+ */
+export function archivRows(sessions: readonly ChatSessionLike[], scope: ChatScope | null): ChatHistoryRow[] {
+  return Auswahl(sessions, scope, true);
+}
+
+function Auswahl(sessions: readonly ChatSessionLike[], scope: ChatScope | null, abgelegt: boolean): ChatHistoryRow[] {
   if (!scope) return [];
   return sessions
-    .filter((session) => session.archived !== true)
+    .filter((session) => (session.archived === true) === abgelegt)
     .filter((session) => session.project === scope.project)
     .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
     .map((session) => ({

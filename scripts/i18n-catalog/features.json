@@ -3,8 +3,8 @@
   "entries": [
     {
       "key": "chat.followups_label",
-      "de": "Passt dazu",
-      "en": "Good follow-ups"
+      "de": "Weiterfragen",
+      "en": "Ask next"
     },
     {
       "key": "notifications.all_groups",
@@ -3309,6 +3309,11 @@
       "en": "One moment …"
     },
     {
+      "key": "chat.voice_late",
+      "de": "Das kam nach dem Senden an — es steht jetzt in der Eingabe.",
+      "en": "That arrived after sending — it is in the input now."
+    },
+    {
       "key": "chat.listen_transcribing",
       "de": "Ich erkenne, was Sie gesagt haben …",
       "en": "Recognising what you said …"
@@ -3385,8 +3390,8 @@
     },
     {
       "key": "chat.drop_hint",
-      "de": "Dateien hier ablegen",
-      "en": "Drop files here"
+      "de": "Dateien hierher ziehen oder einfügen (Strg+V)",
+      "en": "Drop files here or paste them (Ctrl+V)"
     },
     {
       "key": "chat.attach_photo",
@@ -20904,6 +20909,86 @@
       "key": "statistics.pool.seit",
       "de": "seit {uhr} UTC",
       "en": "since {uhr} UTC"
+    },
+    {
+      "key": "chat.history_archived",
+      "de": "Abgelegte Gespräche",
+      "en": "Archived chats"
+    },
+    {
+      "key": "chat.status_compacting",
+      "de": "Zusammenfassung wird erstellt …",
+      "en": "Summarizing the conversation …"
+    },
+    {
+      "key": "chat.status_seconds",
+      "de": "seit {n} Sekunden",
+      "en": "for {n} seconds"
+    },
+    {
+      "key": "chat.status_minutes",
+      "de": "seit {n} Minuten",
+      "en": "for {n} minutes"
+    },
+    {
+      "key": "chat.status_still_seconds",
+      "de": "noch ca. {n} Sekunden",
+      "en": "about {n} seconds left"
+    },
+    {
+      "key": "chat.status_still_minutes",
+      "de": "noch ca. {n} Minuten",
+      "en": "about {n} minutes left"
+    },
+    {
+      "key": "chat.status_over",
+      "de": "dauert etwas länger als üblich",
+      "en": "taking longer than usual"
+    },
+    {
+      "key": "chat.effort",
+      "de": "Denkaufwand",
+      "en": "Thinking effort"
+    },
+    {
+      "key": "chat.effort_default",
+      "de": "Standard des Modells",
+      "en": "Model default"
+    },
+    {
+      "key": "chat.effort_none",
+      "de": "ohne",
+      "en": "off"
+    },
+    {
+      "key": "chat.effort_low",
+      "de": "wenig",
+      "en": "low"
+    },
+    {
+      "key": "chat.effort_medium",
+      "de": "mittel",
+      "en": "medium"
+    },
+    {
+      "key": "chat.effort_high",
+      "de": "hoch",
+      "en": "high"
+    },
+    {
+      "key": "chat.effort_xhigh",
+      "de": "sehr hoch",
+      "en": "very high"
+    },
+    {
+      "key": "chat.effort_max",
+      "de": "höchster",
+      "en": "maximum"
+    },
+    {
+      "key": "chat.effort_hint",
+      "de": "Gilt ab dem nächsten Antwortzug dieses Gesprächs.",
+      "en": "Applies from the next answer of this conversation."
     }
   ]
 }

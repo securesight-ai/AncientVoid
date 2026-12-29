@@ -1,3 +1,4 @@
+import { VERDICHTUNG_FRIST_MS } from "./fristen.ts";
 import { z } from "zod";
 import { providerErrorEvent, type AdapterContext, type WorkerProcess } from "@ancientvoid/contracts";
 import { contextWindowFor, modelsFromCommand, parseModelTable, reconcileContextWindow, type ListedModel } from "@ancientvoid/models";
@@ -91,7 +92,7 @@ export function createRuntime(k: PiCore) {
       if (aborted || worker.failed || threshold === false ||
           !context || context.tokens === null || context.tokens / context.contextWindow * 100 < threshold ||
           ctx.signal.aborted || arbeiter.get(ctx.sessionId) !== worker) return;
-      const result = await worker.rpc.request("compact", undefined, 120_000);
+      const result = await worker.rpc.request("compact", undefined, VERDICHTUNG_FRIST_MS);
       worker.compactUncertain = result.timedOut === true;
       const detail = result.error?.slice(0, 300);
       if (result.success && !(await reportNativeContext(worker, ctx))) {

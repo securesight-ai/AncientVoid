@@ -1,4 +1,4 @@
-import type { ChatProfileView } from "@ancientvoid/contracts";
+import type { ChatCompactionView, ChatProfileView } from "@ancientvoid/contracts";
 
 /**
  * Chat-Fassade WP1 — Ports und Verträge der Feature-Tür.
@@ -30,6 +30,8 @@ export interface ChatFeature {
   profile(): ChatProfileView;
   /** Gemessene Startdauern pro Modell und Engine; ohne Quelle bleibt die Ansicht leer. */
   startups(): ChatStartupView;
+  /** Gemessene Verdichtungsläufe: die Mitte je Adapter und Modell für die Schätzung der Fläche. */
+  compactions(): Promise<ChatCompactionView>;
 }
 
 export type { ChatAdapterInfo, ChatConfig } from "../domain/profile.ts";
