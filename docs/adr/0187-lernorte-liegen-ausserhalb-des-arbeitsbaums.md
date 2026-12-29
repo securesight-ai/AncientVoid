@@ -2,7 +2,7 @@
 
 - **Status:** angenommen (Nutzerauftrag 29.12.2026), mit dem Merge
 - **Date:** 2026-12-29
-- **Bezug:** [EPIC-P132](../../epics/active/EPIC-P132-projektgedaechtnis.md)
+- **Bezug:** [EPIC-P132](../../epics/done/EPIC-P132-projektgedaechtnis.md)
 - **Ergänzt:** [ADR-0153](0153-sitzungsregeln-und-fortschrittsdatei.md), [ADR-0176](0176-learning-loop-zugang-wird-fuer-jedes-projekt.md),
   [ADR-0180](0180-to-do-liste-und-learning-loop-gelten.md)
 
