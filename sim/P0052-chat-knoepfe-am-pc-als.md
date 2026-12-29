@@ -109,6 +109,16 @@ V1 bis V4 sind **nachgetragen**: Die Erwartungen standen vor den Messungen nicht
   - **Decision:** rejected — BUG-0515 war nicht die Meldung. Offen bleibt, welches Fenster der Nutzer meinte.
   - **Evidence:** `journalctl --user -u ancientvoid-hub`, `sw.js` (`networkFirstApi`, `CACHEABLE_API_PATTERNS`)
 
+- V10 2026-12-29
+  - **Context:** Live-Stand `e998acfbd`, Playwright Chromium, 1896×1030 (Größe von „Bildschirm 2“) und 3406×1390 (Größe des Hauptfensters), frisches Profil
+  - **Change:** Keine; Kacheln mit Strg+Klick auf `.session-open` anlegen — V5 klickte ohne Strg und ersetzte die Kachel jedes Mal
+  - **Why:** V5 blieb bei einer Kachel; das echte Fenster zeigt mehrere nebeneinander
+  - **Hypothesis:** Ab einer Zahl nebeneinander liegender Kacheln wandert der Chat-Reiter in „Mehr“ oder die Blase verschwindet
+  - **Expected (before the test):** Die Kachelzahl notieren, ab der in einer Kachel die Blase oder der Chat-Reiter fehlt
+  - **Result:** Bis 4 Kacheln fehlt an beiden Breiten nichts: Kopfbreiten 546 bis 1616 px, in jeder Kachel die Blase sichtbar und freigegeben und alle sechs Reiter (Chat, Änderungen, Git, Suche, Befehle, Mehr). Der fünfte Klick lief zweimal in die Frist; schmaler als 546 px ist nicht gemessen.
+  - **Decision:** rejected für 1 bis 4 Kacheln; darunter offen
+  - **Evidence:** Protokoll `/tmp/chat-icon-pc/reihe.txt`, nicht im Repo
+
 ## Abhilfe
 
 Seite neu laden, dann sind die Einstiege wieder da. Offen: In welchem Fenster sie fehlten. Das Fenster „Bildschirm 2 · AncientVoid“ liegt auf einer ausgeblendeten Arbeitsfläche und ist nicht aufgenommen.

@@ -94,6 +94,21 @@ describe("Der Hub hält die To-do-Liste ehrlich (ADR-0181)", () => {
     expect((await journal(hub, id)).filter((e) => e.type === "assistant").map((e) => e.payload.text)).toEqual(["Welche Farbe möchtest du?"]);
   });
 
+  it("verliert eine neu geschriebene Liste offene Punkte, nennt er sie einmal; Erledigtes darf verschwinden", async () => {
+    const t = await planSetup(cleanups, { midTurn: true });
+    const hub = t.boot();
+    const id = await create(hub, t.dir);
+    await arbeitet(t, hub, id);
+    t.emit(id, todowrite([["Lesen", "completed"], ["Bauen", "in_progress"], ["Testen", "pending"]]));
+    await until(hub, id, ["Lesen:completed", "Bauen:in_progress", "Testen:pending"]);
+    t.emit(id, todowrite([["Bauen", "completed"], ["Testen", "in_progress"]]));
+    await until(hub, id, ["Bauen:completed", "Testen:in_progress"]);
+    expect(await erinnerungen(hub, id)).toEqual([]);
+    t.emit(id, todowrite([["Aufräumen", "completed"]]), ...werkzeuge(2));
+    await vi.waitFor(async () => expect(await erinnerungen(hub, id)).toEqual(["lost"]));
+    expect(t.received.at(-1)).toContain("verschwunden:\n- Testen\n");
+  });
+
   it("eine Plauderei ohne Werkzeuge wird trotz alter offener Liste nicht aufgehalten", async () => {
     const t = await planSetup(cleanups);
     const hub = t.boot();
@@ -126,6 +141,22 @@ describe("Abhaken über den Meldeweg (ADR-0181)", () => {
     expect(await hub.sessions.reportPlan(id, { done: [2], start: 3 })).toMatchObject({ ok: true });
     await until(hub, id, ["A:completed", "B:completed", "C:in_progress"]);
     expect(hub.sessions.planProgress(id)).toEqual({ done: 2, total: 3, current: "C" });
+  });
+
+  it("lässt keinen offenen Punkt still verschwinden: Teilmeldung ergänzt, fehlende Punkte werden genannt, [-] streicht", async () => {
+    const t = await planSetup(cleanups);
+    const hub = t.boot();
+    const id = await create(hub, t.dir);
+    await hub.sessions.reportPlan(id, { tasks: [{ title: "Offen", status: "pending" }, { title: "Gruppe", status: "pending" }, { title: "Suche", status: "in_progress" }] });
+    await until(hub, id, ["Offen:pending", "Gruppe:pending", "Suche:in_progress"]);
+    // So geschehen am 29.12.2026: Der Agent meldete nur seinen letzten Punkt, der offene war weg.
+    expect(await hub.sessions.reportPlan(id, { tasks: [{ title: "Suche", status: "completed" }] })).toEqual({ ok: true, detail: "1. [ ] Gruppe\n2. [x] Suche" });
+    await until(hub, id, ["Gruppe:pending", "Suche:completed"]);
+    expect(await hub.sessions.reportPlan(id, { tasks: [{ title: "Neues", status: "in_progress" }] })).toMatchObject({ ok: false, detail: expect.stringContaining("fehlen offene Punkte:\n[ ] Gruppe\n") });
+    expect(await hub.sessions.reportPlan(id, { tasks: [] })).toMatchObject({ ok: false });
+    expect(await shown(hub, id)).toEqual(["Gruppe:pending", "Suche:completed"]);
+    expect(await hub.sessions.reportPlan(id, { tasks: [{ title: "Gruppe", status: "cancelled" }, { title: "Neues", status: "in_progress" }] })).toMatchObject({ ok: true });
+    await until(hub, id, ["Gruppe:cancelled", "Neues:in_progress"]);
   });
 
   it("weist Platzhalter und falsche Nummern mit einem Satz ab und nennt mehrere laufende Punkte", async () => {
