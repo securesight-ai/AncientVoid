@@ -1,5 +1,11 @@
 # Stand
 
+## Review-Angebot nach Programmieraufgaben (30.12.2026, `sim/P0069`, ADR-0190)
+
+Der Hub nennt jeder Session den Skill `abschluss-review` und bittet um ein Angebot nach geändertem Code; im Chat ist es der erste
+Vorschlag. Gemessen mit pi und FreeHand: Angebot 22 von 22, bei Fragen 0 von 8. Wirkt nach dem nächsten Hub-Neustart. Offen: Quote für
+Claude, Codex und OpenCode über den Hub. Quelle des Skills ist ab jetzt dieses Repo, nicht mehr `KaiFelixBennett/skills`.
+
 ## Zeratul-Fallback, Terminals, NetBird-Lesezugang (29.12.2026, `sim/P0068`)
 
 - Zeratul (Hermes) hat `av-evo/muse-glimmer` als Fallback außerhalb des Z.ai-Kontos. Noch nicht unter echtem Limit belegt.

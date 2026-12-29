@@ -24,6 +24,7 @@
 | [`bugfix`](bugfix/SKILL.md) | Reproduce → Fix → Re-verify → Finalize | Bug, Defekt, reproduzieren, Issue investigate | Handoff → `pr-review` |
 | [`bug-report`](bug-report/SKILL.md) | Defekt sehen, belegen, unter `bugs/` anlegen | „Bug anlegen", Dev-Fund, Issue erstellen, kein Patch | kein Fix; Handoff → `bugfix` |
 | [`pr-review`](pr-review/SKILL.md) | 6-Dimensionen-Gate-Review inkl. Future-Fragility | PR review, Merge-Freigabe, structured review | reines Lint bleibt `gates` |
+| [`abschluss-review`](abschluss-review/SKILL.md) | Kritische Gegenprüfung einer fertigen Programmieraufgabe, projektübergreifend; der Hub nennt den Pfad jeder Session (ADR-0190) | Zusage nach dem Review-Angebot, „prüf das nochmal", „Review" | Freigabe eines PRs bleibt `pr-review`; erst Bericht, Änderungen nur nach Zustimmung |
 | [`ponytail-review`](ponytail-review/SKILL.md) | Diff-Advisory, Tags `delete/stdlib/native/yagni/shrink` | Diff vereinfachen, Komplexität, YAGNI | read-only, keine Edits |
 | [`architecture-best-practices`](architecture-best-practices/SKILL.md) | AncientVoid-Pipeline, Modultiefe, Testing-Standard | Architektur, Schichten, Anti-Pattern | Referenz, kein Workflow |
 | [`write-tests`](write-tests/SKILL.md) | Unit-/Integrations-/E2E-Rezept für dieses Repo | neuen Test, Coverage, Playwright, rot-dann-grün | Gates fahren bleibt `gates` |

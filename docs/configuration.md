@@ -85,6 +85,10 @@ Einen anderen Ort setzt `ANCIENTVOID_LEARNING_LOOP_GLOBAL`. Steht die
 To-do-Liste still oder endet ein Zug mit offenen Punkten, erinnert der Hub den Agenten ([ADR-0181](adr/0181-der-hub-haelt-die-to-do-liste-ehrlich.md)). Ausgenommen sind Loop-Adapter, Zweitmeinungen und
 Slash-Befehle; die Chat-Fassade bekommt alles im Hintergrund, ihre Antworten nennen nichts davon.
 
+Dazu nennt der Hub jeder Session den Pfad der Review-Anleitung `abschluss-review` und bittet den Agenten, nach einer
+Programmieraufgabe einmal eine kritische Gegenprüfung anzubieten ([ADR-0190](adr/0190-review-angebot-nach-programmieraufgaben.md)).
+Gestartet wird sie erst, wenn der Mensch zusagt. Im Chat ist das Angebot der erste Vorschlag unter der Antwort.
+
 Eingeschaltet gibt der Hub jeder Session zusätzlich fünf kurze Regeln mit: Belege nennen,
 Ungeprüftes offen sagen, nichts erfinden. Sie kommen mit der ersten Nachricht und
 erneut, wenn der Anbieter den Kontext verdichtet hat. Den Wortlaut zeigt die PWA

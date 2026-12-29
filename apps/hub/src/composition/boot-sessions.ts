@@ -3,6 +3,7 @@
  */
 import { createLearningLoop } from "./learning-loop.ts";
 import { chatFaceFor } from "./chat-face.ts";
+import { reviewSkillPath } from "./review-skill.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { compactionSettingsKey } from "@ancientvoid/contracts";
 import { resolve } from "node:path";
@@ -21,6 +22,8 @@ export async function bootSessions(rt: Runtime, p: Platform) {
   const { configPath, config, dataDir, logger, metrics } = rt;
   const { access, accessProposals, db, store, identity, runner, registry, worktrees, approvals, operations, reportingSinks, opencodeDataDir, settings, mainSyncService, inferenzPforte, loopHost, gatekeeper, assistantModel, push, attachments } = p;
   const hubUrl = `http://${loopHost}:${config.server.port}`;
+  const reviewSkill = reviewSkillPath();
+  if (!reviewSkill) logger.warn("review skill missing, sessions get no review offer");
   const { api: sessions } = wireSessions({
     operations,
     db,
@@ -46,7 +49,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     // Die Chat-Fassade: Gespräche im Projekt der Config antworten in Alltagssprache, mit jedem Harness.
     // Die übrigen Vorgaben bekommen sie im Hintergrund (ADR-0180).
     chatFace: chatFaceFor(config.chat),
-    sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand() },
+    sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand(), ...(reviewSkill ? { reviewSkill } : {}) },
     learningLoop: createLearningLoop((msg, fields) => logger.warn(msg, fields)),
     pforte: config.inference?.gate ? inferenzPforte : null,
     toolPermissions: {

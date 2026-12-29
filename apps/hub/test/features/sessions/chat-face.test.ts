@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 /** Ein Hub mit aufzeichnendem Adapter; `chat` steht in der Config wie in `hub.config.json`. */
-async function setup(chat = true) {
+async function setup(chat = true, reviewSkill?: string) {
   const dir = await mkdtemp(join(tmpdir(), "chat-face-"));
   const chatDir = await mkdtemp(join(tmpdir(), "chat-face-projekt-"));
   const workDir = await mkdtemp(join(tmpdir(), "chat-face-arbeit-"));
@@ -49,7 +49,7 @@ async function setup(chat = true) {
     events: new EventStore(dir),
     adapters: registry,
     workers: new ProcessRunner(),
-    sessionRules: { enabled: true, settings: new SettingsStore(db) },
+    sessionRules: { enabled: true, settings: new SettingsStore(db), ...(reviewSkill ? { reviewSkill } : {}) },
     learningLoop: (project) => ({ global: join(dir, "global-learning.md"), project: join(project, "docs", "learning-loop.md"), globalExists: true, projectExists: false }),
     ...(chat ? { chatFace: chatFaceFor({ enabled: true, project: chatDir }) } : {}),
   });
@@ -72,6 +72,19 @@ describe("Chat-Fassade: Start in Alltagssprache", () => {
     // Die Vorgaben kommen einmal je Kontext, die Weisung bei jeder Frage.
     await t.sessions.steer(chat.id, { kind: "prompt", text: "Und jetzt?" });
     expect(t.received[1]).toBe(`Und jetzt?\n\n${chatFaceText()}`);
+  });
+
+  it("das Review-Angebot steht bei jeder Frage in der Weisung, nicht im Hintergrund-Block (ADR-0190)", async () => {
+    const review = "/hub/abschluss-review/SKILL.md";
+    const t = await setup(true, review);
+    const chat = await create(t.sessions, t.chatDir, "Bau mir einen Rechner");
+    await t.sessions.steer(chat.id, { kind: "prompt", text: "Prüf die Änderung noch einmal kritisch" });
+    for (const prompt of t.received) {
+      expect(prompt.endsWith(chatFaceText({ review }))).toBe(true);
+      expect(prompt.split(review)).toHaveLength(2);
+    }
+    await create(t.sessions, t.workDir, "Repariere den Build");
+    expect(t.received[2]).toContain("[AncientVoid] Review:");
   });
 
   it("erkannt wird das Projekt, nicht das Harness", () => {
