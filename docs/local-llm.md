@@ -362,12 +362,18 @@ und Speicherprüfung in den Katalog.
 
 Start, Bereitschaft, Stopp und jede Meldung von loom-serve stehen im
 Journal des Dienstes (`av-zugang ssh evo 'journalctl --user -u ancientvoid-models -n 50'`),
-Ablehnungen als `evo refuse`. Die Brücke schreibt jeden Wechsel an Halogen
-(`halogen start`, `halogen stop`, `halogen ready`) und jede eigene Ablehnung
-ins Journal des Hub-Rechners (`journalctl --user -u ancientvoid-evo`).
+Ablehnungen als `evo refuse`, aufgelöste Werkzeugnamen als `evo rename`. Die
+Brücke schreibt jeden Wechsel an Halogen (`halogen start`, `halogen stop`,
+`halogen ready`) und jede eigene Ablehnung ins Journal des Hub-Rechners
+(`journalctl --user -u ancientvoid-evo`).
 Was der Pool ablehnt, antwortet er mit 507 und einem Satz ab „Evo: “. Im
 Chat steht er als „Modell auf dem Evo nicht verfügbar“, und Pi wiederholt
 ihn nicht (andere 5xx-Antworten sendet es viermal).
+Schreibt ein Modell den Werkzeugnamen mit Namensraum (Muse Glimmer je nach
+Prompt in acht von acht Aufrufen: `bash.bash` statt `bash`), löst der Pool
+ihn an der Werkzeugliste der Anfrage auf. Was die Anfrage so führt oder
+wovon sie den letzten Teil nicht kennt, bleibt unverändert, und der Harness
+meldet es weiter als unbekanntes Werkzeug (BUG-0511).
 Steht der Weg zum Evo nicht, antwortet die Brücke 502 mit dem Satz „über den Vermittler nicht
 erreichbar“ und der Zeile, die ssh oder curl genannt hat — im Chat und im Formular steht
 derselbe Satz.
