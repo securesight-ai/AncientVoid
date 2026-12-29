@@ -28,7 +28,9 @@ export function groupAutomations(list: readonly AutomationInfo[]): AutomationGro
   const byNext = (a: AutomationInfo, b: AutomationInfo) => next(a).localeCompare(next(b)) || a.definition.label.localeCompare(b.definition.label);
   const rest = list.filter((info) => !needsAttention(info));
   return {
-    attention: list.filter(needsAttention).sort((a, b) => b.lastOccurrence!.utc.localeCompare(a.lastOccurrence!.utc)),
+    attention: list.filter(needsAttention).sort((a, b) =>
+      Number(b.lastOccurrence!.state === "unknown") - Number(a.lastOccurrence!.state === "unknown") ||
+      b.lastOccurrence!.utc.localeCompare(a.lastOccurrence!.utc)),
     scheduled: rest.filter((info) => info.definition.enabled).sort(byNext),
     paused: rest.filter((info) => !info.definition.enabled).sort((a, b) => a.definition.label.localeCompare(b.definition.label)),
   };

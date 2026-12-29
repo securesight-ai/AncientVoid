@@ -20,11 +20,13 @@ export function NewSwarmForm({
   onCreated: (swarm: Swarm) => void;
   offline: boolean;
 }) {
+  const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
   const [goal, setGoal] = useState("");
-  const [project, setProject] = useState(projects[0]?.name ?? "");
+  const [project, setProject] = useState(projects[0]?.path ?? "");
   const [selected, setSelected] = useState<string[]>([]);
-  const [coordinatorAdapter, setCoordinatorAdapter] = useState("hermes");
+  const [chosen, setCoordinatorAdapter] = useState("");
+  const coordinatorAdapter = chosen || adapters.find(a => a.id === "hermes")?.id || adapters[0]?.id || "";
   const [maxParallel, setMaxParallel] = useState(2);
   /** ADR-0077 (T60.8): Modell-Allowlist — Komma-getrennt; leer = nur Adapter-Standardmodelle. */
   const [modelsText, setModelsText] = useState("");
@@ -34,18 +36,26 @@ export function NewSwarmForm({
     setSelected((prev) => (prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]));
   };
 
-  /** Schrittfolge nach dem „Neue Session"-Muster (T60.5): Ziel → Projekt → Rahmen → Start. */
+  const target = project || projects[0]?.path || "";
   return (
-    <form class="ui-card form-grid swarm-new" data-testid="swarm-new" onSubmit={(e) => { e.preventDefault(); void start({ title, goal, project, adapters: selected, coordinatorAdapter, maxParallel, modelsText }); }}>
+    <form class="ui-card form-grid swarm-new" data-testid="swarm-new" onSubmit={(e) => { e.preventDefault();
+      if (busy || offline) return;
+      if (step < 2) { setStep(step + 1); return; }
+      void start({ title, goal, project: target, adapters: selected, coordinatorAdapter, maxParallel, modelsText }); }}>
       <h3>{tSwarm("swarm.new_swarm")}</h3>
+      <div class="sw-rail">{[tSwarm("swarm.goal"), tSwarm("swarm.team"), tSwarm("swarm.launch")].map((name, i) =>
+        <span key={name} aria-current={i === step ? "step" : undefined}>{name}</span>)}</div>
+      {step === 0 && <>
       <SwarmBetaHint />
       <label>{tSwarm("swarm.title")} <input value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} /></label>
       <label>{t("newsession.target")} <textarea rows={3} value={goal} onInput={(e) => setGoal((e.target as HTMLTextAreaElement).value)} /></label>
       <label>{t("newsession.project")}
-        <select value={project} onChange={(e) => setProject((e.currentTarget as HTMLSelectElement).value)}>
+        <select value={target} onChange={(e) => setProject((e.currentTarget as HTMLSelectElement).value)}>
           {projects.map((p) => <option value={p.path} key={p.path}>{p.name}</option>)}
         </select>
       </label>
+      </>}
+      {step === 1 && <>
       <fieldset>
         <legend>{tSwarm("swarm.worker_adapter")}</legend>
         {adapters.map((a) => (
@@ -55,12 +65,23 @@ export function NewSwarmForm({
         ))}
       </fieldset>
       <div class="swarm-new-row">
-        <label>{tSwarm("swarm.coordinator")} <input value={coordinatorAdapter} onInput={(e) => setCoordinatorAdapter((e.target as HTMLInputElement).value)} /></label>
+        <label>{tSwarm("swarm.coordinator")} <select value={coordinatorAdapter} onChange={e => setCoordinatorAdapter(e.currentTarget.value)}>
+          {adapters.map(({ id }) => <option key={id} value={id}>{id}</option>)}
+        </select></label>
         <label>{tSwarm("swarm.parallelism")} <input type="number" min={1} max={8} value={maxParallel} onInput={(e) => setMaxParallel(Number((e.target as HTMLInputElement).value))} /></label>
       </div>
       <label>{tSwarm("swarm.allowed_models")} <input value={modelsText} placeholder={tSwarm("swarm.empty_default")} onInput={(e) => setModelsText((e.target as HTMLInputElement).value)} /></label>
+      </>}
+      {step === 2 && <div class="sw-summary">
+        <strong>{title}</strong><p>{goal}</p>
+        <p>{target}</p>
+        <p>{coordinatorAdapter} → {selected.join(", ")} · ×{maxParallel}</p>
+        {modelsText.split(",").map(m => m.trim()).filter(Boolean).map(m => <span class="swarm-chip">{m}</span>)}
+      </div>}
+      {step > 0 && <Button type="button" disabled={busy} onClick={() => setStep(step - 1)}>{tSwarm("swarm.back")}</Button>}
       {error && <div class="files-error" role="alert">{error}</div>}
-      <Button type="submit" disabled={busy || offline} variant="primary">{tSwarm("swarm.start_swarm")}</Button>
+      <Button type="submit" disabled={busy || offline || !title.trim() || !goal.trim() || !target ||
+        (step > 0 && (!selected.length || !adapters.some(a => a.id === coordinatorAdapter) || maxParallel < 1 || maxParallel > 8))} variant="primary">{step < 2 ? tSwarm("swarm.next") : tSwarm("swarm.start_swarm")}</Button>
     </form>
   );
 }

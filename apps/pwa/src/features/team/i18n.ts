@@ -27,7 +27,11 @@ const de = {
   "team.pairing_title": "Team-Kopplung",
   "team.read_aloud": "Vorlesen",
   "team.read_aloud_hint": "Anderen Kanal nutzen (Anruf); nie denselben Chat",
+  "team.since": "Seit",
   "team.state": "Zustand",
+  "team.trust_hint":
+    "Die Kopplung zeigt das Vertrauen zwischen Hubs. VPN und laufende Sessions werden hier nicht geprüft.",
+  "team.trusted": "Gekoppelte Hubs",
   "team.type_code": "Code tippen",
   "team.type_code_hint": "Acht Stellen, die der Partner vorliest",
 } as const;
@@ -51,7 +55,11 @@ const en: Record<keyof typeof de, string> = {
   "team.pairing_title": "Team pairing",
   "team.read_aloud": "Read aloud",
   "team.read_aloud_hint": "Use another channel (call); never the same chat",
+  "team.since": "Since",
   "team.state": "State",
+  "team.trust_hint":
+    "Pairing shows trust between hubs. VPN connectivity and running sessions are not checked here.",
+  "team.trusted": "Paired hubs",
   "team.type_code": "Type code",
   "team.type_code_hint": "Eight digits your partner reads aloud",
 };

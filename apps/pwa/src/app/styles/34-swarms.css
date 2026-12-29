@@ -117,7 +117,7 @@
 }
 .swarms-pane :is(.ui-button, .swarm-archive-toggle), .fabric-pane .ui-button,
 .media-page .ui-button, .media-player .ui-button {
-  min-height: 38px;
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
 }
@@ -132,3 +132,71 @@
   }
 }
 .swarm-row progress { width: 100%; height: 6px; accent-color: var(--accent); }
+
+.sw-rail { display: flex; width: 100%; gap: 4px; font-size: var(--text-xs); }
+.sw-rail > span { flex: 1; text-align: center; padding: 6px 0; border-top: 2px solid var(--border); color: var(--fg-dim); }
+.sw-rail [aria-current] { border-color: currentColor; color: var(--accent); background: linear-gradient(color-mix(in srgb,currentColor 14%,transparent),transparent); }
+.sw-turn { color: var(--warn); font-weight: 600; }
+.sw-call { border-left: 3px solid var(--warn); padding-left: 8px; overflow-wrap: anywhere; }
+.sw-call p { width: 100%; margin: 8px 0; }
+.swarm-row .row { width: 100%; flex-wrap: wrap; }
+.swarm-detail > * { flex-shrink: 0; }
+.swarm-detail h4 { margin: 8px 0; }
+.swarm-detail summary { padding: 10px; background: var(--bg-chip); cursor: pointer; }
+.sw-sky {
+  --beam: color-mix(in srgb, var(--accent) 45%, transparent);
+  padding: 14px; border: 1px solid var(--beam); border-radius: var(--radius);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb,var(--accent) 16%, transparent), transparent 68%),
+    radial-gradient(color-mix(in srgb,var(--accent) 20%,transparent) .8px, transparent 1px) center / 16px 16px var(--bg);
+}
+.sw-core { display: flex; align-items: center; justify-content: center; gap: 14px; padding-bottom: 12px; }
+.sw-core svg { width: min(32%,100px); flex: none; color: var(--accent); filter: drop-shadow(0 0 7px var(--beam)); }
+.sw-core div, .sw-node { display: grid; gap: 5px; }
+.sw-core small, .sw-node small { color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+.sw-core strong { font-size: 1.2em; }
+.sw-core span, .sw-node span { font-size: var(--text-sm); color: var(--fg-dim); }
+.sw-network { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: 20px 10px; border-top: 1px solid var(--beam); padding-top: 16px; }
+.sw-node {
+  --signal: var(--fg-dim);
+  position: relative; align-content: start; font: inherit; text-align: left; color: inherit;
+  background: linear-gradient(120deg,color-mix(in srgb,var(--signal) 9%,transparent), transparent),var(--bg-elev);
+  border: 1px solid color-mix(in srgb,var(--signal) 48%,transparent); border-radius: 3px 14px;
+  padding: 14px; cursor: pointer; overflow-wrap: anywhere;
+}
+.sw-node::before { content: ""; position: absolute; left: 22px; bottom: 100%; height: 17px; border-left: 1px solid var(--signal); }
+.sw-node::after { content: ""; position: absolute; top: -4px; left: 19px; width: 7px; height: 7px; transform: rotate(45deg); background: var(--signal); box-shadow: 0 0 10px var(--signal); }
+.sw-node[data-tone=working] { --signal: var(--accent); }
+.sw-node[data-tone=ok] { --signal: var(--ok); }
+.sw-node[data-tone=err] { --signal: var(--err); }
+.sw-node[data-tone=waiting] { --signal: var(--warn); }
+.sw-node small { color: var(--signal); }
+.sw-node:hover, .swarm-task-card:focus { outline: 2px solid var(--accent); }
+.swarm-new :is(input, select, label), .swarm-new { min-width: 0; }
+.swarm-new .swarm-adapter { padding: 8px; background: var(--bg-chip); border-radius: var(--radius); }
+.sw-summary { overflow-wrap: anywhere; }
+.sw-back { display: none; }
+@media (max-width: 1023px) {
+  .sw-back { display: block; min-height: 44px; align-self: start; background: transparent; color: var(--accent); border: none; }
+  .sw-back + .swarms-list > :not([role]) { display: none; }
+  .sw-back + .swarms-list:not(:has(> [role])) { display: none; }
+}
+.team-pins { overflow-wrap: anywhere; min-width: 0; }
+.team-pins summary { min-height: 44px; cursor: pointer; color: var(--accent); }
+.swarm-pill-wrap { display: inline-flex; gap: 6px; align-items: center; }
+.swarm-detail summary { cursor: pointer; min-height: 44px; }
+.sw-node[data-tone=working]::after { animation: sw-pulse 2.4s ease-in-out infinite; }
+@keyframes sw-pulse { 50% { box-shadow: 0 0 0 6px transparent,0 0 16px var(--signal); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .sw-node[data-tone=working]::after { animation: none; } }
+@media (forced-colors: active) { .sw-rail [aria-current] { outline: 2px solid Highlight; } }
+@media (min-width: 1024px) {
+  .swarms-pane:not(.automations-pane) { position: relative; }
+  .swarms-pane:not(.automations-pane) .swarms-list:has(+ .swarm-detail) { flex: 0 0 32%; min-width: 242px; }
+  .swarms-pane:not(.automations-pane) .swarm-detail { flex: 1 1 0; }
+  @container (max-width: 640px) {
+    .sw-back { display: block; position: absolute; top: 0; left: 0; min-height: 44px; color: var(--accent); background: transparent; border: 0; }
+    .sw-back + .swarms-list > :not([role]) { display: none; }
+    .sw-back + .swarms-list:not(:has(> [role])) { display: none; }
+    .sw-back + .swarms-list:has(> [role]) { margin-top: 46px; }
+    .sw-back ~ .swarm-detail { margin-top: 46px; }
+  }
+}

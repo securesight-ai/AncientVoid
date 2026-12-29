@@ -1,10 +1,11 @@
+import { PhaseRail } from "./Constellation.tsx";
 import { useState } from "preact/hooks";
 import { Button, Card, ConfirmDialog } from "../../../shared/ui/index.ts";
 import { SwarmBetaLabel } from "./BetaLabel.tsx";
 import { useSwarmClient, useSwarms } from "../application/use-swarms.ts";
 import type { SwarmClient } from "../application/ports.ts";
 import { ago } from "../domain/ago.ts";
-import { swarmDisplay } from "../domain/status.ts";
+import { label, swarmDisplay } from "../domain/status.ts";
 import { NewSwarmForm } from "./NewSwarmForm.tsx";
 import { StatusDot } from "./StatusDot.tsx";
 import { SwarmDetail } from "./SwarmDetail.tsx";
@@ -22,6 +23,8 @@ export function SwarmsPane({ initialHash = location.hash }: { initialHash?: stri
   return <SwarmsHostPane key={host ?? "self"} hub={hub} initialHash={initialHash} />;
 }
 
+const priority = (status: string) => ["awaiting_gate", "running", "planning", "done", "failed", "cancelled"].indexOf(status);
+
 function SwarmsHostPane({
   hub,
   initialHash,
@@ -35,7 +38,8 @@ function SwarmsHostPane({
   const selected = swarms?.find((swarm) => swarm.id === selectedId) ?? null;
   const [showArchive, setShowArchive] = useState(false);
   const archivedCount = swarms?.filter((s) => s.archived).length ?? 0;
-  const visible = swarms?.filter((s) => Boolean(s.archived) === showArchive) ?? null;
+  const visible = swarms?.filter((s) => Boolean(s.archived) === showArchive).sort((a, b) => priority(a.status) - priority(b.status)) ?? null;
+  const waiting = visible?.filter(s => s.gates.some(g => !g.answeredAt)) ?? [];
   const [stopAsk, setStopAsk] = useState(false);
   const [deleteAsk, setDeleteAsk] = useState(false);
   const cancel = () => {
@@ -58,6 +62,7 @@ function SwarmsHostPane({
 
   return (
     <div class="swarms-pane" data-testid="swarms-pane">
+      {selected && <button class="sw-back" type="button" onClick={() => setSelectedId(null)}>← {tSwarm("swarm.swarms")}</button>}
       <div class="swarms-list">
         <div class="swarms-list-head">
           <h3>{tSwarm("swarm.swarms")}</h3>
@@ -99,21 +104,31 @@ function SwarmsHostPane({
             <p class="dim">{tSwarm("swarm.swarm_explain")}</p>
           </Card>
         ) : (
-          <ul >
+          <ul>
+            {waiting.length > 0 && <li class="sw-turn">{tSwarm("swarm.turn")} · {waiting.length}</li>}
             {/* Stabile Keys je Swarm-ID: Poll-Aktualisierung ohne Flackern (K2). */}
             {visible.map((swarm) => {
               const done = swarm.tasks.filter((task) => task.status === "done").length;
+              const gates = swarm.gates.filter(g => !g.answeredAt);
+              const gate = gates.length === 1 ? gates[0] : undefined;
               return (
-                <li key={swarm.id}>
+                <li key={swarm.id} class={gates.length ? "sw-call" : ""}>
                   <button type="button" aria-pressed={swarm.id === selectedId} class={`card swarm-row ${swarm.id === selectedId ? "active" : ""}`} data-testid="swarm-row" onClick={() => setSelectedId(swarm.id)}>
                     <span class="row">
                       <strong class="session-title">{swarm.title}</strong>
-                      <StatusDot {...swarmDisplay(swarm.status)} label={false} />
+                      <span><StatusDot {...swarmDisplay(swarm.status)} label={false} /> {label(swarm.status)}</span>
                     </span>
-                    <span class="session-where dim">{swarm.project || "—"} · {done}/{swarm.tasks.length} {tSwarm("swarm.done_frag")} {swarm.frame.adapters.join(", ")}</span>
+                    <span class="session-where dim">{swarm.project || "—"} · {swarm.tasks.length > 0 && `${done} ${tSwarm("swarm.of")} ${swarm.tasks.length} ${tSwarm("swarm.finished")} · `} {swarm.frame.adapters.join(", ")}</span>
                     {swarm.tasks.length > 0 && <progress aria-label={tSwarm("swarm.done_frag")} value={done} max={swarm.tasks.length} />}
+                    <PhaseRail swarm={swarm} />
+                    {gates.length > 1 && <strong>{gates.length} {tSwarm("swarm.questions")} →</strong>}
                     <span class="session-ago dim">{ago(swarm.createdAt)}</span>
                   </button>
+                  {gate && <div class="swarm-gate-actions">
+                    <p>{gate.question}</p>
+                    {gate.options.map(opt => <Button key={opt.label} disabled={offline || busy}
+                      onClick={() => void answer(swarm.id, gate.id, opt.label)}>{opt.label}</Button>)}
+                  </div>}
                 </li>
               );
             })}

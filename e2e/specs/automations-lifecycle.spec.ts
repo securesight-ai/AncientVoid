@@ -33,6 +33,8 @@ test("P41: bestehende Automation bearbeiten, freigeben, Ergebnis und Folgeoperat
   expect(changed.target).toEqual(definition.target);
   await app.getByRole("button", { name: "Aktivieren", exact: true }).click();
   await expect(app.getByTestId("automation-state")).toHaveText("aktiv");
+  await expect(app.getByRole("button", { name: "Deaktivieren", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(app.getByTestId("automation-day").getByRole("button").first()).toContainText("Nachbearbeitet");
   await app.getByRole("button", { name: "Jetzt starten", exact: true }).click();
   await expect.poll(() => outcome(hub, definition.id)).toMatchObject({ state: "settled", outcome: "succeeded" });
   await expect(app.getByTestId("automation-history")).toContainText("erfolgt");
@@ -52,6 +54,8 @@ test("P41: Swarm-Vorlage in der PWA wählen und zum tatsächlichen Swarm springe
   await form.getByLabel("Label", { exact: true }).fill("Swarm-Automation");
   await form.getByRole("combobox", { name: "Automationart", exact: true }).selectOption("swarm");
   await form.getByRole("combobox", { name: "Swarm-Vorlage", exact: true }).selectOption(source.body.id);
+  await form.getByRole("button", { name: "Weiter" }).click();
+  await form.getByRole("button", { name: "Weiter" }).click();
   await form.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(form).toHaveCount(0);
   await app.getByRole("button", { name: "Jetzt starten", exact: true }).click();

@@ -20092,6 +20092,146 @@
       "key": "vault.format_markdown",
       "de": "Markdown",
       "en": "Markdown"
+    },
+    {
+      "key": "swarm.back",
+      "de": "Zurück",
+      "en": "Back"
+    },
+    {
+      "key": "swarm.next",
+      "de": "Weiter",
+      "en": "Next"
+    },
+    {
+      "key": "swarm.plan",
+      "de": "Plan",
+      "en": "Plan"
+    },
+    {
+      "key": "swarm.work",
+      "de": "Arbeit",
+      "en": "Work"
+    },
+    {
+      "key": "swarm.review",
+      "de": "Prüfung",
+      "en": "Review"
+    },
+    {
+      "key": "swarm.delivery",
+      "de": "Lieferung",
+      "en": "Delivery"
+    },
+    {
+      "key": "swarm.given",
+      "de": "Vorgegebener Plan",
+      "en": "Supplied plan"
+    },
+    {
+      "key": "swarm.active",
+      "de": "aktiv",
+      "en": "active"
+    },
+    {
+      "key": "swarm.parallel_limit",
+      "de": "parallel möglich",
+      "en": "can run in parallel"
+    },
+    {
+      "key": "swarm.frame",
+      "de": "Rahmen",
+      "en": "Configuration"
+    },
+    {
+      "key": "swarm.previous",
+      "de": "Frühere Versuche",
+      "en": "Previous attempts"
+    },
+    {
+      "key": "swarm.turn",
+      "de": "Du bist dran",
+      "en": "Your turn"
+    },
+    {
+      "key": "swarm.questions",
+      "de": "Rückfragen öffnen",
+      "en": "Open questions"
+    },
+    {
+      "key": "swarm.goal",
+      "de": "Ziel",
+      "en": "Goal"
+    },
+    {
+      "key": "swarm.team",
+      "de": "Team",
+      "en": "Team"
+    },
+    {
+      "key": "swarm.launch",
+      "de": "Los",
+      "en": "Launch"
+    },
+    {
+      "key": "swarm.of",
+      "de": "von",
+      "en": "of"
+    },
+    {
+      "key": "swarm.finished",
+      "de": "fertig",
+      "en": "done"
+    },
+    {
+      "key": "automations.back",
+      "de": "Zurück",
+      "en": "Back"
+    },
+    {
+      "key": "automations.next",
+      "de": "Weiter",
+      "en": "Next"
+    },
+    {
+      "key": "automations.what",
+      "de": "Was",
+      "en": "What"
+    },
+    {
+      "key": "automations.when",
+      "de": "Wann",
+      "en": "When"
+    },
+    {
+      "key": "automations.save_step",
+      "de": "Sichern",
+      "en": "Save"
+    },
+    {
+      "key": "automations.next_day",
+      "de": "Nächste 24 Stunden",
+      "en": "Next 24 hours"
+    },
+    {
+      "key": "automations.check",
+      "de": "Prüfen",
+      "en": "Check"
+    },
+    {
+      "key": "team.trusted",
+      "de": "Gekoppelte Hubs",
+      "en": "Paired hubs"
+    },
+    {
+      "key": "team.trust_hint",
+      "de": "Die Kopplung zeigt das Vertrauen zwischen Hubs. VPN und laufende Sessions werden hier nicht geprüft.",
+      "en": "Pairing shows trust between hubs. VPN connectivity and running sessions are not checked here."
+    },
+    {
+      "key": "team.since",
+      "de": "Seit",
+      "en": "Since"
     }
   ]
 }

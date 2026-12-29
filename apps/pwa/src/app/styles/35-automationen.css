@@ -7,7 +7,6 @@
 .automation-occurrences { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: var(--text-sm); }
 
 /* ADR-0080: spontaner Lauf ohne Plan — eigene Karte über der Liste, gleiche Form-Sprache. */
-.automation-tempsession textarea { resize: vertical; }
 
 /* EPIC-P73 (ADR-0094): externe Auto-Jobs — GitHub-Actions-Läufe und Issue-Bridge
  * als eigene Sektion unter der Automationen-Liste (nur Ansehen und Verlinken). */
@@ -156,3 +155,12 @@
 .automation-preview [role="alert"] { color: var(--err); }
 .automation-repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 .automation-repeat p { flex: 1 1 100%; margin: 0; }
+
+.auto-day { display: grid; gap: 6px; max-height: 210px; overflow-y: auto; flex: none; padding: 10px; background: var(--bg-elev); border-radius: var(--radius); }
+.auto-day div { position: relative; margin: 6px; height: 12px; background: repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px calc(100% / 24)); border-bottom: 1px solid var(--border); }
+.auto-day i { position: absolute; width: 7px; height: 7px; bottom: -3px; background: var(--accent); border-radius: 50%; }
+.auto-day i[data-kind=swarm] { background: var(--ok); border-radius: 0; transform: rotate(45deg); }
+.auto-day i[data-kind=script] { background: var(--warn); border-radius: 0; }
+.auto-day button { font: inherit; text-align: left; background: var(--bg-chip); border: none; color: inherit; cursor: pointer; min-height: 44px; overflow-wrap: anywhere; }
+.automation-row-actions [aria-pressed]::before { content: ""; display: inline-block; width: 26px; height: 14px; border-radius: 12px; border: 1px solid currentColor; background: radial-gradient(circle at 7px, currentColor 4px, transparent 5px); }
+.automation-row-actions [aria-pressed=true]::before { color: var(--ok); background-position: 12px 0; }

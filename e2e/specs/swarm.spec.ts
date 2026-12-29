@@ -11,7 +11,8 @@ const plan = {
   ],
 };
 
-test.describe("Agenten-Swarms (EPIC-P40/P60/P83)", () => {
+test.describe("Agenten-Swarms (EPIC-P40/P60/P83) @desktop @tablet", () => {
+  test.use({ hubOptions: { swarmDummy: true } });
   test("Swarm mit zwei Harnesses und DAG in der PWA verfolgen bis done", async ({ app, hub }) => {
     const start = await hub.api("/api/swarms", {
       body: { title: "E2E-Swarm", goal: "Zwei Tasks über zwei Adapter.", project: hub.alpha, frame, plan },
@@ -30,6 +31,8 @@ test.describe("Agenten-Swarms (EPIC-P40/P60/P83)", () => {
     await expect(app.getByTestId("swarm-detail")).toContainText("T1");
 
     // T60.6: Kartenübersicht — je Task eine Karte mit Adapter, Fortschrittsbalken und Session-Link.
+    await expect(app.getByTestId("swarm-node")).toHaveCount(2);
+    await expect(app.getByTestId("swarm-node").last()).toContainText("T1");
     const cards = app.getByTestId("swarm-task-card");
     await expect(cards).toHaveCount(2);
     await expect(cards.first()).toContainText("dummy");
@@ -46,6 +49,9 @@ test.describe("Agenten-Swarms (EPIC-P40/P60/P83)", () => {
     expect(swarm.tasks.map((t) => t.status)).toEqual(["done", "done"]);
     expect((swarm.tasks[1]!.result?.text ?? "").length).toBeGreaterThan(0);
     // Ergebnisse stammen aus dem jeweils eigenen Dispatch (AC-P40-2).
+    await expect(app.getByTestId("swarm-delivery")).toHaveCount(2);
+    await app.getByTestId("swarm-node").last().click();
+    await expect(cards.last()).toBeFocused();
     await expect(app.getByTestId("swarm-detail")).toContainText("fertig");
   });
 
@@ -133,14 +139,15 @@ test.describe("Agenten-Swarms (EPIC-P40/P60/P83)", () => {
     await form.locator("label").filter({ hasText: "Titel" }).locator("input").fill("Formular-Swarm");
     await form.locator("label").filter({ hasText: "Ziel" }).locator("textarea").fill("Ziel des Swarms.");
     await form.locator("label").filter({ hasText: "Projekt" }).locator("select").selectOption({ label: "alpha" });
+    await form.getByRole("button", { name: "Weiter" }).click();
     await form.locator("label").filter({ hasText: "dummy" }).locator("input").check();
     // Koordinator dummy liefert keinen lesbaren Plan ⇒ genau eine Rückfrage (fail loud).
-    await form.locator("label").filter({ hasText: "Koordinator" }).locator("input").fill("dummy");
+    await form.getByLabel("Koordinator").selectOption("dummy");
+    await form.getByRole("button", { name: "Weiter" }).click();
     await form.getByRole("button", { name: "Swarm starten", exact: true }).click();
     await expect(form).toHaveCount(0);
-    await app.getByText("Formular-Swarm").first().click();
     await expect(app.getByTestId("swarm-gate")).toBeVisible({ timeout: 30_000 });
-    await app.getByRole("button", { name: "Swarm abbrechen", exact: true }).click();
+    await app.getByTestId("swarm-gate").getByRole("button", { name: "Swarm abbrechen", exact: true }).click();
     await expect(app.getByTestId("swarm-detail")).toContainText(/abgebrochen|beendet/);
   });
 
@@ -160,4 +167,20 @@ test.describe("Agenten-Swarms (EPIC-P40/P60/P83)", () => {
     await expect(app.getByRole("button", { name: "Neuer Swarm", exact: true })).toBeDisabled();
     await app.context().setOffline(false);
   });
+});
+
+test("Mehrere Rückfragen öffnen nur das Detail @desktop", async ({ app, hub }) => {
+  const gates = ["Modell wechseln?", "Plan erweitern?"].map((question, id) => ({
+    id: String(id), question, options: [{ label: "Freigeben" }], answeredAt: null,
+  }));
+  const swarm = {
+    id: "nord", title: "Sternenatlas", project: "Observatorium", goal: "Kartiere die äußeren Sektoren.",
+    status: "awaiting_gate", gates, frame, tasks: [], deliveries: [], createdAt: new Date().toISOString(),
+  };
+  await app.route("**/api/swarms", route => route.fulfill({ json: [swarm] }));
+  await app.goto(hub.origin + "/#/swarms");
+  await expect(app.getByText("Du bist dran · 1")).toBeVisible();
+  await expect(app.getByRole("button", { name: "Freigeben" })).toHaveCount(0);
+  await app.getByText("2 Rückfragen öffnen →").click();
+  await expect(app.getByTestId("swarm-gate")).toHaveCount(2);
 });

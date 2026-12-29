@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, dockGo } from "../support/fixtures.ts";
 import { TestHub } from "../support/hub.ts";
 
 /**
@@ -64,4 +64,17 @@ test.describe("Team-Kopplung (EPIC-P83 T83.3)", () => {
     const res = await hub.api("/api/teams", { body: { label: "Nein" } });
     expect(res.status).toBe(503);
   });
+});
+
+test("Kopplung zeigt Partner und Zeitpunkt ohne Erreichbarkeit zu behaupten @desktop", async ({ app }) => {
+  await app.route("**/api/teams/pairing", route => route.fulfill({ json: {
+    configured: true, teamId: "team-1", state: "confirmed", peerLabel: "Nordlicht", peerInstanceId: "peer-1",
+  } }));
+  await app.route("**/api/teams/pins", route => route.fulfill({ json: { pins: [
+    { instanceId: "peer-1", state: "active", pinnedAt: "2026-12-01T12:00:00Z" },
+  ] } }));
+  await dockGo(app, "Einstellungen");
+  const peers = app.getByTestId("team-pins");
+  await expect(peers).toContainText("Nordlicht");
+  await expect(peers.locator("time")).toHaveAttribute("datetime", "2026-12-01T12:00:00Z");
 });

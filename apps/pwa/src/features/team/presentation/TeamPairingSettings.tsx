@@ -31,6 +31,21 @@ export function TeamPairingSettings() {
               {status?.state ?? "…"}
             </span>
           </SettingRow>
+          {pins.length > 0 && <section data-testid="team-pins" class="sw-sky team-pins">
+            <strong>{tTeam("team.trusted")} · {pins.length}</strong>
+            <p class="dim">{tTeam("team.trust_hint")}</p>
+            {pins.map(p => <details key={p.instanceId}>
+              <summary>
+                <span aria-hidden="true">◇ </span>
+                {status?.peerInstanceId === p.instanceId && status.peerLabel || p.instanceId.slice(0, 12)}
+                <small> · {p.state}</small>
+              </summary>
+              <code>{p.instanceId}</code>
+              <p>{tTeam("team.since")} <time dateTime={p.pinnedAt}>{new Date(p.pinnedAt).toLocaleString()}</time></p>
+              <code>{p.spkiSha256}</code>
+            </details>)}
+          </section>}
+          {status?.error && <p role="alert">{status.error}</p>}
           {status?.codeA && (
             <SettingRow label={tTeam("team.read_aloud")} hint={tTeam("team.read_aloud_hint")}>
               <code class="mono" data-testid="team-pairing-code">
@@ -81,18 +96,6 @@ export function TeamPairingSettings() {
               {tTeam("team.confirm")}
             </Button>
           </SettingRow>
-          {pins.length > 0 && (
-            <div class="fleet-peers" data-testid="team-pins">
-              {pins.map((p) => (
-                <div key={p.instanceId} class="setting-row">
-                  <span class="setting-label">
-                    <strong class="mono">{p.instanceId.slice(0, 12)}…</strong>{" "}
-                    <span class="dim">{p.state}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
         </>
       )}
       {message && (
