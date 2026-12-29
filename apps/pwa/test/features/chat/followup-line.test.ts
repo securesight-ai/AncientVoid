@@ -81,3 +81,20 @@ describe("chat: die Vorschlagszeile toleranter lesen (Punkt 7)", () => {
     expect(got.text).toBe("Hinweis: Die Tomate braucht mehr Licht.");
   });
 });
+
+describe("chat: die Rohzeile bleibt auch ohne brauchbaren Vorschlag weg (Punkt 7)", () => {
+  it("verbirgt eine erkannte Kennzeichnung, deren Stücke zu lang sind", () => {
+    // Drei Stücke, alle länger als ein Vorschlag sein darf — die Zeile muss trotzdem verschwinden.
+    const lang = "Soll ich beim nächsten Prüflauf die Meldungen der Paketbeschaffung sichtbar lassen, damit wir die Ursache schwarz auf weiß haben?";
+    const got = splitFollowUpLine(`Antwort.\n\nFolgefragen: ${lang} | ${lang} | ${lang}`);
+    expect(got.text).toBe("Antwort.");
+    expect(got.suggestions).toEqual([]);
+  });
+
+  it("lässt eine vage Kennzeichnung stehen, wenn nichts als Vorschlag bleibt", () => {
+    const lang = "Das ist ein langer Auszug aus einem Protokoll, der mit einem Trennstrich weiterläuft und viel zu viel Text enthält, um als Vorschlag zu taugen";
+    const got = splitFollowUpLine(`Hinweis: ${lang} | ${lang} | ${lang}`);
+    expect(got.text).toContain("Hinweis:");
+    expect(got.suggestions).toEqual([]);
+  });
+});
