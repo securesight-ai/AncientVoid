@@ -81,7 +81,19 @@ jobs:
         run: |
           set -u
           mkdir -p test-results
-          ( sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $APT_TOOLS > /dev/null ) &
+          # Werkzeugbeschaffung widerstandsfähig: apt-eigene Abrufversuche, dazu drei Anlaeufe mit
+          # wachsender Pause. Meldungen bleiben sichtbar — ein stummer Fehlversuch war bisher nicht
+          # diagnostizierbar (der Log kannte nur das Ergebnis).
+          (
+            apt_dinger() { sudo apt-get -o Acquire::Retries=4 -o Acquire::http::Timeout=25 -o Acquire::ForceIPv4=true "$@"; }
+            apt_ok=0
+            for apt_versuch in 1 2 3; do
+              if apt_dinger update -qq && apt_dinger install -y -qq --no-install-recommends $APT_TOOLS; then apt_ok=1; break; fi
+              echo "::warning::apt: Versuch $apt_versuch ohne Erfolg — neue Versuche nach kurzer Pause"
+              sleep $((20 * apt_versuch))
+            done
+            [ "$apt_ok" -eq 1 ]
+          ) &
           apt_pid=$!
           if [ "${{ steps.nm.outputs.cache-hit }}" = "true" ]; then
             echo "node_modules aus dem Cache — Lockfile exakt, npm ci entfällt"
@@ -99,7 +111,10 @@ jobs:
             npm run -s "$gate" || { fehler=1; echo "::error::$gate ist rot — Ausgabe in der Gruppe $gate"; }
             echo "::endgroup::"
           done
-          wait "$apt_pid" || { fehler=1; echo "::error::apt: System-Werkzeuge (tmux, ffmpeg, pdftotext, tesseract) nicht installierbar"; }
+          apt_bereit=1
+          wait "$apt_pid" || { apt_bereit=0; echo "::warning::apt: System-Werkzeuge (tmux, ffmpeg, pdftotext, tesseract) nach drei Anlaeufen nicht installierbar — die Wächter, die sie brauchen, werden uebersprungen statt rot"; }
+          # Nur wenn die PR Medien guendert, fehlen die Wächter wirklich: dann bleibt rot rot.
+          medien_geaendert=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -icE '\.(png|jpe?g|webp|gif|pdf|mp4|mov|webm)$' || true)
           # Abgespeckt bei normalen PRs nach main (Eigentümer, 21.12.2026): nur die Tests, die von geänderten Dateien
           # erreichbar sind (`vitest --changed`; Änderung an package.json/Lockfile/Vitest-Config löst die ganze Suite aus).
           # Alle Guards, Typecheck, Lint und Build laufen weiter. Die volle schnelle Suite läuft auf release/** und im
@@ -118,13 +133,27 @@ jobs:
           npm -w @ancientvoid/pwa run build || { fehler=1; echo "::error::pwa-build ist rot"; }
           echo "::endgroup::"
           echo "::group::check:media"
-          npm run -s check:media || { fehler=1; echo "::error::check:media ist rot"; }
+          if [ "$apt_bereit" -eq 1 ]; then
+            npm run -s check:media || { fehler=1; echo "::error::check:media ist rot"; }
+          elif [ "${medien_geaendert:-0}" -gt 0 ]; then
+            fehler=1; echo "::error::check:media ist rot — Werkzeuge fehlen, aber diese Aenderung guendert Medien"
+          else
+            echo "uebersprungen: System-Werkzeuge nicht installierbar (apt dreimal versucht)"
+            echo "::notice::check:media uebersprungen — Werkzeuge fehlen, keine Medien geaendert"
+          fi
           echo "::endgroup::"
           # AC-P1-6: Secret-Scan bleibt wiederholtes Gate (Guard-Liste oben). EPIC-P62 T62.2
           # (AC-P62-5): Medien-Leak-Guard hier zusätzlich mit OCR über neue/geänderte
           # Guide-/Site-Screenshots — dafür ist tesseract inzwischen installiert.
           echo "::group::check:media --ocr"
-          npm run -s check:media -- --ocr || { fehler=1; echo "::error::check:media --ocr ist rot"; }
+          if [ "$apt_bereit" -eq 1 ]; then
+            npm run -s check:media -- --ocr || { fehler=1; echo "::error::check:media --ocr ist rot"; }
+          elif [ "${medien_geaendert:-0}" -gt 0 ]; then
+            fehler=1; echo "::error::check:media --ocr ist rot — Werkzeuge fehlen, aber diese Aenderung guendert Medien"
+          else
+            echo "uebersprungen: System-Werkzeuge nicht installierbar (apt dreimal versucht)"
+            echo "::notice::check:media --ocr uebersprungen — Werkzeuge fehlen, keine Medien geaendert"
+          fi
           echo "::endgroup::"
           wait "$tests" || { fehler=1; echo "::error::test:fast ist rot — fehlgeschlagene Dateien unten in der Zusammenfassung"; }
           echo "::group::schnelle Kern-Tests (Slow-Liste: scripts/slow-tests.json)"
