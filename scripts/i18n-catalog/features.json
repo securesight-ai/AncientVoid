@@ -16143,8 +16143,8 @@
     },
     {
       "key": "statistics.empty.noEngines",
-      "de": "Keine Metrik-Quelle konfiguriert. Das Tempo-Dashboard zeigt nur Engines aus `inference.engines` (Endpunkt mit /metrics). Die Modell-Anbindung aus den Einstellungen liefert nur die Frage-Box.",
-      "en": "No metrics source configured. The tempo dashboard only shows engines from `inference.engines` (an endpoint with /metrics). The model binding from Settings only powers the ask box."
+      "de": "Keine Inferenz-Quelle konfiguriert. Die Seite zeigt Einträge aus `inference.engines` in der Hub-Konfiguration: eine Engine mit Metrik-Endpunkt oder die Evo-Brücke (`kind: pool`). Die Modell-Anbindung aus den Einstellungen liefert nur die Frage-Box.",
+      "en": "No inference source configured. The page shows entries from `inference.engines` in the hub config: an engine with a metrics endpoint, or the Evo bridge (`kind: pool`). The model binding from Settings only powers the ask box."
     },
     {
       "key": "statistics.empty.noSnapshot",
@@ -20664,6 +20664,76 @@
       "key": "team.since",
       "de": "Seit",
       "en": "Since"
+    },
+    {
+      "key": "statistics.pool.verfuegbar",
+      "de": "verfügbar, nicht geladen",
+      "en": "available, not loaded"
+    },
+    {
+      "key": "statistics.pool.plan",
+      "de": "Planwert {gib} GiB — lädt, sobald eine Session das Modell wählt.",
+      "en": "planned {gib} GiB — loads as soon as a session picks the model."
+    },
+    {
+      "key": "statistics.pool.laedt",
+      "de": "lädt",
+      "en": "loading"
+    },
+    {
+      "key": "statistics.pool.wartet",
+      "de": "wartet",
+      "en": "waiting"
+    },
+    {
+      "key": "statistics.pool.gesperrt",
+      "de": "gesperrt",
+      "en": "blocked"
+    },
+    {
+      "key": "statistics.pool.aktiv",
+      "de": "aktiv",
+      "en": "active"
+    },
+    {
+      "key": "statistics.pool.zustand",
+      "de": "Zustand des Modells",
+      "en": "model state"
+    },
+    {
+      "key": "statistics.pool.speicher",
+      "de": "belegt {belegt} GiB von {plan} GiB Plan",
+      "en": "using {belegt} GiB of {plan} GiB planned"
+    },
+    {
+      "key": "statistics.pool.grund.ram_budget",
+      "de": "Arbeitsspeicherbudget",
+      "en": "RAM budget"
+    },
+    {
+      "key": "statistics.pool.grund.speicherdruck",
+      "de": "zu wenig Grafikspeicher",
+      "en": "not enough VRAM"
+    },
+    {
+      "key": "statistics.pool.grund.start_fehlgeschlagen",
+      "de": "Start fehlgeschlagen",
+      "en": "start failed"
+    },
+    {
+      "key": "statistics.pool.grund.abgestuerzt",
+      "de": "mitten in der Antwort ausgefallen",
+      "en": "crashed mid-answer"
+    },
+    {
+      "key": "statistics.pool.grund.unbekannt",
+      "de": "Grund unbekannt",
+      "en": "unknown reason"
+    },
+    {
+      "key": "statistics.pool.seit",
+      "de": "seit {uhr} UTC",
+      "en": "since {uhr} UTC"
     }
   ]
 }

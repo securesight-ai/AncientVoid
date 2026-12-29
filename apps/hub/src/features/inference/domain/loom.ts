@@ -30,6 +30,8 @@ const EMPTY_CACHE: InferenceCache = {
   budgetMib: null, parked: null, restores: null, refusedTotal: null, longestWaitS: null, poolBelegung: null,
 };
 const runde = (v: number, n = 1): number => Math.round(v * 10 ** n) / 10 ** n;
+/** Zahlen in Hinweisen deutsch, wie die Seite sie zeigt („12,5 s“, nicht „12.5 s“). */
+const de = (v: number, n = 1): string => v.toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n });
 const HINWEIS_LIMIT = 8;
 
 /** Die Rohform der Sonde aus dem Detail — Form und Status, nie eine Rohantwort. */
@@ -83,10 +85,10 @@ export function loomReading(s: LoomStand): { reading: EngineReading; buch: LoomB
   if (m.zustand === "gesperrt") hinweise.push(`gesperrt (${m.grund ?? "unbekannt"}): ${m.wortlaut ?? "ohne Meldung der Engine"}`);
   else if (m.zustand === "lädt") hinweise.push(`lädt${m.seit ? ` seit ${m.seit.slice(11, 19)} UTC` : ""}`);
   else if (m.zustand === "wartet") hinweise.push("wartet auf den Exklusiv-Slot des Pools");
-  if (m.laufend) hinweise.push(`Antwort läuft seit ${runde(m.laufend.seitS)} s${m.laufend.erstesNachS != null ? `, erstes Stück nach ${runde(m.laufend.erstesNachS, 2)} s` : ""}, ${m.laufend.stuecke} Stücke`);
+  if (m.laufend) hinweise.push(`Antwort läuft seit ${de(m.laufend.seitS)} s${m.laufend.erstesNachS != null ? `, erstes Stück nach ${de(m.laufend.erstesNachS, 2)} s` : ""}, ${m.laufend.stuecke} Stücke`);
   if (m.live?.tempoTokS == null && m.live?.tempoStueckeS != null)
-    hinweise.push(`Echtzeit aus dem Stromweg: ${runde(m.live.tempoStueckeS)} Stücke/s — die Engine meldet gerade keinen Token-Zähler`);
-  if (s.alterS != null && s.alterS > 5) hinweise.push(`Tafel ${runde(s.alterS)} s alt (Zwischenspeicher der Brücke)`);
+    hinweise.push(`Echtzeit aus dem Stromweg: ${de(m.live.tempoStueckeS)} Stücke/s — die Engine meldet gerade keinen Token-Zähler`);
+  if (s.alterS != null && s.alterS > 5) hinweise.push(`Tafel ${de(s.alterS)} s alt (Zwischenspeicher der Brücke)`);
   hinweise.push(
     m.sonde.usageStrom === "ja"
       ? "usage_strom: ja — die Engine meldet usage im Strom; Ausgabe je Antwort in Token"
@@ -94,7 +96,10 @@ export function loomReading(s: LoomStand): { reading: EngineReading; buch: LoomB
         ? "usage_strom: nein — Ausgabe je Antwort in Stücken; Tempo aus den Zählern der Engine"
         : "usage_strom: noch nicht gefragt (kein Laden seit Dienststart)",
   );
+  // Die Frage `usage_strom` beantwortet die Tafel (oben, in ihren Worten) — die Zeile der allgemeinen
+  // Bewertung dazu wäre doppelt und widersprüchlich („nicht gefragt — Tempo-Einheit offen“).
   const bewertet = bewerte(sondeRoh(m));
+  bewertet.hinweise = bewertet.hinweise.filter((h) => !h.startsWith("usage_strom:"));
 
   const fenster = (() => {
     const z = m.zaehler;

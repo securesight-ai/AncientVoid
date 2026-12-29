@@ -621,7 +621,8 @@ function kurz(id) {
     grund: zustand === "gesperrt" ? (g?.grund ?? "unbekannt") : null,
     seit: w ? iso(w.bereit ? w.bereitSeit : w.startSeit) : (g?.seit ?? null),
     letzt: w?.letztesEnde ? iso(w.letztesEnde) : null,
-    giB: w ? { belegt: runde(w.used), plan: cfg.limit } : null,
+    // Der Planwert steht immer (P118 §3.1: „verfügbar — Planwert in GiB“); belegt nur, wenn geladen.
+    giB: { belegt: w ? runde(w.used) : null, plan: cfg.limit },
     kontext: cfg.context ?? null,
     live,
     laufend,

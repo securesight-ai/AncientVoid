@@ -16,9 +16,9 @@ import { storeDeps } from "./inference.support.ts";
 const BASE = "http://127.0.0.1:18340";
 const ISO = "2026-12-29T14:00:00.000Z";
 
-const MUSE: PoolModellKurz = { id: "muse-glimmer-1.5-30b-uncensored", label: "Muse Glimmer 1.5 30B", zustand: "verfügbar", grund: null, seit: null, letzt: null, giB: null, kontext: 65536, live: null, laufend: null };
-const GEMMA: PoolModellKurz = { id: "gemma-4-12b", label: "Gemma 4 12B", zustand: "verfügbar", grund: null, seit: null, letzt: null, giB: null, kontext: 160768, live: null, laufend: null };
-const QWEN: PoolModellKurz = { id: "qwen4-35b", label: "Qwen4 35B A3B", zustand: "verfügbar", grund: null, seit: null, letzt: null, giB: null, kontext: 131072, live: null, laufend: null };
+const MUSE: PoolModellKurz = { id: "muse-glimmer-1.5-30b-uncensored", label: "Muse Glimmer 1.5 30B", zustand: "verfügbar", grund: null, seit: null, letzt: null, giB: { belegt: null, plan: 24 }, kontext: 65536, live: null, laufend: null };
+const GEMMA: PoolModellKurz = { id: "gemma-4-12b", label: "Gemma 4 12B", zustand: "verfügbar", grund: null, seit: null, letzt: null, giB: { belegt: null, plan: 24 }, kontext: 160768, live: null, laufend: null };
+const QWEN: PoolModellKurz = { id: "qwen4-35b", label: "Qwen4 35B A3B", zustand: "verfügbar", grund: null, seit: null, letzt: null, giB: { belegt: null, plan: 46 }, kontext: 131072, live: null, laufend: null };
 
 const detail = (kurz: PoolModellKurz, extra: Partial<PoolModell> = {}): PoolModell => ({
   ...kurz,
@@ -74,7 +74,7 @@ it("Pool-Adapter: ein Eintrag wird zu einer Quelle je Katalogmodell — nicht ge
   assert.deepEqual(liste.quellen.map((q) => q.id).sort(), ["evo:gemma-4-12b", "evo:muse-glimmer-1.5-30b-uncensored", "evo:qwen4-35b", "halo"]);
   const gemma = liste.quellen.find((q) => q.id === "evo:gemma-4-12b")!;
   assert.equal(gemma.kind, "pool");
-  assert.deepEqual(gemma.pool, { zustand: "verfügbar", grund: null, seit: null, belegtGiB: null, planGiB: null });
+  assert.deepEqual(gemma.pool, { zustand: "verfügbar", grund: null, seit: null, belegtGiB: null, planGiB: 24 }, "Planwert auch ungeladen");
   const snap = SnapshotSchema.parse(t.snapshot("evo:gemma-4-12b"));
   assert.equal(snap.kind, "pool");
   assert.equal(snap.live, null, "nicht geladen: kein Live-Wert, keine Nullen");
@@ -124,7 +124,8 @@ it("Wechsel lädt → aktiv → Antwort: Zustand je Takt, Detail erst ab lädt, 
   assert.equal(snap.requests.length, 1);
   assert.equal(snap.requests[0]?.decodeTokS, 55.8, "Zeile je Antwort: Token der Engine durch Dekodierzeit (484 / 8,68 s)");
   assert.ok(snap.perf, "Stromweg liefert Einzel-Requests → Verteilung");
-  assert.ok(snap.hinweise.some((h) => h.startsWith("Antwort läuft seit 12.5 s")), snap.hinweise.join(" | "));
+  assert.ok(snap.hinweise.some((h) => h.startsWith("Antwort läuft seit 12,5 s, erstes Stück nach 1,02 s")), snap.hinweise.join(" | "));
+  assert.equal(snap.hinweise.filter((h) => h.startsWith("usage_strom:")).length, 1, "die Tafel beantwortet usage_strom — die allgemeine Bewertung schweigt dazu");
   assert.deepEqual(snap.history.decodeTokS, [52.3], "Verlauf der Echtzeit-Rate");
 
   b.stand.details[GEMMA.id] = detail(aktiv, { ...b.stand.details[GEMMA.id], zaehler: { ...zähler, anfragen: 20, abgeschlossen: 19, eingabeToken: 122135, ausgabeToken: 7048 } });
@@ -207,6 +208,6 @@ it("Sperre und Stücke/s: gesperrt mit Grund und Wortlaut im Hinweis; Stücke/s 
   assert.ok(muse.hinweise.some((h) => h.startsWith("gesperrt (speicherdruck): Zu wenig Grafikspeicher")), muse.hinweise.join(" | "));
   const gemma = SnapshotSchema.parse(t.snapshot("evo:gemma-4-12b"));
   assert.equal(gemma.live?.decodeTokS, null, "ohne Token-Zähler der Engine kein tok/s");
-  assert.ok(gemma.hinweise.some((h) => h === "Echtzeit aus dem Stromweg: 51.9 Stücke/s — die Engine meldet gerade keinen Token-Zähler"), gemma.hinweise.join(" | "));
+  assert.ok(gemma.hinweise.some((h) => h === "Echtzeit aus dem Stromweg: 51,9 Stücke/s — die Engine meldet gerade keinen Token-Zähler"), gemma.hinweise.join(" | "));
   assert.ok(gemma.hinweise.some((h) => h.startsWith("usage_strom: nein")), gemma.hinweise.join(" | "));
 });

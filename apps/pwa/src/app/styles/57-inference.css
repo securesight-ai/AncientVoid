@@ -234,3 +234,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* EPIC-P131: ein Modell ohne Prozess bleibt wählbar, tritt aber hinter die geladenen zurück. */
+.inference-quellen .ui-chip.inference-chip--verfuegbar {
+  opacity: 0.72;
+}
+.inference-kopf [data-pool-zustand] {
+  margin: 0 0 0.5rem;
+}

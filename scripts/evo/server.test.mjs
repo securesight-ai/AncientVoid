@@ -662,7 +662,8 @@ test("Tafel: /status listet jeden Katalogeintrag — ungeladen heißt verfügbar
   await start("usage", TAKT);
   const liste = JSON.parse((await status()).text);
   expect(liste.modelle.map((m) => m.id)).toEqual([...catalog.keys()]);
-  expect(liste.modelle.every((m) => m.zustand === "verfügbar" && m.live === null && m.giB === null && m.grund === null && m.laufend === null)).toBe(true);
+  expect(liste.modelle.every((m) => m.zustand === "verfügbar" && m.live === null && m.grund === null && m.laufend === null)).toBe(true);
+  expect(liste.modelle.every((m) => m.giB?.belegt === null && m.giB.plan === catalog.get(m.id).limit), "Planwert auch ungeladen (P118 §3.1)").toBe(true);
   expect(liste.alterS).toBe(0);
   expect(liste.erzeugt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   expect((await status("/status/nicht-im-katalog")).status).toBe(404);

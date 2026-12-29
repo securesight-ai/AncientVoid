@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.7 umgesetzt, T131.8 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.8 umgesetzt, T131.9 (Doku ohne Deployment) als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -414,11 +414,24 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   meldet die Tafel „verfügbar“, die Verteilung blieb sonst unsichtbar). Vertrag: `kontext` im
   Listeneintrag; `bewerte` unterscheidet „nicht geladen“ von „nicht erreichbar“. Tests:
   `pool-adapter.test.ts` 6/6, `routes.test.ts` + 1, Suite Inference 55/55, Contracts 15/15.
-- [ ] **T131.8** Nach 7, PWA (K10, AC2/AC3/AC10/AC13/AC18). Chips je Modell, Heldenzeilen, Kacheln,
+- [x] **T131.8** Nach 7, PWA (K10, AC2/AC3/AC10/AC13/AC18). Chips je Modell, Heldenzeilen, Kacheln,
   Texte de und en, Satz für „keine Quellen“. `e2e/specs/inferenz-pool-echtzeit.spec.ts` mit
   Brücken-Attrappe am Test-Hub: Werte wechseln zwischen zwei Abrufen, ein Modell lädt, ein Modell nicht
   geladen, Brücke weg, Halogen bleibt, **Snapshot mit unbekannter Art rendert**. `layout.spec.ts` für
   390×844 mit sechs Chips.
+  Beleg (PR zu T131.8, Nummer folgt): `InferencePage.tsx` liest nur das Feld `pool` und die `features` —
+  Zeichen je Zustand am Chip (⟳ lädt, … wartet, ⛔ gesperrt), nicht geladene hinter den geladenen, als
+  Tooltip der Zustand; nicht geladen zeigt „verfügbar, nicht geladen“ mit Planwert statt Helden voller
+  „—“; Zustandszeile mit Grund und Speicher; `use-inference.ts` liest die Liste alle 4 s, sobald eine
+  Quelle ein `pool`-Feld trägt (sonst 10 s). 13 Textschlüssel de/en im Katalog. `e2e/specs/
+  inferenz-pool-echtzeit.spec.ts` 6/6 mit Brücken-Attrappe (drei Bedingungen wie das Original): Chips je
+  Modell, tok/s wechselt zwischen zwei Abrufen (52,3 → 30,1), lädt am Chip, Brücke weg mit Halogen grün
+  und letztem Stand, unbekannte Art `xyz` per Abfangen rendert, 390×844 mit sechs Chips ohne Überlauf;
+  zusammen mit `inference-tempo.spec.ts` 11/11 (zweimal). **Befund:** Nicht geladene Modelle meldeten
+  `giB: null` — der Planwert fehlte, den P118 §3.1 will; der Pool meldet jetzt `plan` immer, `belegt` nur
+  geladen. **Befund:** `bewerte` fügte seine eigene `usage_strom`-Zeile neben die der Tafel — doppelt und
+  widersprüchlich; die Tafel antwortet, die allgemeine Bewertung schweigt dazu. Hinweise im Adapter
+  formatieren Zahlen deutsch („12,5 s“) wie die Seite.
 - [ ] **T131.9** Nach 8, Betrieb und Doku (K9, AC3/AC15). `scripts/evo/install.sh` verteilt Pool und
   Brücke; `docs/inference-token-tempo.md` (Zeile „Pool (`pool`)“, Checkliste „Neue Engine anbinden“,
   `hubctl inferenz sonde`), `docs/local-llm.md` (Karte, Werte, Grenzen „Stücke/s“),
