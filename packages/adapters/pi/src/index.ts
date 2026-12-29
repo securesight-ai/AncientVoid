@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { modelsFromCommand, parseModelTable } from "@ancientvoid/models";
+import { hausstufeFuer, modellOptionen, stufenAusAntwort } from "./stufen.ts";
 import { findSessionFile, isSessionId, readTranscript } from "./transcript.ts";
 import { IMPORT_LIMIT, PiConfig, PiSessionArgs } from "./config.ts";
 import type { PiCore, PiWorker, SessionMeta } from "./config.ts";
@@ -20,13 +21,14 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   const procs = new Map<string, WorkerProcess>();
   const sessions = new Map<string, SessionMeta>();
   const sessionModels = new Map<string, string | undefined>();
+  const sessionStufen = new Map<string, string | undefined>();
   const sessionsDir = cfg.sessionsDir ?? join(process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"), "sessions");
   /** ADR-0041: an adopted session is addressed by its file (`pi --session <path>` also finds other projects'
    * sessions, an id does not); a fork uses `--fork` for its first turn only. */
   const resumes = new Map<string, { file: string; fork: boolean }>();
 
   const arbeiter = new Map<string, PiWorker>();
-  const k: PiCore = { cfg, env, procs, sessions, sessionModels, sessionsDir, resumes, arbeiter };
+  const k: PiCore = { cfg, env, procs, sessions, sessionModels, sessionStufen, sessionsDir, resumes, arbeiter };
   const { modellFenster, startWorker, steuereProzess, buildArgs, attach, settleFork } = createRuntime(k);
 
   const adapter: Adapter = {
@@ -37,8 +39,12 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
      * (geprüft 2026-11-09, pi 1.4.0). */
     async models(): Promise<ModelOption[]> {
       // `pi --list-models` zeigt nur Provider mit nutzbarer Anmeldung (pi docs/models.md); ein eigener
-      // `modelsCommand` liefert Zeilen `provider/model`.
-      return cfg.modelsCommand ? modelsFromCommand(cfg.modelsCommand, { env }) : modelsFromCommand([cfg.command, "--list-models"], { env, parse: parseModelTable });
+      // `modelsCommand` liefert Zeilen `provider/model`. Die Spalten `thinking`/`images` kommen von pi
+      // selbst (29.12.2026 nachgesehen) — sie füllen Denkaufwand und Bildfähigkeit je Modell.
+      const liste = await (cfg.modelsCommand
+        ? modelsFromCommand(cfg.modelsCommand, { env })
+        : modelsFromCommand([cfg.command, "--list-models"], { env, parse: parseModelTable }));
+      return modellOptionen(liste);
     },
 
     capabilities: () => capabilities(cfg),
@@ -192,18 +198,41 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           return { ok: true };
         }
         case "configure": {
-          const model = input.model?.trim();
-          const split = model?.indexOf("/") ?? -1;
-          if (!model || split < 1 || split === model.length - 1 || input.permissionMode !== undefined || !sessions.has(handle.sessionId)) {
+          if (input.permissionMode !== undefined || !sessions.has(handle.sessionId)) {
             return { ok: false, detail: "pi: Modell als provider/id angeben" };
           }
-          const worker = arbeiter.get(handle.sessionId);
-          if (worker) {
-            if (worker.running || worker.settling || worker.compactUncertain) return { ok: false, detail: "pi: Bitte das Zugende abwarten" };
-            const ack = await worker.rpc.request("set_model", { provider: model.slice(0, split), modelId: model.slice(split + 1) }, 10000);
-            if (!ack.success) return { ok: false, detail: ack.error ?? "pi: Modellwechsel abgelehnt" };
+          const model = input.model?.trim();
+          // ADR-0158: `null` heißt „zurück auf pi-Hausstandard"; ohne Modell und ohne Stufe ist nichts getan.
+          const stufe = input.effort === undefined ? undefined : (input.effort === null ? "" : input.effort.trim());
+          if (!model && stufe === undefined) return { ok: false, detail: "pi: Modell als provider/id oder Denkaufwand angeben" };
+          const prozess = arbeiter.get(handle.sessionId);
+          if (prozess && (prozess.running || prozess.settling || prozess.compactUncertain)) return { ok: false, detail: "pi: Bitte das Zugende abwarten" };
+          if (model) {
+            const split = model.indexOf("/");
+            if (split < 1 || split === model.length - 1) return { ok: false, detail: "pi: Modell als provider/id angeben" };
+            if (prozess) {
+              const ack = await prozess.rpc.request("set_model", { provider: model.slice(0, split), modelId: model.slice(split + 1) }, 10000);
+              if (!ack.success) return { ok: false, detail: ack.error ?? "pi: Modellwechsel abgelehnt" };
+            }
+            sessionModels.set(handle.sessionId, model);
           }
-          sessionModels.set(handle.sessionId, model);
+          if (stufe !== undefined) {
+            // Was pi annimmt, entscheidet pi: die Stufen dieses Modells werden bei pi erfragt
+            // (`get_available_thinking_levels`), die Tabelle nennt nur, ob das Modell überhaupt denkt.
+            if (!prozess) {
+              // Kein Steuerprozess (geparkt): die Stufe gilt beim nächsten Start über `pi --thinking`.
+              sessionStufen.set(handle.sessionId, stufe === "" ? undefined : stufe);
+              return { ok: true };
+            }
+            const anfrage = await prozess.rpc.request("get_available_thinking_levels", undefined, 5_000);
+            if (!anfrage.success) return { ok: false, detail: anfrage.error ?? "pi: Denkaufwand nicht erfragbar" };
+            const vorhanden = stufenAusAntwort(anfrage.data);
+            const ziel = stufe === "" ? hausstufeFuer(vorhanden) : vorhanden.includes(stufe) ? stufe : null;
+            if (ziel === null) return { ok: false, detail: `pi: Stufe ${stufe} bietet dieses Modell nicht (${vorhanden.join(", ") || "keine"})` };
+            const gesetzt = await prozess.rpc.request("set_thinking_level", { level: ziel }, 5_000);
+            if (!gesetzt.success) return { ok: false, detail: gesetzt.error ?? "pi: Denkaufwand abgelehnt" };
+            sessionStufen.set(handle.sessionId, ziel);
+          }
           return { ok: true };
         }
         case "resume":

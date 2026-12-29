@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
 import type { HubConfig } from "./config.ts";
+import { createExternalSource } from "../features/hostmetrics/application/external.ts";
 import { createHostCollector } from "../features/hostmetrics/application/collector.ts";
 import { createHostMetricsService, type HostMetricsService } from "../features/hostmetrics/application/service.ts";
 import { createSshHostCollector } from "../features/hostmetrics/application/ssh-host.ts";
@@ -13,7 +14,7 @@ import { createHostmetricsFeature, type HostMetricsFeature } from "../features/h
 import { HostMetricsHistoryStore } from "../features/hostmetrics/infrastructure/history.ts";
 import { localFiles } from "../features/hostmetrics/infrastructure/local-files.ts";
 import { fetchPeer } from "../features/hostmetrics/infrastructure/peer-client.ts";
-import { nvidiaSmi, sshProbe, statfsBytes } from "../features/hostmetrics/infrastructure/probes.ts";
+import { externalCommand, nvidiaSmi, sshProbe, statfsBytes } from "../features/hostmetrics/infrastructure/probes.ts";
 
 type HostMetricsLogger = Parameters<typeof createHostMetricsService>[0]["logger"] & {
   error(message: string, fields?: Record<string, unknown>): void;
@@ -46,7 +47,10 @@ export function wireHostMetricsService(
         label: config.hostLabel ?? hostname(),
         kind: "hub",
         intervalSec: config.hostMetrics.intervalSec,
-        collector: createHostCollector({ files: localFiles(), nowMs, nvidiaSmi, statfs: statfsBytes }),
+        collector: createHostCollector(
+          { files: localFiles(), nowMs, nvidiaSmi, statfs: statfsBytes },
+          config.hostMetrics.externalSources.map((s) => createExternalSource({ id: s.id, intervalSec: s.intervalSec, nowMs, run: () => externalCommand(s.command) })),
+        ),
       },
       ...config.hostMetrics.sshHosts.map((h) => ({
         id: h.id,

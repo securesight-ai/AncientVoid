@@ -105,9 +105,14 @@ describe("parseModelTable (pi --list-models, live 2026-11-09)", () => {
   it("macht aus Tabellenzeilen provider/model und nimmt den Kontext ins Label", () => {
     const out = "provider   model                  context  max-out  thinking  images\ngpubox      halogen-qwen3.8-iq4xs  131.1K   32.8K    yes       no\nanthropic  claude-opus-5-5        1M       64K      yes       yes\n";
     expect(parseModelTable(out)).toEqual([
-      { id: "gpubox/halogen-qwen3.8-iq4xs", label: "gpubox/halogen-qwen3.8-iq4xs · 131.1K Kontext", contextWindowTokens: 131_100 },
-      { id: "anthropic/claude-opus-5-5", label: "anthropic/claude-opus-5-5 · 1M Kontext", contextWindowTokens: 1_000_000 },
+      { id: "gpubox/halogen-qwen3.8-iq4xs", label: "gpubox/halogen-qwen3.8-iq4xs · 131.1K Kontext", contextWindowTokens: 131_100, thinking: true, images: false },
+      { id: "anthropic/claude-opus-5-5", label: "anthropic/claude-opus-5-5 · 1M Kontext", contextWindowTokens: 1_000_000, thinking: true, images: true },
     ]);
+  });
+
+  it("liest Denken und Bilder nach der Kopfzeile — auch in anderer Reihenfolge, und fehlt sie bleibt nichts gesetzt", () => {
+    expect(parseModelTable("provider  model   images  thinking\nstrata  qwen  yes  no\n").map((m) => [m.images, m.thinking])).toEqual([[true, false]]);
+    expect(parseModelTable("provider  model  context\nstrata  qwen  262.1K\n")[0]).not.toHaveProperty("images");
   });
 
   it("BUG-0297: die Kontext-Spalte wird zur Zahl (1M, 204.8K, 200K, 131072) — fehlt sie oder ist sie 0, gibt es keine Zahl", () => {
