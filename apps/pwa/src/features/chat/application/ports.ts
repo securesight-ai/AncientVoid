@@ -220,7 +220,11 @@ export interface ChatAttachmentPort {
 export type ChatListenEvent =
   | { state: "listening" }
   | { state: "transcribing" }
+  /** Was schon verstanden ist — die Vorschau wächst, während gesprochen wird. */
+  | { state: "preview"; text: string }
   | { state: "text"; text: string }
+  /** Das Zuhören ist zu Ende; `heard` sagt, ob überhaupt etwas angekommen ist. */
+  | { state: "ended"; text: string; heard: boolean; reason: "stopped" | "fatal" | "restarted-out" | "no-source"; message?: string }
   | { state: "error"; reason: ChatSpeechIssue };
 
 export interface ChatListenHandle {
@@ -244,12 +248,14 @@ export interface ChatSpeechPort {
 export interface ChatDictationPort {
   /** Welche Quelle beim Draufdrücken zum Zug kommt; `grund` der ehrliche Satz, wenn keine. */
   probe(): Promise<{ path: "lokal" | "browser" | "kein"; grund?: string }>;
-  /** Einen gesprochenen Satz hören; der Text kommt per Rückruf in die Eingabe. */
+  /**
+   * Hören, bis selbst beendet wird — die Vorschau kommt, während gesprochen wird.
+   * Der Chat baut kein zweites Zuhören; er fragt die gemeinsame Stelle der App.
+   */
   listen(handlers: {
-    onPartial(text: string): void;
-    onHeard(): void;
-    onText(text: string): void;
-    onError(message: string, code?: ChatSpeechIssue): void;
+    onPreview(text: string): void;
+    onSegment?(text: string): void;
+    onEnd(info: { reason: "stopped" | "fatal" | "restarted-out" | "no-source"; message?: string; heard: boolean; text: string }): void;
   }): ChatListenHandle;
 }
 

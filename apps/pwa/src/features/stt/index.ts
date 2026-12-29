@@ -2,6 +2,7 @@ import { h, type ComponentChildren, type VNode } from "preact";
 import type { SttFrame } from "./application/frame.ts";
 import { SttFrameContext } from "./application/frame-context.ts";
 import { createListenOnce } from "./application/listen-once.ts";
+import { createListenContinuous, type ContinuousListenCallbacks, type ContinuousListening } from "./application/listen-continuous.ts";
 import { createSpeechProbe, type SpeechProbe } from "./application/speech-path.ts";
 import { createReplayActions, type ReplayActions } from "./application/replay.ts";
 import { NyxFab } from "./presentation/NyxFab.tsx";
@@ -20,6 +21,8 @@ export interface SttFeature {
   pasteTranscript: SttFrame["paste"]["pasteTranscript"];
   /** Einen gesprochenen Satz hören, ohne ihn in ein Feld zu schreiben. */
   listenOnce: ReturnType<typeof createListenOnce>;
+  /** Hören, bis selbst beendet wird — der Text kommt als Vorschau mit. */
+  listenContinuous: (callbacks: ContinuousListenCallbacks) => ContinuousListening;
   /** Welche Quelle beim nächsten Draufdrücken spricht, und warum nicht, wenn keine. */
   speechProbe: () => Promise<SpeechProbe>;
   reRecognize: ReplayActions["reRecognize"];
@@ -32,5 +35,6 @@ export interface SttFeature {
 export function createSttFeature(deps: SttFeatureDeps): SttFeature {
   const frame: SttFrame = { engine: deps.engine, mode: deps.mode, paste: deps.paste, replays: deps.replays, registerShortcut: deps.registerShortcut };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(SttFrameContext.Provider, { value: frame }, children) as VNode;
-  return { NyxFab, pasteTranscript: deps.paste.pasteTranscript, listenOnce: createListenOnce(frame), speechProbe: createSpeechProbe(frame), ...createReplayActions(frame), Provider, frame };
+  return { NyxFab, pasteTranscript: deps.paste.pasteTranscript, listenOnce: createListenOnce(frame),
+    listenContinuous: createListenContinuous(frame), speechProbe: createSpeechProbe(frame), ...createReplayActions(frame), Provider, frame };
 }

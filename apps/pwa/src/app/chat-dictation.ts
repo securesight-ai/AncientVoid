@@ -9,6 +9,6 @@ import type { createSttFeature } from "../features/stt/index.ts";
 export function chatDictation(stt: ReturnType<typeof createSttFeature>): ChatDictationPort {
   return {
     probe: () => stt.speechProbe(),
-    listen: (handlers) => stt.listenOnce(handlers),
+    listen: (handlers) => stt.listenContinuous(handlers),
   };
 }

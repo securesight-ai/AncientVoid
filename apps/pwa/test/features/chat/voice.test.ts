@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ChatListenEvent, ChatReadAloudPort, ChatReadEvent, ChatSpeechPort } from "../../../src/features/chat/application/ports.ts";
-import { clipForReading, speakableText, withTranscript } from "../../../src/features/chat/domain/voice.ts";
+import { clipForReading, speakableText, withDictation, withTranscript } from "../../../src/features/chat/domain/voice.ts";
 
 vi.mock("preact/hooks", async () => (await import("../../support/hook-runtime.ts")).hooks);
 
@@ -40,8 +40,9 @@ describe("chat: Sprache (domain)", () => {
 });
 
 describe("chat: Mikrofon (Ablauf)", () => {
-  it("schreibt den erkannten Text als Rückruf und sendet nie von selbst", async () => {
-    const texts: string[] = [];
+  it("hört bis zum Knopfdruck und schreibt den Text mitlaufend in die Eingabe", async () => {
+    const fields: string[] = [];
+    const appended: string[] = [];
     let sink: ((event: ChatListenEvent) => void) | null = null;
     const stops = { n: 0 };
     const port: ChatSpeechPort = {
@@ -56,19 +57,46 @@ describe("chat: Mikrofon (Ablauf)", () => {
         };
       },
     };
-    const h = renderHook(() => useChatSpeech(port, (text) => texts.push(text)));
+    const h = renderHook(() =>
+      useChatSpeech(port, {
+        onAppend: (text) => appended.push(text),
+        onField: (text) => fields.push(text),
+        base: () => "Ich habe schon ",
+      }),
+    );
     h.result.toggle();
     expect(rerendered(h).phase).toBe("checking");
     await settle();
     sink?.({ state: "listening" });
     expect(rerendered(h).phase).toBe("listening");
-    h.result.toggle(); // beendet die Aufnahme
+    sink?.({ state: "preview", text: "ein Wort" });
+    sink?.({ state: "preview", text: "ein Wort und ein zweites" });
+    // Die Eingabe zeigt den Grundtext plus den gesprochenen Stand — immer neu gesetzt.
+    expect(fields).toEqual(["Ich habe schon ein Wort", "Ich habe schon ein Wort und ein zweites"]);
+    // Von selbst endet nichts: das Zuhören bleibt, bis die Person es beendet.
+    expect(rerendered(h).phase).toBe("listening");
+    h.result.toggle();
     expect(stops.n).toBe(1);
-    sink?.({ state: "transcribing" });
-    expect(rerendered(h).phase).toBe("transcribing");
-    sink?.({ state: "text", text: "Wie viel kostet Laden?" });
-    expect(rerendered(h).phase).toBe("idle");
-    expect(texts).toEqual(["Wie viel kostet Laden?"]);
+    sink?.({ state: "ended", heard: true, text: "ein Wort und ein zweites", reason: "stopped" });
+    expect(rerendered(h)).toMatchObject({ phase: "idle", issue: null });
+    // Nichts wird ein zweites Mal geschrieben.
+    expect(appended).toEqual([]);
+  });
+
+  it("sagt ehrlich, wenn kein Wort angekommen ist", async () => {
+    let sink: ((event: ChatListenEvent) => void) | null = null;
+    const port: ChatSpeechPort = {
+      capability: async () => ({ recordable: true, available: true }),
+      listen: (onEvent) => {
+        sink = onEvent;
+        return { stop: () => undefined, cancel: () => undefined };
+      },
+    };
+    const h = renderHook(() => useChatSpeech(port, { onAppend: () => undefined, onField: () => undefined, base: () => "" }));
+    h.result.toggle();
+    await settle();
+    sink?.({ state: "ended", heard: false, text: "", reason: "stopped" });
+    expect(rerendered(h)).toMatchObject({ phase: "idle", issue: "failed" });
   });
 
   it("sagt ehrlich, wenn die Hub-Erkennung fehlt oder das Mikrofon verweigert wird", async () => {
@@ -80,7 +108,7 @@ describe("chat: Mikrofon (Ablauf)", () => {
         return { stop: () => undefined, cancel: () => undefined };
       },
     };
-    const a = renderHook(() => useChatSpeech(off, () => undefined));
+    const a = renderHook(() => useChatSpeech(off, { onAppend: () => undefined, onField: () => undefined, base: () => "" }));
     a.result.toggle();
     await settle();
     expect(rerendered(a)).toMatchObject({ phase: "error", issue: "unavailable" });
@@ -94,7 +122,7 @@ describe("chat: Mikrofon (Ablauf)", () => {
         return { stop: () => undefined, cancel: () => undefined };
       },
     };
-    const b = renderHook(() => useChatSpeech(denied, () => undefined));
+    const b = renderHook(() => useChatSpeech(denied, { onAppend: () => undefined, onField: () => undefined, base: () => "" }));
     b.result.toggle();
     await settle();
     sink?.({ state: "error", reason: "denied" });
@@ -104,7 +132,7 @@ describe("chat: Mikrofon (Ablauf)", () => {
       capability: async () => ({ recordable: false, available: true }),
       listen: () => ({ stop: () => undefined, cancel: () => undefined }),
     };
-    const c = renderHook(() => useChatSpeech(unsupported, () => undefined));
+    const c = renderHook(() => useChatSpeech(unsupported, { onAppend: () => undefined, onField: () => undefined, base: () => "" }));
     c.result.toggle();
     await settle();
     expect(rerendered(c)).toMatchObject({ phase: "error", issue: "unsupported" });
@@ -117,7 +145,7 @@ describe("chat: Mikrofon (Ablauf)", () => {
         return { stop: () => undefined, cancel: () => undefined };
       },
     };
-    const d = renderHook(() => useChatSpeech(failed, () => undefined));
+    const d = renderHook(() => useChatSpeech(failed, { onAppend: () => undefined, onField: () => undefined, base: () => "" }));
     d.result.toggle();
     await settle();
     failedSink?.({ state: "error", reason: "failed" });
@@ -197,4 +225,13 @@ describe("chat: Kopieren (Ablauf)", () => {
     expect(rerendered(bad).failedSeq).toBe(4);
     bad.unmount();
   });
+
+  it("setzt das mitlaufende Diktat neu, statt es anzuhängen", () => {
+    expect(withDictation("Ich habe schon ", "ein Wort")).toBe("Ich habe schon ein Wort");
+    expect(withDictation("Ich habe schon", "ein Wort")).toBe("Ich habe schon ein Wort");
+    // Dieselbe Folge, vollständiger: der Stand wird ersetzt, nicht angehängt.
+    expect(withDictation("Ich habe schon", "ein Wort ein zweites Wort")).toBe("Ich habe schon ein Wort ein zweites Wort");
+    expect(withDictation("Ich habe schon", "")).toBe("Ich habe schon");
+  });
 });
+

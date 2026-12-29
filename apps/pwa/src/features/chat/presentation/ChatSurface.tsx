@@ -37,6 +37,9 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const ports = useChatFrame();
   const state = useChatConversation(ports.conversation, sessionId);
   const [draft, setDraft] = useState(() => ports.draft.read());
+  /** Der Eingabestand in dem Moment, in dem das Zuhören anfängt — das Diktat setzt darauf auf. */
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const [style, setStyle] = useState<ChatStyle>(() => ports.style.get());
   /** Ein Dialog auf einmal: Aussehen, Laufzeit oder Quellen. Der Verlauf ist die Leiste daneben. */
   const [sheet, setSheet] = useState<"none" | "appearance" | "runtime" | "sources">("none");
@@ -49,9 +52,11 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const [uploading, setUploading] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const gateCount = useRef(0);
-  const speech = useChatSpeech(ports.speech, (text) =>
-    setDraft((prev) => withTranscript(prev, text)),
-  );
+  const speech = useChatSpeech(ports.speech, {
+    onAppend: (text) => setDraft((prev) => withTranscript(prev, text)),
+    onField: (text) => setDraft(text),
+    base: () => draftRef.current,
+  });
   const read = useChatRead(ports.read);
   const copy = useChatCopy(ports.clipboard);
   const gate = useChatApprovals(ports.conversation, sessionId, state.status === "approval", state.lastSeq);
