@@ -193,7 +193,7 @@ gültig befunden:
 
 ## Stichprobe vom 19.12.2026
 
-[EPIC-P117](../epics/EPIC-P117-multi-modell-sessions.md) trennt bei PM117-2 zwei Störfälle. AC-P117-2 prüft
+[EPIC-P117](../epics/active/EPIC-P117-multi-modell-sessions.md) trennt bei PM117-2 zwei Störfälle. AC-P117-2 prüft
 doppelte Zustellung bei Wiederholung auf zwei Geräten. AC-P117-4 prüft den
 Absturz zwischen Versand und Bestätigung. Für beide Fälle nennt das Epic
 eigene Tests. Bei mehreren Fehlerpfaden pro Risiko bleibt deshalb jeder
@@ -341,3 +341,32 @@ blockierte das `verify` von PR #2019. Review 29.12.2026 — geprüft und für g�
   Die Störfälle in P131 (Engine unbekannt = Startfehler, fehlende Werte nie erdichten,
   Pool misst im Stromweg) fallen unter Fail-loud und Teilausfall — keine neue Kategorie.
 - Offen wie am 28.12.: EPIC-P129 (Premortem ohne IDs), EPIC-P121 und PM127-3.
+
+Zweiter Review desselben Tages auf dem Zweig von T131.5 (`feat/p131-pool`) — dieselben Befunde, mehr Einzelheit:
+
+EAD
+`main` stand bei 41 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem Review vom
+28.12.2026); `check:context` war auf dem Zweig von T131.5 rot. Geprüft:
+
+- Die fünf Muster, der Satzbau und die Kategorien sind unverändert. Der `epic-creation`-Skill hat
+  seit dem 28.12. einen Commit (294c0afc5: Pfade nach der Umordnung der Epics-Ordner), die Vorlage
+  verlangt weiter `PMn-k`, If–then mit `← PMn-k` und Beweis oder die Einordnung
+  „Planungsunsicherheit, kein Störfall“.
+- Die Drift kommt aus `epics/`: das neue EPIC-P131 (Planungs-PR #1996, Go der Entwicklerin am
+  selben Tag) mit Nachträgen bis T131.4 (PRs #2021, #2022, #2024, #2027), die README-Indexzeile,
+  T000.90 in EPIC-000 und die Umordnung in `active/`, `planned/`, `done/` aus EPIC-P130.
+- P131 folgt der Konvention: PM131-1 … PM131-11 mit IDs; If–then-ACs mit `← PM131-k` und Beweis
+  (zehn Rückbezüge, 20 If–then-Zeilen in 21 ACs); PM131-8 ist ausdrücklich „Planungsunsicherheit,
+  kein Störfall“. Nachträge während der Umsetzung ändern eine Zahl an einer AC nur mit Messung
+  (AC-P131-6: Liste 6 KB statt 4 KB, gemessen 4 865 Byte) und ergänzen eine Paarung
+  (AC-P131-21 ← PM131-1). Die Störfälle sind Fälle bestehender Kategorien — Netz (Vermittler als
+  Flasche), Prozess-Tod/Neustart (K7), Parallelität/Race (K8), Fremdeingabe (Brücke als Loch),
+  Teilausfall (eine Engine fällt aus), Struktur/Umzug (Zyklus im Vertrag, falsche Schicht) —,
+  keine neue.
+- **Nachgetragen seit dem 28.12.:** EPIC-P129 führt jetzt PM129-1 … 7 mit Rückbezug (7/7).
+  **Offen:** EPIC-P121 (Premortem weiter ohne IDs) und PM127-3 (kein If–then). Nachzutragen beim
+  Start des jeweiligen Epics.
+- Zählerstand als Zwischenstand (nicht der Vergleichslauf): 341 Zeilen der Form „AC-Pn-k: Wenn …“
+  über alle Epics, 33 offene Epics → ≈ 10 je offenem Epic. Der Vergleich nach T98.5 (EPIC-P98)
+  ist nicht Teil dieses Reviews.
+ol

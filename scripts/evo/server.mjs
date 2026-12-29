@@ -7,6 +7,8 @@ import { pipeline } from "node:stream/promises";
 import { kfdAvailable, kfdHolders } from "./kfd.mjs";
 import { plan } from "./pool.mjs";
 import { toolNames } from "./toolname.mjs";
+import { antwortZeile, stromzaehler } from "./stromzaehler.mjs";
+import { liesMetriken, metrikForm, tempoAus } from "./metriken.mjs";
 
 import { entry, models } from "./catalog.mjs";
 
@@ -22,9 +24,31 @@ class Refusal extends Error {
 
 class Busy extends Refusal {}
 
+// Der Grund-Schlüssel der Tafel (P118 §3.1, EPIC-P131): wenige, lokale Kategorien; der Satz der
+// Engine steht gekürzt im Detail, nicht in der Zeile.
+function grundVon(text) {
+  if (/Grafikspeicher|RESOURCE_EXHAUSTED/.test(text)) return "speicherdruck";
+  if (/konnte nicht geladen werden|Start fehlgeschlagen|ist ausgefallen/.test(text)) return "start_fehlgeschlagen";
+  return "unbekannt";
+}
+const sperren = (id, grund, text) => {
+  if (!gesperrt.has(id)) gesperrt.set(id, { grund, seit: iso(Date.now()), text: String(text ?? "").slice(0, 200) });
+};
+
 const pool = new Map();
 // Cold starts only. A cache hit or a failed load must not shorten the estimate.
 const loadSeconds = new Map();
+// EPIC-P131 (ADR-0184): die Tafel. Was abgelehnt oder mitten in der Antwort ausgefallen ist, steht
+// mit Grund und Uhrzeit hier, bis der nächste Start gelingt — die Seite zeigt sonst unter dem
+// Namen des Modells die Werte der letzten Antwort, als liefen sie noch (PM131-3).
+const gesperrt = new Map();
+// Anfragen, die auf den Exklusiv-Slot vor dem Start warten (Zustand „wartet“).
+const wartend = new Map();
+// Messschalter für AC-P131-7 (Durchsatz mit und ohne Zähler); im Betrieb nie gesetzt.
+const ohneZaehler = process.env.EVO_OHNE_ZAEHLER === "1";
+const jsonType = { "Content-Type": "application/json" };
+const runde = (v, n = 1) => (Number.isFinite(v) ? Math.round(v * 10 ** n) / 10 ** n : null);
+const iso = (ms) => new Date(ms).toISOString();
 const base = (port) => "http://127.0.0.1:" + port;
 // The service reads the real procfs and asks /dev/kfd; tests supply their own numbers.
 const proc = process.env.PROCFS ?? "/proc";
@@ -165,6 +189,63 @@ async function untilReady(worker) {
 // festem Pool den Zustand an (Qwen4 35B: 16,5 GiB) — ohne Probelauf hieße „Bereit“
 // nur „Gewichte geladen“, und der erste Prompt scheiterte.
 async function prove(worker) {
+  // EPIC-P131 (ADR-0184 §4): der Probelauf ist zugleich die Frage `usage_strom` der Sonde — er läuft als
+  // Strom mit `stream_options.include_usage` und liest nur, ob ein Schluss mit `usage` kommt. Lehnt die
+  // Engine die Option ab (4xx), bleibt der Strom ohne sie; kann sie gar nicht strömen, der alte Körper.
+  const send = (extra) =>
+    globalThis
+      .fetch(worker.url + "/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          shape(worker, {
+            stream: true,
+            max_tokens: 1,
+            messages: [{ role: "user", content: "OK" }],
+            ...extra,
+          }),
+        ),
+        signal: globalThis.AbortSignal.timeout(900000),
+      })
+      .then(
+        async (r) => ({ r, text: await leseStrom(r) }),
+        () => ({ r: null, text: "" }),
+      );
+  let { r, text } = await send({ stream_options: { include_usage: true } });
+  if (r && r.status >= 400 && r.status < 500) r = null;
+  if (r?.ok) worker.sonde.usageStrom = /"usage"\s*:/.test(text) ? "ja" : "nein";
+  else worker.sonde.usageStrom = await beweiseOhneStrom(worker, send);
+  if (worker.sonde.usageStrom === "nein" || r?.ok) return;
+  // loom-serve bricht bei gescheitertem Laden die Verbindung ab; seine Meldungen
+  // kommen noch über die Pipe.
+  await delay(300);
+  throw new Refusal(failure(worker));
+}
+/** Liest einen Antwortkörper bis zu einer Obergrenze und bricht dann ab; nichts davon bleibt. */
+async function leseStrom(r) {
+  if (!r.body) return "";
+  const reader = r.body.getReader();
+  const decoder = new globalThis.TextDecoder();
+  let text = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+      if (text.length > 65_536) {
+        await reader.cancel().catch(() => {});
+        break;
+      }
+    }
+  } catch {
+    // ein abgebrochener Körper ist ein Befund, kein Wurf — prove() entscheidet mit dem Status
+  }
+  return text;
+}
+/** Rückfall für Engines, die die Option ablehnen oder nicht strömen: der frühere Probelauf (Körper). */
+async function beweiseOhneStrom(worker, send) {
+  let { r, text } = await send({ stream_options: undefined });
+  if (r?.ok) return /"usage"\s*:/.test(text) ? "ja" : "nein";
   const ok = await globalThis
     .fetch(worker.url + "/v1/chat/completions", {
       method: "POST",
@@ -179,15 +260,18 @@ async function prove(worker) {
       signal: globalThis.AbortSignal.timeout(900000),
     })
     .then(
-      async (r) => (r.ok ? void (await r.body?.cancel()) : undefined, r.ok),
+      async (res) => {
+        if (!res.ok) return false;
+        const koerper = await res.text().catch(() => "");
+        worker.sonde.usageStrom = /"usage"\s*:/.test(koerper) ? "ja" : "nein";
+        return true;
+      },
       () => false,
     );
-  if (ok) return;
-  // loom-serve bricht bei gescheitertem Laden die Verbindung ab; seine Meldungen
-  // kommen noch über die Pipe.
-  await delay(300);
-  throw new Refusal(failure(worker));
+  if (!ok) return null;
+  return worker.sonde.usageStrom;
 }
+
 // The pool serves catalog ids; each engine only knows its own model id and its
 // measured thinking setting. Both are pinned here, not in the harnesses.
 function shape(cfg, j) {
@@ -221,6 +305,9 @@ async function acquire(id, report = () => {}, explicit = false) {
   } catch (e) {
     // Die Ursache gehört ins Journal: im Chat steht sie danach als ein Satz.
     if (e instanceof Refusal) log("refuse", id, e.text);
+    // Eine Ablehnung vor dem Start (zu wenig Grafikspeicher) sperrt das Modell in der Tafel, bis der
+    // nächste Start gelingt; „Busy“ (eine andere Antwort läuft) tut das nicht.
+    if (e instanceof Refusal && !(e instanceof Busy) && !pool.has(id)) sperren(id, grundVon(e.text), e.text);
     throw e;
   }
 }
@@ -257,7 +344,14 @@ async function start(id, cfg, free, report, began) {
   child.stderr.setEncoding("utf8");
   child.stdout.on("data", (part) => feed("out", part));
   child.stderr.on("data", (part) => feed("err", part));
-  const worker = { ...cfg, id, free, url: base(cfg.port), busy: 1, used: 0, lines, child };
+  const worker = {
+    ...cfg, id, free, url: base(cfg.port), busy: 1, used: 0, lines, child,
+    // EPIC-P131: die Tafel je Modell (ADR-0184 §6, K7: flüchtig, aus der Prozesstabelle rekonstruierbar).
+    bereit: false, startSeit: Date.now(), bereitSeit: null, letztesEnde: null,
+    metrik: null, metrikPrev: null, tempoTokS: null, stillSeit: null,
+    sonde: { metrics: null, health: null, usageStrom: "nicht_gefragt" },
+    aktiv: new Set(), antworten: [],
+  };
   pool.set(id, worker);
   log("start", id, "pid " + child.pid);
   worker.done = once(child, "close")
@@ -273,10 +367,15 @@ async function start(id, cfg, free, report, began) {
     const ms = Date.now() - began;
     loadSeconds.set(id, Math.ceil(ms / 1000));
     worker.last = Date.now();
+    worker.bereit = true;
+    worker.bereitSeit = Date.now();
+    gesperrt.delete(id);
     log("ready", id, ms + " ms, belegt " + worker.used.toFixed(1) + " GiB");
+    void frageHealth(worker);
     return worker;
   } catch (e) {
-    // Was scheitert, hält weder Port noch Speicher.
+    // Was scheitert, hält weder Port noch Speicher — und steht mit Grund in der Tafel.
+    sperren(id, grundVon(e?.text ?? e?.message), e?.text ?? e?.message);
     await stop(worker);
     throw e;
   }
@@ -319,15 +418,24 @@ const lostTo = (worker) =>
 // wiederholt werden.
 // Fehler einer einzelnen Anfrage dürfen laufende Antworten desselben Workers nicht beenden.
 // Vor dem ersten await für neue Anfragen sperren, der letzte Nutzer räumt auf.
-async function retire(worker) {
+async function retire(worker, ursache = () => lostTo(worker)) {
   worker.retiring = true;
+  // PM131-3 (AC-P131-8): die Sperre steht vor dem Räumen — sonst zeigt die Seite unter dem Namen des
+  // Modells die Werte der letzten Antwort weiter, als liefen sie noch. Den Satz sagt die Engine erst mit
+  // ihrem Ende; er wird nach dem Stopp nachgetragen.
+  const eintrag = gesperrt.get(worker.id) ?? { grund: "abgestuerzt", seit: iso(Date.now()), text: "" };
+  gesperrt.set(worker.id, eintrag);
   if (worker.busy > 1)
     throw new Refusal(`${label(worker.id)} hat eine Antwort abgebrochen. Andere Antworten laufen weiter. Danach erneut senden.`);
   await stop(worker);
+  eintrag.text = String((typeof ursache === "function" ? ursache() : ursache) || "").slice(0, 200);
 }
 
 async function relay(worker, j, res, gone, again) {
   const error = { reason: "" };
+  // EPIC-P131 (ADR-0184 §6): t0 ist das Absenden an die Engine — nicht das Eintreffen ihrer Kopfzeilen,
+  // die manche Engines erst mit dem ersten Stück senden und die sonst die Denkzeit verschwinden ließe.
+  const zaehler = ohneZaehler ? null : stromzaehler();
   const upstream = await globalThis
     .fetch(worker.url + "/v1/chat/completions", {
       method: "POST",
@@ -353,7 +461,7 @@ async function relay(worker, j, res, gone, again) {
     if (!upstream && !lost) throw Error(`loom-serve antwortet nicht: ${error.reason}`);
     if (!upstream || lost) {
       await delay(300);
-      await retire(worker);
+      await retire(worker, failure(worker, cause));
       throw new Refusal(failure(worker, cause));
     }
     res.writeHead(upstream.status, { "Content-Type": "application/json" });
@@ -365,11 +473,25 @@ async function relay(worker, j, res, gone, again) {
     return true;
   }
   const names = toolNames(new Set((j.tools ?? []).map((t) => t.function?.name ?? t.name)));
+  // Der Stromzähler sitzt auf den bereits zeilenweise zerlegten Stücken, die `names.push()` ohnehin
+  // liefert — er puffert nicht und ändert den Strom nicht (AC-P131-7).
+  if (zaehler) worker.aktiv.add(zaehler);
+  const zählen = (text) => zaehler?.text(text);
+  // Das Ende der Antwort: die Zeile kommt in die Tafel (letzte 12), der Zähler aus der laufenden Menge.
+  const abschließen = (finish) => {
+    if (!zaehler) return;
+    worker.aktiv.delete(zaehler);
+    zaehler.ende(finish);
+    worker.letztesEnde = zaehler.z.tEnd;
+    worker.antworten.push(antwortZeile(zaehler.z, `${zaehler.z.t0}-${worker.antworten.length}`));
+    if (worker.antworten.length > 12) worker.antworten.shift();
+  };
   let sent = false;
   let whole = false;
   // Was ohne Zeilenende blieb, kommt mit dem Ende der Antwort: Ein Körper ohne Strom endet so.
   const close = () => {
     const last = names.push(decoder.decode()) + names.end();
+    zählen(last);
     whole ||= finished(last);
     if (names.names.size) log("rename", worker.id, [...names.names].join(", "));
     if (!last) return;
@@ -380,6 +502,7 @@ async function relay(worker, j, res, gone, again) {
   try {
     for await (const part of upstream.body) {
       const text = names.push(decoder.decode(part, { stream: true }));
+      zählen(text);
       whole ||= finished(text);
       // Die Kopfzeilen gehen mit dem ersten Stück: Bricht die Antwort vorher ab, bleibt
       // der Grund eine Antwort mit Status statt eines einfachen Stromendes.
@@ -393,14 +516,19 @@ async function relay(worker, j, res, gone, again) {
     if (gone.aborted) return true;
   }
   close();
-  if (gone.aborted) return true;
+  if (gone.aborted) {
+    abschließen("stopp");
+    return true;
+  }
   if (whole) {
+    abschließen("stop");
     res.end();
     return true;
   }
   // Was scheitert, hält weder Port noch Speicher: Der nächste Prompt trifft sonst ein
-  // Modell, das nur noch „unavailable“ sagt. Loom sagt seine Ursache mit seinem Ende —
+  // Modell, das nur noch „unavailable“ sagt. Loom sagt seine Ursache mit ihrem Ende —
   // erst nach dem Stopp stehen die letzten Zeilen fest.
+  abschließen("abgebrochen");
   await retire(worker);
   const cause = lostTo(worker);
   log("abort", worker.id, cause);
@@ -412,6 +540,116 @@ async function relay(worker, j, res, gone, again) {
   res.end();
   return true;
 }
+
+// EPIC-P131 (ADR-0184 §4/§6): die Rohform für die Sonde — Status und Form, nie der Inhalt.
+function formVon(status, text) {
+  if (status == null) return "fehlt";
+  if (text.trim() === "") return "leer";
+  try {
+    JSON.parse(text);
+    return "json";
+  } catch {
+    return "text";
+  }
+}
+async function frageHealth(worker) {
+  const r = await globalThis.fetch(worker.url + "/health", { signal: globalThis.AbortSignal.timeout(1500) }).catch(() => null);
+  if (!r?.ok) {
+    worker.sonde.health = { status: r?.status ?? null, form: r ? "leer" : "fehlt" };
+    return;
+  }
+  worker.sonde.health = { status: r.status, form: formVon(r.status, await r.text().catch(() => "")) };
+}
+/** Stufe 1: Zähler, Live-Werte, Verteilungen und KV-Pool aus `/metrics`; die Echtzeit-Rate ist das Delta der Engine. */
+async function liesMetrik(worker) {
+  const r = await globalThis.fetch(worker.url + "/metrics", { signal: globalThis.AbortSignal.timeout(1500) }).catch(() => null);
+  const text = r?.ok ? await r.text().catch(() => "") : "";
+  // Eine fehlende Verbindung ist kein Befund der Engine (sie startet noch) — dann bleibt die Frage offen.
+  if (!r) return;
+  const m = liesMetriken(text);
+  if (!worker.sonde.metrics) worker.sonde.metrics = { status: r.status, form: r.ok ? metrikForm(text) : "leer" };
+  if (!m) return;
+  const now = { at: Date.now(), zaehler: m.zaehler, live: m.live };
+  worker.tempoTokS = tempoAus(worker.metrikPrev, now);
+  worker.metrikPrev = now;
+  worker.metrik = m;
+}
+// Jede Sekunde, solange irgendwo eine Antwort läuft, sonst alle zehn Sekunden — und einmal je Modell.
+// Der Takt ist ein Schalter wie EVO_IDLE_MS: unter Last 1 s, im Leerlauf 10 s; Tests verkürzen beides.
+const metrikMs = Number(process.env.EVO_METRIK_MS ?? 1000);
+const leerlaufMs = Number(process.env.EVO_METRIK_LEERLAUF_MS ?? 10000);
+const leerlaufTakte = Math.max(1, Math.round(leerlaufMs / metrikMs));
+let metrikTick = 0;
+setInterval(() => {
+  metrikTick++;
+  const last = [...pool.values()].some((w) => w.busy > 0 || w.aktiv.size > 0);
+  for (const w of pool.values()) if (w.bereit && (last || !w.metrik || metrikTick % leerlaufTakte === 0)) void liesMetrik(w);
+}, metrikMs).unref();
+
+// Die Tafel (ADR-0184 §7): je Katalogmodell genau ein Zustand; was nicht gemeldet ist, bleibt null.
+const KEIN_LIVE = { aktiv: null, phase: null, alterAktivS: null, wartende: null, tempoTokS: null, tempoStueckeS: null };
+function zustandVon(id) {
+  const w = pool.get(id);
+  if (w) return [w.bereit ? "aktiv" : "lädt", w];
+  if ((wartend.get(id) ?? 0) > 0) return ["wartet", null];
+  if (gesperrt.has(id)) return ["gesperrt", null];
+  return ["verfügbar", null];
+}
+function kurz(id) {
+  const cfg = models.get(id);
+  const [zustand, w] = zustandVon(id);
+  const g = gesperrt.get(id);
+  const now = Date.now();
+  const zaehler = w ? [...w.aktiv] : [];
+  const aelteste = zaehler.length ? Math.min(...zaehler.map((z) => z.z.t0)) : null;
+  const erste = zaehler.map((z) => z.z.tFirst).filter((v) => v != null);
+  const laufend = zaehler.length
+    ? {
+        seitS: runde((now - aelteste) / 1000, 1),
+        erstesNachS: erste.length ? runde((Math.min(...erste) - aelteste) / 1000, 2) : null,
+        stuecke: zaehler.reduce((n, z) => n + z.z.stuecke, 0),
+      }
+    : null;
+  // Echtzeit aus dem Stromweg: Stücke der ältesten Antwort geteilt durch die Zeit seit ihrem ersten Stück.
+  const aeltester = zaehler.find((z) => z.z.t0 === aelteste);
+  const stueckeS = aeltester?.z.tFirst != null && now > aeltester.z.tFirst ? runde(aeltester.z.stuecke / ((now - aeltester.z.tFirst) / 1000), 1) : null;
+  const live = w?.metrik ? { ...KEIN_LIVE, ...w.metrik.live, tempoTokS: w.tempoTokS, tempoStueckeS: stueckeS } : null;
+  return {
+    id,
+    label: cfg.label,
+    zustand,
+    grund: zustand === "gesperrt" ? (g?.grund ?? "unbekannt") : null,
+    seit: w ? iso(w.bereit ? w.bereitSeit : w.startSeit) : (g?.seit ?? null),
+    letzt: w?.letztesEnde ? iso(w.letztesEnde) : null,
+    giB: w ? { belegt: runde(w.used), plan: cfg.limit } : null,
+    live,
+    laufend,
+  };
+}
+function detail(id) {
+  if (!models.has(id)) return null;
+  const w = pool.get(id);
+  const g = gesperrt.get(id);
+  return {
+    ...kurz(id),
+    zaehler: w?.metrik?.zaehler ?? null,
+    histogramm: w?.metrik?.histogramm ?? null,
+    kv: w?.metrik?.kv ?? null,
+    sonde: w?.sonde ?? { metrics: null, health: null, usageStrom: "nicht_gefragt" },
+    wortlaut: g?.text ? g.text.slice(0, 200) : null,
+    antworten: w?.antworten ?? [],
+  };
+}
+const tafel = () => ({ erzeugt: iso(Date.now()), alterS: 0, modelle: [...models.keys()].map(kurz) });
+const wartet = (id) => {
+  wartend.set(id, (wartend.get(id) ?? 0) + 1);
+  let fertig = false;
+  return () => {
+    if (fertig) return;
+    fertig = true;
+    wartend.set(id, Math.max(0, (wartend.get(id) ?? 1) - 1));
+  };
+};
 
 const socket = process.env.RUNTIME_DIRECTORY + "/api.sock";
 rmSync(socket, { force: true });
@@ -433,6 +671,15 @@ createServer(async (req, res) => {
         .end(JSON.stringify({ holders: kfdHolders() }));
     // Halogen braucht beim Start die Maschine allein: Da weicht alles Eigene,
     // was nicht mehr antwortet — mitten in einer Antwort hält ein Modell stand.
+    // EPIC-P131 (ADR-0184): die Tafel — Liste und Detail, nur lesen; die Brücke reicht beides weiter.
+    if (req.url === "/status") return res.writeHead(200, jsonType).end(JSON.stringify(tafel()));
+    if (req.url.startsWith("/status/")) {
+      const id = decodeURIComponent(req.url.slice("/status/".length));
+      const d = detail(id);
+      return d
+        ? res.writeHead(200, jsonType).end(JSON.stringify({ erzeugt: iso(Date.now()), alterS: 0, modell: d }))
+        : res.writeHead(404, jsonType).end(JSON.stringify({ error: { message: `Unbekanntes Evo-Modell „${id.slice(0, 100)}“: der Katalog auf dem Evo führt es nicht.` } }));
+    }
     if (req.url === "/evict") {
       const stopped = await exclusive(async () => {
         const busy = [...pool.values()].filter((w) => w.busy);
@@ -463,11 +710,14 @@ createServer(async (req, res) => {
     });
     // Ein Versuch: Modell besorgen, die Antwort weiterleiten, das Modell freigeben.
     const attempt = async (again) => {
+      // Wer auf den Exklusiv-Slot vor dem Start wartet, steht in der Tafel als „wartet“.
+      const keinWarten = wartet(j.model);
       const mine = await exclusive(() => {
+        keinWarten();
         if (res.destroyed) return null;
         if (warm) send({ line: "Prüfe Grafikspeicher und laufende Modelle" });
         return acquire(j.model, warm ? send : undefined, warm);
-      });
+      }).finally(keinWarten);
       if (!mine) return true;
       try {
         if (warm) {

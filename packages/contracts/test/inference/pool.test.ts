@@ -40,6 +40,7 @@ function modell(i: number): PoolModell {
     histogramm: { erstesS: { anzahl: 123450, summeS: 257213.021 }, dauerS: { anzahl: 123450, summeS: 412887.703 } },
     kv: { residentToken: 52608, kapazitaetToken: 65536 },
     sonde: { metrics: { status: 200, form: "prometheus" }, health: { status: 200, form: "json" }, usageStrom: "ja" },
+    wortlaut: "Start fehlgeschlagen für Muse Glimmer 1.5 30B: RESOURCE_EXHAUSTED",
     antworten: Array.from({ length: 12 }, (_, k) => ({ id: `antwort-${i}-${k}-mit-langer-id`, at: ISO, dauerS: 12.3456789, erstesNachS: 1.0123456, stuecke: 611, eingabeToken: 122035, ausgabeToken: 6996, finish: "stop" })),
   };
 }
@@ -89,7 +90,7 @@ describe("Vertrag Pool (EPIC-P131 T131.4)", () => {
 
   it("Zustände und Gründe sind die aus P118 §3.1 — je Modell genau einer", () => {
     assert.deepEqual([...POOL_ZUSTÄNDE], ["verfügbar", "lädt", "aktiv", "wartet", "gesperrt"]);
-    assert.deepEqual([...POOL_GRÜNDE], ["ram_budget", "speicherdruck", "start_fehlgeschlagen", "unbekannt"]);
+    assert.deepEqual([...POOL_GRÜNDE], ["ram_budget", "speicherdruck", "start_fehlgeschlagen", "abgestuerzt", "unbekannt"], "abgestuerzt seit T131.5 (AC-P131-8)");
     assert.equal(InferencePoolStatus.safeParse({ erzeugt: ISO, alterS: 0, modelle: [{ ...kurz(1, "aktiv"), zustand: "laeuft" }] }).success, false, "unbekannter Zustand ist ungültig");
   });
 });
