@@ -92,6 +92,8 @@ export interface ChatApi {
   handoverDraft(id: string): Promise<ChatHandoverDraft>;
   handover(id: string, input: ChatHandoverInput): Promise<ChatSessionView | ChatAck>;
   stop(id: string): Promise<ChatAck>;
+  /** Ein Gespräch aus dem Verlauf löschen — der Hub entfernt Sitzung, Verlauf und Arbeitsort. */
+  remove(id: string): Promise<ChatAck>;
 }
 
 /** Die lebende Leitung einer Sitzung; `close` macht sie zu, ohne den Hub zu verlassen. */
