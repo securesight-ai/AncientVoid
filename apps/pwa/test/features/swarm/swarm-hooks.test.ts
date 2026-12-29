@@ -131,6 +131,16 @@ describe("useSwarms", () => {
 describe("useNewSwarm", () => {
   const draft = { title: " T ", goal: " G ", project: "/p", adapters: ["dummy"], coordinatorAdapter: " ", maxParallel: 2, modelsText: "a, ,b" };
 
+  it("begrenzt den Rahmen auf die manuell besetzten Aufgaben", async () => {
+    const s = setup();
+    const view = renderHook(() => useNewSwarm(s.hub as never, vi.fn()));
+    const plan = { tasks: [{ id: "T1", adapter: "pi", model: "local", title: "Plan", prompt: "Ziel", dependsOn: [] }] };
+    await view.result.start({ ...draft, coordinatorAdapter: "codex", plan });
+    expect(s.hub.swarmStart).toHaveBeenCalledWith(expect.objectContaining({
+      plan, frame: expect.objectContaining({ coordinatorAdapter: null, adapters: ["pi"], models: ["local"] }),
+    }));
+  });
+
   it("verlangt Titel, Ziel und Adapter", async () => {
     const s = setup();
     const view = renderHook(() => useNewSwarm(s.hub as never, vi.fn()));

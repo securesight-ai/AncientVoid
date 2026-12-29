@@ -4,8 +4,22 @@
 
 Ursache im Test nachgestellt: verwaiste Worker-FIFOs blockierten Nodes Threadpool. Behoben mit `O_RDWR`, noch nicht
 live. Als Nächstes: mit dem nächsten Rollout prüfen; bei erneutem Hänger zuerst die `wchan` der Hub-Threads lesen.
+Netz-Tab: Alarme und Fehler öffnen „Neue Session“ mit Analyse-Auftrag (`sim/P0043`, PR #1995), noch nicht live.
 
-## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0052`, BUG-0515)
+## Swarm-Leitstand mit Workflow-Besetzung (29.12.2026, sim/P0054, sim/P0055, ADR-0182)
+
+PR #2007 (Entwurf, Branch `feat/swarm-workflow-besetzung`), nicht live. P103 ist abgeschlossen
+(Retro in `epics/done/EPIC-P103-rahmen-a-leitstand.md`, Geräteabnahme T000.55). Swarms laufen ohne
+Koordinator aus einem Workflow oder der Learning-Loop. Harness und Modell gelten je Phase, Skill oder
+Aufgabe, Vorrang Aufgabe > Skill > Phase > Workflow. Skills setzt nur der Mensch, ein fehlender Skill
+stoppt den Worker-Start. Die Sternkarte zeigt Phasen-Bahnen mit Zustandsanimationen.
+Belegt: swarm.spec.ts 20/20 (desktop, mobile), 93 Unit-Tests, Prüfskripte grün.
+
+Offen: P111 bleibt gesperrt: V2-Negativtest, V4-Restore-Test und V7 brauchen Handgriffe am NetBird-Netz,
+V10 einen Dienstnutzer. P117 T117.18/.19 warten auf T000.62 (echte Konten und Budget).
+BUG-0516: Akten- und ADR-Nummern kollidieren zwischen parallelen Zweigen.
+
+## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0054`, BUG-0516)
 
 Die Chat-Einstiege (Kopfzeile, Seitenleiste, Kachel) waren am PC laut Meldung weg. Am Live-Stand `e998acfbd`
 und auf main sind sie in frischen Profilen überall da, auch im Fenster „Bildschirm 2“ und im echten Fenster
@@ -55,7 +69,7 @@ nächtliche Beobachtung steht pausiert unter „Automationen“, `netz.sollDatei
 
 Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
 Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
-grau statt grün. Noch nicht live.
+grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
 
 ## Live-Stand (29.12.2026, 01:01)
 

@@ -62,11 +62,26 @@ export function AutomationList({ automations, selectedId, busy, offline, readErr
       <Button disabled={offline} onClick={onExample}>{tAutomations("automations.example_use")}</Button>
     </div>} />;
   const groups = groupAutomations(automations);
-  return <>{GROUPS.filter(([name]) => groups[name].length > 0).map(([name, title]) => <section key={name} class="automation-group" data-group={name}>
+  const now = Date.now();
+  const day = 86_400_000;
+  const starts = automations.filter(a => a.definition.enabled).flatMap(({ definition, nextOccurrences }) =>
+    nextOccurrences.map(({ utc }) => ({ definition, utc, offset: Date.parse(utc) - now })))
+    .filter(s => s.offset >= 0 && s.offset < day).sort((a, b) => a.offset - b.offset);
+  return <>
+    <section class="auto-day" data-testid="automation-day">
+      <strong>{tAutomations("automations.next_day")} · {starts.length}</strong>
+      <div aria-hidden="true">{starts.map(({ definition, offset, utc }) =>
+        <i key={definition.id + utc} data-kind={definition.target.kind} style={`left: ${100 * offset / day}%`} />)}</div>
+      {starts.map(({ definition, utc }) => <button type="button" key={definition.id + utc} onClick={() => onSelect(definition.id)}>
+        <time dateTime={utc}>{new Date(utc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time> · {KIND[definition.target.kind]} · {definition.label}
+      </button>)}
+    </section>
+    {GROUPS.filter(([name]) => groups[name].length > 0).map(([name, title]) => <section key={name} class="automation-group" data-group={name}>
     <h4>{tAutomations(title)}</h4>
     <ul>{groups[name].map(info => <li key={info.definition.id}><div class={`swarm-row ${info.definition.id === selectedId ? "active" : ""}`}>
       <button type="button" class="automation-row-main" aria-pressed={info.definition.id === selectedId} onClick={() => onSelect(info.definition.id)}>
         <span class="swarm-row-title">{info.definition.label}</span><span class="swarm-pill" data-testid="automation-kind">{KIND[info.definition.target.kind]}</span><span class="swarm-pill" data-enabled={String(info.definition.enabled)} data-testid="automation-state">{info.definition.enabled ? "aktiv" : "aus"}</span>
+        {info.lastOccurrence?.state === "unknown" && <strong>{tAutomations("automations.check")}</strong>}
         <NextStart info={info} />
         <span class="swarm-row-meta">{targetName(info)} · {scheduleText(info)} {tAutomations("automations.host_frag")} {info.definition.hostId}</span>
         {info.lastOccurrence && <span class="swarm-row-meta" data-attention={needsAttention(info) || undefined}>{tAutomations("automations.last ")} {runText(info.lastOccurrence)}</span>}
@@ -74,7 +89,7 @@ export function AutomationList({ automations, selectedId, busy, offline, readErr
       </button>
       <div class="automation-row-actions">
         <Button disabled={busy || offline} onClick={() => onPerform(info, "run")}>{tAutomations("automations.start_now")}</Button>
-        <Button disabled={busy || offline} onClick={() => onPerform(info, "enable")}>{info.definition.enabled ? "Deaktivieren" : "Aktivieren"}</Button>
+        <Button aria-pressed={info.definition.enabled} disabled={busy || offline} onClick={() => onPerform(info, "enable")}>{info.definition.enabled ? "Deaktivieren" : "Aktivieren"}</Button>
         <Button disabled={busy || offline} onClick={() => onEdit(info)}>{tAutomations("automations.edit")}</Button>
       </div>
     </div></li>)}</ul>

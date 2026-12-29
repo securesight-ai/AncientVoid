@@ -40,6 +40,7 @@ const STATUS_LABEL: Record<string, string> = {
   ready: "bereit",
   active: "aktiv",
   stale: "veraltet",
+  unknown: "unklar",
 };
 
 export function label(status: string): string {

@@ -5,7 +5,6 @@ import { AutomationForm } from "./AutomationForm.tsx";
 import { AutomationDetail } from "./AutomationDetail.tsx";
 import { ExternalJobsSection } from "./ExternalJobsSection.tsx";
 import { AutomationList } from "./AutomationList.tsx";
-import { TempSessionCard } from "./TempSessionCard.tsx";
 import { useAutomationsWorkspace, useHostClient } from "../application/use-automations-workspace.ts";
 import { ClientContext, useHubStatus } from "../application/frame-context.ts";
 import { Button } from "../../../shared/ui/index.ts";
@@ -42,10 +41,9 @@ function AutomationsHostPane({ host }: { host: string | null }) {
       <AutomationList automations={automations} selectedId={selectedId} busy={busy} offline={offline} readError={readError}
         onSelect={(id) => { setSelectedId(id); setShowNew(false); setEditing(null); }} onPerform={(info, action) => void perform(info, action, setSelectedId)} onEdit={(info) => { setEditing(info); setShowNew(false); }} onExample={() => { setExample(true); setShowNew(true); setEditing(null); }} />
       <details class="automation-once">
-        <summary>{tAutomations("automations.start_temp_session")}</summary>
-        <TempSessionCard adapters={adapters} projects={projects} disabled={offline} />
+        <summary>{tAutomations("automations.external_automations")}</summary>
+        <ExternalJobsSection offline={offline} cacheKey={cacheKey} />
       </details>
-      <ExternalJobsSection offline={offline} cacheKey={cacheKey} />
     </div>
     {(showNew || editing) && <AutomationForm key={editing?.definition.id ?? "new"} adapters={adapters.map(a => a.id)} projects={projects.map(p => p.path)} swarms={swarms} editing={editing} example={example} disabled={offline}
         onSaved={() => { setShowNew(false); setEditing(null); refreshAfterSave(); }} onCancel={() => { setShowNew(false); setEditing(null); }} />}

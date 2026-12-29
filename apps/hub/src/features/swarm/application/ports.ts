@@ -4,7 +4,7 @@
 import type { NormalizedEvent, SessionRecord } from "@ancientvoid/contracts";
 
 export interface SwarmSessionsPort {
-  create(spec: unknown, actor?: string, options?: { allowSecrets?: boolean }): Promise<SessionRecord>;
+  create(spec: unknown, actor?: string, options?: { allowSecrets?: boolean; requireSkill?: boolean }): Promise<SessionRecord>;
   steer(sessionId: string, input: { kind: "prompt"; text: string }, actor?: string, meta?: { allowSecrets?: boolean }): Promise<unknown>;
   stop(sessionId: string, actor?: string): Promise<unknown>;
   get(sessionId: string): SessionRecord | undefined;

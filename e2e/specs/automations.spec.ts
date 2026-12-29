@@ -147,7 +147,7 @@ test.describe("Automationen (EPIC-P41)", () => {
     expect(runTarget.status).toBe(400);
   });
 
-  test("Skript-Start im Formular und temporäre Session-Karte (ADR-0080) @desktop", async ({ app, hub }) => {
+  test("Skript-Start im Formular über drei Schritte (ADR-0080) @desktop", async ({ app, hub }) => {
     await app.goto(`${hub.origin}/#/automationen`);
     await expect(app.getByTestId("automations-pane")).toBeVisible();
 
@@ -167,6 +167,8 @@ test.describe("Automationen (EPIC-P41)", () => {
     await projekt.fill(hub.alpha);
     await expect(aktion.locator("option[value=git-status]")).toBeAttached({ timeout: 10_000 });
     await aktion.selectOption("git-status");
+    await form.getByRole("button", { name: "Weiter" }).click();
+    await form.getByRole("button", { name: "Weiter" }).click();
     await form.getByRole("button", { name: "Anlegen", exact: true }).click();
     await expect(form).toHaveCount(0);
 
@@ -175,19 +177,12 @@ test.describe("Automationen (EPIC-P41)", () => {
     await app.getByText("E2E-Skript", { exact: true }).first().click();
     await expect(app.getByTestId("automation-detail")).toContainText(`Skript git-status · ${hub.alpha}`);
 
-    // Temporäre Session starten — normale Session, kein Automations-Claim; Navigation in die Session.
-    await app.locator(".automation-once summary").click();
-    const card = app.getByTestId("automation-tempsession");
-    await expect(card).toBeVisible();
-    await card.getByLabel("Harness", { exact: true }).fill("dummy");
-    await card.getByLabel("Projekt", { exact: true }).fill(hub.alpha);
-    await card.getByLabel("Prompt", { exact: true }).fill("Temporäre Runde: eine Zeile schreiben.");
-    await card.getByRole("button", { name: "Session starten", exact: true }).click();
-    await expect(app).toHaveURL(/#\/sessions\//, { timeout: 20_000 });
+    await expect(app.getByTestId("automation-tempsession")).toHaveCount(0);
+    await expect(app.getByTestId("automation-day")).toBeVisible();
   });
 });
 
-test("Zeitplan vor Einmalauftrag, Editor und Liste passen in die Ansicht @desktop", async ({ app, hub }) => {
+test("Zeitplan vor externen Jobs, Editor und Liste passen in die Ansicht @desktop", async ({ app, hub }) => {
   if (app.viewportSize()!.width > 1100) await app.setViewportSize({ width: 1920, height: 1080 });
   await createAutomation(hub, await hubHostId(hub));
   await app.goto(`${hub.origin}/#/automationen`);
@@ -217,6 +212,9 @@ test("Zwei Termine vor dem Speichern sind die des gespeicherten Plans; pausiert 
   await pane.getByRole("button", { name: "Mit Beispiel beginnen", exact: true }).click();
   const form = app.getByTestId("automation-form");
   await expect(form.getByLabel("Label", { exact: true })).toHaveValue("Morgenbericht");
+  await form.getByLabel("Harness", { exact: true }).fill("dummy");
+  await form.getByLabel("Projekt", { exact: true }).fill(hub.alpha);
+  await form.getByRole("button", { name: "Weiter" }).click();
   await form.getByRole("combobox", { name: "Preset", exact: true }).selectOption("daily");
   await form.getByLabel("Uhrzeit (Ortszeit)", { exact: true }).fill("02:30");
   const times = form.getByTestId("automation-form-preview").locator("time");
@@ -228,8 +226,7 @@ test("Zwei Termine vor dem Speichern sind die des gespeicherten Plans; pausiert 
   await form.getByLabel("Zeitzone", { exact: true }).fill("Europe/Berlin");
   await expect(times).toHaveCount(2);
 
-  await form.getByLabel("Harness", { exact: true }).fill("dummy");
-  await form.getByLabel("Projekt", { exact: true }).fill(hub.alpha);
+  await form.getByRole("button", { name: "Weiter" }).click();
   await form.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(form).toHaveCount(0);
   const [saved] = await listAutomations(hub);

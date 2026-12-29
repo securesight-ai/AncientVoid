@@ -20,7 +20,7 @@ import {
   type PlanTick,
   type SessionSnapshot,
 } from "@ancientvoid/contracts";
-import { checkpointEvent, completesPlan, planEvents } from "../domain/session-plan.ts";
+import { checkpointEvent, completesPlan, planEvents, withoutLoss } from "../domain/session-plan.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 import type { EventLog } from "./ports.ts";
 
@@ -105,7 +105,8 @@ export class SessionPlans {
   async report(sessionId: string, report: PlanReport | PlanTick): Promise<Ack> {
     const session = await this.open(sessionId);
     if (!session) return { ok: false, detail: "Session nimmt keinen Plan an." };
-    const next = "tasks" in report ? report : stepped(session.plan?.plan ?? null, report);
+    const known = session.plan?.plan ?? null;
+    const next = "tasks" in report ? withoutLoss(known?.tasks ?? [], report) : stepped(known, report);
     if (typeof next === "string") return { ok: false, detail: next };
     if (next.tasks.some(({ title }) => /^<.*>$/.test(title))) return { ok: false, detail: "Das sind Platzhalter. Schreib statt <…> die echten Punkte deiner Aufgabe." };
     const { done, total, running } = planCounts(next.tasks);

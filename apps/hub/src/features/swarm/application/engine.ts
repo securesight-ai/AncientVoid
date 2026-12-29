@@ -54,6 +54,8 @@ export function validatePlan(plan: SwarmPlan, frame: SwarmFrame): EngineError | 
 /** Plan in Swarm-Tasks überführen (Status aus Abhängigkeiten abgeleitet). */
 export function tasksFromPlan(plan: SwarmPlan): Swarm["tasks"] {
   return plan.tasks.map((t) => ({
+    ...(t.skill && { skill: t.skill }),
+    ...(t.phase && { phase: t.phase }),
     id: t.id,
     title: t.title,
     prompt: t.prompt,
