@@ -99,6 +99,16 @@ V1 bis V4 sind **nachgetragen**: Die Erwartungen standen vor den Messungen nicht
   - **Decision:** adopted — der Weg ist behoben. Die Meldung am Gerät bleibt offen.
   - **Evidence:** `apps/pwa/test/app/chat-surface.test.ts`, `apps/pwa/test/features/chat/start.test.ts`, `e2e/specs/chat-fenster.spec.ts`, `bugs/bug-0515-chat-einstiege-fehlen-bis-neuladen.md`
 
+- V9 2026-12-29
+  - **Context:** Hub-Journal `ancientvoid-hub`, 01:00:56 bis 10:00 Uhr; Dienstarbeit `sw.js` am Live-Stand `e998acfbd`
+  - **Change:** Keine; Seitenstarts des PC über `/api/vault/state` und seine Anfragen je Minute gezählt, `networkFirstApi` gelesen
+  - **Why:** V7 ist behoben, aber ob der Weg die Meldung war, steht offen
+  - **Hypothesis:** Der Weg aus V7 ist am PC um die Meldung aufgetreten
+  - **Expected (before the test):** Ein Seitenstart des PC ohne folgende Antwort auf `/api/chat/profile`, oder eine Lücke im Takt seiner Anfragen (kein Netz), um 02:33 Uhr
+  - **Result:** Weder noch. Am PC gab es seit dem Neustart zwei Seitenstarts (01:41:33 Bildschirm 2, 01:55:53). Jeder Profil-Abruf des PC, der den Hub erreichte, hatte 200; der letzte war um 02:02:45. Zwischen 02:00 und 02:40 fragte der PC ohne Lücke (565 bis 867 Anfragen je Minute). Der Dienstarbeit antwortet auf `/api/chat/profile` ohne Netz mit 503, weil die Adresse nicht einlagerbar ist — dieser Fall ist seit V8 behoben, trat um die Meldung aber nicht ein.
+  - **Decision:** rejected — BUG-0515 war nicht die Meldung. Offen bleibt, welches Fenster der Nutzer meinte.
+  - **Evidence:** `journalctl --user -u ancientvoid-hub`, `sw.js` (`networkFirstApi`, `CACHEABLE_API_PATTERNS`)
+
 ## Abhilfe
 
 Seite neu laden, dann sind die Einstiege wieder da. Offen: In welchem Fenster sie fehlten. Das Fenster „Bildschirm 2 · AncientVoid“ liegt auf einer ausgeblendeten Arbeitsfläche und ist nicht aufgenommen.

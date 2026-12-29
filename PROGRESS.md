@@ -5,8 +5,8 @@
 Die Chat-Einstiege (Kopfzeile, Seitenleiste, Kachel) waren am PC laut Meldung weg. Am Live-Stand `e998acfbd`
 und auf main sind sie in frischen Profilen überall da, auch im Fenster „Bildschirm 2“ und im echten Fenster
 (Aufnahme 09:44 Uhr). Belegt ist ein Weg: Scheitert der Abruf von `/api/chat/profile` beim Start, blieben alle
-drei bis zum Neuladen weg. Jetzt bleibt der Zustand „unbekannt“ und der Abruf wird wiederholt. Offen: welches
-Fenster der Nutzer meinte.
+drei bis zum Neuladen weg (behoben, #2010). Dieser Weg war aber nicht die Meldung: Das Journal zeigt am PC
+jeden Profil-Abruf mit 200 und keine Lücke. Offen: welches Fenster der Nutzer meinte.
 
 ## Chat-Flaeche: sechs Funde aus der Nutzung (29.12.2026, `sim/P0049`)
 
