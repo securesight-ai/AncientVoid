@@ -283,7 +283,7 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
-- EPIC-P131 (PR #1996, bereit): Go erteilt (29.12.); nächster Schritt T131.1 (Start, ADR, Tracker-Issue) im eigenen Branch.
+- EPIC-P131: Go erteilt (29.12.), #1996 gemergt. T131.1 umgesetzt (ADR-0184 vorgeschlagen — Annahme beim Menschen; #2020; Akten P0058/P0059). T131.2 Grenze (Registry, `kind` offen) läuft; ein PR je Karte.
 - `sim/P0053` (vormals P0043, viermal vergeben; P0050–P0052 waren belegt): Frische Session-Worktrees haben kein `node_modules`
   und leihen die Pakete des nachhängenden Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci`
   im Worktree hilft (6 s). Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die
