@@ -800,3 +800,17 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   - Hub neu starten, Seite neu laden: Das Kontingent steht weiter da, mit seinem Alter („vor … min“), nicht „Noch keine Kontingentmeldung“.
   - Die lokale Engine zeigt „Strom“ für 5 Stunden und 7 Tage mit dem Namen des Rechners, auf dem sie läuft; der Wert passt zur Statistik dieses Rechners.
 
+### Übernommen aus EPIC-P130 (2026-12-29)
+
+- [ ] **T000.90 — P130 Inferenz-Seite: alle Modelle des Evo, Echtzeitwerte am Gerät.**
+  (Herkunft: [EPIC-P130](EPIC-P130-inferenz-alle-lokalen-modelle-echtzeit.md) T130.8, AC-P130-2/AC-P130-3/AC-P130-10/AC-P130-13)
+  - Statistik → Inferenz am Handy öffnen: sechs Chips — Halogen und die fünf Modelle des Pools. Ein nicht
+    geladenes Modell zeigt „verfügbar, nicht geladen“ mit Planwert, keine Karten voller „—“.
+  - In einer Session ein Pool-Modell antworten lassen und die Seite offen lassen: Tempo, Zeit seit dem
+    ersten Stück und belegter Speicher wandern alle 2 s; die Einheit heißt „Stücke/s“, wenn die Engine
+    keine `usage` meldet. Beleg: AC-P130-3 — zwei Abrufe nacheinander abfotografieren.
+  - Modell wechseln (Halogen ↔ Pool): Die Zahlen stehen unter dem neuen Modell mit neuer Uhrzeit, keine
+    alten Werte unter dem neuen Namen (AC-P130-10).
+  - Netz abschalten: Der letzte Stand bleibt mit Uhrzeit stehen (AC-P130-13). Gerät, Modelle, Abweichungen
+    protokollieren.
+
