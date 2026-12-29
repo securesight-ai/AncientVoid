@@ -28,6 +28,22 @@ describe("chat: Verdichtungsläufe aus dem Ereignisstom", () => {
     ])).toEqual([]);
   });
 
+  it("paart das Ende mit dem neuesten Beginn — verwaiste Anfänge bleiben draußen", () => {
+    const laeufe = verdichtungslaeufe([
+      ereignis("pi.compaction_start", "2026-12-29T00:00:00.000Z"),
+      ereignis("pi.compaction_start", "2026-12-29T04:00:00.000Z"),
+      ereignis("pi.compaction_end", "2026-12-29T04:02:00.000Z"),
+    ]);
+    expect(laeufe).toEqual([{ startedAt: "2026-12-29T04:00:00.000Z", seconds: 120, ok: true, harness: "pi" }]);
+  });
+
+  it("wirft ein Paar weg, das länger als zwei Stunden ist", () => {
+    expect(verdichtungslaeufe([
+      ereignis("pi.compaction_start", "2026-12-29T00:00:00.000Z"),
+      ereignis("pi.compaction_end", "2026-12-29T08:00:00.000Z"),
+    ])).toEqual([]);
+  });
+
   it("merkt sich einen Fehlschlag als Fehlschlag", () => {
     const lauf = verdichtungslaeufe([
       ereignis("pi.compaction_start", "2026-12-29T07:00:00.000Z"),

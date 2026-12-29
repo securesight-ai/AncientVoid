@@ -39,6 +39,12 @@ const MIT_ZEHEN = 10;
 const MIN_DAUER_SEKUNDEN = 1;
 /** Nicht endlos zurückblättern: die ältesten Verläufe tragen zu einer Schätzung nichts bei. */
 const NACHFULLEN_SITZUNGEN = 300;
+/**
+ * Obergrenze für einen glaubhaften Lauf. Gemessen (29.12.2026) ist nichts über 67 Minuten
+ * erfolgreich geworden; längere Paare sind verwaiste Beginne, die ein Neustart oder ein Abbruch
+ * hinterlassen hat — sie würden die Mitte nach oben ziehen und damit die Anzeige falsch machen.
+ */
+const MAX_DAUER_SEKUNDEN = 2 * 60 * 60;
 
 function mitte(werte: readonly number[]): number {
   const geordnet = [...werte].sort((a, b) => a - b);
@@ -65,10 +71,12 @@ export function verdichtungslaeufe(events: readonly LaufEreignis[]): { startedAt
       offen.push({ startedAt: event.ts, harness: meldung.harness });
       continue;
     }
-    const beginn = offen.shift();
+    // Der neueste Beginn gehört zum Ende: ein verwaister Beginn (Abbruch, Neustart) darf nicht
+    // mit einem späten Ende zu Stunden aufgebläht werden.
+    const beginn = offen.pop();
     if (beginn === undefined) continue;
     const Sekunden = dauer(beginn.startedAt, event.ts);
-    if (!Number.isFinite(Sekunden) || Sekunden < MIN_DAUER_SEKUNDEN) continue;
+    if (!Number.isFinite(Sekunden) || Sekunden < MIN_DAUER_SEKUNDEN || Sekunden > MAX_DAUER_SEKUNDEN) continue;
     laeufe.push({ startedAt: beginn.startedAt, seconds: Sekunden, ok: erfolgreich(event.payload), harness: beginn.harness });
   }
   return laeufe;
@@ -114,7 +122,7 @@ export function createVerdichtungsLaeufe(db: VerdichtungsDb, quellen: Verdichtun
         offen.delete(sitzung.id);
         if (beginn === undefined) continue;
         const Sekunden = dauer(beginn.startedAt, event.ts);
-        if (!Number.isFinite(Sekunden) || Sekunden < MIN_DAUER_SEKUNDEN) continue;
+        if (!Number.isFinite(Sekunden) || Sekunden < MIN_DAUER_SEKUNDEN || Sekunden > MAX_DAUER_SEKUNDEN) continue;
         speichern(sitzung, { startedAt: beginn.startedAt, seconds: Sekunden, ok: erfolgreich(event.payload), harness: beginn.harness });
       }
     },
