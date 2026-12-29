@@ -135,16 +135,17 @@ grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Star
 ## EPIC-P131 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, Go erteilt)
 
 Nutzerauftrag: die Inferenz-Seite soll neben Halogen die Modelle des Evo erkennen und ihre Echtzeitwerte zeigen;
-Nachtrag: Inferenz-Schicht und Sonde abgekapselt für jede künftige Engine. Befund am `main 89a6c3064`: Die Seite
-verzweigt nirgends auf die Engine-Art; die Kopplung lag im Hub. **Sonde am Evo 29.12.: `loom-serve` meldet `/metrics`
-mit Token-Zählern, Live-Zustand und TTFT-Histogramm — die Epic-Annahme war falsch; Stufe 1 gilt, echte „tok/s“**
-(`sim/P0059`). Umgesetzt: T131.1 Start/ADR-0184 (vorgeschlagen, Annahme beim Menschen; #2020), T131.2 Grenze —
-Adapter-Registry, `kind` offen, Startfehler bei unbekannter Art (`sim/P0058`), T131.3 Sonde im Vertrag +
-`hubctl inferenz sonde`, T131.4 Vertrag der Pool-Tafel (Liste 6 KB gemessen, Detail 4 KB), T131.5 Pool — Stromzähler,
-Metrik-Leser, Tafel, Sperre bei Ausfall (AC-P131-7 gemessen: `docs/messlauf/2026-12-29-p131-stromzaehler.md`),
-T131.6 Brücke `GET /v1/status` mit Zwischenspeicher und adaptivem Takt. PRs #2022, #2024, #2027, #2028, #2030 offen
-(gestapelt, in dieser Reihenfolge mergen). Suite `scripts/evo/` 65/65. Nächster Schritt T131.7 Hub-Adapter `pool` →
-T131.8 PWA. **Noch nicht deployt:** `install.sh` startet Pool und Brücke neu — erst, wenn die Modelle niemand benutzt.
+Nachtrag: Inferenz-Schicht und Sonde abgekapselt für jede künftige Engine. **Sonde am Evo 29.12.: `loom-serve` meldet
+`/metrics` mit Token-Zählern, Live-Zustand und TTFT-Histogramm — die Epic-Annahme war falsch; Stufe 1 gilt, echte
+„tok/s“** (`sim/P0059`). Umgesetzt T131.1–T131.8 und T131.9 zu zwei Dritteln (Doku): ADR-0184 (vorgeschlagen, Annahme
+beim Menschen; #2020) · Grenze mit Adapter-Registry, `kind` offen (`sim/P0058`, #2022) · Sonde im Vertrag +
+`hubctl inferenz sonde` (#2024) · Vertrag der Pool-Tafel (#2027) · Pool mit Stromzähler, Metrik-Leser, Tafel, Sperre
+bei Ausfall (#2028; AC-P131-7 gemessen) · Brücke `GET /v1/status` mit Zwischenspeicher (#2030) · Hub-Adapter `pool`,
+ein Eintrag → eine Quelle je Modell (#2032) · Seite: Chips je Modell mit Zustand, nicht geladen ehrlich, Spec
+6/6 (#2035) · Anleitung, Checkliste „Neue Engine anbinden“, Inventar G115 (PR zu T131.9 Doku). #2021 gemergt; die
+anderen gestapelt in dieser Reihenfolge. Suiten: Inference 56/56, Contracts 15/15, `scripts/evo/` 65/65, Specs
+11/11. **Offen, wartet auf das Evo-Fenster:** `install.sh` (startet Pool und Brücke neu), Nachweis mit echtem
+Kaltstart, Messung des Parallellaufs.
 
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
@@ -319,7 +320,8 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
-- EPIC-P131: Go erteilt (29.12.), #1996 gemergt; T131.1–T131.6 als PRs #2021 (gemergt), #2022, #2024, #2027, #2028, #2030 offen (gestapelt). Nächster Schritt T131.7 Hub-Adapter `pool`.
+- EPIC-P131: Go erteilt (29.12.), #1996 + #2021 gemergt; PRs #2022, #2024, #2027, #2028, #2030, #2032, #2035 und der Doku-PR zu T131.9 offen (gestapelt). Alles ohne Evo möglich ist gebaut.
+- **Deployment-Fenster am Evo (T131.9):** `bash scripts/evo/install.sh` startet Pool und Brücke neu und unterbricht laufende Antworten. Erst ausliefern, wenn `ps -C loom-serve` leer ist und die andere Session fertig ist; danach Nachweis mit echtem Kaltstart (Screenshot mit Link) und Messung des Parallellaufs (`sim/P0059` V2).
 - **Deployment-Fenster am Evo:** T131.5/6 ändern Pool und Brücke; `bash scripts/evo/install.sh` startet beide neu und unterbricht laufende Antworten. Erst ausliefern, wenn `ps -C loom-serve` leer ist und der Parallellauf der anderen Session vorbei ist.
 - Parallellauf zweier Modelle (`sim/P0059` V2): in zwei Fenstern (12:54–13:11 und 13:12–13:43 UTC) nicht beobachtet — kein Modell geladen. Kein weiterer Sampler; nach dem Deployment zeichnet die Tafel den nächsten Parallellauf von selbst auf.
 - `sim/`: Akten-Nummern kollidieren, wenn parallele Sessions denselben Index hochzählen (P0035 und P0043 fremd doppelt auf main; meine Worktree-Akte zweimal kollidiert, jetzt P0063). Der Index wird per Skript gebaut, die Nummer aber von Hand vergeben — Vorschlag: Nummer beim Anlegen über den Hub reservieren oder aus dem Zeitstempel bilden (eigener Auftrag).
