@@ -92,3 +92,45 @@ export function createChatReadAloudPort(deps: { http: Http }): ChatReadAloudPort
     },
   };
 }
+
+/**
+ * Hub-Stimme zuerst, Geräte-Stimme als Ausweg: wo kein Sprachdienst eingerichtet ist, spricht
+ * der Rechner selbst. Die Fläche merkt sich, was die letzte Auskunft gesagt hat, und schaltet
+ * erst um, wenn die gewählte Stimme wirklich versagt.
+ */
+export function withDeviceVoice(primary: ChatReadAloudPort, fallback: ChatReadAloudPort): ChatReadAloudPort {
+  let useDevice = false;
+  return {
+    async status() {
+      const hub = await primary.status();
+      if (hub.available) {
+        useDevice = false;
+        return hub;
+      }
+      const device = await fallback.status();
+      useDevice = device.available;
+      return device;
+    },
+    speak(text, onEvent): ChatReadHandle {
+      let handle: ChatReadHandle | null = null;
+      let stopped = false;
+      let switched = false;
+      const chosen = useDevice ? fallback : primary;
+      handle = chosen.speak(text, (event) => {
+        if (stopped) return;
+        if (event.state === "error" && event.reason === "unavailable" && !switched) {
+          switched = true;
+          handle = fallback.speak(text, onEvent);
+          return;
+        }
+        onEvent(event);
+      });
+      return {
+        stop: () => {
+          stopped = true;
+          handle?.stop();
+        },
+      };
+    },
+  };
+}

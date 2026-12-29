@@ -86,7 +86,8 @@ export { createChatHarnessPort } from "./infrastructure/harness-api.ts";
 export { createChatRuntimePort } from "./infrastructure/runtime-api.ts";
 export { createChatAttachmentPort } from "./infrastructure/attachments.ts";
 export { createChatSpeechPort } from "./infrastructure/speech.ts";
-export { createChatReadAloudPort } from "./infrastructure/read-aloud.ts";
+export { createChatReadAloudPort, withDeviceVoice } from "./infrastructure/read-aloud.ts";
+export { createBrowserVoicePort } from "./infrastructure/read-aloud-browser.ts";
 export type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "./application/ports.ts";
 
 export { createConversation } from "./application/conversation.ts";
