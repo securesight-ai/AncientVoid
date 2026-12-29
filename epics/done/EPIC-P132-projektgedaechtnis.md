@@ -1,6 +1,6 @@
 # EPIC-P132 — Projektgedächtnis: Lernorte außerhalb des Arbeitsbaums, eine Seite, eine Zeile
 
-**Status:** in Umsetzung (Go des Entwicklers 29.12.2026) · **Phase:** P132 · **Dauer:** ca. 4 Agenten-Tage (geschätzt, ohne Messgrundlage) · **Abhängigkeit:** P130 abgeschlossen; fachlich baut es auf ADR-0153, ADR-0176 und ADR-0180 auf. Messlatte: K7 (kein neuer Hub-Zustand ohne Recovery-Pfad), K10 (die Seite nennt, wann sie gelesen hat; ohne Hub gibt es keine Zeile und keinen Rest).
+**Status:** abgeschlossen 2026-12-29 (Code + automatisierte Tests grün, #2048; Menschen-Abnahme → P000 T000.91) · **Phase:** P132 · **Dauer:** ca. 4 Agenten-Tage (geschätzt, ohne Messgrundlage) · **Abhängigkeit:** P130 abgeschlossen; fachlich baut es auf ADR-0153, ADR-0176 und ADR-0180 auf. Messlatte: K7 (kein neuer Hub-Zustand ohne Recovery-Pfad), K10 (die Seite nennt, wann sie gelesen hat; ohne Hub gibt es keine Zeile und keinen Rest).
 
 ## 1. Ziel
 
@@ -132,7 +132,13 @@ jeden Rechner, und eigene Änderungen bleiben unangetastet.
 
 ## 7. Definition of Done
 
-- [ ] AC-P132-1 bis -7 belegt; `lint`, `typecheck` und die betroffenen Testdateien grün; CI `verify` grün.
-- [ ] Statuszeile und `epics/README.md` synchron. Menschen-Abnahme (Seite und Zeile am Handy) → nach P000 verschoben (T000.91).
-- [ ] Nicht gemessen und offen benannt: ob die geänderten Texte die Abnahmequote ändern (Vergleich nach P90 §3.6 steht aus,
+- [x] AC-P132-1 bis -7 belegt; `lint`, `typecheck` und die betroffenen Testdateien grün; CI `verify` grün.
+- [x] Statuszeile und `epics/README.md` synchron. Menschen-Abnahme (Seite und Zeile am Handy) → nach P000 verschoben (T000.91).
+- [x] Nicht gemessen und offen benannt: ob die geänderten Texte die Abnahmequote ändern (Vergleich nach P90 §3.6 steht aus,
   wie bei ADR-0180).
+
+## Nachtrag 29.12.2026: Abschluss
+
+PR #2048. Der erste `verify`-Lauf war rot: `apps/hub/test/route-inventory.test.ts` kannte die neue Route nicht. Behoben
+mit dem Eintrag in `apps/hub/test/fixtures/route-inventory.txt` (ee3b79620). Ausgerollt: Der Hub nennt Sessions die Lernorte,
+`~/.agents/learning-loop/global.md` steht auf Fassung 2.
