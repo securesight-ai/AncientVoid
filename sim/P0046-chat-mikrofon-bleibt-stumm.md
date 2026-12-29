@@ -1,5 +1,5 @@
 ---
-id: P0043
+id: P0046
 title: Das Chat-Mikrofon bleibt stumm, weil es nur den Hub fragt
 status: solved
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0043: Das Chat-Mikrofon bleibt stumm, weil es nur den Hub fragt
+# P0046: Das Chat-Mikrofon bleibt stumm, weil es nur den Hub fragt
 
 **Vermutete Ursache:** Die Chat-Fassade hat sich eine eigene Aufnahme gebaut (MediaRecorder →
 `POST /api/stt`) und fragt vor dem Hören nur den Hub. Dieser Hub hat keine lokale Erkennung
