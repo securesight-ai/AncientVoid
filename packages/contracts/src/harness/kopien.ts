@@ -9,3 +9,14 @@ export interface HarnessConversationCopy {
   /** Ort der Kopie auf diesem Rechner — nur genannt, nie vom Hub gedeutet. */
   datei: string;
 }
+
+/**
+ * Der schmale Zugang eines Harness zu seinen eigenen Gesprächskopien. Am Adapter optional —
+ * deklariert wie `resume` und `recover` nur dort, wo der Harness es nachweislich kann.
+ */
+export interface AdapterConversationAccess {
+  /** Die Kopien, die dieser Harness auf dem Rechner hält (read-only). */
+  conversationCopies?(): Promise<readonly HarnessConversationCopy[]>;
+  /** Der Harness vergisst die Kopie **eines** Gesprächs (FreeHand: `sessions rm`). */
+  forgetConversation?(native: string): Promise<boolean>;
+}

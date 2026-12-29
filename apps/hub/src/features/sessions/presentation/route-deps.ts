@@ -19,8 +19,8 @@ export interface SessionsRouteDeps {
     };
     /** Bildfähigkeit je Modell, wie die Engine sie meldet (PR #2047) — fehlt sie, wird nichts abgelehnt. */
     faehigkeiten?: () => Promise<InferenceFaehigkeiten>;
-    /** Zusatzanfrage bei fehlenden Weiterfragen (Plan Schritt 9), gebunden in der Composition. */
-    folgefragen?: (frage: string, antwort: string) => Promise<string[]>;
+    /** Zusatzanfrage bei fehlenden Weiterfragen (Plan Schritt 9): der Vorrat prüft Lücke und Merker. */
+    folgefragen?: (sitzungsId: string, ereignisse: readonly { type: string; seq: number; payload: unknown }[]) => Promise<{ folgefragen: readonly string[]; grund: string | null }>;
     db: SessionsDb;
     settings?: {
       get(key: string): string | null;

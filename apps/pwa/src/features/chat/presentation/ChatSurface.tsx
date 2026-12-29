@@ -124,15 +124,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
 
   const ready = ports.conversation.ready();
 
-  const holeFolgefragen = useCallback(() => (state.sessionId ? ports.folgefragen(state.sessionId).then((meld) => meld.folgefragen) : Promise.resolve([] as string[])), [ports.folgefragen, state.sessionId]);
   const quellstand = useQuellen(sheet === "sources", state.sessionId ?? null, state.entries, ports.quellen);
-  const zusatzFolgefragen = useZusatzFolgefragen(
-  state.sessionId ?? null,
-  !isBusy(state.status),
-  ready !== null && ready.followUps.length === 0,
-  String(state.entries.length),
-  holeFolgefragen,
-);
+  const zusatzFolgefragen = useZusatzFolgefragen(state.sessionId ?? null, !isBusy(state.status), ready !== null && ready.followUps.length === 0, String(state.entries.length), ports.folgefragen);
   /** Die zuletzt gestellte Frage — „Erklär es genauer" direkt danach wäre kein Fortschritt. */
   const letzteFrage = [...state.entries].reverse().find((entry) => entry.kind === "question")?.text ?? "";
   const openSession = state.sessionId;
@@ -258,11 +251,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             pending={state.pending}
             live={state.live}
             status={state.status}
-          zusammenfassung={
-            state.compactingSince
-              ? { seit: state.compactingSince, grundlagen, adapter: state.session?.adapter ?? "", model: state.effectiveModel ?? "" }
-              : null
-          }
+          zusammenfassung={state.compactingSince ? { seit: state.compactingSince, grundlagen, adapter: state.session?.adapter ?? "", model: state.effectiveModel ?? "" } : null}
             busy={isBusy(state.status)}
             loading={state.loading}
             sources={ready?.sources ?? []}

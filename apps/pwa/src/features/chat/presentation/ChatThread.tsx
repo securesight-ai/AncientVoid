@@ -17,6 +17,7 @@ import { ChatIcon } from "./ChatIcon.tsx";
 import { ChatStatusText } from "./ChatStatusText.tsx";
 import type { Zusammenfassung } from "../domain/schaetzung.ts";
 import { splitFollowUpLine } from "../domain/followup-line.ts";
+import { ChatFollowUps } from "./ChatFollowUps.tsx";
 
 function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {
   if (problem.reason === "unavailable") return "chat.read_unavailable";
@@ -202,34 +203,12 @@ function Answer({
           ) : null}
         </details>
       ) : null}
-      {(answer.suggestions.length > 0 || (zusatz?.length ?? 0) > 0 || followUps.length > 0) && (
-        <div class="chat-followups" role="group" aria-label={tChat("chat.followups_label")}>
-          <span class="chat-followups-label">{tChat("chat.followups_label")}</span>
-          {/* Die eigenen Vorschläge des Modells passen zum Gesagten; die festen Knöpfe sind der
-              Ausweich, wenn das Modell keine gesetzt hat. */}
-          <span class="chat-followups-zeile">
-            {answer.suggestions.map((suggestion) => (
-              <button class="chat-followup" type="button" onClick={() => onFollowUp(suggestion)} key={suggestion}>
-                <span class="chat-followup-text">{suggestion}</span>
-                <span class="chat-followup-pfeil" aria-hidden="true" />
-              </button>
-            ))}
-            {answer.suggestions.length > 0 || (zusatz?.length ?? 0) > 0
-              ? (zusatz ?? []).map((frage) => (
-                  <button class="chat-followup" type="button" onClick={() => onFollowUp(frage)} key={frage}>
-                    <span class="chat-followup-text">{frage}</span>
-                    <span class="chat-followup-pfeil" aria-hidden="true" />
-                  </button>
-                ))
-              : followUps.map((id) => (
-                  <button class="chat-followup" type="button" onClick={() => onFollowUp(tChatDynamic(`chat.fu_${id}`))} key={id}>
-                    <span class="chat-followup-text">{tChatDynamic(`chat.fu_${id}`)}</span>
-                    <span class="chat-followup-pfeil" aria-hidden="true" />
-                  </button>
-                ))}
-          </span>
-        </div>
-      )}
+      <ChatFollowUps
+        vorschlaege={answer.suggestions}
+        zusatz={zusatz ?? []}
+        feste={followUps}
+        onFollowUp={onFollowUp}
+      />
     </div>
   );
 }

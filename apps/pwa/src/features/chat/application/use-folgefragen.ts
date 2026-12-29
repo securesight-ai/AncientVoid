@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import type { ChatFolgefragen } from "@ancientvoid/contracts";
 import { zusatzAnfordern } from "../domain/folgefragen-luecke.ts";
 
 /**
@@ -10,7 +11,7 @@ export function useZusatzFolgefragen(
   ruht: boolean,
   luecke: boolean,
   antwortMerker: string,
-  holen: () => Promise<readonly string[]>,
+  holen: (sitzungsId: string) => Promise<ChatFolgefragen>,
 ): readonly string[] {
   const [zusatz, setZusatz] = useState<readonly string[]>([]);
   const geholt = useRef(new Set<string>());
@@ -20,7 +21,10 @@ export function useZusatzFolgefragen(
     if (!zusatzAnfordern({ ruht, luecke, bereitsGeholt: geholt.current.has(schluessel) })) return;
     geholt.current.add(schluessel);
     let gilt = true;
-    void holen().then((texte) => { if (gilt) setZusatz(texte); }, () => setZusatz([]));
+    void holen(sitzungsId).then(
+      (meld) => { if (gilt) setZusatz(meld.folgefragen); },
+      () => { if (gilt) setZusatz([]); },
+    );
     return () => { gilt = false; };
   }, [sitzungsId, ruht, luecke, antwortMerker, holen]);
   return zusatz;

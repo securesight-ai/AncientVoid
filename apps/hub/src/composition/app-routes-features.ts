@@ -11,6 +11,7 @@ import { extractToken } from "../shared/session/auth.ts";
 import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff.ts";
 import { registerForgeRoutes } from "../features/forge/presentation/forge.routes.ts";
 import { askFolgefragenModell } from "../features/sessions/application/ask-folgefragen-model.ts";
+import { FolgefragenVorrat } from "../features/sessions/application/folgefragen-vorrat.ts";
 import { forgeGit } from "./forge.ts";
 import { wireVcs } from "./vcs.ts";
 import { wireGitGraph } from "./git-graph.ts";
@@ -49,8 +50,8 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   registerSkillSuggestionRoutes(app, { skills, projectRoots, isProjectPathAllowed });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
   // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
-  const beobachter = deps.inference, engineFaehigkeiten = beobachter ? () => beobachter.faehigkeiten() : undefined, hilfsModell = deps.assistantModel, zusatzAnfrage = hilfsModell ? (f: string, a: string) => askFolgefragenModell(hilfsModell, f, a) : undefined;
-  const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(engineFaehigkeiten ? { faehigkeiten: engineFaehigkeiten } : {}), ...(zusatzAnfrage ? { folgefragen: zusatzAnfrage } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
+  const beobachter = deps.inference, engineFaehigkeiten = beobachter ? () => beobachter.faehigkeiten() : undefined, hilfsModell = deps.assistantModel, zusatzAnfrage = new FolgefragenVorrat(hilfsModell ? (f: string, a: string) => askFolgefragenModell(hilfsModell, f, a) : undefined);
+  const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(engineFaehigkeiten ? { faehigkeiten: engineFaehigkeiten } : {}), ...(hilfsModell ? { folgefragen: (id: string, e: readonly { type: string; seq: number; payload: unknown }[]) => zusatzAnfrage.hole(id, e) } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
   sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, { ...(deps.claudeLive ? { pcLive: deps.claudeLive } : {}), sideAutomations: sideAutomationsFor(() => deps.automations?.list() ?? []), workStates: w.workStates, pullRequests: w.pullRequests });
   // EPIC-P123 T123.2: Der eigene Takt misst auch, wenn niemand die Liste liest; ein vorgegebener Leser (Tests) hat keinen.
   const { workStates, pullRequests } = w;

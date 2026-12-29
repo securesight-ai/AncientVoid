@@ -12,10 +12,9 @@ import type { SessionsApi } from "../application/api.ts";
 import { CreateSessionBody } from "./route-bodies.ts";
 import { internalArgsRefusal } from "../domain/technical-target.ts";
 import { quellenAusSchritten } from "../domain/quellen.ts";
-import { letzteFrageUndAntwort, sitzungRuht } from "../domain/folgefragen-zeilen.ts";
+import { sitzungRuht } from "../domain/folgefragen-zeilen.ts";
 
 /** So viele Werkzeugschritte höchstens liest die Quellen-Abfrage pro Antwort. */
-const folgefragenMerker = new Map<string, readonly string[]>();
 const QUELLEN_SCHRITTE = 500;
 import type { SessionsRouteDeps } from "./route-deps.ts";
 import { registerSessionMutateRoutes } from "./session-mutate.routes.ts";
@@ -239,16 +238,7 @@ export function registerSessionsRoutes(
     if (!sitzung) return reply.code(404).send({ error: "unknown session" });
     if (!sitzungRuht(sitzung.status)) return { folgefragen: [], grund: "sitzung-beschaeftigt" };
     const holen = ctx.deps.folgefragen;
-    if (!holen) return { folgefragen: [], grund: "kein-hilfsmodell" };
-    const paar = letzteFrageUndAntwort(await api.tail(id, 0, QUELLEN_SCHRITTE));
-    if (!paar) return { folgefragen: [], grund: "keine-abgeschlossene-antwort" };
-    const schluessel = `${id}:${paar.antwortFolge}`;
-    const gemerkt = folgefragenMerker.get(schluessel);
-    if (gemerkt) return { folgefragen: gemerkt, grund: null };
-    const texte = await holen(paar.frage, paar.antwort);
-    if (folgefragenMerker.size > 200) folgefragenMerker.clear();
-    folgefragenMerker.set(schluessel, texte);
-    return { folgefragen: texte, grund: texte.length ? null : "modell-nannte-nichts" };
+    return holen ? await holen(id, await api.tail(id, 0, QUELLEN_SCHRITTE)) : { folgefragen: [], grund: "kein-hilfsmodell" };
   });
 
   app.get("/api/sessions/:id/diff", async (req, reply) => {
