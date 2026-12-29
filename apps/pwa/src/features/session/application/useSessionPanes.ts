@@ -47,7 +47,13 @@ export function useSessionPanes(opts: {
     setUsage,
   } = opts;
 
-  const [runOpen, setRunOpen] = useState(false);
+  const [runOpen, setRunOpenState] = useState(() => sessionFrame.device.loadRunOpen());
+  const setRunOpen = (next: boolean | ((open: boolean) => boolean)): void =>
+    setRunOpenState((open) => {
+      const value = typeof next === "function" ? next(open) : next;
+      sessionFrame.device.saveRunOpen(value);
+      return value;
+    });
   const [controlsHidden, setControlsHidden] = useState(() => {
     if (tile) return tile.compact && !tastaturLaeuft();
     return sessionFrame.device.loadControlsHidden() ?? (window.innerHeight < SHORT_VIEWPORT_PX && !tastaturLaeuft());
@@ -169,9 +175,6 @@ export function useSessionPanes(opts: {
   }, [sessionId]);
 
   const inTurn = status === "working" || status === "waiting_approval";
-  useEffect(() => {
-    if (!inTurn) setRunOpen(false);
-  }, [inTurn]);
 
   const turnRunning = status === "working" || status === "starting";
   useEffect(() => {

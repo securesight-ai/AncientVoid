@@ -36,7 +36,6 @@ async function setup() {
     shell: {
       registerField: noop,
       registerShortcut: noop,
-      sessionPlan: () => null,
       seen: { key: (host: string, id: string) => `${host}:${id}`, init() {}, subscribe: () => () => {}, isUnseen: () => false },
       renderDiscovery: () => null,
       renderHandover: () => null,

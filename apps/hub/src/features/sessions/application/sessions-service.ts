@@ -1,5 +1,5 @@
 import type {
-  Ack, CheckpointReport, PlanReport, ProgressFileProjects, SessionRulesView,
+  Ack, CheckpointReport, PlanProgress, PlanReport, PlanTick, ProgressFileProjects, SessionRulesView,
   MainSyncApplyResult,
   MainSyncCheckResult,
   SessionRecord,
@@ -17,7 +17,9 @@ export interface SessionsFacade {
   setProgressProjects(projects: ProgressFileProjects): void;
   /** ADR-0174: Arbeitsplan und jüngster Checkpoint; auch für beendete Sessions. */
   planView(sessionId: string): Promise<SessionPlanView>;
-  reportPlan(sessionId: string, report: PlanReport): Promise<Ack>;
+  /** ADR-0181: der Stand für die Liste der Sitzungen, sofort aus dem Speicher. */
+  planProgress(sessionId: string): PlanProgress | null;
+  reportPlan(sessionId: string, report: PlanReport | PlanTick): Promise<Ack>;
   reportCheckpoint(sessionId: string, report: CheckpointReport): Promise<Ack>;
   resume(sessionId: string, actor?: string, releaseWriter?: boolean): Promise<Ack>;
   repair(sessionId: string, actor?: string): Promise<Ack>;
