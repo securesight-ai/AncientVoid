@@ -4,6 +4,7 @@ import { obsidianUri } from "../domain/obsidian.ts";
 import { useAppEntry, useAppWindow, type AppWindowNotice } from "../application/use-apps.ts";
 import { t, tApps, type AppsI18nKey } from "../i18n.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { StudioPage } from "./StudioPage.tsx";
 import { DesktopLaunchPage } from "./DesktopLaunchPage.tsx";
 import { OPENS_TEXT, PROBLEM_TEXT } from "./texts.ts";
 
@@ -27,7 +28,7 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
   const [openFailed, setOpenFailed] = useState(false);
   // Ein Starter-Eintrag hat hier keinen Editor (EPIC-P125): er startet, wenn die Seite aufgeht.
   useEffect(() => (entry?.kind === "desktop" ? undefined : frame.claimEditor(appId)), [frame, appId, entry?.kind]);
-  if (state.status !== "ok") {
+  if (state.status !== "ok" && entry?.kind !== "studio") {
     return (
       <div class="app-view" data-testid="app-page">
         <p class="push-status warn" role="alert">{tApps(LOAD_PROBLEM_TEXT[state.status])}</p>
@@ -43,8 +44,8 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
   }
   // EPIC-P125 (AC-P125-6): Der Tipp, der diese Seite öffnet, startet den Eintrag am Rechner des Hubs.
   if (entry.kind === "desktop") return <DesktopLaunchPage entry={entry} />;
-  const verdict = frame.judge(entry);
-  const url = entry.kind === "obsidian" ? null : entry.url;
+  const verdict = entry.kind === "studio" ? { kind: "embed" as const, problem: undefined } : frame.judge(entry);
+  const url = entry.kind === "studio" || entry.kind === "obsidian" ? null : entry.url;
   // Eine App auf diesem Gerät (Obsidian): das Ziel ist ein Link, erst der Klick übergibt ihn.
   const device = entry.kind === "obsidian" ? obsidianUri({ vault: entry.vault }) : null;
   // Der externe Weg gilt für jedes gültige Ziel, auch wenn sein Ursprung nicht zum Einbetten freigegeben ist.
@@ -57,11 +58,11 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
       )}
       {device && !device.ok && <p class="push-status warn" role="alert">{tApps("apps.error_vault")}</p>}
       <div class="app-view-bar">
-        <span class="dim">{tApps("apps.opens_as")}: {tApps(OPENS_TEXT[verdict.kind])}</span>
+        <span class="dim">{entry.kind === "studio" ? entry.name : tApps("apps.opens_as") + ": " + tApps(OPENS_TEXT[verdict.kind])}</span>
         {external && url && (
           <Button variant="primary" onClick={() => setOpenFailed(!frame.openExternal(url))}>{tApps("apps.open_external")}</Button>
         )}
-        {embeddable && !frame.inAppWindow && (
+        {(entry.kind === "studio" || embeddable) && !frame.inAppWindow && (
           <Button onClick={own.openWindow}>{t("common.open_in_window")}</Button>
         )}
         {device?.ok && entry.kind === "obsidian" && (
@@ -80,6 +81,7 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
           </div>
         </div>
       )}
+      {entry.kind === "studio" && frame.launcher.studio && <StudioPage request={frame.launcher.studio} />}
       {embeddable && url && (
         <iframe key={own.generation} class="app-frame" title={entry.name} src={url} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />
       )}

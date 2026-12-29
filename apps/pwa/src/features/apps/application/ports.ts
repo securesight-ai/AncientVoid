@@ -15,8 +15,12 @@ export type AppsStoragePort = {
   subscribe(listener: () => void): () => void;
 };
 
+export type StudioRequest = (path: string, init?: RequestInit) => Promise<Response>;
+
 /** EPIC-P125 (ADR-0167): der Starter am Rechner des Hubs — Liste und Start über die API des Hubs. */
 export type AppsLauncherPort = {
+  /** EPIC-P125/P115 (ADR-0189): die festen Wege zum Studio-Panel dieses Rechners. */
+  studio?: StudioRequest;
   /** Die Einträge des Starters; `available: false`, wenn der Rechner keinen Starter hat. */
   state(): Promise<DesktopAppsState>;
   /** Startet den Eintrag am Rechner des Hubs; `ok: false` nennt den Grund. */

@@ -150,6 +150,13 @@ describe("apps routes (integration, EPIC-P125)", () => {
   it("ein Agenten-Token liest und startet nichts (403)", async () => {
     await gtkLaunchOk();
     await rm(marker, { force: true });
+    expect((await app.inject({ method: "GET", url: "/api/apps/studio/film", ...agent })).statusCode).toBe(403);
+    expect((await app.inject({ method: "GET", url: "/api/apps/studio/schnitt/1", ...agent })).statusCode).toBe(403);
+    expect((await app.inject({ method: "POST", url: "/api/apps/studio/montage", payload: { rev: 1 }, ...agent })).statusCode).toBe(403);
+    expect((await app.inject({ method: "POST", url: "/api/apps/studio/start", ...agent })).statusCode).toBe(403);
+    expect((await app.inject({ method: "POST", url: "/api/apps/studio/projekt", payload: { rev: 1 }, ...agent })).statusCode).toBe(403);
+    expect((await app.inject({ method: "POST", url: "/api/apps/studio/animatic", payload: { rev: 1 } })).statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: "/api/apps/studio/stand" })).statusCode).toBe(401);
     const read = await app.inject({ method: "GET", url: "/api/apps/desktop", ...agent });
     const start = await app.inject({ method: "POST", url: "/api/apps/desktop/zen/start", ...agent });
     expect(read.statusCode).toBe(403);

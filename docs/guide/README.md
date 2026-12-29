@@ -3,15 +3,11 @@
 **Art:** how-to
 
 **Stand:** 2026-11-16 (EPIC-P62 T62.4) · **Screenshots:** generated deterministically
-from the demo hub (`npm run demo:seed`, `npm run guide:shots`) — never from a
-live setup (rules: [demo-media.md](../demo-media.md)). · **Surface contract:**
+from the demo hub (`npm run demo:seed`, `npm run guide:shots`) — never from a live setup (rules: [demo-media.md](../demo-media.md)). · **Surface contract:**
 [inventory.md](inventory.md) — every section below maps to an inventory ID;
 the CI test keeps both in sync.
 
-AncientVoid is a local-first hub for monitoring and steering coding agents
-from your phone, tablet or PC. This guide walks through every surface of the
-app. Each section names the e2e spec that pins its behavior — if the app and
-this guide ever disagree, the spec is the tiebreaker.
+AncientVoid is a local-first hub for monitoring and steering coding agents from your phone, tablet or PC. This guide walks through every surface of the app. Each section names the e2e spec that pins its behavior — if the app and this guide ever disagree, the spec is the tiebreaker.
 
 **First steps:** run `./setup.sh` (or `npm run setup`), pair your phone via
 the device token, and you are on the overview. The German first-steps
@@ -413,6 +409,10 @@ notification center; background pushes reach a locked phone. Spec: [notification
 
 Nyx, the in-app assistant: the sheet holds the conversation, the FAB opens
 it from anywhere. Spec: [nyx-blatt.spec.ts](../../e2e/specs/nyx-blatt.spec.ts)
+
+### feature:project-memory
+
+A line on the project card shows where the project keeps its learning places; it opens a read-only page listing them. Spec: [project-memory.spec.ts](../../e2e/specs/project-memory.spec.ts)
 
 ### feature:pentest
 
