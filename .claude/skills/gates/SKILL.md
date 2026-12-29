@@ -77,9 +77,6 @@ genau diese Bereiche geändert sind, vor jedem Bugfix-/Epic-PR, und immer in
 `npm test`/`gate`/`nightly.yml`. Datei auf die Slow-Liste setzen: gemessene
 Dauer in den Commit.
 
-Nach roten Workspace-/Service-Läufen können verwaiste Fake-Services Ports
-belegen (gemessen 66 `node`-Prozesse). Rezept in BUG-0170 — niemals nach
-Prozessnamen killen, der eigene Agent läuft auf Node.
 
 ## Voller Lauf — nur auf ausdrücklichen Auftrag
 
