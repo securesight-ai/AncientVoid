@@ -1,7 +1,7 @@
 /**
  * Chat-Fassade WP3 — der Verlauf.
  *
- * Die Schublade zeigt die Sitzungen **dieses Chat-Arbeitsplatzes** (Adapter + Projekt aus dem
+ * Die Schublade zeigt die Sitzungen **dieses Chat-Arbeitsplatzes** (Projekt aus dem
  * Hub-Profil). Sitzungen werden hier nie gelöscht und nie ausgeblendet: „Neuer Chat“ ist nur
  * eine neue Route, und in der klassischen Oberfläche bleibt dieselbe Sitzung sichtbar.
  */
@@ -26,9 +26,8 @@ export interface ChatHistoryRow {
   updatedAt: string;
 }
 
-/** Der Filter, der eine Sitzung zum Chat dieses Arbeitsplatzes macht. */
+/** Der Filter, der eine Sitzung zum Chat dieses Arbeitsplatzes macht: das Projekt, nicht das Harness (ADR-0180). */
 export interface ChatScope {
-  adapter: string;
   project: string;
 }
 
@@ -49,7 +48,7 @@ export function historyRows(sessions: readonly ChatSessionLike[], scope: ChatSco
   if (!scope) return [];
   return sessions
     .filter((session) => session.archived !== true)
-    .filter((session) => session.project === scope.project && (session.adapter ?? "") === scope.adapter)
+    .filter((session) => session.project === scope.project)
     .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
     .map((session) => ({
       id: session.id,

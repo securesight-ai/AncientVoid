@@ -7,7 +7,7 @@ description: Wireframes und Mockups in Stufen von Briefing bis Prüfung.
 
 Querschnitts-Regeln: [`AGENTS.md`](../../../AGENTS.md). Dieser Skill dupliziert sie nicht.
 Vertrag und Sicherheitsgrenzen: [`ADR-0144`](../../../docs/adr/0144-mockup-werkstatt.md);
-Epic: [`EPIC-P99`](../../../epics/EPIC-P99-mockup-werkstatt-design-planung.md).
+Epic: [`EPIC-P99`](../../../epics/done/EPIC-P99-mockup-werkstatt-design-planung.md).
 
 ## Zweck
 

@@ -1,5 +1,6 @@
 import { connectTail } from "../../../shared/session/ws.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
+import type { EmittedStreamFrame } from "@ancientvoid/contracts";
 import type { ChatTailPort } from "../application/ports.ts";
 
 /**
@@ -46,6 +47,7 @@ export function createChatTail(deps: ChatTailDeps): ChatTailPort {
           for (const event of events) batch.set(event.seq, event as ChatEvent);
           if (timer === null) timer = setTimeout(flush, FLUSH_MS);
         },
+        onFrames: (frames) => handlers.onFrames?.(frames as EmittedStreamFrame[]),
         onState: (state) => handlers.onState?.(state),
       });
 

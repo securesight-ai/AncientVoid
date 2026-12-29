@@ -39,6 +39,8 @@ test.describe("Einstellungen: Sitzungsregeln (EPIC-P114 T114.5)", () => {
     await expect(section.getByTestId("session-rules-state")).toHaveText("aus");
     await expect(section).toContainText(`Fassung ${SESSION_RULES_VERSION}`);
     await expect(section.locator(".settings-intro").first()).toContainText("sie erzwingen nichts");
+    // ADR-0180: To-do-Liste und Learning-Loop hängen nicht an diesem Schalter.
+    await expect(section.locator(".settings-intro").first()).toContainText("jede Session die To-do-Liste und die Learning-Loop");
     await expect(section).toContainText("Bei mehreren parallelen Worktrees");
   });
 

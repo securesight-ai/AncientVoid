@@ -631,7 +631,7 @@ describe.skipIf(!hasFrozen)(`Tabelle 3.3 des Epics, gemessen auf ${FROZEN} (fehl
   let inventory;
   let edges;
   const rows = () =>
-    [...readFileSync(join(REPO, "epics", "EPIC-P106-backend-umzug-aus-core.md"), "utf8").matchAll(/^\|\s*\d+\s*\|\s*`([\w-]+)`\s*\|\s*\d+\s*\|[^|]*\|\s*([\d.]+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*(.*?)\s*\|$/gm)].map((m) => ({
+    [...readFileSync(join(REPO, "epics", "done", "EPIC-P106-backend-umzug-aus-core.md"), "utf8").matchAll(/^\|\s*\d+\s*\|\s*`([\w-]+)`\s*\|\s*\d+\s*\|[^|]*\|\s*([\d.]+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*(.*?)\s*\|$/gm)].map((m) => ({
       module: m[1],
       lines: Number(m[2].replace(/\./g, "")),
       testFiles: Number(m[3]),
