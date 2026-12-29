@@ -7,7 +7,7 @@ test.describe("Desktop-Navigation (EPIC-P23)", () => {
     await hub.createSession({ adapter: "opencode", prompt: "Erste Aufgabe" });
     await hub.createSession({ adapter: "opencode", project: hub.beta, prompt: "Zweite Aufgabe" });
     await app.locator(".split-list .session-card").filter({ hasText: "Erste Aufgabe" }).locator(".session-open").click();
-    await expect(app.locator(".split-detail .session-top-title")).toHaveText("Erste Aufgabe");
+    await expect(app.locator(".split-detail .head-name b")).toHaveText("Erste Aufgabe");
     // von einer anderen Seite aus: Einstellungen, dann AncientVoid
     await app.locator(".split-list .dock-item[data-tip=\"Einstellungen\"]").click();
     await expect(app).toHaveURL(/#\/einstellungen/);

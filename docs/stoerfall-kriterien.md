@@ -3,7 +3,7 @@
 **Art:** referenz
 
 Schreibkonvention für Epic-Premortems und Acceptance Criteria
-([EPIC-P98](../epics/EPIC-P98-ears-stoerfall-kriterien.md)). Kein Parser, kein
+([EPIC-P98](../epics/active/EPIC-P98-ears-stoerfall-kriterien.md)). Kein Parser, kein
 Lint, kein Manifest — nur lesbare Paarung Risiko ↔ Prüfung. Musterquelle ist
 diese Seite; Skills und Vorlagen verweisen hierher, zitieren die Muster nicht
 nach.
@@ -66,10 +66,10 @@ Basis und Vergleich für die Messhypothese (vier Wochen nach Nachrüstung).
 
 ```bash
 # If–then-Zeilen in ACs offener Epics (Heuristik wie EPIC-P98 §3.1)
-rg -c -i 'AC-P[0-9.]+-[0-9]+.*(Wenn |Falls |If |When )' epics/EPIC-P*.md
+rg -c -i 'AC-P[0-9.]+-[0-9]+.*(Wenn |Falls |If |When )' epics/*/EPIC-P*.md
 
 # Premortem-IDs je Datei
-rg -c 'PM[0-9]+-[0-9]+' epics/EPIC-P*.md
+rg -c 'PM[0-9]+-[0-9]+' epics/*/EPIC-P*.md
 
 # Offene Epics (Statuslogik)
 node scripts/epic-status.mjs | rg 'offen:'
@@ -193,7 +193,7 @@ gültig befunden:
 
 ## Stichprobe vom 19.12.2026
 
-[EPIC-P117](../epics/EPIC-P117-multi-modell-sessions.md) trennt bei PM117-2 zwei Störfälle. AC-P117-2 prüft
+[EPIC-P117](../epics/active/EPIC-P117-multi-modell-sessions.md) trennt bei PM117-2 zwei Störfälle. AC-P117-2 prüft
 doppelte Zustellung bei Wiederholung auf zwei Geräten. AC-P117-4 prüft den
 Absturz zwischen Versand und Bestätigung. Für beide Fälle nennt das Epic
 eigene Tests. Bei mehreren Fehlerpfaden pro Risiko bleibt deshalb jeder
@@ -203,7 +203,7 @@ Pfad einzeln prüfbar.
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)
 - Arbeitsregel: [`AGENTS.md`](../AGENTS.md) (Zeile „Neue Phase")
-- Epic: [`EPIC-P98`](../epics/EPIC-P98-ears-stoerfall-kriterien.md)
+- Epic: [`EPIC-P98`](../epics/active/EPIC-P98-ears-stoerfall-kriterien.md)
 
 ## Review 21.12.2026 (Drift-Prüfung)
 
@@ -330,6 +330,21 @@ war auf seinem Merge-Ref rot. Geprüft:
 
 ## Review 29.12.2026 (Drift-Prüfung)
 
+Schwelle überschritten (41 von 40; Epics seit dem Review vom 28.12.), `check:context`
+blockierte das `verify` von PR #2019. Review 29.12.2026 — geprüft und für gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert. Der Großteil der Drift ist die
+  Umordnung aus EPIC-P130: Die Epics liegen jetzt in `active/`, `planned/`, `on-hold/` und
+  `done/`. Deshalb zeigen der Verweis auf EPIC-P98 und die beiden `rg`-Zählbefehle oben
+  jetzt auf `epics/*/EPIC-P*.md` (vorher `epics/EPIC-P*.md`, das nach dem Umzug nichts mehr fand).
+- Inhaltlich neu: EPIC-P131 (Inferenz-Seite, Sonde, Pool) und der Abschluss von EPIC-P128.
+  Die Störfälle in P131 (Engine unbekannt = Startfehler, fehlende Werte nie erdichten,
+  Pool misst im Stromweg) fallen unter Fail-loud und Teilausfall — keine neue Kategorie.
+- Offen wie am 28.12.: EPIC-P129 (Premortem ohne IDs), EPIC-P121 und PM127-3.
+
+Zweiter Review desselben Tages auf dem Zweig von T131.5 (`feat/p131-pool`) — dieselben Befunde, mehr Einzelheit:
+
+EAD
 `main` stand bei 41 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem Review vom
 28.12.2026); `check:context` war auf dem Zweig von T131.5 rot. Geprüft:
 
@@ -354,3 +369,4 @@ war auf seinem Merge-Ref rot. Geprüft:
 - Zählerstand als Zwischenstand (nicht der Vergleichslauf): 341 Zeilen der Form „AC-Pn-k: Wenn …“
   über alle Epics, 33 offene Epics → ≈ 10 je offenem Epic. Der Vergleich nach T98.5 (EPIC-P98)
   ist nicht Teil dieses Reviews.
+ol

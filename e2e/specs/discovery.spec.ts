@@ -2,7 +2,7 @@ import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Page } from "@playwright/test";
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, expectHeadFacts } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 /** Claude Code names a project dir after its cwd. Discovery only shows projects
@@ -59,7 +59,7 @@ test.describe("Gefundene Sessions (T5.3, AC-P5-1)", () => {
 
     await rows.filter({ hasText: own }).locator(".session-open").click();
     await expect(app).toHaveURL(new RegExp(`#/sessions/${own}`));
-    await expect(app.locator(".session-topbar")).toContainText("dummy");
+    await expectHeadFacts(app, "dummy");
   });
 
   test("EPIC-P34 T34.7: Worktrees landen beim Hauptprojekt, Rauschen steht eingeklappt in „Temporär & Automatisch“, Subagenten hängen an der Hauptsession @desktop", async ({ app, hub }) => {
@@ -228,7 +228,7 @@ test.describe("Gefundene Sessions (T5.3, AC-P5-1)", () => {
     // der Subagent-Zeile: „Fortsetzen" übernimmt die Haupt-Session
     const row = app.locator("[data-testid=discovered-row]").filter({ hasText: "agent-9" });
     await row.getByRole("button", { name: "Fortsetzen" }).click();
-    await expect(app.locator(".session-topbar")).toContainText("claude");
+    await expectHeadFacts(app, "claude");
     const id = decodeURIComponent(app.url().split("#/sessions/")[1]!);
     const events = await hub.events(id);
     // die Historie der Haupt-Session ist im Tail — ohne den Agenten zu
@@ -255,7 +255,7 @@ test.describe("Gefundene Sessions (T5.3, AC-P5-1)", () => {
     const row = app.locator("[data-testid=discovered-row]").filter({ hasText: "E2E Spiegel" });
     await expect(row).toContainText("ses_e2e_mirror");
     await row.getByRole("button", { name: "Spiegeln" }).click();
-    await expect(app.locator(".session-topbar")).toContainText("opencode");
+    await expectHeadFacts(app, "opencode");
     // exact same text, in the hub chat — read-only mirror, nothing ran
     await expect(app.locator(".tail-scroll")).toContainText("Frage vom Terminal");
     await expect(app.locator(".tail-scroll")).toContainText("Antwort aus dem externen Lauf");
@@ -304,7 +304,7 @@ test.describe("Gefundene Sessions (T5.3, AC-P5-1)", () => {
     await expect(row.getByText("läuft gerade woanders")).toBeVisible();
     await expect(row.getByRole("button", { name: "Fortsetzen", exact: true })).toHaveCount(0);
     await row.getByRole("button", { name: "Als Kopie fortsetzen" }).click();
-    await expect(app.locator(".session-topbar")).toContainText("claude");
+    await expectHeadFacts(app, "claude");
     const id = decodeURIComponent(app.url().split("#/sessions/")[1]!);
     const rec = (await hub.api<{ title: string | null; fork: boolean; status: string }>(`/api/sessions/${id}`)).body;
     expect(rec).toMatchObject({ title: "Gerade offen im Terminal", fork: true });

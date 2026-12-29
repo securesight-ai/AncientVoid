@@ -6,7 +6,7 @@ import { createPlanState, foldPlan, type PlanState } from "@ancientvoid/contract
 
 import { useMemo } from "preact/hooks";
 
-import { estimateText, formatMinutes, quotaSummary, runSummary } from "./run-progress-text.ts";
+import { formatMinutes, quotaSummary } from "./run-progress-text.ts";
 
 import { runProgress } from "../domain/run-progress.ts";
 
@@ -25,6 +25,8 @@ import { liveRefreshOf } from "../domain/live-refresh.ts";
 import { currentProviderFailure } from "../domain/handover.ts";
 
 import { lastKnownAt, leadOf } from "../domain/lead.ts";
+import { isTurnEnd } from "../domain/turns.ts";
+import type { SessionEvent } from "../domain/session-event.ts";
 
 import { lastAssistantQuestion } from "./QuickConfirm.tsx";
 
@@ -58,6 +60,9 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
   const activeBackground =
     record.openActivities?.filter(({ id }: { id: string }) => !id.startsWith("tool:")) ??
     backgroundActivities(events);
+  // Der Zug ist zu Ende, die Session arbeitet aber weiter: Dann läuft nur noch etwas im Hintergrund.
+  const lastTurnMark = events.findLast((e: SessionEvent) => e.type === "user" || isTurnEnd(e));
+  const onlyBackground = activeBackground.length > 0 && lastTurnMark !== undefined && isTurnEnd(lastTurnMark);
   const providerFailure = observerOnly ? null : currentProviderFailure(events);
   // EPIC-P117 T117.15: die Führung aus dem gezeigten Verlauf (führt, wechselt, abgegeben, gesperrt) — ohne Verbindung
   // ist das der gespeicherte des Geräts, nicht die leeren Live-Ereignisse (BUG-0486).
@@ -119,20 +124,6 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     maxOutputTokens: contextMetadata?.maxOutputTokens ?? null,
     quota,
   };
-  const line = statusLineParts(statusLine);
-  const summary = runSummary({
-    progress,
-    plan,
-    estimate,
-    fill: liveContextFill,
-    windowTokens,
-    quota,
-    fallback:
-      line.tokenTexts[0] ??
-      line.contextTexts[0] ??
-      line.outputLimit ??
-      (line.quotaKnown ? quota.text : null),
-  });
   const title = record.focus?.text ?? record.title;
   const modelLabel = contextMetadata?.model ?? record.model;
   const shownModel = modelLabel || t("common.default_model");
@@ -160,6 +151,7 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     plan,
     checkpoint,
     activeBackground,
+    onlyBackground,
     providerFailure,
     lead,
     standVon,
@@ -175,8 +167,6 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     windowTokens,
     context,
     statusLine,
-    line,
-    summary,
     title,
     modelLabel,
     shownModel,
@@ -188,7 +178,6 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     turnRunning,
     running,
     projectLabel: projectName(session.project),
-    estimateText,
     formatMinutes,
   };
 }

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, openQuiet, seeAll } from "../support/fixtures.ts";
+import { test, expect, openQuiet, seeAll, sessionTab } from "../support/fixtures.ts";
 
 async function say(app: Page, text: string): Promise<void> {
   if (!(await app.locator(".command-sheet").isVisible())) await app.keyboard.press("Control+k");
@@ -52,7 +52,7 @@ test.describe("Aufträge in Worten (T9.4, AC-P9-3)", () => {
     await say(app, "schreibe 'stopp' in die Nachricht");
     await app.getByRole("button", { name: "Ausführen" }).click();
     await expect(app.getByPlaceholder("Antworten…")).toHaveValue("stopp");
-    await expect(app.locator(".session-topbar .status")).not.toHaveAttribute("data-status", "stopped");
+    await expect(app.locator(".head")).not.toHaveAttribute("data-status", "stopped");
     await app.getByRole("button", { name: "Rückgängig" }).click();
     await expect(app.getByPlaceholder("Antworten…")).toHaveValue("");
   });
@@ -79,7 +79,7 @@ test.describe("Aufträge in Worten (T9.4, AC-P9-3)", () => {
     await say(app, "Such im Code nach parseToken");
     await expect(app.locator(".code-hit").first()).toContainText("src/auth.ts:4");
 
-    await app.getByRole("button", { name: "Chat", exact: true }).click();
+    await sessionTab(app, "Chat");
     await app.getByPlaceholder("Antworten…").fill("bitte die tets");
     await say(app, "Korrigiere den Text");
     await app.getByRole("button", { name: "Ausführen" }).click();

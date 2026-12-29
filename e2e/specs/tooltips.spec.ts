@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, sessionTab } from "../support/fixtures.ts";
 
 /**
  * Der globale Tooltip (shared/Tooltip.tsx): Hover/Fokus am Desktop,
@@ -10,7 +10,7 @@ import { test, expect } from "../support/fixtures.ts";
 async function openReply(app: Page, hub: { createSession: (o: { adapter: string; prompt: string }) => Promise<string>; origin: string }) {
   const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
   await app.goto(`${hub.origin}/#/sessions/${id}`);
-  await app.getByRole("button", { name: "Chat" }).click();
+  await sessionTab(app, "Chat");
   const field = app.getByPlaceholder("Antworten…");
   await expect(field).toBeVisible();
   return { id, field };

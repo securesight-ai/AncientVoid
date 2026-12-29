@@ -14,6 +14,7 @@ import type { ChatConversation } from "./application/conversation.ts";
 import type {
   ChatAppearancePort,
   ChatAttachmentPort,
+  ChatCompactionPort,
   ChatClipboardPort,
   ChatDraftStore,
   ChatHarnessPort,
@@ -41,6 +42,8 @@ export interface ChatFeatureDeps {
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
+  /** WP5: gemessene Verdichtungsläufe des Hub. */
+  compactions: ChatCompactionPort;
   /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
   speech: ChatSpeechPort;
   read: ChatReadAloudPort;
@@ -51,6 +54,8 @@ export interface ChatFeatureDeps {
   files: ChatFrame["files"];
   /** Großansicht für Bilder, aus dem Attachments-Feature. */
   renderLightbox: ChatFrame["renderLightbox"];
+  /** Der gemeinsame Kopf aus dem Session-Feature. */
+  head: ChatFrame["head"];
 }
 
 export interface ChatFeature {
@@ -74,12 +79,14 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     showSession: deps.showSession,
     appearance: deps.appearance,
     attachments: deps.attachments,
+    compactions: deps.compactions,
     speech: deps.speech,
     read: deps.read,
     clipboard: deps.clipboard,
     approvals: deps.approvals,
     files: deps.files,
     renderLightbox: deps.renderLightbox,
+    head: deps.head,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(ChatFrameContext.Provider, { value: frame }, children) as VNode;
   return { Provider, frame, Surface: ChatSurface, Notice: ChatNotice };
@@ -91,6 +98,7 @@ export { createChatProfileClient } from "./infrastructure/profile-api.ts";
 export { createChatHarnessPort } from "./infrastructure/harness-api.ts";
 export { createChatRuntimePort } from "./infrastructure/runtime-api.ts";
 export { createChatAttachmentPort } from "./infrastructure/attachments.ts";
+export { createChatCompactionPort } from "./infrastructure/compactions.ts";
 export { createChatSpeechPort } from "./infrastructure/speech.ts";
 export { createChatReadAloudPort, withDeviceVoice } from "./infrastructure/read-aloud.ts";
 export { createBrowserVoicePort } from "./infrastructure/read-aloud-browser.ts";

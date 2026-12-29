@@ -80,22 +80,6 @@
   animation: depth3d-focus-glow 2.4s ease-in-out infinite;
 }
 
-:root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .tile.focused:has(.session-top-titlerow .status[data-display="approval"]),
-:root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .tile.focused:has(.session-top-titlerow .status[data-display="question"]),
-:root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .tile.focused:has(.session-top-titlerow .status[data-display="done"]) {
-  --depth3d-glow: var(--call);
-}
-
-:root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .tile.focused:has(.session-top-titlerow .status[data-display="error"]) {
-  --depth3d-glow: var(--err);
-}
-
-/* Stille Kachel: Kante in Rahmengrau, kein Puls — nichts zu melden. */
-:root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .tile.focused:has(.session-top-titlerow .status[data-display="quiet"]) {
-  --depth3d-glow: var(--fg-dim);
-  animation: none;
-}
-
 /* Session und Bildvorschau ohne Zoom einblenden. */
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) #app > .session-live,
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .attachment-lightbox {

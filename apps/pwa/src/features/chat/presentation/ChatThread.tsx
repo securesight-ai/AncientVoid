@@ -14,6 +14,9 @@ import type { ChatReadProblem, ChatReadView } from "../application/use-chat-read
 import { AttachmentChip } from "./AttachmentChip.tsx";
 import { ChatFileCards } from "./ChatFiles.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { ChatStatusText } from "./ChatStatusText.tsx";
+import type { Zusammenfassung } from "../domain/schaetzung.ts";
+import { splitFollowUpLine } from "../domain/followup-line.ts";
 
 function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {
   if (problem.reason === "unavailable") return "chat.read_unavailable";
@@ -34,6 +37,8 @@ export interface ChatThreadProps {
   /** Der Teiltext, der gerade schon feststeht — die wachsende Antwort. */
   live: ChatLive;
   status: ChatStatusId;
+  /** Die laufende Zusammenfassung — seit wann und auf welcher Grundlage; sonst `null`. */
+  zusammenfassung?: Zusammenfassung | null;
   busy: boolean;
   loading: boolean;
   sources: ChatSource[];
@@ -221,7 +226,7 @@ function Answer({
 }
 
 export function ChatThread(props: ChatThreadProps) {
-  const { entries, pending, live, status, busy, loading, sources, followUps, canInterrupt, why } = props;
+  const { entries, pending, live, status, zusammenfassung, busy, loading, sources, followUps, canInterrupt, why } = props;
   let lastAnswer = -1;
   for (let i = 0; i < entries.length; i += 1) if (entries[i]?.kind === "answer") lastAnswer = i;
   return (
@@ -264,9 +269,11 @@ export function ChatThread(props: ChatThreadProps) {
           <span class="chat-pending">{tChat("chat.pending")}</span>
         </div>
       ))}
-      {live.text !== "" && (
+      {/* Die Vorschlagszeile des Modells bleibt beim Schreiben verborgen; die Knöpfe kommen
+          erst mit der fertigen Antwort, damit niemand eine halbe Zeile tippt. */}
+      {splitFollowUpLine(live.text).text !== "" && (
         <div class="chat-entry chat-answer is-live">
-          <Markdown class="chat-answer-text" text={live.text} fileLinks={props.links?.([])} />
+          <Markdown class="chat-answer-text" text={splitFollowUpLine(live.text).text} fileLinks={props.links?.([])} />
         </div>
       )}
       {(() => {
@@ -278,7 +285,7 @@ export function ChatThread(props: ChatThreadProps) {
             {live.text !== "" ? null : loading ? (
               <span>{tChat("chat.loading")}</span>
             ) : (
-              <span>{tChatDynamic(`chat.status_${status}`)}</span>
+              <ChatStatusText status={status} zusammenfassung={zusammenfassung ?? null} />
             )}
             {busy && canInterrupt && (
               <button class="chat-stop" type="button" onClick={() => props.onStop()}>

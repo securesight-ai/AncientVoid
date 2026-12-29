@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { sessionControl, test, expect, statusPill } from "../support/fixtures.ts";
+import { sessionControl, test, expect, statusPill, openHead, sessionTab } from "../support/fixtures.ts";
 
 /**
  * EPIC-P15 T15.3: Nachrichten vormerken und eine laufende Session pausieren.
@@ -97,11 +97,12 @@ test.describe("Pause und Warteschlange", () => {
     await open(app, hub.origin, id);
     await sessionControl(app, "Pause");
     await expect(statusPill(app)).toHaveAttribute("data-status", "parked");
-    await app.getByRole("button", { name: "Steuern", exact: true }).click();
-    await expect(app.getByRole("button", { name: "Pause" })).toHaveCount(0);
+    // Pausiert trägt der Ring „Weitermachen“, im aufgeklappten Kopf steht keine Pause mehr.
+    await expect(app.locator(".head-ring")).toHaveAccessibleName("Weitermachen");
+    await expect((await openHead(app)).getByRole("button", { name: "Pause" })).toHaveCount(0);
     await app.keyboard.press("Escape");
     await app.getByPlaceholder("Antworten…").fill("mach bitte weiter");
-    await app.getByRole("button", { name: "Weiter" }).click();
+    await app.getByRole("button", { name: "Weiter", exact: true }).click();
     await expect(statusPill(app)).not.toHaveAttribute("data-status", "parked");
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant" && e.summary.length > 0), "Antwort nach der Pause", 20_000);
   });
@@ -110,7 +111,6 @@ test.describe("Pause und Warteschlange", () => {
     const id = await hub.createSession({ adapter: "claude-clip" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await expect(app.locator(".dock-stack")).toBeVisible();
-    await expect(app.getByRole("button", { name: "Steuern", exact: true })).toHaveCount(0);
     await expect(app.getByRole("button", { name: "Pause" })).toHaveCount(0);
   });
 });
@@ -168,15 +168,15 @@ test.describe("Zustellung wählen und Vorgemerktes nachträglich ändern (ADR-00
 
       const chip = app.getByTestId("delivery-toggle");
       await expect(chip).toHaveText("am Zugende");
-      // Nutzerfund 18.11.: der Chip stand links am Hauptknopf und trug ein Emoji — beides
-      // ist jetzt festgehalten: er steht rechts, ist so hoch wie der Knopf, und sein Symbol
+      // Nutzerfund 18.11.: der Chip trug ein Emoji und war kleiner als der Knopf. Seit ADR-0185 ist er ein Schalter
+      // mit zwei Plätzen direkt vor dem runden Senden-Knopf: so hoch wie dieser, und jedes Symbol
       // ist ein Linienzeichen (eigenes <svg>), kein gerätefärbiges Emoji.
       const mainBox = await app.getByTestId("send-queue").boundingBox();
       const chipBox = await chip.boundingBox();
       expect([chipBox, mainBox]).toEqual([expect.objectContaining({}), expect.objectContaining({})]);
-      expect(chipBox!.x).toBeGreaterThan(mainBox!.x + mainBox!.width - 1);
+      expect(mainBox!.x).toBeGreaterThan(chipBox!.x + chipBox!.width - 1);
       expect(Math.abs(chipBox!.height - mainBox!.height)).toBeLessThanOrEqual(2);
-      await expect(chip.locator("svg")).toHaveCount(1);
+      await expect(chip.locator("svg")).toHaveCount(2);
       const label = await chip.textContent();
       expect(label).not.toMatch(/[\u2300-\u27BF\u{1F300}-\u{1FAFF}]/u); // kein Emoji in der Beschriftung
       expect(label ?? "").not.toContain("\uFE0F"); // auch kein Variation Selector als Emoji-Markierung
@@ -228,7 +228,7 @@ test.describe("Zustellung wählen und Vorgemerktes nachträglich ändern (ADR-00
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       // Chat ist die Arbeitsansicht; im niedrigen Querformat startet die Steuerung
       // zugeklappt (BUG-0053) — beides machen wir wie ein Nutzer.
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       const composer = app.getByPlaceholder("Antworten…");
       if (!(await composer.isVisible())) await app.locator(".dock-toggle").click();
       await expect(composer).toBeVisible();
@@ -237,7 +237,7 @@ test.describe("Zustellung wählen und Vorgemerktes nachträglich ändern (ADR-00
       const box = (await chip.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(24);
       expect(box.x + box.width).toBeLessThanOrEqual(915);
-      await expect(app.getByRole("button", { name: "Chat" })).toBeInViewport();
+      await expect(app.locator(".head-title")).toBeInViewport();
     });
   });
 

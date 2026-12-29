@@ -277,10 +277,6 @@
   flex-wrap: wrap;
 }
 
-.side-story-kind {
-  font-weight: 600;
-}
-
 .side-story-label {
   min-width: 0;
   overflow: hidden;
@@ -289,6 +285,3 @@
   font-weight: 400;
 }
 
-.side-story-when {
-  font-weight: 400;
-}

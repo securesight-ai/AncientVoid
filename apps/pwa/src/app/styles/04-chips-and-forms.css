@@ -380,57 +380,6 @@
   pointer-events: none;
 }
 
-body:has(.session-topbar) .conn-badge {
-  top: calc(env(safe-area-inset-top) + 150px);
-}
-
-/* Handy und Tablet: in der Session ist überall Text, deshalb bleibt neben den Reitern immer ein Platz für den
- * Hinweis frei — auch solange die Verbindung steht, damit beim Erscheinen nichts springt. */
-.subtabs-wrap:not(.tile-tabs) {
-  anchor-name: --session-tabs;
-  padding-right: calc(56px * var(--font-scale) - 4px);
-}
-
-body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge {
-  top: calc(env(safe-area-inset-top) + 77px);
-  top: anchor(--session-tabs top, calc(env(safe-area-inset-top) + 60px));
-  height: 44px;
-  height: anchor-size(--session-tabs height, 44px);
-  left: auto;
-  right: 4px;
-}
-
-body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge .conn-retry {
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  width: calc(56px * var(--font-scale));
-  min-height: 0;
-  padding: 1px;
-  border-radius: var(--radius-sm);
-  box-shadow: none;
-}
-
-body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge :is(.conn-dot, .conn-retry-do) {
-  display: none;
-}
-
-body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge .conn-retry-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge .conn-retry-short {
-  display: grid;
-  justify-items: center;
-  font-size: var(--text-xs);
-  line-height: 1.15;
-  white-space: nowrap;
-}
-
 body:has(.app-page > .dock-stack) .conn-badge {
   top: auto;
   bottom: calc(76px + env(safe-area-inset-bottom));
