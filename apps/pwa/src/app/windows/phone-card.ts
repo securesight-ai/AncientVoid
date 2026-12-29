@@ -57,7 +57,7 @@ export interface Card {
   side: SideStatus | null;
 }
 
-export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questionSessions">, apps: readonly AppEntry[] = []): Card {
+export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questionSessions">, apps: readonly Pick<AppEntry, "id" | "name" | "icon">[] = []): Card {
   const route = parseAppHash(hash || "#/");
   if (route.view === "tail") {
     const s = hub.sessions.find((x) => x.id === route.sessionId);

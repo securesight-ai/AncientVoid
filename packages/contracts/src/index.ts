@@ -109,3 +109,4 @@ export * from "./netz/netz.ts";
 export * from "./netz/datenorte.ts";
 export * from "./netz/traum.ts";
 export * from "./routing/index.ts";
+export type { StudioProject, StudioDraft, StudioState } from "./apps/studio.ts";

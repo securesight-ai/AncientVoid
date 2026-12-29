@@ -1,3 +1,5 @@
+import { studioRequest } from "./infrastructure/studio.ts";
+import { registerStudioRoutes } from "./presentation/studio.routes.ts";
 /**
  * EPIC-P125 (ADR-0167): öffentliche Tür des Features apps — nur für Hub-Komposition und Routen.
  * Der Hub liest den Starter dieses Rechners und startet seine Einträge auf Verlangen des Menschen.
@@ -28,6 +30,7 @@ export function createAppsFeature(ports: AppsPorts): AppsFeature {
     api,
     registerRoutes(app) {
       registerDesktopAppsRoutes(app, { apps: api });
+      registerStudioRoutes(app, studioRequest, process.env.ANCIENTVOID_STUDIO === "1");
     },
   };
 }
