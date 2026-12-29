@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.4 umgesetzt, T131.5 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.5 umgesetzt, T131.6 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -359,13 +359,29 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   langen IDs/Labels **gemessen 4 865 Byte** → Grenze 6 KB (nicht 4 KB: ISO-Zeitstempel nach Hauskonvention,
   lesbare Schlüssel; AC-P131-6 entsprechend), Detail mit 12 Antworten unter 4 KB, Snapshot mit Pool-Feld unter
   12 KB, alte Antwort ohne Feld gültig, Verbote (Pfad, Anschluss, Kennung) kein Feld.
-- [ ] **T131.5** Nach 4, Pool (K2/K7, AC3/AC4/AC5/AC7/AC8). Stromzähler als eigenes Modul mit
+- [x] **T131.5** Nach 4, Pool (K2/K7, AC3/AC4/AC5/AC7/AC8). Stromzähler als eigenes Modul mit
   Fixture-Test an aufgezeichnetem, anonymisiertem Strom; `prove()` wird zum Strom mit `include_usage`
   und beantwortet damit `usage_strom`; **Metrik-Leser:** `/metrics` je geladenem Modell (1 s unter Last,
   sonst 10 s) auf Zähler, Gauges und Histogramm-Summen gekürzt — die Probe vom 29.12. wird nach
   Secret-Scan das Fixture; Tafel und `GET /status`; Ausfall setzt „gesperrt“ vor dem Räumen. `scripts/evo/server.test.mjs` mit
   Strömen: Zeit bis zum ersten Stück, Zählung, Schluss ohne Ende, Abbruch durch den Treiber, zwei
   Antworten parallel, Durchsatz mit und ohne Zähler.
+  Beleg (PR zu T131.5, Nummer folgt): `scripts/evo/stromzaehler.mjs` (reiner Baustein, hängt an den vollständigen Zeilen
+  aus `toolNames().push()`, puffert nicht), `scripts/evo/metriken.mjs` (liest aus der Exposition nur
+  Zähler, Live-Werte, Histogramm-Summen und KV-Pool; Echtzeit-Rate = Delta der Engine), Metrik-Leser
+  im Takt (1 s unter Last, 10 s leerlauf; `EVO_METRIK_MS`/`EVO_METRIK_LEERLAUF_MS` wie `EVO_IDLE_MS`),
+  `prove()` als Strom mit `stream_options.include_usage` und Rückfällen (Option abgelehnt → Strom ohne
+  sie; kein Strom → alter Körper) — beantwortet `usage_strom`; Tafel `liste`/`detail` mit `GET /status`
+  und `GET /status/<id>` am Socket; Sperre bei Ablehnung und Ausfall vor dem Räumen. Vertrag ergänzt:
+  `wortlaut` im Detail (gekürzter Satz der Engine, PM118-2) und Grund `abgestuerzt` (AC-P131-8).
+  Tests: `scripts/evo/bausteine.test.mjs` 6/6 am echten Fixture (`fixtures/loom-serve-metrics.txt`,
+  29.12.), `server.test.mjs` sieben neue Fälle (Tafel, Stromzähler-Zeile, `prove()` mit/ohne `usage`,
+  Metrik-Leser mit Rate, Ausfall → gesperrt einen Abstand lang, zwei Antworten parallel, Durchsatz),
+  Suite `scripts/evo/` 59/59 in 54 s. **Befund beim Bauen:** `t0` muss das Absenden sein, nicht das
+  Eintreffen der Kopfzeilen — manche Engines senden sie erst mit dem ersten Stück, sonst verschwindet
+  die Denkzeit aus der Zeit bis zum ersten Stück. AC-P131-7 gemessen:
+  [Messlauf 29.12.](../../docs/messlauf/2026-12-29-p131-stromzaehler.md) — mit Zähler 31/37 ms, ohne
+  27/32 ms bei 3 000 Stücken; 0,77 µs je Stück.
 - [ ] **T131.6** Nach 5, Brücke (K5/K9, AC6/AC9). `GET /v1/status` hinter den drei Bedingungen;
   Zwischenspeicher mit adaptivem Nachladen; Alter der Tafel im Antwortkopf; 502 mit Satz bei fehlendem
   Pool. `scripts/evo/bridge.test.mjs` mit einem Stand-in für `av-zugang`: 403 ohne Kennung und mit

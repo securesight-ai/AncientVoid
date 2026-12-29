@@ -246,7 +246,7 @@ export type InferenceStatus = z.infer<typeof InferenceStatus>;
  */
 export const POOL_ZUSTÄNDE = ["verfügbar", "lädt", "aktiv", "wartet", "gesperrt"] as const;
 export type PoolZustand = (typeof POOL_ZUSTÄNDE)[number];
-export const POOL_GRÜNDE = ["ram_budget", "speicherdruck", "start_fehlgeschlagen", "unbekannt"] as const;
+export const POOL_GRÜNDE = ["ram_budget", "speicherdruck", "start_fehlgeschlagen", "abgestuerzt", "unbekannt"] as const;
 export type PoolGrund = (typeof POOL_GRÜNDE)[number];
 
 /** Das optionale Feld an der Inferenz-Quelle (P118): Zustand und Speicher eines Pool-Modells, sonst abwesend. */

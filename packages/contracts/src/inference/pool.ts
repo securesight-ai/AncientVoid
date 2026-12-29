@@ -108,6 +108,8 @@ export const PoolModell = PoolModellKurz.extend({
   histogramm: z.object({ erstesS: PoolHistogramm, dauerS: PoolHistogramm }).nullable(),
   kv: PoolKv.nullable(),
   sonde: PoolSondeKurz,
+  /** Der Satz der Engine bei „gesperrt“, gekürzt auf 200 Zeichen (PM118-2) — nie ein Pfad. */
+  wortlaut: z.string().max(200).nullable(),
   antworten: z.array(PoolAntwort).max(12),
 });
 export type PoolModell = z.infer<typeof PoolModell>;

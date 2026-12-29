@@ -63,6 +63,11 @@ createServer(async (req, res) => {
     if (mode === "oom") { await exhausted(); state = "failed"; }
     return res.end(JSON.stringify({ data: [{ id: entry.servedId, loom: { registration: state } }] }));
   }
+  // EPIC-P131 T131.5: die Endpunkte der Sonde — /metrics aus $HOME/metrics-<Port> (sonst 404 wie loom-serve), /health.
+  if (req.url === "/metrics") {
+    try { return res.end(readFileSync(home + "/metrics", "utf8")); } catch { res.writeHead(404); return res.end("unknown service endpoint"); }
+  }
+  if (req.url === "/health") return res.end(JSON.stringify({ status: "ok" }));
   appendFileSync(chats, body + "\\n");
   if (mode === "loadfail") { await exhausted(); state = "failed"; return req.socket.destroy(); }
   // Der Probelauf des Pools (max_tokens 1) besteht; die erste echte Anfrage scheitert —
@@ -117,6 +122,38 @@ createServer(async (req, res) => {
     res.write("data: " + JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] }) + "\\n\\n");
     return res.end("data: [DONE]\\n\\n");
   }
+  // EPIC-P131 T131.5: ein Strom mit Inhalt-Stücken — Zahl aus $HOME/pieces, Pause je Stück aus $HOME/slow,
+  // $HOME/hold hält den Strom offen. „usage“ beantwortet stream_options.include_usage mit einem
+  // usage-Schluss, „nousage“ lehnt die Option mit 400 ab (dann bleibt der Strom ohne sie, ohne usage).
+  if (mode === "usage" || mode === "nousage") {
+    const j = JSON.parse(body);
+    const sse = (obj) => "data: " + JSON.stringify(obj) + "\\n\\n";
+    const usageSchluss = (n) => 'data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":' + n + "}}\\n\\n";
+    if (j.max_tokens === 1) {
+      if (mode === "nousage" && j.stream_options) {
+        res.writeHead(400, { "content-type": "application/json" });
+        return res.end(JSON.stringify({ error: { message: "stream_options is not supported" } }));
+      }
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.flushHeaders();
+      if (mode === "usage") res.write(usageSchluss(1));
+      res.write(sse({ choices: [{ index: 0, delta: { content: "O" }, finish_reason: "stop" }] }));
+      return res.end("data: [DONE]\\n\\n");
+    }
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.flushHeaders();
+    let n = 5;
+    try { n = Number(readFileSync(home + "/pieces", "utf8").trim()) || 5; } catch {}
+    for (let i = 0; i < n; i++) {
+      const pause = slow();
+      if (pause) await new Promise((done) => setTimeout(done, pause));
+      res.write(sse({ choices: [{ index: 0, delta: { content: "Stück " + i }, finish_reason: null }] }));
+    }
+    while (existsSync(home + "/hold")) await new Promise((done) => setTimeout(done, 20));
+    if (mode === "usage") res.write(usageSchluss(n));
+    res.write(sse({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] }));
+    return res.end("data: [DONE]\\n\\n");
+  }
   const ms = slow();
   if (ms) await new Promise((done) => setTimeout(done, ms));
   res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body), choices: [{ finish_reason: "stop" }] }));
@@ -140,7 +177,7 @@ let socket;
 let server;
 let journal;
 
-async function start(mode) {
+async function start(mode, extraEnv = {}) {
   writeFileSync(join(home, "loom-serve"), standIn(mode), { mode: 0o755 });
   // The previous pool left its socket behind; only the new one may answer.
   rmSync(socket, { force: true });
@@ -153,6 +190,7 @@ async function start(mode) {
       LOOM_BIN: join(home, "loom-serve"),
       PROCFS: join(home, "proc"),
       RUNTIME_DIRECTORY: join(home, "run"),
+      ...extraEnv,
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -169,6 +207,17 @@ const chats = () =>
     ? readFileSync(join(home, "chats"), "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
     : [];
 const message = (answer) => JSON.parse(answer.text).error.message;
+// EPIC-P131: die Tafel — Liste und Detail am Socket (nur lesen, leerer Körper wie bei der Brücke).
+const status = (path = "/status") => ask("", path);
+// Der Stellvertreter lauscht auf dem umgeschriebenen Zufallsport; die Exposition liegt daher portunabhängig.
+const exponieren = (text) => writeFileSync(join(home, "metrics"), text);
+const bis = async (fn, ms = 3000) => {
+  for (const Ende = Date.now() + ms; ; await delay(25)) {
+    const wert = await fn();
+    if (wert !== undefined && wert !== null && wert !== false) return wert;
+    if (Date.now() > Ende) throw Error("zeitüberschreitung in bis()");
+  }
+};
 
 function ask(model, path = "/", extra = {}) {
   return new Promise((resolve, reject) => {
@@ -244,8 +293,11 @@ afterEach(async () => {
   rmSync(join(home, "routeerror-seen"), { force: true });
   rmSync(join(home, "broke"), { force: true });
   rmSync(join(home, "said"), { force: true });
+  rmSync(join(home, "pieces"), { force: true });
+  rmSync(join(home, "metrics"), { force: true });
+  rmSync(join(home, "hold"), { force: true });
   for (const name of readdirSync(home)) {
-    if (name.startsWith("loaded-")) rmSync(join(home, name), { force: true });
+    if (name.startsWith("loaded-") || name.startsWith("metrics-")) rmSync(join(home, name), { force: true });
   }
 });
 
@@ -598,3 +650,167 @@ test("Eine defekte zweite Antwort stoppt keine laufende erste Antwort", async ()
   expect((await pending)?.status).toBe(200);
   await expect.poll(() => journal).toContain("evo stop gemma-4-12b");
 });
+
+// EPIC-P131 T131.5 (ADR-0184 §6): Stromzähler, Metrik-Leser und die Tafel des Pools. Der Takt der
+// Metrik-Lesung ist hier 200 ms (Last) und 400 ms (Leerlauf) statt 1 s / 10 s — die Logik ist dieselbe.
+const TAKT = { EVO_METRIK_MS: "200", EVO_METRIK_LEERLAUF_MS: "400" };
+const FIXTURE = readFileSync(new URL("./fixtures/loom-serve-metrics.txt", import.meta.url), "utf8");
+const modell = async (id) => JSON.parse((await status("/status/" + id)).text).modell;
+const zeile = async (id) => JSON.parse((await status()).text).modelle.find((m) => m.id === id);
+
+test("Tafel: /status listet jeden Katalogeintrag — ungeladen heißt verfügbar, nichts gemeldet ist null", async () => {
+  await start("usage", TAKT);
+  const liste = JSON.parse((await status()).text);
+  expect(liste.modelle.map((m) => m.id)).toEqual([...catalog.keys()]);
+  expect(liste.modelle.every((m) => m.zustand === "verfügbar" && m.live === null && m.giB === null && m.grund === null && m.laufend === null)).toBe(true);
+  expect(liste.alterS).toBe(0);
+  expect(liste.erzeugt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  expect((await status("/status/nicht-im-katalog")).status).toBe(404);
+});
+
+test("Stromzähler: eine Antwort hinterlässt ihre Zeile im Detail; prove() beantwortet usage_strom mit ja", async () => {
+  await start("usage", TAKT);
+  writeFileSync(join(home, "slow"), "40");
+  expect((await ask("gemma-4-12b", "/warm")).status).toBe(200);
+  const answer = await ask("gemma-4-12b", "/", { stream: true, max_tokens: 20 });
+  expect(answer.status).toBe(200);
+  expect(answer.text).toContain("Stück 4");
+  const d = await modell("gemma-4-12b");
+  expect(d.zustand).toBe("aktiv");
+  expect(d.giB).toEqual({ belegt: expect.any(Number), plan: 24 });
+  expect(d.sonde.usageStrom).toBe("ja");
+  expect(d.sonde.health).toEqual({ status: 200, form: "json" });
+  expect(d.laufend).toBeNull();
+  expect(d.antworten.length).toBe(1);
+  expect(d.antworten[0]).toMatchObject({ stuecke: 5, finish: "stop", ausgabeToken: 5, eingabeToken: 120 });
+  expect(d.antworten[0].erstesNachS).toBeGreaterThan(0.03);
+  expect(d.antworten[0].erstesNachS).toBeLessThan(0.5);
+  expect(d.antworten[0].dauerS).toBeGreaterThan(0.2);
+  expect(d.letzt).toBe(d.antworten[0].at);
+});
+
+test("prove() ohne usage: lehnt die Engine stream_options ab, bleibt der Strom ohne sie — usage_strom nein", async () => {
+  await start("nousage", TAKT);
+  expect((await warmEvents("gemma-4-12b")).at(-1)).toEqual({ ready: true });
+  expect((await modell("gemma-4-12b")).sonde.usageStrom).toBe("nein");
+  const proben = chats().filter((c) => c.max_tokens === 1);
+  expect(proben.length).toBe(2);
+  expect(proben[0].stream_options).toEqual({ include_usage: true });
+  expect(proben[1].stream_options).toBeUndefined();
+  expect(proben[1].stream).toBe(true);
+});
+
+test("Metrik-Leser: Zähler, Live-Werte, Verteilungen und KV-Pool der echten Exposition stehen im Detail; die Rate ist das Delta", async () => {
+  await start("usage", TAKT);
+  exponieren(FIXTURE);
+  await ask("gemma-4-12b", "/warm");
+  const d = await bis(async () => {
+    const m = await modell("gemma-4-12b");
+    return m.zaehler?.ausgabeToken === 6996 ? m : null;
+  });
+  expect(d.zaehler).toEqual({ anfragen: 19, abgeschlossen: 18, abgelehnt: 0, fehlgeschlagen: 0, eingabeToken: 122035, ausgabeToken: 6996 });
+  expect(d.live).toMatchObject({ aktiv: 1, phase: "execute", alterAktivS: 11.2133154, wartende: 0 });
+  expect(d.histogramm).toEqual({ erstesS: { anzahl: 18, summeS: 257.213021 }, dauerS: { anzahl: 18, summeS: 412.887703 } });
+  expect(d.kv).toEqual({ residentToken: 52608, kapazitaetToken: 65536 });
+  expect(d.sonde.metrics).toEqual({ status: 200, form: "prometheus" });
+  // Die Engine zählt weiter: 52 Token mehr bei der nächsten Lesung (400 ms Leerlauf-Takt) — die Rate folgt.
+  exponieren(FIXTURE.replace("_output_tokens_total{model=\"meta-models/Muse-Glimmer-1.5-30B\",kind=\"text\",incarnation=\"1\"} 6996", "_output_tokens_total{model=\"meta-models/Muse-Glimmer-1.5-30B\",kind=\"text\",incarnation=\"1\"} 7048"));
+  const rate = await bis(async () => (await modell("gemma-4-12b")).live?.tempoTokS);
+  expect(rate).toBeGreaterThan(40);
+  expect(rate).toBeLessThan(200);
+  expect((await zeile("gemma-4-12b")).live.tempoTokS).toBe(rate);
+});
+
+test("Ausfall mitten in der Antwort: gesperrt mit Grund, Uhrzeit und Wortlaut — und einen Abstand lang (AC-P131-8)", async () => {
+  await start("breakalways", TAKT);
+  await ask("gemma-4-12b", "/warm");
+  const answer = await ask("gemma-4-12b", "/", { stream: true });
+  expect(answer.status).toBe(507);
+  expect(message(answer)).toContain("mitten in der Antwort ausgefallen");
+  const m = await zeile("gemma-4-12b");
+  expect(m.zustand).toBe("gesperrt");
+  expect(m.grund).toBe("abgestuerzt");
+  expect(m.seit).toMatch(/^\d{4}-/);
+  expect(m.live).toBeNull();
+  expect((await modell("gemma-4-12b")).wortlaut).toMatch(/Grafikprozessor-Treiber/);
+  await delay(1000);
+  expect((await zeile("gemma-4-12b")).zustand).toBe("gesperrt", "die Sperre überlebt mehrere Lesetakte");
+});
+
+test("Zwei Antworten parallel: die Tafel zählt beide als laufend, die Zeilen kommen je Antwort", async () => {
+  await start("usage", TAKT);
+  writeFileSync(join(home, "slow"), "20");
+  writeFileSync(join(home, "pieces"), "3");
+  await ask("gemma-4-12b", "/warm");
+  exponieren(FIXTURE.replace("_active_requests{model=\"meta-models/Muse-Glimmer-1.5-30B\",kind=\"text\",incarnation=\"1\"} 1", "_active_requests{model=\"meta-models/Muse-Glimmer-1.5-30B\",kind=\"text\",incarnation=\"1\"} 2"));
+  writeFileSync(join(home, "hold"), "");
+  const a = ask("gemma-4-12b", "/", { stream: true, max_tokens: 9 });
+  const b = ask("gemma-4-12b", "/", { stream: true, max_tokens: 9 });
+  // Beides abwarten: die sechs Stücke (Stromweg) und die erste Lesung der Engine (Live-Werte) — sie kommt
+  // erst mit dem nächsten Takt, bis dahin ist `live` ehrlich null.
+  const laufend = await bis(async () => {
+    const m = await zeile("gemma-4-12b");
+    return m.laufend && m.laufend.stuecke === 6 && m.live?.aktiv === 2 ? m : null;
+  });
+  expect(laufend.laufend.stuecke).toBe(6);
+  expect(laufend.laufend.erstesNachS).toBeGreaterThan(0);
+  expect(laufend.laufend.seitS).toBeGreaterThanOrEqual(laufend.laufend.erstesNachS);
+  expect(laufend.live.aktiv).toBe(2);
+  rmSync(join(home, "hold"));
+  expect((await a).status).toBe(200);
+  expect((await b).status).toBe(200);
+  const d = await modell("gemma-4-12b");
+  expect(d.laufend).toBeNull();
+  expect(d.antworten.length).toBe(2);
+  expect(d.antworten.every((z) => z.stuecke === 3 && z.finish === "stop")).toBe(true);
+  expect(new Set(d.antworten.map((z) => z.id)).size).toBe(2);
+});
+
+/** Eine Stromanfrage mit Zeit bis zum ersten Stück und Gesamtzeit — für den Vergleich mit und ohne Zähler. */
+function strom(modell) {
+  return new Promise((resolve, reject) => {
+    const t0 = Date.now();
+    const req = request({ socketPath: socket, path: "/", method: "POST", headers: { "content-type": "application/json" } }, (res) => {
+      let text = "";
+      let erstes = null;
+      res.setEncoding("utf8");
+      res.on("data", (part) => {
+        erstes ??= Date.now();
+        text += part;
+      });
+      // Stücke zählen über den ganzen Text: Ein Netzpaket kann mitten in einem Stück enden.
+      res.on("end", () => resolve({ status: res.statusCode, stuecke: (text.match(/Stück \d+/g) ?? []).length, erstes: erstes - t0, gesamt: Date.now() - t0 }));
+    });
+    req.on("error", reject);
+    req.end(JSON.stringify({ model: modell, messages: [], stream: true, max_tokens: 9999 }));
+  });
+}
+
+test("Durchsatz mit und ohne Zähler (AC-P131-7): erstes Stück und Gesamtzeit innerhalb von 5 % oder 50 ms", async () => {
+  // Messregel (Skill messlauf): erst ein Aufwärmlauf je Pool (Kaltstart des Prozesses ist kein Zähler), dann
+  // je Pool zwei Messläufe; die Reihenfolge wechselt, damit der zuerst gestartete Pool nicht immer derselbe ist.
+  const lauf = async (env) => {
+    await start("usage", { ...TAKT, ...env });
+    await ask("gemma-4-12b", "/warm");
+    writeFileSync(join(home, "pieces"), "300");
+    await strom("gemma-4-12b");
+    writeFileSync(join(home, "pieces"), "3000");
+    const r = [];
+    for (let i = 0; i < 2; i++) {
+      const x = await strom("gemma-4-12b");
+      expect(x.status).toBe(200);
+      expect(x.stuecke).toBe(3000);
+      r.push(x);
+    }
+    return r;
+  };
+  const mit = [...(await lauf({})), ...(await lauf({}))];
+  const ohne = [...(await lauf({ EVO_OHNE_ZAEHLER: "1" })), ...(await lauf({ EVO_OHNE_ZAEHLER: "1" }))];
+  const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+  const erstes = { mit: median(mit.map((x) => x.erstes)), ohne: median(ohne.map((x) => x.erstes)) };
+  const gesamt = { mit: median(mit.map((x) => x.gesamt)), ohne: median(ohne.map((x) => x.gesamt)) };
+  const schlupf = (x) => Math.max(x * 0.05, 50);
+  console.log(`AC-P131-7 (Median je 4 Läufe) mit Zähler: erstes ${erstes.mit} ms, gesamt ${gesamt.mit} ms · ohne: ${erstes.ohne} ms, ${gesamt.ohne} ms · Streuung mit ${mit.map((x) => x.gesamt).join("/")} ohne ${ohne.map((x) => x.gesamt).join("/")}`);
+  expect(Math.abs(erstes.mit - erstes.ohne)).toBeLessThanOrEqual(schlupf(erstes.ohne));
+  expect(Math.abs(gesamt.mit - gesamt.ohne)).toBeLessThanOrEqual(schlupf(gesamt.ohne));
+}, 60_000);
