@@ -1,4 +1,4 @@
-import { test, expect, enableProductDepth3d, sessionTab } from "../support/fixtures.ts";
+import { test, expect, enableProductDepth3d, sessionTab, headAction, expectHeadFacts } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 /** EPIC-P18: up to four sessions as tiles on a wide screen. */
@@ -35,9 +35,9 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await card(app, "Aufgabe Vier").click({ modifiers: ["Control"] });
     await expect(app.getByRole("button", { name: "Vier als Raster" })).toHaveAttribute("aria-pressed", "true");
     for (const [n, name] of ["Eins", "Zwei", "Drei", "Vier"].entries()) {
-      await expect(tile(app, n + 1).locator(".session-top-title")).toHaveText(`Aufgabe ${name}`);
+      await expect(tile(app, n + 1).locator(".head-name b")).toHaveText(`Aufgabe ${name}`);
       // EPIC-P43 T43.4: die Statuszeile zeigt nur Gemessenes; die Attrappe meldet Tokens, kein Kontextfenster.
-      await expect(tile(app, n + 1).locator(".run-tokens")).toContainText("Tokens");
+      await expectHeadFacts(tile(app, n + 1), "Tokens");
     }
     await expect(tile(app, 4)).toHaveClass(/focused/);
     // EPIC-P86 T86.4: Text bleibt scharf — die fokussierte Kachel trägt
@@ -77,9 +77,9 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
       expect(zustand!.x + zustand!.width).toBeGreaterThanOrEqual((await open.boundingBox())!.x + (await open.boundingBox())!.width - 1);
     }
     // Der Titel öffnet seit P90 die Sitzungsdetails; den Zustand zeigt weiter der Kachelkopf.
-    const head = tile(app, 1).locator(".session-topbar");
-    await expect(head.locator(".session-top-heading .session-top-title")).toHaveText("Aufgabe Eins");
-    await expect(head.locator(".session-top-titlerow .status")).toBeVisible();
+    const head = tile(app, 1).locator(".head");
+    await expect(head.locator(".head-name b")).toHaveText("Aufgabe Eins");
+    await expect(head).toHaveAttribute("data-status", "idle");
     // Half-height tiles: every tile folds its controls, not only new ones.
     for (const n of [1, 2, 3, 4]) await expect(tile(app, n).getByRole("button", { name: "Steuerung einblenden" })).toBeVisible();
   });
@@ -96,7 +96,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await app.keyboard.press("Alt+1");
     const working = tile(app, 1);
     await expect(working).toHaveClass(/focused/);
-    await expect(working.locator(".session-top-titlerow .status")).toHaveAttribute("data-display", "working");
+    await expect(working.locator(".head")).toHaveAttribute("data-state", "working");
     // arbeitet: Gluh-Puls in Akzentfarbe, Rand und Schatten folgen --depth3d-glow.
     await expect(working).toHaveCSS("animation-name", "depth3d-focus-glow");
     const cssVar = (name: string) => working.evaluate((el, n) => getComputedStyle(el).getPropertyValue(n), name);
@@ -144,8 +144,8 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await app.keyboard.press("Alt+1");
     await expect(tile(app, 1)).toHaveClass(/focused/);
     await app.keyboard.press("Alt+Shift+2");
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Rechts");
-    await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Links");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Rechts");
+    await expect(tile(app, 2).locator(".head-name b")).toHaveText("Aufgabe Links");
     await expect(tile(app, 2)).toHaveClass(/focused/);
     await app.keyboard.press("Alt+L");
     await expect(app.getByRole("button", { name: "Drei nebeneinander" })).toHaveAttribute("aria-pressed", "true");
@@ -153,7 +153,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     // Default fixiert: Slot leer, Raster bleibt.
     await expect(app.locator(".tile")).toHaveCount(3);
     await expect(tile(app, 2).locator(".tile-empty")).toBeVisible();
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Rechts");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Rechts");
   });
 
   test("Layout ist default fixiert: Öffnen nutzt die gewählte Kachel, schon offene Session tauscht den Platz (AC-P128-7)", async ({ app, hub }) => {
@@ -168,16 +168,16 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     // Nur der Strg-Klick wächst (BUG-0268); ein einfacher Klick bleibt im Raster.
     await expect(tile(app, 2)).toHaveClass(/focused/);
     await card(app, "Aufgabe Gamma").click();
-    await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Gamma");
+    await expect(tile(app, 2).locator(".head-name b")).toHaveText("Aufgabe Gamma");
     // Ungesendeter Text gehört zur Session, nicht zur Kachel: er wandert beim Tausch mit.
     await tile(app, 1).locator(".composer textarea").fill("noch nicht gesendet");
     await app.keyboard.press("Alt+2");
     await expect(tile(app, 2)).toHaveClass(/focused/);
     await card(app, "Aufgabe Alpha").click();
     await expect(tile(app, 2)).toHaveClass(/focused/);
-    await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Alpha");
+    await expect(tile(app, 2).locator(".head-name b")).toHaveText("Aufgabe Alpha");
     await expect(tile(app, 2).locator(".composer textarea")).toHaveValue("noch nicht gesendet");
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Gamma");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Gamma");
     await expect(app.locator(".tile")).toHaveCount(2);
   });
 
@@ -189,7 +189,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await app.keyboard.press("Alt+3");
     await expect(tile(app, 3)).toHaveClass(/focused/);
     await card(app, "Aufgabe Beta").click();
-    await expect(tile(app, 3).locator(".session-top-title")).toHaveText("Aufgabe Beta");
+    await expect(tile(app, 3).locator(".head-name b")).toHaveText("Aufgabe Beta");
     await expect(tile(app, 2).locator(".tile-empty")).toBeVisible();
   });
 
@@ -206,8 +206,8 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
       key("Digit1", false);
       key("Digit2", true);
     });
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Rechts");
-    await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Links");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Rechts");
+    await expect(tile(app, 2).locator(".head-name b")).toHaveText("Aufgabe Links");
   });
 
   test("Alt+1 gleich nach dem Öffnen behält den Fokus (BUG-0285)", async ({ app, hub }) => {
@@ -225,7 +225,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
       }).observe(document.body, { subtree: true, childList: true, attributes: true });
     });
     await card(app, "Aufgabe Rechts").click({ modifiers: ["Control"] });
-    await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Rechts");
+    await expect(tile(app, 2).locator(".head-name b")).toHaveText("Aufgabe Rechts");
     await expect(tile(app, 1)).toHaveClass(/focused/);
     await app.waitForTimeout(500);
     await expect(tile(app, 1)).toHaveClass(/focused/);
@@ -239,8 +239,8 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await card(app, "Aufgabe Geht").click({ modifiers: ["Control"] });
     await app.reload();
     await expect(app.getByRole("button", { name: "Zwei übereinander" })).toHaveAttribute("aria-pressed", "true");
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Bleibt");
-    await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Geht");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Bleibt");
+    await expect(tile(app, 2).locator(".head-name b")).toHaveText("Aufgabe Geht");
     await hub.api(`/api/sessions/${gone}/stop`, { body: {} });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${gone}`)).body.status === "stopped", "stopped");
     expect((await hub.api(`/api/sessions/${gone}`, { method: "DELETE", body: {} })).status).toBeLessThan(300);
@@ -250,7 +250,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     // Fixiert: leerer Slot bleibt, Raster 2h bleibt.
     await expect(app.locator(".tile")).toHaveCount(2);
     await expect(tile(app, 2).locator(".tile-empty")).toContainText("frei");
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Bleibt");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Bleibt");
   });
 
   test("2560 px: volle Breite, mit eingeklappter Liste ≥ 90 % für die Kacheln (AC-P18-1)", async ({ app, hub }) => {
@@ -264,7 +264,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     const grid = await app.locator(".tile-grid").boundingBox();
     expect(grid!.width).toBeGreaterThanOrEqual(2560 * 0.9);
     // One tile: the chat keeps a readable line length instead of 2,500 px lines.
-    const row = await tile(app, 1).locator(".topbar").boundingBox();
+    const row = await tile(app, 1).locator(".tail-scroll").boundingBox();
     expect(row!.width).toBeLessThanOrEqual(1300);
     await app.reload();
     await expect(app.locator(".split-list .dashboard")).toBeHidden();
@@ -277,16 +277,15 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await app.setViewportSize({ width: 699, height: 900 });
     const id = await hub.createSession({ adapter: "opencode", prompt: "Schmal" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".session-top-title")).toHaveText("Schmal");
+    await expect(app.locator(".head-name b")).toHaveText("Schmal");
     await expect(app.locator(".tile-workspace")).toHaveCount(0);
   });
 
   test("Archivieren aus der Kachel heraus leert die Kachel; die Karte verschwindet", async ({ app, hub }) => {
     await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Adé" });
     await card(app, "Aufgabe Adé").click();
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Adé");
-    await tile(app, 1).getByLabel("Weitere Aktionen").click();
-    await tile(app, 1).locator(".session-menu").getByRole("button", { name: "Archivieren" }).click();
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Adé");
+    await headAction(tile(app, 1), "Archivieren");
     await expect(tile(app, 1).locator(".tile-empty")).toContainText("Kachel 1 ist frei");
     await expect(app.locator(".split-list .session-card").filter({ hasText: "Aufgabe Adé" })).toHaveCount(0);
   });
@@ -294,7 +293,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
   test("Von einem anderen Gerät archiviert (Handy): die Kachel räumt sich selbst ab", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Aufgabe Fernarchiv" });
     await card(app, "Aufgabe Fernarchiv").click();
-    await expect(tile(app, 1).locator(".session-top-title")).toHaveText("Aufgabe Fernarchiv");
+    await expect(tile(app, 1).locator(".head-name b")).toHaveText("Aufgabe Fernarchiv");
     // Archivierung passiert außerhalb dieses Fensters — der 3-s-Poll der
     // Ansicht meldet den Übergang und die Kachel gibt die Session frei.
     await hub.api(`/api/sessions/${id}/archive`, { body: { archived: true } });
@@ -319,7 +318,7 @@ test.describe("Desktop-Workspace: Kacheln ohne Fokus (EPIC-P18 T18.6)", () => {
     const first = app.locator('.tile[data-tile="1"]');
     await expect(first.locator("[data-testid=older-hidden]")).toContainText("ältere Einträge");
     await expect(first.locator(".event")).toHaveCount(150);
-    await first.locator(".session-top-title").click();
+    await first.locator(".head-name b").click();
     await expect(first.locator("[data-testid=older-hidden]")).toHaveCount(0);
     expect(await first.locator(".event").count()).toBeGreaterThan(150);
   });

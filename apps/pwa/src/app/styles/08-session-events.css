@@ -62,34 +62,6 @@
   gap: 8px;
 }
 
-/* T1.6-3: session sub-tabs (Chat/Verlauf), stacked directly above the
- * global dock inside the same fixed .dock-stack. */
-.subtabs-wrap {
-  display: flex;
-  border-top: 1px solid var(--bg-chip);
-}
-
-.subtabs-wrap button {
-  flex: 1;
-  background: none;
-  border: none;
-  font: inherit;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  padding: 10px 4px 9px;
-  color: var(--fg-dim);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  min-height: 44px;
-}
-
-.subtabs-wrap button.active {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
 /* T8.4: copy an answer. */
 .event .copy-btn {
   display: block;
@@ -352,37 +324,74 @@
   gap: 6px;
 }
 
-/* Beim Umbruch der Composer-Tasten bleiben Aktion und Zustellwahl beieinander. */
-.composer-delivery {
-  display: flex;
-  flex: 1 1 auto;
-  gap: inherit;
-  min-width: 0;
+/* ADR-0085 (Nachtrag 18.11.): die Zustellwahl als Schalter mit zwei Plätzen, direkt neben dem Senden-Knopf. Der gewählte
+ * Platz liegt erhaben und trägt sein Wort; „lenken“ leuchtet im Akzent, weil es in den laufenden Zug eingreift. */
+.delivery-choice {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--fg) 7%, var(--bg-elev));
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
 }
-.composer-delivery > .ui-button {
-  flex: 1 1 auto;
-  min-width: 0;
+.delivery-choice > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 18px;
+  transition: background 0.25s, color 0.25s, box-shadow 0.25s;
+}
+.delivery-choice > span:not(.is-on) {
+  opacity: 0.75;
+}
+.delivery-choice:hover > span:not(.is-on) {
+  color: var(--fg);
+  opacity: 1;
+}
+.delivery-choice > .is-on {
+  padding: 0 13px 0 10px;
+  background: var(--bg-elev);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 16%, transparent), 0 0 0 1px color-mix(in srgb, var(--fg) 7%, transparent);
+  color: var(--fg);
+}
+.delivery-choice[data-now="true"] > .is-on {
+  background: var(--accent);
+  box-shadow: 0 2px 10px -2px color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--fg-on-accent);
+}
+.delivery-choice b {
+  overflow: hidden;
+  font-weight: 600;
+  animation: delivery-word 0.3s var(--ease-out);
+}
+.delivery-choice .composer-glyph {
+  width: 18px;
+  height: 18px;
+}
+.delivery-choice[data-now="true"] .composer-glyph[data-glyph="lenken"] {
+  fill: currentColor;
+  stroke-width: 1.2;
+}
+@keyframes delivery-word {
+  from {
+    max-width: 0;
+    opacity: 0;
+  }
+  to {
+    max-width: 120px;
+  }
 }
 
-/* ADR-0085 (Nachtrag 18.11.): Zustellwahl im Dock — Baustein `Chip` mit Linienzeichen,
- * rechts vom Hauptknopf. Bewusst keine zwei Knöpfe: im niedrigen Querformat ist neben der
- * Eingabe kein Platz (BUG-0053), und der Hauptknopf behält seine eine Stelle. Die Höhe folgt
- * --target, damit der Chip mit dem Formknopf eine Zeile bildet; der gewählte Zustand ist
- * angetönt statt ausgefüllt — ausgefüllt bleibt der Hauptknopf allein. */
-.delivery-choice {
-  flex: none;
-  /* 44 px wie der Druckknopf-Baustein (.ui-button) — Chip und Hauptknopf bilden eine Zeile. */
-  min-height: 44px;
-  padding: 9px 12px;
-  gap: 6px;
-  border-color: var(--fg-dim);
-  color: var(--fg);
-  font-size: var(--text-md);
-  letter-spacing: var(--tracking-label);
-  white-space: nowrap;
-}
-/* Auf dem Handy teilt der Chip die Zeile mit Clip, Vollbild, Hauptknopf und sich — bei
-   360 px bliebe sonst nichts uebrig (gemessen: 119 px Platz, Chip 129 px). */
 @media (max-width: 639px) {
   .queue-item {
     grid-template-columns: auto minmax(0, 1fr);
@@ -395,22 +404,28 @@
   }
 }
 
-@media (max-width: 639px) {
+/* Handy: alles in einer Reihe, das Wort bleibt. */
+@container eingabe (max-width: 400px) {
   .delivery-choice {
-    padding: 8px 8px;
-    gap: 4px;
-    font-size: var(--text-sm);
+    padding: 4px 3px;
   }
-  .delivery-choice svg {
-    width: 16px;
-    height: 16px;
+  .delivery-choice > span {
+    gap: 5px;
+    padding: 0 7px;
+  }
+  .delivery-choice > .is-on {
+    padding: 0 10px 0 8px;
   }
 }
-.delivery-choice.active {
-  background: color-mix(in srgb, var(--accent) 18%, var(--bg-elev));
-  border-color: var(--accent);
-  color: var(--fg);
-  font-weight: 400;
+
+/* Sehr schmal: die Zeichen sagen es allein, das Wort steht im Namen des Schalters. */
+@container eingabe (max-width: 350px) {
+  .delivery-choice b {
+    display: none;
+  }
+  .delivery-choice > .is-on {
+    padding: 0 10px;
+  }
 }
 
 .icon-action {

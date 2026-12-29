@@ -10,7 +10,7 @@ test("BUG-0046: ein Denk-Block ohne Text ist eine ruhige Zeile ohne leeren Inhal
   await app.goto(`${hub.origin}/#/sessions/${id}`);
 
   // Chat: nur Gelesenes — der leere Denk-Block fehlt dort.
-  await app.getByRole("button", { name: "Chat" }).click();
+  await sessionTab(app, "Chat");
   await expect(app.locator(".event.assistant").first()).toBeVisible();
   await expect(app.locator(".event.thinking")).toHaveCount(0);
 

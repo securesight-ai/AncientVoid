@@ -312,8 +312,6 @@
   background: var(--bg);
 }
 
-.session-live.graph-full .session-topbar,
-.session-live.graph-full .subtabs-wrap,
 .session-live.graph-full .dock-stack,
 .session-live.graph-full .graph-pane-tools,
 body:has(.session-live.graph-full) .nyx-fab {

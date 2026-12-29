@@ -30,7 +30,7 @@ test.describe("Factory-Lauf über den Hub (T26.5, ADR-0043)", () => {
     // Der Dialog öffnet den Treiber-Chat auf dem tatsächlichen Host.
     await expect(app).toHaveURL(/#\/(hosts\/[^/]+\/)?sessions\//);
     const openedId = decodeURIComponent(app.url().match(/sessions\/([^/?]+)/)![1]!);
-    await expect(app.locator(".session-top-title")).toContainText("Factory · AncientVoid-Rename vorbereiten");
+    await expect(app.locator(".head-name b")).toContainText("Factory · AncientVoid-Rename vorbereiten");
     const all = (await hub.api<{ id: string; adapter: string; title: string }[]>("/api/sessions")).body;
     expect(all).toHaveLength(2);
     expect(all.find((s) => s.id === openedId)?.adapter).toBe("claude");
