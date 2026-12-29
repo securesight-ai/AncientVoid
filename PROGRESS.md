@@ -1,6 +1,6 @@
 # Stand
 
-## Swarm-Leitstand mit Workflow-Besetzung (29.12.2026, sim/P0050, sim/P0051, ADR-0181)
+## Swarm-Leitstand mit Workflow-Besetzung (29.12.2026, sim/P0052, sim/P0053, ADR-0182)
 
 Arbeitsbranch, kein Rollout, nicht hochgeladen. Weiter von Codex übernommen (Arbeitsbaum 7fc24115).
 P103 T103.10–15 umgesetzt. Neu: Swarms ohne Koordinator mit Workflow oder Learning-Loop. Harness und

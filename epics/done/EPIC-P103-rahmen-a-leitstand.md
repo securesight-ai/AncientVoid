@@ -1,6 +1,6 @@
 # EPIC-P103 — Rahmen A und Leitstand: Fünf Bereiche, Session-Kopf, Swarms & Automationen
 
-**Status:** in Arbeit (A–C seit 16.12.2026) — Phase A–C starten nach Landung von P101, Phase D–E zusätzlich nach `lo`-Freigabe der Swarms-/Automationen-Screens · **Phase:** P103 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) (Zielstruktur `apps/pwa/src/app/` und `features/*`; Abschluss mit #1259) und [P99](EPIC-P99-mockup-werkstatt-design-planung.md) (Entwurfssätze; Entscheidungen vom 03.12.2026). P30/P31 bleiben On hold. · **Tracker:** [#740](https://github.com/securesight-ai/AncientVoid/issues/740).
+**Status:** abgeschlossen 29.12.2026 (Retro unten; Geräteabnahme nach P000 T000.55) — zuvor in Arbeit (A–C seit 16.12.2026) — Phase A–C starten nach Landung von P101, Phase D–E zusätzlich nach `lo`-Freigabe der Swarms-/Automationen-Screens · **Phase:** P103 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) (Zielstruktur `apps/pwa/src/app/` und `features/*`; Abschluss mit #1259) und [P99](EPIC-P99-mockup-werkstatt-design-planung.md) (Entwurfssätze; Entscheidungen vom 03.12.2026). P30/P31 bleiben On hold. · **Tracker:** [#740](https://github.com/securesight-ai/AncientVoid/issues/740).
 
 Quelle: Nutzerauftrag 04.12.2026 — „Was ist aus unseren Entwürfen geworden für die
 Swarms, die Fabric-Icons und die verbesserte Menüführung? Das UI sieht noch alt aus."
@@ -246,9 +246,12 @@ und `external-jobs.spec.ts`. Die Zeitachse enthält nur die vom Hub gemeldete Vo
 
 ### Abschluss
 
-- [ ] **T103.16** `docs/funktionsinventar.md`, Guide und Skill
+- [x] **T103.16** `docs/funktionsinventar.md`, Guide und Skill
   `architecture-best-practices` auf die neuen Pfade; Epic-Abschluss mit `retro`.
-  Geräteabnahme → [T000.55](EPIC-000-testsuite-fuer-menschen.md).
+  Erledigt 29.12.2026 ([#2007](https://github.com/securesight-ai/AncientVoid/pull/2007)): G51 nennt die
+  Workflow-Besetzung, Guide `page:swarms` beschreibt Planung, Vorrang und Phasen-Bahnen, der Skill
+  nennt den Katalog `app/shell/areas.ts`. Retro unten.
+  Geräteabnahme → [T000.55](../EPIC-000-testsuite-fuer-menschen.md).
 
 ## 5. Acceptance Criteria (AC-P103-k)
 
@@ -332,3 +335,64 @@ GitHub `verify` auf jedem Aufgaben-PR grün. Jede neue Oberfläche und jeder
 Ablauf hat eine Spec in `e2e/specs/`; das Funktionsinventar ist nachgezogen;
 das Tracker-Issue ist im Abschluss-PR genannt. Menschen-Abnahme am Gerät nach
 P000 T000.55 verschoben. P30/P31 bleiben unberührt.
+
+## Retro
+
+Epic: EPIC-P103 Rahmen A und Leitstand — 04.12.–29.12.2026 — 29 Commits mit P103/T103 im Text,
+Abschluss im Swarm-Zweig ([#2007](https://github.com/securesight-ai/AncientVoid/pull/2007)). Belege am
+29.12.2026 lokal gefahren: Vitest `apps/pwa/test/app/shell/*` und `features/swarm/status.test.ts`
+24/24; Playwright (mobile + desktop) `automations`, `automations-lifecycle`, `layout`, `navigation`,
+`navigation-desktop` grün, `swarm.spec.ts` 20/20; `funktionsinventar.spec.ts` rot (siehe AC-P103-6).
+`npm run gate` nicht lokal (breite Läufe gesperrt), CI auf #2007.
+
+### AK-Matrix
+
+| AC | Bewertung | Beleg | Bemerkung |
+|---|---|---|---|
+| AC-P103-1 | 🟢 erfüllt | `apps/pwa/test/app/shell/areas.test.ts`, `sidebar.test.ts` | ein Katalog für Leiste, Dock und Mehr-Sheet |
+| AC-P103-2 | 🟢 erfüllt | `navigation.spec.ts` („Neue Session und Einstellungen sind vom Dock erreichbar“), #1536 | Dock nach Nachtrag 21.12. |
+| AC-P103-3 | 🟢 erfüllt | `navigation-desktop.spec.ts` (`.status-pill`) | Statusleiste entfernt (#1276) |
+| AC-P103-4 | 🟢 erfüllt | #1271, `areas.test.ts` (`swarms`, `fabric` getrennt) | Wabe und Pyramide |
+| AC-P103-5 | 🟢 erfüllt | `layout.spec.ts` | #1277 |
+| AC-P103-6 | 🟡 teilweise | `funktionsinventar.spec.ts` | Am 29.12. rot an S01 „Reiter Chat“, auch auf sauberem `origin/main` (95e7b9195): Seit ADR-0180 hängt der Hub Vorgaben an jede Nachricht, die Attrappe zitiert die letzte Zeile. Fix steht in #2008 (`e2e/support/bin/claude`). Kein Ziel ging verloren |
+| AC-P103-7 | 🟢 erfüllt | `swarm.spec.ts`, `features/swarm/status.test.ts` | Statuswort und Phase getrennt |
+| AC-P103-8 | ⚪ bewusst geändert | `swarm.spec.ts` („Kompletter Ablauf über die Fläche“, „Learning-Loop bindet Modelle…“), ADR-0182 | Koordinator-Start sendet denselben Payload. Neu: Workflow und Learning-Loop senden einen Plan mit `phase` und `skill` (optionale Felder, Nutzerauftrag 29.12.) |
+| AC-P103-9 | 🟢 erfüllt | `automations.spec.ts`, `automations-lifecycle.spec.ts` | „Temporäre Session“ entfernt (T103.14) |
+| AC-P103-10 | 🟡 teilweise | `34-swarms.css` (`forced-colors`-Regel für `.sw-rail`), `css-tokens.test.ts` | Keine Spec unter erzwungenen Farben; Zustände tragen Wort und Rahmenform (gestrichelt = wartet). Prüfung mit T000.55 |
+| AC-P103-11 | 🟢 erfüllt | `funktionsinventar.spec.ts` | Die Spec wird rot statt zu überspringen (so am 29.12. gesehen) |
+| AC-P103-12 | 🟢 erfüllt | `sidebar.test.ts` („verwirft unbekannte und doppelte IDs“), `areas.test.ts` (`depth3d` entfernt) | |
+| AC-P103-13 | 🟢 erfüllt | `features/swarm/status.test.ts:47` | `running` + `archived` ergibt „Arbeit“ |
+| AC-P103-14 | 🟢 erfüllt | `swarm.spec.ts` („Mehrere Rückfragen öffnen nur das Detail“) | |
+| AC-P103-15 | 🟢 erfüllt | `swarm.spec.ts` („Offline: letzter Stand mit Zeitstempel…“), `automations-lifecycle.spec.ts` („P41 Offline-Projektion“) | |
+| AC-P103-16 | 🟢 erfüllt | `swarm.spec.ts:184` | Die neue Auswahl „Planung“ machte `getByLabel("Koordinator")` mehrdeutig; die Spec wurde rot und im selben Zweig geschärft, kein Skip |
+| AC-P103-17 | 🟢 erfüllt | Kopf dieser Datei (P101-Abschluss mit #1259) | |
+
+Summe: 13 🟢 / 2 🟡 / 0 🔴 / 1 ⚪ (AC-P103-8 bewusst erweitert).
+
+### Premortem
+
+- Eingetreten: PM103-6 in kleiner Form (ein mehrdeutiger Selektor nach neuer Auswahl, AC-P103-16).
+- Nicht eingetreten: PM103-1 (die rote Inventar-Spec hat eine fremde Ursache), PM103-2, PM103-3,
+  PM103-4, PM103-5, PM103-7 — je durch den Test der AC-Zeile oben abgedeckt.
+
+### Erkenntnisse
+
+1. Die CSS-Ratsche fing drei Verstöße vor der CI ab: Schriftgröße in `em`, ein Breakpoint außerhalb der
+   Leiter und `z-index: -1` (sim/P0053 V2/V3). Ersatz ohne Ausnahme: `not all and (…)` und eine
+   animierte Hintergrundschicht über `@property`.
+2. Die Grenze „Payload unverändert“ aus §2 hielt bis zum Nutzerauftrag für feste Besetzung. Die
+   Erweiterung ist optional und steht in ADR-0182; der Koordinator-Pfad blieb gleich.
+3. Akten- und ADR-Nummern kollidierten an einem Tag dreimal zwischen parallelen Zweigen (P0043,
+   P0044/P0045 + ADR-0179, P0050/P0051 + ADR-0181). Belege: Commits 1203cf1f8 und dieser Abschluss.
+4. Die E2E-Attrappen hängen an der letzten Zeile der Nachricht. Eine Hub-Änderung am Nachrichtenende
+   (ADR-0180) machte `funktionsinventar.spec.ts` auf main rot.
+
+### Action Items
+
+- AI-P103-1: Nummernvergabe in `sim/sim_index.py` gegen main und offene PRs prüfen — zurück als:
+  [BUG-0515](../../bugs/bug-0515-akten-und-adr-nummern-kollidieren-zwischen-zweigen.md).
+- AI-P103-2: `funktionsinventar.spec.ts` nach #2008 erneut fahren und AC-P103-6 auf 🟢 setzen — zurück
+  als: PR #2008 (Attrappen lesen nur den Text des Menschen).
+- AI-P103-3: Erzwungene Farben und die Swarm-Animationen am Gerät abnehmen — zurück als:
+  [T000.55](../EPIC-000-testsuite-fuer-menschen.md).
+

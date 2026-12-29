@@ -1,17 +1,17 @@
 ---
-id: P0051
+id: P0053
 title: Im Swarm fehlt eine feste Besetzung je Workflow und Arbeitsschritt
 status: solved
 area: swarm
 opened: 2026-12-29
 updated: 2026-12-29
 models: []
-adr: [0181]
+adr: [0182]
 skills: []
 superseded_by:
 ---
 
-# P0051: Im Swarm fehlt eine feste Besetzung je Workflow und Arbeitsschritt
+# P0053: Im Swarm fehlt eine feste Besetzung je Workflow und Arbeitsschritt
 
 **Suspected cause:** Das Formular sendet stets plan=null. Damit entscheidet der Koordinator auch bei vorab bekannten Arbeitsschritten.
 
@@ -33,7 +33,7 @@ superseded_by:
   - **Hypothesis:** Mit args.skill nutzt jeder Worker die existierende Auflösung.
   - **Expected (before the test):** Vorher geht der Skill verloren, danach bleibt neon am Task und erscheint als session.skill_chain. Koordinator kann keinen Skill setzen. Vier Lieferungen im Test-Hub.
   - **Result:** Nach der Übergabe an Claude in Arbeitsbaum 7fc24115 nachgeprüft. `skill-injection-single.test.ts` mit neuem Pflicht-Skill-Fall 7/7 grün: Ein fehlender Projekt-Skill bricht vor dem Spawn ab, `neon` kommt als Kette an. Der Koordinator-Plan mit Skill wird abgewiesen (`swarm-coordinator.test.ts`). `swarm.spec.ts` 20/20 (desktop, mobile), darunter der Learning-Loop-Fall mit `session.skill_chain` und vier Lieferungen. Ein Fall war zunächst rot: Der Locator `getByLabel("Koordinator")` traf auch die neue Auswahl „Planung“. Den Locator geschärft. Typprüfung, Lint, i18n, knip, Architektur- und CSS-Ratsche grün, nachdem zwei Ratschenfunde behoben waren (`font-size: 1.2em` und `min-width: 1024px` bzw. `no-preference` als Medienausdruck).
-  - **Decision:** adopted. Regel als ADR-0181.
+  - **Decision:** adopted. Regel als ADR-0182.
   - **Evidence:** apps/hub/test/features/sessions/skill-injection-single.test.ts, e2e/specs/swarm.spec.ts, apps/pwa/test/css-tokens.test.ts
 - V3 2026-12-29
   - **Context:** Claude Opus 5.5, Chromium (desktop, mobile), echter Test-Hub, Wegwerf-Spec mit sechs Aufgaben in vier Phasen.

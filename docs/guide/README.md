@@ -117,7 +117,7 @@ Spec: [vault.spec.ts](../../e2e/specs/vault.spec.ts)
 
 ![Swarm detail with worker cards](assets/swarms-01.png)
 
-`#/swarms`. Set a goal, configure the team and review the settings. Select a node to inspect its dependencies, model, session and deliveries.
+`#/swarms`. Set a goal, configure the team and review the settings. Select a node to inspect its dependencies, model, session and deliveries. Under **Planning** choose the coordinator, the learning loop or a project workflow. Without a coordinator you set harness and model per phase, skill or task; the most specific rule wins (task, skill, phase, workflow — ADR-0182). The preview shows which rule applies. Only humans bind skills; a worker whose skill is missing in the project does not start. Tasks with a phase appear in lanes Plan → Work → Review → Delivery; running, waiting, done and failed nodes are animated unless reduced motion is set.
 Only humans start, stop and answer questions. Answer one from the list or open the swarm for several.
 Old `#/runs` and `#/teams` links redirect here (ADR-0123). **Beta** (owner's decision, 2026-12-23):
 not ready for real work — that day the same model alone was more reliable and used fewer tokens.
