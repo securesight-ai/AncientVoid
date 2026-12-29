@@ -60,9 +60,20 @@ describe("Chat-Fassade: Profil des Hubs", () => {
     expect(await client.profile()).toBeNull();
   });
 
-  it("Hub ohne Chat-Rendert (501) und nicht erreichbarer Hub: „kein Chat“, ohne zu werfen", async () => {
+  /** Ein HTTP-Ersatz, der mit diesem Status antwortet. */
+  function httpStatus(status: number): Http {
+    return { api: (async () => { throw Object.assign(new Error(String(status)), { status }); }) as Http["api"] } as Http;
+  }
+
+  it("Hub ohne Chat-Rendert (501, 404): „kein Chat“, ohne zu werfen", async () => {
     expect(await createChatProfileClient(httpAntwort(null)).profile()).toBeNull();
-    expect(await createChatProfileClient(httpFehler()).profile()).toBeNull();
+    expect(await createChatProfileClient(httpStatus(501)).profile()).toBeNull();
+    expect(await createChatProfileClient(httpStatus(404)).profile()).toBeNull();
+  });
+
+  it("nicht erreichbarer Hub oder Fehlerantwort: wirft, damit daraus kein „kein Chat“ wird (BUG-0515)", async () => {
+    await expect(createChatProfileClient(httpFehler()).profile()).rejects.toThrow("Netz weg");
+    await expect(createChatProfileClient(httpStatus(500)).profile()).rejects.toThrow("500");
   });
 
   it("der Entwurf liegt im Speicher dieses Geräts", () => {

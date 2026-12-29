@@ -11,7 +11,7 @@ import type { ChatStyle } from "../domain/start.ts";
  * (die App reicht es durch). So bleibt das Feature austauschbar und die Präsentation testbar.
  */
 export interface ChatProfileClient {
-  /** `null` = auf diesem Hub gibt es keinen Chat (abgeschaltet, nicht erreichbar, 501). */
+  /** `null` = der Hub hat geantwortet: kein Chat (abgeschaltet, 404, 501). Ein gescheiterter Abruf wirft. */
   profile(): Promise<ChatProfileView | null>;
 }
 

@@ -1,5 +1,13 @@
 # Stand
 
+## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0052`, BUG-0515)
+
+Die Chat-Einstiege (Kopfzeile, Seitenleiste, Kachel) waren am PC laut Meldung weg. Am Live-Stand `e998acfbd`
+und auf main sind sie in frischen Profilen überall da, auch im Fenster „Bildschirm 2“ und im echten Fenster
+(Aufnahme 09:44 Uhr). Belegt ist ein Weg: Scheitert der Abruf von `/api/chat/profile` beim Start, blieben alle
+drei bis zum Neuladen weg. Jetzt bleibt der Zustand „unbekannt“ und der Abruf wird wiederholt. Offen: welches
+Fenster der Nutzer meinte.
+
 ## Chat-Flaeche: sechs Funde aus der Nutzung (29.12.2026, `sim/P0049`)
 
 Uhrzeit an jeder Blase; die Statuszeile nennt, was gerade geschieht (suchen / lesen /
