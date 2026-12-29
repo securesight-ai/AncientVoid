@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 umgesetzt, T131.2 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 und T131.2 umgesetzt, T131.3 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -285,11 +285,17 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   `features`), Werte im Stromweg, Fragekatalog der Sonde, Wiederherstellung; je drei Fundstellen mit Zeile
   für Registry, Pool, Brücke. Beleg: Startvermerk oben, [ADR-0184](../../docs/adr/0184-inferenz-adapter-registry-offene-art-sonde-stromweg.md),
   [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020), Akten `sim/P0058`, `sim/P0059`.
-- [ ] **T131.2** Nach 1, Grenze (K9, AC16/AC17/AC18). `EngineAdapter` und Registry in `application/`;
+- [x] **T131.2** Nach 1, Grenze (K9, AC16/AC17/AC18). `EngineAdapter` und Registry in `application/`;
   `strata`, `halogen`, `llamacpp` als Adapter hinter der Schnittstelle, Accept-Kopf und Nebenpfade beim
   Adapter; `kind` offen in Vertrag und `config.ts`; unbekannte Art → Startfehler mit den bekannten.
   `inference-tracker.test.ts`: die bestehenden Fälle bleiben grün, dazu ein Test-Adapter unter neuer Art
   über die Registry; `routes.test.ts`: Snapshot mit `kind: "xyz"`; `check:arch`-Regel aus §3.2 Regel 5.
+  Beleg (`sim/P0058` V1, alle fünf Erwartungen eingetroffen): `application/adapters.ts` mit Schnittstelle und
+  Registry, Tracker ohne Vergleich auf die Art (4 → 0), `kind` offen in Vertrag und Config; neue Fälle in
+  `grenze.test.ts` (Test-Adapter unter `testart`, Startfehler `halgon` mit Satz, Wächter gegen `kind ===`)
+  und `routes.test.ts` (`xyz` → 200); `inference-tracker.test.ts` unberührt 6/6, Spec `inference-tempo` 5/5.
+  Abweichung: Der Wächter ist ein Test im Feature, nicht Metrik N27 in `check-architektur.mjs` (Kreuzfreigabe,
+  1 878 Zeilen) — Begründung in der Akte; N27 kann folgen.
 - [ ] **T131.3** Nach 2, Sonde (K9, AC19/AC1). Fragekatalog im Vertrag, `domain/sonde.ts` mit `bewerte`,
   `hubctl inferenz sonde`. `sonde.test.ts` an vier Fixtures (Halogen-Exposition, llama.cpp-Exposition,
   Loom `/v1/status`, leere Antwort) — jede unbekannte Form `false` mit Hinweis. **Evo-Sonde:** Ergebnis

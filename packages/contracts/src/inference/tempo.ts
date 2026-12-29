@@ -11,7 +11,14 @@ import { z } from "zod";
  * Roh-Metric-Dump. Secrets erscheinen nirgends (ADR-0011).
  */
 
-export const InferenceEngineKind = z.enum(["strata", "halogen", "llamacpp"]);
+/**
+ * ADR-0184 (EPIC-P131): Die Art einer Inferenz-Engine ist ein **offener Name** — welche
+ * Fähigkeiten sie hat, entscheidet allein ihr Adapter in der Registry des Hubs
+ * (`apps/hub/src/features/inference/application/adapters.ts`). Bekannt heute: `strata`,
+ * `halogen`, `llamacpp`; `pool` für die Modelle des Evo kommt mit P131. Form wie eine
+ * Quellen-ID; eine unbekannte Art ist ein Startfehler, keine stille Quelle.
+ */
+export const InferenceEngineKind = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,31}$/);
 export type InferenceEngineKind = z.infer<typeof InferenceEngineKind>;
 
 /**

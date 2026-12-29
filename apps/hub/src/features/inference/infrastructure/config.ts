@@ -3,7 +3,7 @@
  * `composition/config.ts` setzt sie zu `HubConfig` zusammen, in unveränderter Feldreihenfolge.
  */
 import { z } from "zod";
-import { InferenceGateConfig } from "@ancientvoid/contracts";
+import { InferenceEngineKind, InferenceGateConfig } from "@ancientvoid/contracts";
 
 export const inferenceConfig = {
   /**
@@ -28,7 +28,8 @@ export const inferenceConfig = {
               .max(64)
               .regex(/^[a-z0-9][a-z0-9_-]{0,63}$/)
               .optional(),
-            kind: z.enum(["strata", "halogen", "llamacpp"]),
+            /** ADR-0184: offener Name; der Adapter in der Registry des Hubs entscheidet, was die Art kann. */
+            kind: InferenceEngineKind,
             url: z.string().url(),
             label: z.string().min(1).max(80).optional(),
             apiKeyFile: z.string().min(1).optional(),

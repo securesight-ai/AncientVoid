@@ -136,6 +136,26 @@ describe("GET /api/inference/* (EPIC-P79)", () => {
     const res = await app.inject({ method: "GET", url: "/api/inference/snapshot", headers: { authorization: `Bearer ${token}` } });
     expect(res.statusCode).toBe(400);
   });
+
+  it("Snapshot einer Art, die der Hub nicht kennt, wird ausgeliefert — die Seite rendert aus features (ADR-0184)", async () => {
+    // EPIC-P131 T131.2: `kind` ist ein offener Name; ein Adapter unter `xyz` genügt, Vertrag und Route bleiben unverändert.
+    const t = createInferenceTracker(
+      { httpGet: async () => ({ status: 200, ok: true, text: async () => "" }), readFile: async () => null, appendFile: async () => {}, now: () => new Date("2026-11-21T12:00:00.000Z"), logger: { info() {}, warn() {}, error() {} } },
+      [{ id: "x", kind: "xyz", url: "http://x/metrics" }],
+      {
+        storeFile: join(dir, "requests.jsonl"), windowHours: 24,
+        adapter: { xyz: { art: "xyz", async lese() { return { engine: { model: null, version: null, context: null, kvTokens: null, kvResident: null, expertCacheMib: null, maxContext: null, kvQuant: null, expertSlots: null, expertsTotal: null, arenaMib: null, batchSlots: null, drafting: null, spec: null, pcieFrac: null, poolWorkers: null, prefillCap: null, conversationCacheMib: null }, features: { perRequest: false, hardware: false, history: false, totals: false }, live: null, totals: null, cache: null, hardware: null, history: { decodeTokS: [], prefillTokS: [], ramUsedBytes: [] }, requests: [], hints: [] }; } } },
+      },
+    );
+    const tApp = await buildApp(t);
+    await t.tickNow();
+    const res = await tApp.inject({ method: "GET", url: "/api/inference/snapshot?id=x", headers: { authorization: `Bearer ${token}` } });
+    expect(res.statusCode).toBe(200);
+    const snap = InferenceSnapshot.parse(res.json());
+    expect(snap.kind).toBe("xyz");
+    expect(snap.features.perRequest).toBe(false);
+    await tApp.close();
+  });
 });
 
 it("Evo akzeptiert nur Modell-IDs und streamt die feste lokale Brücke", async () => {
