@@ -34,12 +34,15 @@
     min-height: 24px;
     padding: 2px 8px;
   }
-  .composer.compact {
+  .composer.compact .composer-card {
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+    align-items: center;
   }
   .composer.compact .composer-actions {
     flex-wrap: nowrap;
+  }
+  .composer.compact .composer-actions .ui-button.composer-expand {
+    position: static;
   }
   /* Die Warteschlange zeigt Titel + genau eine Zeile (gemessen 18 + 40 px); mehr
    * wäre verschwendet, weniger schneidet den Eintrag mittendurch ab. */

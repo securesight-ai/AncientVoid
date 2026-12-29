@@ -3,6 +3,7 @@ import { Button } from "../../../shared/ui/index.ts";
 import type { ComposerAttachment } from "../application/ports.ts";
 import { useComposerFrame } from "../application/frame-context.ts";
 import { SourceChips, SourcePreviewNote } from "./SourceChips.tsx";
+import { ComposerGlyph } from "./ComposerGlyph.tsx";
 import { WandGlyph } from "./WandGlyph.tsx";
 import { tComposer } from "../i18n.ts";
 
@@ -65,7 +66,7 @@ export function ComposerActions(props: {
             disabled={disabled}
             onClick={() => onChange("")}
           >
-            ×
+            <ComposerGlyph name="leeren" />
           </Button>
         )}
         <Button
@@ -77,7 +78,7 @@ export function ComposerActions(props: {
           icon
           class="composer-expand"
         >
-          {expanded ? "⤡" : "⤢"}
+          <ComposerGlyph name={expanded ? "klein" : "gross"} />
         </Button>
         {enhancing ? (
           <span class="enhance-spinner" role="status" aria-label={tComposer("composer.prompt_being_improved")} data-testid="enhance-spinner" />
@@ -88,12 +89,12 @@ export function ComposerActions(props: {
             disabled={disabled || !enhanceSupported || !project.trim() || !value.trim()}
             title={enhanceSupported ? tComposer("composer.improve_title") : tComposer("composer.not_available")}
             icon
-            class="icon-btn composer-more"
+            class="composer-more"
           >
             <WandGlyph />
           </Button>
         )}
-        {extraActions}
+        {extraActions && <span class="composer-send-group">{extraActions}</span>}
       </div>
     </>
   );

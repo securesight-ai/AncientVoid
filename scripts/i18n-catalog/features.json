@@ -13852,6 +13852,11 @@
       ]
     },
     {
+      "key": "session.steer_word",
+      "de": "lenken",
+      "en": "steer"
+    },
+    {
       "key": "session.stop",
       "match": "Stop",
       "de": "Stop",
