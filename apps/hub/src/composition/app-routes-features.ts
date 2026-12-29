@@ -50,7 +50,8 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   registerSkillSuggestionRoutes(app, { skills, projectRoots, isProjectPathAllowed });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
   // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
-  const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
+  const beobachter = deps.inference, engineFaehigkeiten = beobachter ? () => beobachter.faehigkeiten() : undefined;
+  const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(engineFaehigkeiten ? { faehigkeiten: engineFaehigkeiten } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
   sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, { ...(deps.claudeLive ? { pcLive: deps.claudeLive } : {}), sideAutomations: sideAutomationsFor(() => deps.automations?.list() ?? []), workStates: w.workStates, pullRequests: w.pullRequests });
   // EPIC-P123 T123.2: Der eigene Takt misst auch, wenn niemand die Liste liest; ein vorgegebener Leser (Tests) hat keinen.
   const { workStates, pullRequests } = w;
@@ -119,9 +120,8 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, tts: wireVoice({ http: deps.ttsFetch }).tts(deps.settings) });
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
-  // Chat-Fassade WP1: eine Lese-Route für das Chat-Profil. Die Prüfung von Adapter, Projekt und
-  // Git-Ordner passiert beim Start — passt etwas nicht, fährt der Hub mit dem Grund hoch statt
-  // später eine leere Chat-Fläche zu zeigen.
+  // Chat-Fassade WP1: eine Lese-Route für das Chat-Profil. Die Prüfung von Adapter, Projekt und Git-Ordner
+  // passiert beim Start — passt etwas nicht, fährt der Hub mit dem Grund hoch statt später eine leere Chat-Fläche zu zeigen.
   registerChatRoutes(app, {
     chat: wireChat({
       config: deps.chat,

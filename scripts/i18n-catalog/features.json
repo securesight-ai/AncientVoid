@@ -567,6 +567,335 @@
       "en": "added, probe running"
     },
     {
+      "key": "apps.studio_film",
+      "de": "Markenfilm",
+      "en": "Brand film"
+    },
+    {
+      "key": "apps.studio_collection",
+      "de": "Filme und Artikel",
+      "en": "Films and articles"
+    },
+    {
+      "key": "apps.studio_article",
+      "de": "Artikel",
+      "en": "Article"
+    },
+    {
+      "key": "apps.studio_load",
+      "de": "Vorschau laden",
+      "en": "Load preview"
+    },
+    {
+      "key": "apps.studio_offline",
+      "de": "Studio nicht erreichbar. Panel am Hub prüfen.",
+      "en": "Studio unavailable. Check the panel on the hub."
+    },
+    {
+      "key": "apps.studio_failed",
+      "de": "Aktion fehlgeschlagen oder Studio belegt.",
+      "en": "Action failed or studio busy."
+    },
+    {
+      "key": "apps.studio_status",
+      "de": "Status prüfen",
+      "en": "Check status"
+    },
+    {
+      "key": "apps.studio_start",
+      "de": "Evo starten",
+      "en": "Start Evo"
+    },
+    {
+      "key": "apps.studio_stop",
+      "de": "Stoppen und Modelle zurückholen",
+      "en": "Stop and restore models"
+    },
+    {
+      "key": "apps.studio_platz",
+      "de": "Inaktive Modelle entladen",
+      "en": "Unload idle models"
+    },
+    {
+      "key": "apps.studio_bild",
+      "de": "Motiv erzeugen",
+      "en": "Create image"
+    },
+    {
+      "key": "apps.studio_video",
+      "de": "Szene rendern",
+      "en": "Render scene"
+    },
+    {
+      "key": "apps.studio_kino",
+      "de": "Markenfilm schneiden",
+      "en": "Edit brand film"
+    },
+    {
+      "key": "apps.studio_confirm",
+      "de": "Inaktive Modelle auf Evo entladen?",
+      "en": "Unload idle models on Evo?"
+    },
+    {
+      "key": "apps.studio_render",
+      "de": "Produktion",
+      "en": "Production"
+    },
+    {
+      "key": "apps.studio_gallery",
+      "de": "Mediathek",
+      "en": "Library"
+    },
+    {
+      "key": "apps.studio_ready",
+      "de": "Bereit",
+      "en": "Ready"
+    },
+    {
+      "key": "apps.studio_cut",
+      "de": "Rohschnitt erstellen",
+      "en": "Build rough cut"
+    },
+    {
+      "key": "apps.studio_cut_hint",
+      "de": "Stummer Rohschnitt aus Würfel, gespeicherter Wan-Szene und simulierter Demo. Lange Einstellungen halten das letzte Bild. Regienotizen erscheinen nur im Timingfilm.",
+      "en": "Silent rough cut using the cube, cached Wan scene and simulated demo. Long shots hold the last frame. Notes appear only in the timing preview."
+    },
+    {
+      "key": "apps.studio_view",
+      "de": "Rohschnitt ansehen",
+      "en": "View rough cut"
+    },
+    {
+      "key": "apps.studio_compare",
+      "de": "Versionen vergleichen",
+      "en": "Compare versions"
+    },
+    {
+      "key": "apps.studio_balance",
+      "de": "Rest verteilen",
+      "en": "Balance duration"
+    },
+    {
+      "key": "apps.studio_undo",
+      "de": "Rückgängig",
+      "en": "Undo"
+    },
+    {
+      "key": "apps.studio_redo",
+      "de": "Wiederholen",
+      "en": "Redo"
+    },
+    {
+      "key": "apps.studio_download",
+      "de": "Herunterladen",
+      "en": "Download"
+    },
+    {
+      "key": "apps.studio_history",
+      "de": "Versionen & Vorlage",
+      "en": "Versions & template"
+    },
+    {
+      "key": "apps.studio_play",
+      "de": "Abspielen",
+      "en": "Play"
+    },
+    {
+      "key": "apps.studio_pause",
+      "de": "Pause",
+      "en": "Pause"
+    },
+    {
+      "key": "apps.studio_close",
+      "de": "Schließen",
+      "en": "Close"
+    },
+    {
+      "key": "apps.studio_change",
+      "de": "Änderungen",
+      "en": "Changes"
+    },
+    {
+      "key": "apps.studio_missing_cut",
+      "de": "Rohschnitt fehlt. Zuerst die passende Szene und dann den Rohschnitt erstellen.",
+      "en": "Missing rough cut. Create the matching scene and then build the rough cut."
+    },
+    {
+      "key": "apps.studio_overwrite",
+      "de": "Letzten Markenfilm und Poster ersetzen?",
+      "en": "Replace the latest brand film and poster?"
+    },
+    {
+      "key": "apps.studio_copy",
+      "de": "Text kopieren",
+      "en": "Copy text"
+    },
+    {
+      "key": "apps.studio_copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "apps.studio_shift",
+      "de": "Schnittpunkt verschieben",
+      "en": "Move cut point"
+    },
+    {
+      "key": "apps.studio_inventar", "de": "Release prüfen", "en": "Verify release"
+    },
+    {
+      "key": "apps.studio_engine", "de": "Evo · ComfyUI", "en": "Evo · ComfyUI"
+    },
+    {
+      "key": "apps.studio_rate", "de": "s · 24 fps", "en": "s · 24 fps"
+    },
+    {
+      "key": "apps.studio_board",
+      "de": "Approvals · Schnittplan",
+      "en": "Approvals · Shot list"
+    },
+    {
+      "key": "apps.studio_settings",
+      "de": "Markenfilm · Boogu und Wan",
+      "en": "Brand film · Boogu and Wan"
+    },
+    {
+      "key": "apps.studio_image",
+      "de": "Bildbeschreibung",
+      "en": "Image prompt"
+    },
+    {
+      "key": "apps.studio_motion",
+      "de": "Bewegung",
+      "en": "Motion prompt"
+    },
+    {
+      "key": "apps.studio_frames",
+      "de": "Bilder",
+      "en": "Frames"
+    },
+    {
+      "key": "apps.studio_save",
+      "de": "Version speichern",
+      "en": "Save revision"
+    },
+    {
+      "key": "apps.studio_reset",
+      "de": "Vorlage einsetzen",
+      "en": "Use template"
+    },
+    {
+      "key": "apps.studio_reload",
+      "de": "Neu laden",
+      "en": "Reload"
+    },
+    {
+      "key": "apps.studio_dry",
+      "de": "Lokal prüfen",
+      "en": "Check locally"
+    },
+    {
+      "key": "apps.studio_valid",
+      "de": "Schnitt gültig · Cache",
+      "en": "Valid timeline · Cache"
+    },
+    {
+      "key": "apps.studio_invalid",
+      "de": "Eingaben prüfen. Pro Einstellung mindestens 12 Bilder, insgesamt 360. Seeds von 1 bis 2147483647. Texte und Cache prüfen.",
+      "en": "Check inputs. At least 12 frames per shot, 360 total. Seeds from 1 to 2147483647. Check text and cache."
+    },
+    {
+      "key": "apps.studio_stale",
+      "de": "Neue Version oder Auftrag aktiv. Vor dem Neuladen eigene Änderungen sichern.",
+      "en": "New revision or job active. Preserve your edits before reloading."
+    },
+    {
+      "key": "apps.studio_unsaved",
+      "de": "Entwurf geändert. Vor Produktion speichern.",
+      "en": "Draft changed. Save before production."
+    },
+    {
+      "key": "apps.studio_timing",
+      "de": "Timingfilm erstellen",
+      "en": "Create timing preview"
+    },
+    {
+      "key": "apps.studio_animatic",
+      "de": "Timingfilm ansehen",
+      "en": "View timing preview"
+    },
+    {
+      "key": "apps.studio_motiv",
+      "de": "Motiv ansehen",
+      "en": "View image"
+    },
+    {
+      "key": "apps.studio_szene",
+      "de": "Szene ansehen",
+      "en": "View scene"
+    },
+    {
+      "key": "apps.studio_previous",
+      "de": "Version übernehmen",
+      "en": "Use revision"
+    },
+    {
+      "key": "apps.studio_jobs",
+      "de": "Letzte Aufträge",
+      "en": "Recent jobs"
+    },
+    {
+      "key": "apps.studio_saved",
+      "de": "Version gespeichert",
+      "en": "Revision saved"
+    },
+    {
+      "key": "apps.studio_missing",
+      "de": "Keine passende Vorschau verfügbar.",
+      "en": "No matching preview available."
+    },
+    {
+      "key": "apps.studio_note",
+      "de": "Regieanweisung",
+      "en": "Direction"
+    },
+    {
+      "key": "apps.studio_discard",
+      "de": "Ungespeicherte Änderungen verwerfen?",
+      "en": "Discard unsaved edits?"
+    },
+    {
+      "key": "apps.studio_empty",
+      "de": "Kein Treffer",
+      "en": "No match"
+    },
+    {
+      "key": "apps.studio_local",
+      "de": "15 s · 24 fps · Stumme Texttafeln, lokal ohne GPU",
+      "en": "15 s · 24 fps · Silent title cards, local without GPU"
+    },
+    {
+      "key": "apps.studio_seed",
+      "de": "Seed",
+      "en": "Seed"
+    },
+    {
+      "key": "apps.studio_recover",
+      "de": "Unterbrochenen Auftrag abschließen",
+      "en": "Close interrupted job"
+    },
+    {
+      "key": "apps.studio_checked",
+      "de": "Lokale Prozesse und Evo-Queue geprüft und frei? Auftrag als fehlgeschlagen markieren?",
+      "en": "Confirmed local processes and Evo queue are idle? Mark job as failed?"
+    },
+    {
+      "key": "apps.studio_hint",
+      "de": "8 s · Markenfilm. Die Galerie ändert das Renderziel nicht. Evo startet bei Bedarf.",
+      "en": "8 s · Brand film. Gallery selection does not change the render target. Evo starts on demand."
+    },
+    {
       "key": "apps.add",
       "de": "Hinzufügen",
       "en": "Add"
@@ -2929,6 +3258,41 @@
       "en": "No sources in this answer."
     },
     {
+      "key": "chat.sources_laedt",
+      "de": "Quellen werden gesucht …",
+      "en": "Searching sources …"
+    },
+    {
+      "key": "chat.sources_fehler",
+      "de": "Quellen gerade nicht abrufbar.",
+      "en": "Sources unavailable right now."
+    },
+    {
+      "key": "chat.sources_hinweis",
+      "de": "Die Liste nennt erkannte Quellen, nicht alle.",
+      "en": "The list names recognised sources, not all of them."
+    },
+    {
+      "key": "chat.sources_netz_geoeffnet",
+      "de": "Im Netz geöffnet",
+      "en": "Opened on the web"
+    },
+    {
+      "key": "chat.sources_netz_treffer",
+      "de": "Nur in Suchtreffern",
+      "en": "Only in search results"
+    },
+    {
+      "key": "chat.sources_unterlagen",
+      "de": "In Unterlagen gelesen",
+      "en": "Read in your documents"
+    },
+    {
+      "key": "chat.sources_aus_antwort",
+      "de": "Links aus der Antwort",
+      "en": "Links from the answer"
+    },
+    {
       "key": "chat.file_gone",
       "de": "Die Datei ist nicht mehr da.",
       "en": "The file is no longer there."
@@ -3247,6 +3611,11 @@
       "key": "chat.attach_hint",
       "de": "Datei anhängen",
       "en": "Attach a file"
+    },
+    {
+      "key": "chat.attach_blind_model",
+      "de": "Dieses Modell sieht keine Bilder — die Engine meldet das so. Ein sehendes Modell antwortet auch auf Bilder.",
+      "en": "This model cannot see images — the engine reports it that way. A model that sees images answers images too."
     },
     {
       "key": "chat.attach_button",

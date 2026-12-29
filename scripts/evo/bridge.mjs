@@ -179,6 +179,7 @@ async function forwardWarm(res, call) {
 async function servePool(res, body, warm) {
   // Ein Wechsel an Halogen (Start, Stopp) darf nicht neben dem Start eines Modells stehen.
   await exclusive(() => { state.poolRequests++; });
+  tafelVerwerfen();
   try {
     await forwardPool(res, body, warm);
   } finally {
@@ -225,6 +226,14 @@ const DETAIL_BYTES = 4096;
 const tafel = { stand: null, von: 0, lauf: null };
 const busy = (stand) =>
   stand.modelle.some((m) => m.laufend != null || (m.live?.aktiv ?? 0) >= 1 || m.zustand === "lädt" || m.zustand === "wartet");
+/** Etwas geht gerade durch die Brücke (Vorwärmen oder Antwort): dann ist der Evo beschäftigt — auch wenn der
+ *  zwischengespeicherte Stand das noch nicht weiß. Ein Kaltstart dauert 4–8 s; mit dem Leerlauf-Takt von 10 s
+ *  am alten Stand wäre „lädt“ nie zu sehen (29.12.2026 live am Evo: 4,21 s Laden, Tafel zeigte „verfügbar“). */
+const evoBeschaeftigt = () => state.poolRequests > 0;
+/** Nach einem Auftrag durch die Brücke ist der Zwischenspeicher verdächtig: die nächste Lesung holt frisch. */
+const tafelVerwerfen = () => {
+  tafel.von = 0;
+};
 const pfadWeg = (text) => String(text ?? "").replace(/\/[^\s"',;|)]{2,}/g, "…").slice(0, 200);
 function tafelHolen() {
   if (tafel.lauf) return tafel.lauf;
@@ -246,7 +255,7 @@ function tafelHolen() {
  *  übersteht einen fehlenden Pool mit seinem Alter; ist er zu alt, kommt der Satz der Brücke (502). */
 async function tafelLesen() {
   const alt = Date.now() - tafel.von;
-  const takt = tafel.stand && busy(tafel.stand) ? tafelTaktMs : tafelLeerlaufMs;
+  const takt = tafel.stand && (busy(tafel.stand) || evoBeschaeftigt()) ? tafelTaktMs : tafelLeerlaufMs;
   if (tafel.stand && alt < takt) return { stand: tafel.stand, veraltet: false };
   try {
     await tafelHolen();

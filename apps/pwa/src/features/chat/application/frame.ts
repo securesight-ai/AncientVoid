@@ -1,7 +1,9 @@
+import type { ChatQuellen } from "@ancientvoid/contracts";
 import type { ComponentChildren } from "preact";
 import type { ApprovalRequest } from "@ancientvoid/contracts";
 import type { ChatHeadState } from "../domain/head.ts";
 import type { ChatConversation } from "./conversation.ts";
+import type { InferenceFaehigkeiten } from "@ancientvoid/contracts";
 import type {
   ChatAppearancePort,
   ChatAttachmentPort,
@@ -80,6 +82,8 @@ export interface ChatFrame {
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
+  /** Bildfähigkeit je Modell, wie die Engine sie meldet (PR #2047) — fehlt sie, wird nichts verboten. */
+  faehigkeiten: () => Promise<InferenceFaehigkeiten>;
   /** WP5: gemessene Verdichtungsläufe — die Grundlage der Zusammenfassungs-Schätzung. */
   compactions: ChatCompactionPort;
   /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
@@ -90,6 +94,8 @@ export interface ChatFrame {
   approvals: ChatApprovalRenderPort;
   /** Dateien und Bilder der eigenen Unterhaltung, über den bestehenden Session-Weg. */
   files: ChatFilesPort;
+  /** Quellen einer Antwort (Plan Punkt 3) — das Fenster zwischen Frage und Antwort. */
+  quellen: (sitzungsId: string, von: number, bis: number) => Promise<ChatQuellen>;
   /** Die Großansicht der App — dieselbe wie für Anhänge. */
   renderLightbox: ChatLightboxPort;
   head: ChatHeadPort;

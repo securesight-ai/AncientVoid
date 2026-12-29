@@ -133,15 +133,35 @@ export function useAppWindow(appId: string): AppWindow {
   return { open, generation, notice, openWindow, takeBack };
 }
 
-/** Der Eintrag einer Kennung. `entry` fehlt, wenn die Liste ihn nicht trägt oder nicht lesbar ist. */
-export function useAppEntry(appId: string | null): { state: AppsLoad; entry: AppEntry | undefined } {
+/** Eingebaute App ohne fremde URL oder Änderung an der Geräteliste. */
+export const STUDIO = { id: "ac1e0000-57ad-4100-9000-000000000001", kind: "studio", name: "AncientStudio", icon: "medien", visible: true } as const;
+type PageEntry = AppEntry | typeof STUDIO;
+
+export function useAppPages(): { state: AppsLoad; entries: PageEntry[] } {
   const { state } = useApps();
-  const entry = appId === null || state.status !== "ok" ? undefined : state.entries.find((candidate) => candidate.id === appId);
+  const { launcher } = useAppsFrame();
+  const entries = state.status === "ok" ? state.entries : [];
+  return { state, entries: launcher.studio ? [...entries.filter(e => e.id !== STUDIO.id), STUDIO] : entries };
+}
+
+/** Der Eintrag einer Kennung. `entry` fehlt, wenn die Liste ihn nicht trägt oder nicht lesbar ist. */
+export function useAppEntry(appId: string | null): { state: AppsLoad; entry: PageEntry | undefined } {
+  const { state, entries } = useAppPages();
+  const entry = appId === null ? undefined : entries.find((candidate) => candidate.id === appId);
   return { state, entry };
 }
 
 /** Die sichtbaren Apps in Listenreihenfolge für die Menüs. Ohne lesbare Liste keine: keine leere Menügruppe. */
-export function useMenuApps(): AppEntry[] {
-  const { state } = useApps();
-  return state.status === "ok" ? state.entries.filter((entry) => entry.visible) : [];
+export function useMenuApps(): PageEntry[] {
+  const { entries } = useAppPages();
+  const { studio } = useAppsFrame().launcher;
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    if (!studio) return;
+    const controller = new AbortController();
+    void studio("installed", { signal: controller.signal }).then(res => res.json())
+      .then(data => setAvailable(data.enabled === true)).catch(() => undefined);
+    return () => controller.abort();
+  }, [studio]);
+  return entries.filter(entry => entry.visible && (entry.kind !== "studio" || available));
 }
