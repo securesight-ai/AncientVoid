@@ -127,6 +127,10 @@ export interface ListedModel {
   label?: string;
   /** Context window when the listing named one (pi's `context` column) — as printed, i.e. rounded. */
   contextWindowTokens?: number;
+  /** pi's `thinking` column: can this model think at all — the engine's own word, absent if unprinted. */
+  thinking?: boolean;
+  /** pi's `images` column: can this model see images — the engine's own word, absent if unprinted. */
+  images?: boolean;
 }
 
 const MODEL_LINE = /^[\w@:.-]+(?:\/[\w@:.-]+)?$/;
@@ -157,13 +161,28 @@ export function parseModelTable(stdout: string): ListedModel[] {
   const lines = stdout.split("\n").map((l) => l.trim().split(/\s+/));
   const header = lines[0];
   if (header?.[0] !== "provider" || header[1] !== "model") return out;
-  for (const [provider, model, context] of lines.slice(1)) {
+  // Column positions come from the header, so a reordered table keeps working (live 2026-12-29).
+  const spalten = header.map((h) => h.toLowerCase());
+  const denk = spalten.indexOf("thinking");
+  const bild = spalten.indexOf("images");
+  const gemeldet = (zeile: string[], index: number): boolean | null => {
+    if (index < 0) return null;
+    const zelle = (zeile[index] ?? "").toLowerCase();
+    return zelle === "yes" ? true : zelle === "no" ? false : null;
+  };
+  for (const zeile of lines.slice(1)) {
+    const [provider, model, context] = zeile;
     if (!provider || !model || !cell.test(provider) || !cell.test(model)) continue;
     const id = `${provider}/${model}`;
     if (seen.has(id)) continue;
     seen.add(id);
     const window = parseContextSize(context);
-    out.push(window === null ? { id } : { id, label: `${id} · ${context} Kontext`, contextWindowTokens: window });
+    const eintrag: ListedModel = window === null ? { id } : { id, label: `${id} · ${context} Kontext`, contextWindowTokens: window };
+    const thinking = gemeldet(zeile, denk);
+    if (thinking !== null) eintrag.thinking = thinking;
+    const images = gemeldet(zeile, bild);
+    if (images !== null) eintrag.images = images;
+    out.push(eintrag);
   }
   return out;
 }
