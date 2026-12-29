@@ -2,7 +2,14 @@
 
 ## Session und Paketprüfung (29.12.2026, sim/P0042)
 
-Lokal geprüft mit Chromium und 30 Hub-Tests. Der Startdialog passt bei 1366 × 768. Die Glocke bietet eine Diagnose und ignoriert Exit-Code 0. Der Traumzyklus gleicht öffentliche npm-Abhängigkeiten mit OSV ab. Offene Befunde stehen in den Sicherheitseinstellungen. Ausstehend sind der echte Nachtlauf und der Abgleich der Meldungen am laufenden Hub. Der Vermittler erlaubt den Meldungspfad noch nicht.
+Die Chat-Karte für neue API-Zugänge ist lokal für die eigene Sitzung getestet (ADR-0179).
+Die Paketprüfung ist ab Werk aus. Im aktiven Traumzyklus sind Stunde, Prüfquelle und optionales
+Modell einstellbar. Erst Ja in der Glocke sendet einen Titel an GitHub. 48 gezielte Tests und
+fünf Chromium-Fälle grün, externe Dienste simuliert. Die vorigen Änderungen am Desktopdialog
+und an der Chatsteuerung bleiben erhalten.
+
+Offen bleiben Rollout und Live-Abnahme. Der laufende Hub weist den Vorschlag noch mit 403 ab.
+Für den Abgleich echter Meldungen fehlt /api/notifications in hub-lesen.
 
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 
