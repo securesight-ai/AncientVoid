@@ -8,7 +8,7 @@ und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollou
 geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
 Netz-Daten der Peers in der Oberfläche, Netz-Umbau mit „Fehler analysieren“-Modal.
 
-## EPIC-P130 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, PR #1996)
+## EPIC-P131 Inferenz-Seite: alle Modelle, Echtzeitwerte (29.12.2026, PR #1996)
 
 Nutzerauftrag: die Inferenz-Seite soll neben Halogen die Modelle des Evo erkennen und ihre Echtzeitwerte zeigen;
 Nachtrag am selben Tag: Inferenz-Schicht und Sonde abgekapselt für jede künftige Engine. Planungsentwurf, zehn
@@ -19,7 +19,7 @@ Engine (Registry, `kind` offen, unbekannte Art = Startfehler, Wächter dagegen),
 Fragekatalog und einer Bewertung, Stufenleiter „reichste Quelle zuerst, nie erfunden“, Stromzähler als eigener
 Baustein; eine neue Engine ist Adapter + Config-Eintrag + Fixture. Brücke (`GET /v1/status` mit Zwischenspeicher —
 jeder Abruf ist ein Vermittler-Start), Vertrag und Adapter-Art `pool` teilt sich das Epic mit P118; welche zuerst
-baut, legt T130.1 fest. Menschen-Abnahme T000.90. Wartet auf das Go der Entwicklerin.
+baut, legt T131.1 fest. Menschen-Abnahme T000.90. Wartet auf das Go der Entwicklerin.
 
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
@@ -165,7 +165,7 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
-- EPIC-P130 (PR #1996, Entwurf): Go der Entwicklerin und Reihenfolge mit P118 (T130.1) offen.
+- EPIC-P131 (PR #1996, Entwurf): Go der Entwicklerin und Reihenfolge mit P118 (T131.1) offen.
 - `sim/P0043`: Frische Session-Worktrees haben kein `node_modules` und leihen die Pakete des nachhängenden
   Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci` im Worktree hilft (6 s).
   Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die nächste frische
