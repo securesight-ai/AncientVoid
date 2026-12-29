@@ -5,6 +5,7 @@ import {
   SESSION_CHECKPOINT,
   type CheckpointReport,
   type EmittedEvent,
+  type PlanReport,
   type SessionCheckpoint,
   type SessionPlan,
   type SessionTask,
@@ -27,6 +28,31 @@ export function planEvents(plan: SessionPlan): EmittedEvent[] {
 export function completesPlan(before: SessionPlan | null, after: SessionPlan): boolean {
   const [old, now] = [planCounts(before?.tasks ?? []), planCounts(after.tasks)];
   return old.total > old.done && now.total > 0 && now.done === now.total;
+}
+
+type Named = Pick<SessionTask, "title" | "status"> & { id?: string };
+
+/** Beispielwörter aus älteren Fassungen des Befehls; sie waren nie Aufgaben und dürfen verschwinden. */
+const EXAMPLE = /^(?:Fertig|Läuft|Offen|<.*>)$/;
+
+/** Offene Punkte, die im neuen Stand weder unter ihrem Titel noch unter ihrer Nummer vorkommen (ADR-0181). */
+export function lostTasks<T extends Named>(before: readonly T[], after: readonly Named[]): T[] {
+  const [titles, ids] = [new Set(after.map((t) => t.title)), new Set(after.map((t) => t.id))];
+  return before.filter((t) => (t.status === "pending" || t.status === "in_progress") && !EXAMPLE.test(t.title) && !titles.has(t.title) && !(t.id !== undefined && ids.has(t.id)));
+}
+
+/**
+ * Eine neue Liste darf keinen offenen Punkt still verlieren. Nennt sie nur bekannte Punkte, ist sie eine Teilmeldung und die
+ * übrigen bleiben stehen. Bringt sie neue mit und lässt offene weg, ist unklar, was gilt: Dann nennt ein Satz die fehlenden.
+ */
+export function withoutLoss(before: readonly SessionTask[], report: PlanReport): PlanReport | string {
+  const lost = lostTasks(before, report.tasks);
+  if (lost.length === 0) return report;
+  const named = new Map(report.tasks.map((t) => [t.title, t]));
+  if (report.tasks.length === 0 || !report.tasks.every((t) => before.some((b) => b.title === t.title)))
+    return `Nicht übernommen, in deiner neuen Liste fehlen offene Punkte:\n${lost.map((t) => `[ ] ${t.title}`).join("\n")}\nNimm sie mit auf. Fällt einer weg, melde ihn mit [-].`;
+  const tasks = before.filter((t) => !EXAMPLE.test(t.title)).map(({ title, description, status }) => named.get(title) ?? { title, ...(description ? { description } : {}), status });
+  return { ...report, tasks };
 }
 
 export function checkpointEvent(
