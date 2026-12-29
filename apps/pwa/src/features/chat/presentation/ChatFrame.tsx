@@ -10,8 +10,8 @@ import type { ComponentChildren, RefObject } from "preact";
  * Gesprächsstrom, rechts den Einstellungs-Dialog und unten die Eingabe. Leiste und Dialog
  * sitzen **neben** dem Strom: wer weit unten gelesen hat, sieht sie trotzdem sofort.
  */
-type ChatFrameProps = { children?: ComponentChildren; footer?: ComponentChildren; tools?: ComponentChildren; rail?: ComponentChildren; panel?: ComponentChildren; scrollRef?: RefObject<HTMLDivElement | null> };
-export function ChatFrame({ children, footer, tools, rail, panel, scrollRef }: ChatFrameProps) {
+type ChatFrameProps = { children?: ComponentChildren; footer?: ComponentChildren; dock?: ComponentChildren; tools?: ComponentChildren; rail?: ComponentChildren; panel?: ComponentChildren; scrollRef?: RefObject<HTMLDivElement | null> };
+export function ChatFrame({ children, footer, dock, tools, rail, panel, scrollRef }: ChatFrameProps) {
   const ports = useChatFrame();
   return (
     <div class="chat-shell">
@@ -42,7 +42,7 @@ export function ChatFrame({ children, footer, tools, rail, panel, scrollRef }: C
         </div>
         {panel}
       </div>
-      {footer !== undefined && <div class="chat-footer">{footer}</div>}
+      {footer !== undefined && <div class="chat-footer">{dock}{footer}</div>}
     </div>
   );
 }

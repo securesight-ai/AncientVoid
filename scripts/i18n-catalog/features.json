@@ -2859,6 +2859,46 @@
       "en": "All done"
     },
     {
+      "key": "chat.file_gone",
+      "de": "Die Datei ist nicht mehr da.",
+      "en": "The file is no longer there."
+    },
+    {
+      "key": "chat.file_loading",
+      "de": "Wird geladen …",
+      "en": "Loading …"
+    },
+    {
+      "key": "chat.file_save",
+      "de": "Herunterladen",
+      "en": "Download"
+    },
+    {
+      "key": "chat.file_save_name",
+      "de": "{name} herunterladen",
+      "en": "Download {name}"
+    },
+    {
+      "key": "chat.image",
+      "de": "Bild",
+      "en": "Image"
+    },
+    {
+      "key": "chat.image_fit",
+      "de": "Ganzes Bild zeigen",
+      "en": "Show the whole image"
+    },
+    {
+      "key": "chat.image_open",
+      "de": "{name} vergrößern",
+      "en": "Enlarge {name}"
+    },
+    {
+      "key": "chat.image_zoom",
+      "de": "Näher heran",
+      "en": "Zoom in"
+    },
+    {
       "key": "chat.plan_now",
       "de": "Gerade: {title}",
       "en": "Now: {title}"

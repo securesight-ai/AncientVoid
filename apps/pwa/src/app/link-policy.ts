@@ -60,6 +60,8 @@ export function linkKlick(href: string, um: LinkUmgebung): LinkReaktion {
 export function installLinkPolicy(um: LinkUmgebung): () => void {
   if (typeof document === "undefined") return () => {};
   const onClick = (e: MouseEvent) => {
+    // Der Link hat den Klick schon selbst erledigt (Datei im Chat speichern, Video einbetten).
+    if (e.defaultPrevented) return;
     const link = e.target instanceof Element ? e.target.closest("a[href]") : null;
     if (!link) return;
     const href = link.getAttribute("href");
