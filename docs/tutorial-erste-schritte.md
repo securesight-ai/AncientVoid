@@ -2,6 +2,10 @@
 
 **Art:** tutorial
 
+Stand 2026-12-29 (Review: `setup.sh` und das Tailscale-Skript sind unverändert; `hubctl` hat nur `plan` und die
+Fortschrittsdatei dazubekommen, die gezeigten Befehle bleiben. An `app/` lagen Chat-Fläche (Mikrofon, Verlauf
+links), Swarm-Leitstand mit Workflow-Besetzung und die Sessions-Übersicht per Alt+Super — keine ändert die
+Schritte 1 bis 7. `tutorial-schritte.test.ts` und `erststart.spec.ts` laufen grün; am Gerät nicht nachgesehen.)
 Stand 2026-12-28 (Review: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `zugang`
 dazubekommen und `activity` nutzt den Session-Zugang — die hier gezeigten Befehle bleiben. An `app/` ändert
 den Erststart das Bedienprofil: die Anmeldung zeigt eine Auswahl, ein neues Gerät startet mit

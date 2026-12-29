@@ -122,7 +122,7 @@ describe("Skill-Kette: einmaliges Laden (ADR-0100)", () => {
     }
   });
 
-  it("Pflicht-Skill (P0045): fehlender Projekt-Skill bricht vor dem Start ab, vorhandener wird geliefert", async () => {
+  it("Pflicht-Skill (P0051): fehlender Projekt-Skill bricht vor dem Start ab, vorhandener wird geliefert", async () => {
     const seen: string[] = [];
     const { manager } = await makeHarness(dir, "required.db", (a) => a, seen, live);
     const spec = { adapter: "dummy", project: join(dir, "proj-required.db"), prompt: "eins" };
