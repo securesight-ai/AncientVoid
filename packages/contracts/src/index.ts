@@ -16,6 +16,7 @@ export * from "./sessions/second-opinion.ts";
 export * from "./sessions/technical.ts";
 export * from "./sessions/lead.ts";
 export * from "./harness/adapter.ts";
+export * from "./harness/kopien.ts";
 export * from "./harness/deferred.ts";
 export * from "./harness/compaction.ts";
 export * from "./harness/gates.ts";

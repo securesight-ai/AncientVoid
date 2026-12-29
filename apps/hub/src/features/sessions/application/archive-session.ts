@@ -43,6 +43,12 @@ export interface SessionArchiveDeps {
   purgeSessionFiles: (sessionId: string) => Promise<void>;
   purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
   revokeToken?: ((label: string) => number) | undefined;
+  /**
+   * Plan Schritt 9 (Punkt 2, Teil 2): Harnesses halten eigene Kopien der Gespräche (FreeHand in
+   * `~/.freehand/sessions`). Der Auftrag „dieses Gespräch löschen“ schließt die Kopie **dieses einen**
+   * Gesprächs ein — der Harness vergisst sie selbst, der Hub deutet keine seiner Dateien.
+   */
+  vergisstGespraech?: ((adapterId: string, kenner: string) => Promise<boolean>) | undefined;
 }
 
 export class SessionArchive {
@@ -232,6 +238,20 @@ export class SessionArchive {
     await this.deps.purgeSessionFiles(sessionId);
     await this.purgeSessionArtifacts(sessionId);
     // BUG-0384: endet die Permission-Bridge nicht sauber, blieb das Token für immer.
+    // Plan Schritt 9: die Kopie des Harness für genau dieses Gespräch. Ein Fehlschlag verhindert das
+    // Löschen nicht — die Hub-Seite ist weg, die Kopie bleibt sichtbar und kann nachgelöscht werden.
+    if (record.nativeSessionId && this.deps.vergisstGespraech) {
+      try {
+        const vergessen = await this.deps.vergisstGespraech(record.adapter, record.nativeSessionId);
+        this.deps.logger.info(vergessen ? "harness conversation copy forgotten" : "harness conversation copy kept", {
+          sessionId, adapter: record.adapter,
+        });
+      } catch (err) {
+        this.deps.logger.warn("harness conversation copy not forgettable", {
+          sessionId, adapter: record.adapter, err: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
     this.deps.revokeToken?.(`${BRIDGE_TOKEN_PREFIX}${sessionId}`);
     // ADR-0164: der Zugang für Arbeits-Meldungen gehört zur Session und endet mit ihr.
     this.deps.revokeToken?.(`${REPORTER_TOKEN_PREFIX}${sessionId}`);

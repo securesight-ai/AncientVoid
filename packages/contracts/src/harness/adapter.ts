@@ -1,6 +1,7 @@
 import type { BlobRef, EmittedEvent } from "../sessions/event.ts";
 import type { EmittedStreamFrame } from "../sessions/stream.ts"; // ADR-0083
 import type { NativeDiscovery, NativeResume } from "./inventory.ts";
+import type { HarnessConversationCopy } from "./kopien.ts";
 import type { SessionSpec, SessionInterruptionReason } from "../sessions/session.ts";
 import type { ActivityReport } from "../sessions/activity.ts";
 import type { ToolPermissionAnswer, ToolPermissionRequest } from "../approvals/tool-permission.ts";
@@ -49,6 +50,8 @@ export interface HarnessFeatures {
   contextFork: boolean;
   /** ADR-0155 §3: Zweitmeinung isoliert, ohne Werkzeuge oder Arbeitsbaum. */
   isolatedReview?: boolean;
+  /** Plan Schritt 9: der Harness kann die eigene Kopie eines Gesprächs selbst vergessen. */
+  forgetsConversation?: boolean;
   planReport?: boolean; // ADR-0174: kein Aufgaben-Werkzeug — der Hub nennt dem Agenten, wie er seinen Plan meldet
 }
 
@@ -384,6 +387,17 @@ export interface Adapter {
    * handle. Returning null marks the session unrecoverable (status error).
    */
   recover?(sessionId: string, lastSeq: number, ctx: AdapterContext): Promise<SessionHandle | null>;
+  /**
+   * Plan Schritt 9: die Kopien, die dieser Harness von Gesprächen auf dem Rechner hält (read-only).
+   * Der Hub nennt sie, bevor irgendetwas gelöscht wird — eine Liste ist hier der erste Auftrag.
+   */
+  conversationCopies?(): Promise<readonly HarnessConversationCopy[]>;
+  /**
+   * Plan Schritt 9: der Harness vergisst die Kopie **eines** Gesprächs (FreeHand: `sessions rm`).
+   * Deklariert wie `resume` nur mit Nachweis; der Hub reicht den Kenner weiter, den er selbst
+   * gespeichert hat, und löscht nichts, was nicht zu genau diesem Gespräch gehört.
+   */
+  forgetConversation?(native: string): Promise<boolean>;
 }
 
 /**

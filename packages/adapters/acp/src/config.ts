@@ -129,6 +129,16 @@ export const AcpConfig = z.object({
   steerMethod: z.string().regex(/^_[\w./-]+$/).optional(),
   /** ADR-0174: `false` für einen Agenten ohne Aufgaben-Werkzeug (FreeHand 0.1.4) — der Hub nennt ihm dann `hubctl plan`. */
   planTool: z.boolean().default(true),
+  /**
+   * Plan Schritt 9 (Punkt 2, Teil 2): Ordner, in dem genau dieser Harness seine Gesprächskopien hält,
+   * und der Befehl, mit dem er eine davon vergisst (FreeHand: `freehand sessions rm -y <kenner>`).
+   * Ohne diese Angabe deklariert der Adapter nichts — eine Fähigkeit, die Dateien löscht, wird nicht
+   * still nebenbei aktiv.
+   */
+  conversationCopies: z.object({
+    ordner: z.string().min(1),
+    removeArgv: z.array(z.string().min(1)).min(2).max(8),
+  }).optional(),
   /** BUG-0032: silence window within a busy turn before the hub cancels. */
   stuckTurnMs: z.number().int().min(0).default(1_800_000),
   /** ADR-0042/P25: maki dispatcht Commands im getriebenen Modus nur mit der

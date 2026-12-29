@@ -196,6 +196,12 @@ export class SessionWorkspaceGroup {
       lead: deps.lead,
     });
     this.archiveUC = new SessionArchive({
+      // Plan Schritt 9: der Harness vergisst seine eigene Gesprächskopie — nur für dieses Gespräch.
+      vergisstGespraech: async (adapterId, kenner) => {
+        const eintrag = deps.registry.get(adapterId);
+        const vergiss = eintrag?.adapter.forgetConversation;
+        return vergiss ? vergiss.call(eintrag!.adapter, kenner) : false;
+      },
       live: deps.live,
       store: deps.store,
       worktrees: deps.worktrees,
