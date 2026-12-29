@@ -1,9 +1,11 @@
 /** EPIC-P112 T112.128 — Regeln, Wiederaufnahme, Budget, Freigaben und Werkzeugfragen des Sessions-Kerns. */
+import { planCall } from "@ancientvoid/contracts";
 import { ApprovalFlow } from "../features/sessions/application/approval-flow.ts";
 import type { LeadGuard } from "../features/sessions/application/lead-guard.ts";
 import { onceSessionOf } from "../features/sessions/application/once-session.ts";
 import { SessionActivities } from "../features/sessions/application/session-activity.ts";
 import { SessionInterruption } from "../features/sessions/application/session-interruption.ts";
+import { PlanGuard } from "../features/sessions/application/plan-guard.ts";
 import { SessionPlans } from "../features/sessions/application/session-plans.ts";
 import { SessionRecovery } from "../features/sessions/application/session-recovery.ts";
 import { SessionRules } from "../features/sessions/application/session-rules.ts";
@@ -37,6 +39,14 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
   });
   const rules = new SessionRules({ options: opts.sessionRules, ...(opts.chatFace ? { chatFace: opts.chatFace } : {}), planReport: (id) => registry.get(id)?.capabilities.features.planReport === true, learningLoop: opts.learningLoop, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
   const plans = new SessionPlans({ store, session: (id) => live.get(id), emit: calls.emitEvents });
+  const planGuard = new PlanGuard({
+    midTurn: (session) => session.adapter.capabilities().midTurnInput === true,
+    call: (session) => (opts.sessionRules?.command && registry.get(session.record.adapter)?.capabilities.features.planReport === true ? planCall({ command: opts.sessionRules.command, sessionId: session.record.id }) : null),
+    queued: (id) => k.queue.count(id),
+    send: (session, text) => session.adapter.steer(session.handle!, { kind: "prompt", text }, makeContext(session)),
+    emit: emitSystem,
+    warn: (msg, fields) => logger.warn(msg, fields),
+  });
   const recovery = new SessionRecovery({
     error: (err) => logger.error("automatic recovery failed", { err: String(err) }),
     events: replay,
@@ -104,5 +114,5 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
   const heartbeatTimer = setInterval(() => void rt().runHeartbeatImpl(), k.heartbeatIntervalMs);
   heartbeatTimer.unref();
 
-  return { activityTracker, rules, plans, recovery, interruption, budget, flow, tools, heartbeatTimer, lead };
+  return { activityTracker, rules, plans, planGuard, recovery, interruption, budget, flow, tools, heartbeatTimer, lead };
 }

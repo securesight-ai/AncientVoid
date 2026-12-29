@@ -33,8 +33,8 @@ describe("Sitzungsregeln (EPIC-P114, ADR-0153)", () => {
 
   it("im Chat steht die To-do-Liste in der Weisung, mit Befehl nur, wo das Werkzeug fehlt (ADR-0180)", () => {
     const call = "`hubctl plan s1`";
-    expect(chatFaceText({ call, only: true })).toContain(`mit diesem Befehl, jedes Mal mit allen Punkten: ${call}`);
-    expect(chatFaceText({ call })).toContain("in deinem Aufgaben-Werkzeug, ohne ein solches mit");
+    expect(chatFaceText({ call, only: true })).toContain(`über die Shell: ${call}`);
+    expect(chatFaceText({ call })).toContain("in deinem Aufgaben-Werkzeug, ohne ein solches");
     expect(sessionRulesText({ ...state(false, null), plan: true, chat: true }, null)).not.toContain(PLAN_RULE);
   });
 

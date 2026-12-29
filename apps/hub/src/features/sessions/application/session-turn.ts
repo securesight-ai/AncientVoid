@@ -19,6 +19,7 @@ import { closeActivity } from "../domain/activity-register.ts";
 import type { AdapterContextFactory, EventLog } from "./ports.ts";
 import type { ToolPermissions } from "./tool-permissions.ts";
 import { createDefaultAdapterContext } from "./adapter-context.ts";
+import type { PlanGuard } from "./plan-guard.ts";
 import type { SessionActivities } from "./session-activity.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionSteer } from "./session-steer.ts";
@@ -32,6 +33,7 @@ export interface SessionTurnDeps {
   injectedMakeContext: AdapterContextFactory | undefined;
   shuttingDown: () => boolean;
   activityTracker: SessionActivities;
+  planGuard: PlanGuard;
   interruption: SessionInterruption;
   persist: (record: SessionRecord) => void;
   emitEvents: (session: LiveSession, events: EmittedEvent[]) => Promise<void>;
@@ -118,6 +120,8 @@ export class SessionTurn {
       await this.deps.interruption.interrupt(session, "adapter_down");
       return;
     }
+    // ADR-0181: Offene Punkte klärt der Agent, bevor der Zug als beendet gilt — sonst meldet das Handy „fertig“ mit offener Liste.
+    if (await this.deps.planGuard.holdsTurnEnd(session)) return;
     await this.deps.setStatus(session, "idle");
     await this.deps.emitSystem(session, "session.turn_end", { code: 0 });
   }

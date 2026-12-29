@@ -15,6 +15,8 @@
 //   ABLEHNEN  turn/steer und turn/start antworten mit RPC-Fehler -32000
 //             „provider rejected input" (BUG-0158: negatives Ack)
 import { randomUUID } from "node:crypto";
+// Der Hub hängt seine Vorgaben an die Nachricht (ADR-0153, ADR-0180); die Attrappe wiederholt nur, was der Mensch schrieb.
+const human = (text) => text.split("\n\n[AncientVoid]")[0];
 
 if (process.argv[2] === "--version") {
   console.log("codex-cli 0.156.1");
@@ -67,7 +69,7 @@ async function turn(threadId, turnId, text) {
     }
   }
   notify("item/completed", { threadId, turnId, completedAtMs: Date.now(), item: { type: "reasoning", id: randomUUID(), summary: ["Kurz überlegt."], content: [] } });
-  notify("item/completed", { threadId, turnId, completedAtMs: Date.now(), item: { type: "agentMessage", id: randomUUID(), text: `Antwort auf: ${text} · Codex${tail}` } });
+  notify("item/completed", { threadId, turnId, completedAtMs: Date.now(), item: { type: "agentMessage", id: randomUUID(), text: `Antwort auf: ${human(text)} · Codex${tail}` } });
   if (text.includes("SPAETES_ENDE")) await sleep(1000);
   notify("thread/tokenUsage/updated", { threadId, turnId, tokenUsage: { modelContextWindow: 200, last: { inputTokens: 100, cachedInputTokens: 40, outputTokens: 20, reasoningOutputTokens: 0, totalTokens: 120 }, total: { inputTokens: 100, cachedInputTokens: 0, outputTokens: 20, reasoningOutputTokens: 0, totalTokens: 120 } } });
   notify("turn/completed", { threadId, turn: { id: turnId, status: "completed", items: [] } });

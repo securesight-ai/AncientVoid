@@ -4,7 +4,7 @@ export const de = {
   checkpoint_usage: "checkpoint <sessionId> --note <satz> [--reason milestone|validated|handover|end] [--file PROGRESS.md --section <Überschrift> [--replaces <kennung>]]",
   plan_checkpoint: "Letzter Checkpoint",
   plan_none: "Kein Plan gemeldet",
-  plan_usage: "plan <sessionId> [--title <titel>] [\"[x] Fertig\" \"[/] Läuft\" \"[ ] Offen\"]",
+  plan_usage: "plan <sessionId> [--title <titel>] \"[/] <erster Punkt>\" \"[ ] <zweiter Punkt>\" | plan <sessionId> --done 1[,2] [--start 3]",
   progress_conflict: "Der Abschnitt „{heading}“ hat schon einen Stand. Arbeite ihn ein und rufe erneut auf, mit --replaces {fingerprint}. Nichts wurde geändert. Aktueller Stand:\n\n{current}",
   progress_locked: "Die Fortschrittsdatei ist gesperrt ({file}). Nichts wurde geändert.",
   progress_needs_text: "Der Abschnitt braucht eine Überschrift und Text auf stdin.",
