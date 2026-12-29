@@ -7,6 +7,7 @@ import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatE
 import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
 import { chatPlanOf, type ChatPlan } from "../domain/plan.ts";
 import { createOffloadedTexts, offloadedOf } from "./offloaded-texts.ts";
+import { finishEntries } from "./surface-entries.ts";
 import { splitFollowUpLine } from "../domain/followup-line.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
@@ -137,13 +138,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
   /** Die Ereignisform der Fläche: Fragen und Antworten, Denk- und Werkzeugzeilen nie. */
   const rebuild = (): void => {
     const ordered = [...events.values()].sort((a, b) => a.seq - b.seq);
-    const entries = transcriptOf(ordered).map((entry): ChatEntry => {
-      if (entry.kind !== "answer" || entry.blobRef === null) return entry;
-      const whole = offloaded.text(entry.seq);
-      if (whole === undefined) return entry;
-      const written = splitFollowUpLine(stripStyleMarker(whole));
-      return { ...entry, text: written.text, suggestions: written.suggestions, blobRef: null };
-    });
+    const entries = finishEntries(transcriptOf(ordered), (seq) => offloaded.text(seq));
     // Eine eigene Frage gilt als bestätigt, sobald der Hub dieselbe Frage meldet.
     const asked = new Set(
       entries.filter((entry): entry is ChatQuestion => entry.kind === "question").map((entry) => entry.text.trim()),
