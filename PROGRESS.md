@@ -331,8 +331,8 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 - EPIC-P131: Go erteilt (29.12.), #1996 gemergt; T131.1–T131.6 als PRs #2021 (gemergt), #2022, #2024, #2027, #2028, #2030 offen (gestapelt). Nächster Schritt T131.7 Hub-Adapter `pool`.
 - **Deployment-Fenster am Evo:** T131.5/6 ändern Pool und Brücke; `bash scripts/evo/install.sh` startet beide neu und unterbricht laufende Antworten. Erst ausliefern, wenn `ps -C loom-serve` leer ist und der Parallellauf der anderen Session vorbei ist.
 - Parallellauf zweier Modelle (`sim/P0059` V2): in zwei Fenstern (12:54–13:11 und 13:12–13:43 UTC) nicht beobachtet — kein Modell geladen. Kein weiterer Sampler; nach dem Deployment zeichnet die Tafel den nächsten Parallellauf von selbst auf.
-- `sim/`: Akten-Nummern kollidieren, wenn parallele Sessions denselben Index hochzählen (P0035 und P0043 fremd doppelt auf main; meine Worktree-Akte zweimal kollidiert, jetzt P0063). Der Index wird per Skript gebaut, die Nummer aber von Hand vergeben — Vorschlag: Nummer beim Anlegen über den Hub reservieren oder aus dem Zeitstempel bilden (eigener Auftrag).
-- `sim/P0063` (vormals P0043, dann P0053 — zweimal kollidiert; P0050–P0052 waren belegt): Frische Session-Worktrees haben kein `node_modules`
+- `sim/`: Akten-Nummern kollidieren, wenn parallele Sessions denselben Index hochzählen (P0035 und P0043 fremd doppelt auf main; meine Worktree-Akte dreimal kollidiert, jetzt P0065). Der Index wird per Skript gebaut, die Nummer aber von Hand vergeben — Vorschlag: Nummer beim Anlegen über den Hub reservieren oder aus dem Zeitstempel bilden (eigener Auftrag).
+- `sim/P0065` (vormals P0043, P0053, P0063 — dreimal kollidiert; jeweils nächste freie Nummer): Frische Session-Worktrees haben kein `node_modules`
   und leihen die Pakete des nachhängenden Haupt-Checkouts — der pre-push-Hook meldet dann fremde TypeScript-Fehler. `npm ci`
   im Worktree hilft (6 s). Der Hinweis steht seit V2 in den Skills `gates` und `git-workflow`; Wirkung offen — misst die
   nächste frische Worktree-Session (Erwartung steht in der Akte).

@@ -2,7 +2,7 @@
 
 **Art:** tutorial
 
-Stand 2026-12-29 (Review nach 45 Commits: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `plan`
+Stand 2026-12-29, Nachreview (32 Commits seit dem Review desselben Tages): `setup.sh` und das Tailscale-Skript sind unverändert (0 Commits). `hubctl` hat `inferenz sonde` dazubekommen — ein Lese-Befehl für Inferenz-Endpunkte, keiner der hier gezeigten Befehle ändert sich. An `app/` lagen Sitzungskopf, einklappbare Ergebnis-Karten, die eigene Chat-Gruppe, das Benachrichtigungs-Panel und die Eingabe als Karte mit Zustellungsschalter — alles an der Session- und Chat-Fläche, nicht an Klon, Wizard, Anmeldung, Kopplung oder dem ersten Zug. `tutorial-schritte.test.ts` läuft grün (9/9); `erststart.spec.ts` nicht gefahren (E2E im Nightly); am Gerät nicht nachgesehen. Die Schritte 1 bis 7 bleiben gleich.) Stand 2026-12-29 (Review nach 45 Commits: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `plan`
 dazubekommen, die Befehle hier bleiben. An `app/` lagen Chat-Verlauf und Vorlesen, der Eintrag „System“, der Start-Dialog mit
 Companions, die To-do-Leiste und der Swarm-Leitstand mit Workflow-Besetzung; die Schritte 1 bis 7 bleiben gleich. `tutorial-schritte.test.ts` und `erststart.spec.ts` (mobil)
 laufen grün; am Gerät nicht nachgesehen.) Stand 2026-12-28 (Review: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `zugang`
