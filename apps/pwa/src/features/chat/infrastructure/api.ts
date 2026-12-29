@@ -9,7 +9,7 @@ import type { ChatEvent } from "../domain/transcript.ts";
  *
  * Bestehende Routen, unveränderte Bodies: `GET /api/sessions`, `GET /api/sessions/:id`,
  * `GET …/events?afterSeq&limit`, `GET …/blobs/:hash`, `POST /api/sessions`,
- * `POST …/steer`, `POST …/stop`. Der Token steckt in einem Header, nie in einer URL, und ein
+ * `POST …/steer`, `POST …/stop`, `DELETE /api/sessions/:id`. Der Token steckt in einem Header, nie in einer URL, und ein
  * Fehler kommt als `ok:false` mit Grund zurück — die Fläche erfindet daraus keine Antwort.
  */
 
@@ -182,6 +182,16 @@ export function createChatApi(deps: ChatApiDeps): ChatApi {
     async stop(id: string): Promise<ChatAck> {
       try {
         await http.api<unknown>(`/api/sessions/${encodeURIComponent(id)}/stop`, { method: "POST", body: "{}" });
+        return { ok: true };
+      } catch (err) {
+        return failed(err);
+      }
+    },
+
+    async remove(id: string): Promise<ChatAck> {
+      try {
+        // Bestehende Hub-Route: 204 = gelöscht, 409 = sie läuft noch (der Grund kommt als Text).
+        await http.apiResponse(`/api/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
         return { ok: true };
       } catch (err) {
         return failed(err);

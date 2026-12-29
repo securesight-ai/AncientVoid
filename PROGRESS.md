@@ -18,6 +18,18 @@ startete ohne Hänger und ohne Notfall, 14 Sessions wiederhergestellt. Eine wart
 auf `error` (`codex app-server` endete mit dem Neustart). evox2 und silenttz-server laufen weiter auf
 `61f03c68f`. Offen: Sichtprüfung am Gerät, dafür die App einmal neu laden.
 
+## Chat-Verlauf: Sachnamen und Löschen am ✕ (29.12.2026, `sim/P0061`)
+
+Alle 14 Gespräche des Chat-Arbeitsplatzes tragen kurze Sachnamen (`title_source=manual`, der
+Titel-Verschreiber überschreibt sie nicht); die Zeitstempel wurden aus den Ereignissen zurückgesetzt,
+sonst steht die Liste komplett auf „gerade eben“. Am ✕ jeder Verlaufszeile geht ein Gespräch weg: ein
+Tipfen fragt in der Zeile nach, das zweite löscht, „Behalten“ bricht ab. Nötig dabei: `deleteNow` lehnt
+jede Sitzung ab, die im Hintergrund noch lebt (409) — die Fläche schließt vorher und löscht danach.
+Verlauf und Löschen wohnen jetzt in `application/history-store.ts` (conversation.ts wieder 395 Zeilen).
+Belegt: 20 gezielte Tests, Typecheck/Lint/check:i18n/check:max-lines/check:arch/check:di grün; Live-Ablauf
+am laufenden Hub gespielt (angelegt → ✕ → Nachfrage → weg: Datenbankzeile, Worktree, Sitzungsordner).
+Nebenbefund behoben: die Liste zeigte ein neu angelegtes Gespräch erst nach dem Neuladen.
+
 ## Hub-Start-Hänger (BUG-0487, 29.12.2026, `sim/P0053`)
 
 Ursache im Test nachgestellt: verwaiste Worker-FIFOs blockierten Nodes Threadpool. Behoben mit `O_RDWR`, seit dem
@@ -39,7 +51,7 @@ und an der Chatsteuerung bleiben erhalten.
 Offen bleiben Rollout und Live-Abnahme. Der laufende Hub weist den Vorschlag noch mit 403 ab.
 Live-Abgleich über hub-lesen erfolgreich. Von 29 Fehlern betreffen 23 den Fetch von origin/main bei voidz.
 Je zwei Meldungen betreffen Netz, Kontingent und Adapter. github-issues und paket-modell fehlen.
-## ARTEX: drei LLM-Profile angelegt, Schlüssel fehlen noch (29.12.2026, `sim/P0060`)
+## ARTEX: drei LLM-Profile angelegt, Schlüssel fehlen noch (29.12.2026, `sim/P0061`)
 
 ARTEX läuft auf `127.0.0.1:8087` (health ok). Profile: `halogen` (Flash Next,
 Schlüssel gesetzt), `glimmer` (Evo-Gateway, `muse-glimmer-1.5-30b-uncensored`)
