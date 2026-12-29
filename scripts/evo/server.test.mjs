@@ -716,7 +716,8 @@ test("Metrik-Leser: Zähler, Live-Werte, Verteilungen und KV-Pool der echten Exp
   expect(d.sonde.metrics).toEqual({ status: 200, form: "prometheus" });
   // Die Engine zählt weiter: 52 Token mehr bei der nächsten Lesung (400 ms Leerlauf-Takt) — die Rate folgt.
   exponieren(FIXTURE.replace("_output_tokens_total{model=\"meta-models/Muse-Glimmer-1.5-30B\",kind=\"text\",incarnation=\"1\"} 6996", "_output_tokens_total{model=\"meta-models/Muse-Glimmer-1.5-30B\",kind=\"text\",incarnation=\"1\"} 7048"));
-  const rate = await bis(async () => (await modell("gemma-4-12b")).live?.tempoTokS);
+  // 0 heißt „seit der letzten Lesung nichts Neues“; gewartet wird auf die Lesung mit dem neuen Zähler.
+  const rate = await bis(async () => (await modell("gemma-4-12b")).live?.tempoTokS || null);
   expect(rate).toBeGreaterThan(40);
   expect(rate).toBeLessThan(200);
   expect((await zeile("gemma-4-12b")).live.tempoTokS).toBe(rate);
