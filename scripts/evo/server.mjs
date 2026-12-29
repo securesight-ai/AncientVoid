@@ -640,7 +640,11 @@ function detail(id) {
     antworten: w?.antworten ?? [],
   };
 }
-const tafel = () => ({ erzeugt: iso(Date.now()), alterS: 0, modelle: [...models.keys()].map(kurz) });
+// Eine Antwort fuer die Bruecke: Liste und je Modell das Detail — ein Vermittler-Aufruf genuegt (PM131-4).
+const tafel = () => {
+  const ids = [...models.keys()];
+  return { erzeugt: iso(Date.now()), alterS: 0, modelle: ids.map(kurz), details: Object.fromEntries(ids.map((id) => [id, detail(id)])) };
+};
 const wartet = (id) => {
   wartend.set(id, (wartend.get(id) ?? 0) + 1);
   let fertig = false;

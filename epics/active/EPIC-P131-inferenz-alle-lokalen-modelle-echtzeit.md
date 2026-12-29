@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.5 umgesetzt, T131.6 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.6 umgesetzt, T131.7 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -366,7 +366,7 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   Secret-Scan das Fixture; Tafel und `GET /status`; Ausfall setzt „gesperrt“ vor dem Räumen. `scripts/evo/server.test.mjs` mit
   Strömen: Zeit bis zum ersten Stück, Zählung, Schluss ohne Ende, Abbruch durch den Treiber, zwei
   Antworten parallel, Durchsatz mit und ohne Zähler.
-  Beleg (PR zu T131.5, Nummer folgt): `scripts/evo/stromzaehler.mjs` (reiner Baustein, hängt an den vollständigen Zeilen
+  Beleg (PR #2028): `scripts/evo/stromzaehler.mjs` (reiner Baustein, hängt an den vollständigen Zeilen
   aus `toolNames().push()`, puffert nicht), `scripts/evo/metriken.mjs` (liest aus der Exposition nur
   Zähler, Live-Werte, Histogramm-Summen und KV-Pool; Echtzeit-Rate = Delta der Engine), Metrik-Leser
   im Takt (1 s unter Last, 10 s leerlauf; `EVO_METRIK_MS`/`EVO_METRIK_LEERLAUF_MS` wie `EVO_IDLE_MS`),
@@ -382,11 +382,20 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   die Denkzeit aus der Zeit bis zum ersten Stück. AC-P131-7 gemessen:
   [Messlauf 29.12.](../../docs/messlauf/2026-12-29-p131-stromzaehler.md) — mit Zähler 31/37 ms, ohne
   27/32 ms bei 3 000 Stücken; 0,77 µs je Stück.
-- [ ] **T131.6** Nach 5, Brücke (K5/K9, AC6/AC9). `GET /v1/status` hinter den drei Bedingungen;
+- [x] **T131.6** Nach 5, Brücke (K5/K9, AC6/AC9). `GET /v1/status` hinter den drei Bedingungen;
   Zwischenspeicher mit adaptivem Nachladen; Alter der Tafel im Antwortkopf; 502 mit Satz bei fehlendem
   Pool. `scripts/evo/bridge.test.mjs` mit einem Stand-in für `av-zugang`: 403 ohne Kennung und mit
   Origin, Verbote (Pfad, Anschluss, Prozess-ID), Zahl der Vermittler-Aufrufe je Minute unter Last und
   im Leerlauf.
+  Beleg (PR zu T131.6, Nummer folgt): `bridge.mjs` — `GET /v1/status` und `GET /v1/status/<id>` hinter den
+  drei Bedingungen; ein Pool-Aufruf liefert Liste und Details (`/status` am Socket trägt jetzt beides),
+  Zwischenspeicher mit adaptivem Nachladen (1 s unter Last, 10 s leerlauf, Schalter
+  `BRIDGE_TAFEL_MS`/`BRIDGE_TAFEL_LEERLAUF_MS`), gleichzeitige Leser teilen sich einen Lauf; ein frischer
+  Zwischenspeicher übersteht einen fehlenden Pool mit `alterS` und Kopfzeile `x-ancientvoid-tafel:
+  veraltet` (bis 30 s), dann 502 mit dem Satz ab „Evo: “; Pfade im Wortlaut gekürzt; Kappen bei 6 KB
+  (Liste) und 4 KB (Detail). `scripts/evo/bridge.test.mjs` 18/18 (sechs neue Fälle: 403, Liste/Detail aus
+  einem Abruf, Alter und Nachladen, adaptiver Takt gezählt, Pool fehlt, Weg steht nicht). Suite
+  `scripts/evo/` 65/65 in 53 s.
 - [ ] **T131.7** Nach 6, Hub-Adapter `pool` (K7/K9, AC10/AC11/AC12/AC16). `lese` und `aufloesen` über
   die Registry — kein Zweig im Tracker; dynamische Quellen, Request-Store je Modell-ID;
   `kind: "pool"` in `config.ts`; `domain/loom.ts` bildet `loom_serve_*` auf die Normalform ab (Raten aus
