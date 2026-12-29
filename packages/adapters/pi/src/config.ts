@@ -101,6 +101,8 @@ export interface PiCore {
   procs: Map<string, WorkerProcess>;
   sessions: Map<string, SessionMeta>;
   sessionModels: Map<string, string | undefined>;
+  /** ADR-0158: chosen thinking level per session (`pi --thinking`, `set_thinking_level`). */
+  sessionStufen: Map<string, string | undefined>;
   sessionsDir: string;
   resumes: Map<string, { file: string; fork: boolean }>;
   arbeiter: Map<string, PiWorker>;
