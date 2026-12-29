@@ -24,7 +24,7 @@ Evo läuft mit dem Fix: 8 von 8 `bash`, pi führt `bash` und `read` aus. Der Zug
 neu geprüft. Offen: Die Brücke auf dem Hub-Rechner steht noch auf dem 26.12.2026 —
 `bash scripts/evo/install.sh` holt sie auf main. Die zwei betroffenen Sessions neu starten statt
 fortsetzen: Ihre Historie enthält die Fehlaufrufe.
-## Chat-Fläche: fünf Nutzerwünsche (28.12.2026, `sim/P0042`, ADR-0179)
+## Chat-Fläche: fünf Nutzerwünsche (28.12.2026, `sim/P0044`, ADR-0179)
 
 Fünf Punkte aus der Rückmeldung zur Chat-Fläche, jeweils im Browser geprüft (1280x720 und 390x844):
 
@@ -44,7 +44,7 @@ Fünf Punkte aus der Rückmeldung zur Chat-Fläche, jeweils im Browser geprüft 
    Antwort“, „Ich pruefe etwas“ nur bei Werkzeugereignissen, und waehrend die Antwort waechst steht
    kein Statustext.
 
-Nebenbefund und behoben (`sim/P0042`):
+Nebenbefund und behoben (`sim/P0044`):
 
 **Mikrofon im Chat (`sim/P0043`):** der Chat hatte eine eigene Aufnahme und fragte nur den Hub —
 dieser Hub hat keine lokale Erkennung, also begann nie eine Aufnahme (24 Stunden Protokoll: kein

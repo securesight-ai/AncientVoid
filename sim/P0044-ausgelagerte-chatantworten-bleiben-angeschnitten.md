@@ -1,5 +1,5 @@
 ---
-id: P0042
+id: P0044
 title: Ausgelagerte Chatantworten bleiben in der Fläche angeschnitten
 status: solved
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0042: Ausgelagerte Chatantworten bleiben in der Fläche angeschnitten
+# P0044: Ausgelagerte Chatantworten bleiben in der Fläche angeschnitten
 
 **Vermutete Ursache:** `conversation.fillBlobs` läuft nur, wenn die Leitung auf `live` geht. Eine
 Antwort, die erst später eintrifft und wegen K5 ausgelagert ist (`blobRef` gesetzt, im Ereignis nur
