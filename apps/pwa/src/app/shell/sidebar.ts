@@ -99,7 +99,7 @@ function untouchedV1(): string[][] {
  * `narrow`: am Handy speist die Auswahl das Blatt „Mehr“, dort ist ab Werk nichts verborgen.
  */
 export function parseSidebar(raw: string | null, narrow = false): SidebarPreferences {
-  let data: Partial<SidebarPreferences> & { v?: number } = {};
+  let data: Partial<SidebarPreferences> & { v?: number; sessionsSeeded?: boolean } = {};
   try { data = JSON.parse(raw ?? "{}") ?? {}; } catch { /* Use the catalog defaults. */ }
   const ids = (value: unknown) => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && DEFAULT_ORDER.includes(id)))] : null;
   const minimized = data.minimized === true;
@@ -113,8 +113,17 @@ export function parseSidebar(raw: string | null, narrow = false): SidebarPrefere
     // Vor BUG-0504 als „angepasst“ übernommen und so in Fassung 2 gespeichert.
     order = hidden = null;
   }
-  if (!order) return { order: [...DEFAULT_ORDER], hidden: hidden ?? (narrow ? [] : [...DEFAULT_HIDDEN]), minimized };
-  return withSystem({ order: [...new Set([...order, ...DEFAULT_ORDER.filter((id) => id !== "system")])], hidden: hidden ?? [], minimized });
+  const prefs = order
+    ? withSystem({ order: [...new Set([...order, ...DEFAULT_ORDER.filter((id) => id !== "system")])], hidden: hidden ?? [], minimized })
+    : { order: [...DEFAULT_ORDER], hidden: hidden ?? (narrow ? [] : [...DEFAULT_HIDDEN]), minimized };
+  return data.sessionsSeeded === true ? prefs : withSessions(prefs);
+}
+
+/** P0043: Stände ohne Merker holen „Sessions“ einmal unter „Start“ zurück; danach gilt wieder die eigene Wahl. */
+function withSessions(prefs: SidebarPreferences): SidebarPreferences {
+  const order = prefs.order.filter((id) => id !== "sessions");
+  order.splice(order.indexOf("dashboard") + 1, 0, "sessions");
+  return { ...prefs, order, hidden: prefs.hidden.filter((id) => id !== "sessions") };
 }
 
 /**
@@ -144,7 +153,7 @@ export const defaultSidebar = (minimized: boolean): SidebarPreferences => ({ ...
 /** Wer bei der Vorgabe bleibt, speichert sie nicht mit: so erreichen ihn auch spätere Vorgaben. */
 export function serializeSidebar({ order, hidden, minimized }: SidebarPreferences, narrow = false): string {
   const untouched = same(order, DEFAULT_ORDER) && sameSet(hidden, narrow ? [] : DEFAULT_HIDDEN);
-  return JSON.stringify({ v: 2, ...(untouched ? {} : { order, hidden }), minimized });
+  return JSON.stringify({ v: 2, sessionsSeeded: true, ...(untouched ? {} : { order, hidden }), minimized });
 }
 export function saveSidebar(value: SidebarPreferences): void {
   const shared = deskNo() > 1 ? { ...value, minimized: parseSidebar(localStorage.getItem(SIDEBAR_KEY)).minimized } : value;

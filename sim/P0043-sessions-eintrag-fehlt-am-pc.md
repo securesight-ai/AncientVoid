@@ -27,6 +27,16 @@ superseded_by:
   - **Decision:** adopted: kein Codefehler. In der App gibt es nur den Schalter „Sessions anzeigen“, der an `hidden` hinten anhängt. Wann und von wem er umgelegt wurde, ist nicht belegt.
   - **Evidence:** `apps/pwa/src/features/settings/presentation/SidebarSettings.tsx`, `apps/pwa/src/app/shell/sidebar.ts`
 
+- V2 2026-12-29
+  - **Context:** wie V1; Auftrag: „Sessions“ soll ab Werk direkt unter „Start“ stehen
+  - **Change:** Gespeicherte Stände ohne Merker `sessionsSeeded` blenden den Eintrag einmal ein und stellen ihn unter „Start“; jedes Speichern setzt den Merker
+  - **Why:** Die Vorgabe stimmt schon, der gespeicherte Stand überdeckt sie
+  - **Hypothesis:** Nur der gespeicherte Stand hält den Eintrag verborgen
+  - **Expected (before the test):** Der gelesene Stand aus V1 zeigt „Sessions“ an zweiter Stelle; erneutes Ausblenden übersteht das Neuladen; vor der Änderung schlägt der neue Test fehl
+  - **Result:** Neuer Test vorher rot, nachher grün (11/11). Der Stand aus V1 ergibt `dashboard sessions new …`. Browser: seitenmenue 4, navigation 10, linker-rand 2, kuerzel-lernen 11 grün; dock-visibility 5 von 6, der eine erwartet „Netz“ nicht im Blatt und scheitert ohne diese Änderung genauso.
+  - **Decision:** adopted
+  - **Evidence:** `apps/pwa/test/app/shell/sidebar.test.ts`
+
 ## Abhilfe
 
-Einstellungen → Seitenleiste → „Sessions anzeigen“. Unabhängig davon öffnen Alt+S und neu das kurze Antippen von Alt+Super die Übersicht.
+Mit V2 erscheint der Eintrag nach dem nächsten Ausrollen von selbst; bis dahin Einstellungen → Seitenleiste → „Sessions anzeigen“. Unabhängig davon öffnen Alt+S und neu das kurze Antippen von Alt+Super die Übersicht.

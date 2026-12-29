@@ -3,7 +3,7 @@
 ## Sessions-Übersicht: fehlender Eintrag und Alt+Super (29.12.2026, `sim/P0043`)
 
 Der Eintrag „Sessions“ fehlte am PC, weil er in der gespeicherten Seitenleiste ausgeblendet war; kein
-Codefehler, Abhilfe unter Einstellungen → Seitenleiste. Neu: Alt+Super kurz antippen öffnet die Übersicht
+Codefehler. Gespeicherte Stände holen ihn jetzt einmal unter „Start“ zurück (V2). Neu: Alt+Super kurz antippen öffnet die Übersicht
 (Unit- und Browser-Test). Offen: an echter Tastatur unter Hyprland prüfen, danach ausrollen. Netz: die
 nächtliche Beobachtung steht pausiert unter „Automationen“, `netz.sollDatei` ist am Live-Hub nicht gesetzt.
 
