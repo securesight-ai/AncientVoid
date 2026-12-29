@@ -216,27 +216,33 @@ Stand 16.12.2026, lokal geprüft. Merge und CI je PR nachhalten.
   `layout-desktop.spec.ts`.
 - [x] **T103.8** [PR #1277](https://github.com/securesight-ai/AncientVoid/pull/1277). Menü „⋯“ in Gruppen Session · Main · Gefahr. Spec `layout.spec.ts`.
 
+Fortsetzung 29.12.2026 auf Nutzerauftrag zur Umsetzung und Gestaltung. Startcheck auf
+c016fcb2d, anschließend auf 8f9d0d060 aktualisiert (#1991, #1994). Keine offenen PRs mit
+erkennbarem Überschneidungsbereich. Sessionliste mit Reporter-Zugang gesperrt (403).
+Belege für D/E in `swarm.spec.ts`, `automations.spec.ts`, `automations-lifecycle.spec.ts`
+und `external-jobs.spec.ts`. Die Zeitachse enthält nur die vom Hub gemeldete Vorschau.
+
 ### Phase D — Swarms (nach `lo`-Freigabe, #739)
 
 - [x] **T103.9** `features/swarm/domain/status.ts`: Phase und Anzeige aus
   `status` und `archived`, Unit-Tests rot-dann-grün für planning, running,
   awaiting_gate in Plan und in Arbeit, done, archived, failed, cancelled.
   Umgesetzt 16.12.2026: PR #1358 (`swarmPhase`, Domain ohne UI).
-- [ ] **T103.10** Übersicht: Leiste „Du bist dran“, Reihenfolge, Karten mit
+- [x] **T103.10** Übersicht: Leiste „Du bist dran“, Reihenfolge, Karten mit
   Phasen-Schiene und Antwort-Knöpfen bei genau einer offenen Rückfrage.
   Spec `swarm.spec.ts`.
-- [ ] **T103.11** Detail: Aufgaben nach Zustand, Lieferungen mit Vorschau.
+- [x] **T103.11** Detail: Aufgaben nach Zustand, Lieferungen mit Vorschau.
   Spec `swarm.spec.ts`.
-- [ ] **T103.12** Start-Assistent in drei Schritten, Payload unverändert.
+- [x] **T103.12** Start-Assistent in drei Schritten, Payload unverändert.
   Spec `swarm.spec.ts`.
 
 ### Phase E — Automationen (nach `lo`-Freigabe, #739)
 
-- [ ] **T103.13** Übersicht: Zeitleiste, Planzeilen mit Schalter, „Prüfen“ bei
+- [x] **T103.13** Übersicht: Zeitleiste, Planzeilen mit Schalter, „Prüfen“ bei
   unklarem Start, externe Jobs zugeklappt. Spec `automations.spec.ts`.
-- [ ] **T103.14** „Temporäre Session“ entfernt; die ＋-Taste führt zum selben
+- [x] **T103.14** „Temporäre Session“ entfernt; die ＋-Taste führt zum selben
   Start. Specs `automations.spec.ts`, `navigation.spec.ts`.
-- [ ] **T103.15** Anlegen in drei Schritten. Spec `automations-lifecycle.spec.ts`.
+- [x] **T103.15** Anlegen in drei Schritten. Spec `automations-lifecycle.spec.ts`.
 
 ### Abschluss
 

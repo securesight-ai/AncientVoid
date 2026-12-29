@@ -135,6 +135,11 @@ Die Admin-API von NetBird ist von außen gesperrt (V8). Der Vermittler erreicht 
 - **V9** Gruppe „eigene Geräte“ mit Allow-All nur innerhalb der Gruppe; Partner nie darin. — grün (14.12.2026; geprüft über das Overlay: Ping zwischen allen drei eigenen Geräten, SSH und Hub-Port erreichbar).
 - **V10** Dienstnutzer mit Token für `netbird-team`, Admin-API für den Vermittler nur über das LAN erreichbar. — offen (M2-Voraussetzung, nicht M1)
 
+Stand 29.12.2026. Die P83-Einstellungen zeigen gekoppelten Partner, Zeitpunkt und
+Fingerprint (`team-pairing.spec.ts`). Das ist kein Netzbeleg. V2, V4, V7 und V10
+sind nicht vollständig nachgewiesen. Der Vermittler listet keine Regel `netbird-team`.
+M1 und M2 bleiben gesperrt.
+
 ## 4. Aufgaben (Checkliste T111.m)
 
 **M1 — Netz unter P83 (Gate V1–V9):**

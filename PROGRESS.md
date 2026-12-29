@@ -1,5 +1,15 @@
 # Stand
 
+## Swarm-Leitstand (29.12.2026, sim/P0043)
+
+Arbeitsbranch, kein Rollout. P103 T103.10–15 umgesetzt. Der Leitstand zeigt Plan,
+Aufgaben, Zustände, Abhängigkeiten und Lieferungen. Die Partnerkarte unter Einstellungen
+zeigt P83-Kopplungen. P117 T117.22 in zwölf Browserfällen belegt.
+
+Offen bleiben P103 T103.16, die Infrastrukturbelege V2/V4/V7/V10 für P111 und
+der Vergleich T000.62 vor T117.18/.19. Kein automatischer Anbieterwechsel.
+Belege und Versuche stehen in sim/P0043 und den drei Epics.
+
 ## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
 
 Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
@@ -14,172 +24,7 @@ und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollou
 geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
 Netz-Daten der Peers in der Oberfläche.
 
-## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
+## Weitere Arbeiten
 
-Muse Glimmer schrieb den Werkzeugnamen mit Namensraum (`bash.bash`, je nach Prompt 8 von 8), pi kannte
-ihn nicht, und jede Session stoppte am ersten Aufruf. Der Pool löst den Namen jetzt an der
-Werkzeugliste der Anfrage auf und schreibt `evo rename` ins Journal (Issue #1989). Der Pool auf dem
-Evo läuft mit dem Fix: 8 von 8 `bash`, pi führt `bash` und `read` aus. Der Zugang `evo` stand am
-29.12.2026 wieder (`av-zugang check evo` OK, 00:31 Uhr); `evo-securesight` und `evo-qwen` sind nicht
-neu geprüft. Offen: Die Brücke auf dem Hub-Rechner steht noch auf dem 26.12.2026 —
-`bash scripts/evo/install.sh` holt sie auf main. Die zwei betroffenen Sessions neu starten statt
-fortsetzen: Ihre Historie enthält die Fehlaufrufe.
-
-## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
-
-Chat-Sitzungen (Adapter und Projekt aus `chat` in `hub.config.json`) bekommen keinen
-Werkstatt-Block mehr: keine Sitzungsregeln, keine Learning-Loop, keine Fortschrittsdatei, keine
-Plan-Meldung. Stattdessen hängt der Hub die Alltags-Weisung aus `contracts/chat/face.ts` an — ohne
-Dateinamen, Git-Wörter, Akten und Fehler-Nummern, mit Nachfragen statt eigener Werkstatt-Arbeit.
-Beweis: `apps/hub/test/features/sessions/chat-face.test.ts` (3 Fälle am Adapter-Prompt) und zwei
-frische Sitzungen am laufenden Hub; Antworten enthielten kein Technik-Wort. Arbeitssitzungen sind
-unverändert (`session-rules.test.ts` 11/11 grün).
-Nachbesserung im Selbstreview: die Weisung schreibt keine Antwortlänge mehr vor — die Oberfläche
-wählt sie — und die Chat-Erkennung vergleicht aufgelöste Ordnerpfade. Bewiesen an einer frischen
-Sitzung mit ausführlicher Antwortlänge: 4444 Zeichen, 16 Absätze, kein Technik-Wort.
-Nicht hochgeladen: main ist lokal drei Schritte voraus und vier zurück.
-
-## System-Seite, Provider-Status, EPIC-P95 (28.12.2026)
-
-Seitenleiste: ein Eintrag „System“ für Provider-Status, Netz, Statistik, Pentest, Release-Notes und PC (PR #1977).
-Terminal-Ladefehler nach Hub-Update behoben (`sim/P0036`, PR #1971, gemergt). Harness-Versionen je Adapter aus dem
-echten Programm (PR #1973). Netz zeigt Platten- und Swap-Werte der Peers aus deren Host-Metriken (PR #1974, gemergt);
-Die Peers sind seit dem 29.12. aktualisiert.
-EPIC-P95 abgeschlossen für claude/codex und lokale Engines (`sim/P0040`, ADR-0178): Kontingentbalken mit Rest und
-Neustart, Stand überlebt Hub-Neustart (`<dataDir>/usage-snapshots.json`), Ø-Strom 5 h/7 d je Engine-Rechner.
-Seit 29.12.: GLM-Kontingent und DeepSeek-Guthaben als eigene Karten (`accountQuota` in der Hub-Config, `sim/P0041`);
-
-## EVO (28.12.2026, P0029 V5/V6)
-
-Gemma und Muse haben mit Pi und OpenCode live geantwortet. Der Netzweg steht.
-Schutz gegen parallele Abbrüche und überlappende Starts sowie automatisches Nachprüfen
-sind im Arbeitsbaum getestet. Keine Produktivdienste neu gestartet.
-[Nächste Schritte](docs/2026-12-28_p129-manuelle-abnahme.md).
-
-## P129 (28.12.2026)
-
-[Plan und Nachweise](epics/EPIC-P129-sessionstart-companions-harnesses.md). Gemergt mit
-Companions, Sessionliste, Startdialog, bedarfsgeladenem Harness-Katalog und Harness-Vergleich.
-P0038: Die echte `trials.csv.gz` (165.425 Versuche, 29 Harnesses) lässt sich importieren
-(Limit jetzt 128 MiB, 15 von 18 Vergleichen rangierbar). ACP-Handshake bestanden: Qwen Code
-(`qwen-code`), Vibe, Goose, Cline, OpenHands, Crush, FreeHand. Offen: Kimi Code CLI statt des
-eingestellten kimi-cli, OpenClaw-Gateway, OPPi (kein ACP), Einträge in `hub.config.json`.
-P0039 (Startdialog, vormals P0036) bleibt wegen streuender Latenz offen. Die Chat-Blase braucht `chat.enabled` und
-`chat.adapter` in der Hub-Config, live fehlt der Block.
-
-## Routing-Journal (28.12.2026, EPIC-P102 T102.4)
-
-Journal mit Rückmeldung (`apps/hub/src/features/routing/`) und Router-Datensatz mit Rechtefeld je Merkmal
-(`packages/contracts/src/routing/`, Nachtrag in ADR-0159). Noch ruft niemand das Journal auf: Das kommt mit T102.6
-(Swarm) und T102.8 (ralph); erst dann ist AC-P102-4 „jede Entscheidung“ erfüllt.
-Der lokale Branch `feat/p102-routing-stufe-1` (ungepusht) ist nicht übernommen: Für T102.6 bis T102.9 enthält er nur
-Testdateien, die ihre Funktionen selbst definieren.
-T102.5 (Skill-Karten, Skill-Treue, S-Stichprobe als reine Regeln) ist darauf gestapelt; der Dispatch ruft sie erst mit
-T102.6.
-Von T102.6 ist nur das Plan-Lesen gebaut (PR #1968, AC-P102-17). Nächstes: Klasse, Risiko und Prüfbefehl im Plan,
-Policy-Datei und Verfügbarkeit verdrahten, Dispatch über `routeTask` samt Journal, 🧍-Gates.
-Nebenbei: PR #1964 (Bug-Akten), #1965 (BUG-0501), #1966 (BUG-0497/0498). Beim Menschen: BUG-0438 (darf der Hub den
-alten cliamp-Daemon beenden?).
-
-## Sessions-Modal: Karten (28.12.2026, `sim/P0032`, BUG-0510)
-
-Git-Kürzel stehen in einer Zeile, die überfahrene Karte hebt sich mit glühendem Rand ab. Anheften, Archivieren und Löschen
-liegen im Modal unter „⋯“ und im Rechtsklick. Der laufende Hub hat den Stand noch nicht.
-
-## Netz-Cockpit und Traumzyklus (28.12.2026, EPIC-P110)
-
-Umgesetzt: Peers, Seite „Netz“ mit Reiter „Träume“, Lesegeschwindigkeit, Prüfreihen, Traumlauf mit Freigaben, Push bei
-`crit`, Anleitung `docs/netz-cockpit.md`, Automation „Netz: Nachtlauf beobachten“ (pausiert angelegt), eigene
-Soll-Datei über `netz.sollDatei`. Automationen lassen sich löschen (BUG-0508).
-Nächstes, beim Menschen: live nehmen, Automation aktivieren, drei Nächte ansehen; Soll-Datei lokal erzeugen.
-Offen: Datenbank-Sammler und Grafana (T110.5), Seiten Agenten/Workflows/Datenbanken/Sicherheit (T110.14), SMART und
-Hosts ohne Hub, Abschluss-Gate (T110.20). An einer gealterten SSD ist nichts gemessen.
-
-## Laufzeit und Last (28.12.2026)
-
-| Was | vorher | nachher | Nachweis |
-|---|---|---|---|
-| Laufender Hub: Hauptthread beschäftigt, 60 s Profil | 58 % | 15 % | `sim/P0017` |
-| PR nach main mit E2E: Wartezeit (Median) | 36 min | unter 3 min | `sim/P0007`, ADR-0169 |
-| Architektur-Guards (`check:architektur`, `-note1`) | 11,2 s, 7,9 s | 7,6 s, 4,7 s | `sim/P0008` |
-| Pre-Push (lint, typecheck) mit warmem Cache | 53 s | 13 s | `sim/P0009` |
-| Test-Hub-Start je E2E-Test (Median, Platte) | 2,0 s | 1,35 s | `sim/P0012` |
-
-Verworfen: `TMPDIR` im RAM für Vitest in CI (4 %, `sim/P0013`), Trace und Video im Nightly aus (`sim/P0014`),
-Vorlage für die Testwelten der Dark-Loop-Tests (Aufbau höchstens 12 % der `git`-Aufrufe der größten Datei),
-Nachladen selten geöffneter PWA-Seiten (PR #1889): Die App muss ohne Netz funktionieren (`sim/P0018`).
-Mehr E2E-Worker im Nightly ist nicht gemessen.
-
-## Übrig gebliebene Testprozesse (28.12.2026, `sim/P0023`)
-
-Zwei Ursachen, beide im Produkt und behoben: Der Hub beendete laufende Befehle weder beim Stopp noch beim Archivieren
-oder Löschen (BUG-0494); die Freigabe-Brücke lief nach dem Ende von claude bis zu eine Stunde weiter (BUG-0493).
-Nachweis: Die Spec mit den Dauerbefehlen 18 → 0 Überlebende, die Specs mit offenen Freigaben 31 → 0. Das E2E-Harness
-räumt Reste im Temp-Ordner eines Tests jetzt weg und meldet sie als „Testrest beendet“ — taucht die Zeile auf, ist eine
-neue Quelle da. Stürzt der Hub ab (`SIGKILL`), bleiben seine Befehle weiterhin stehen.
-
-## Sessions überleben den Neustart (28.12.2026, `sim/P0024`)
-
-BUG-0499: Der Wiederanlauf beendete bei Manifest-Freigabe und externer Hintergrundarbeit den laufenden Agenten; nach einem
-Rechner-Neustart hing eine offene Freigabe für immer. Regel seitdem: Kein Zweig übergeht einen lebenden Worker, ohne
-Worker wird fortgesetzt. Wächter: `e2e/specs/recovery-sessions.spec.ts`. Der laufende Hub hat den Stand noch nicht.
-
-## Arbeitsplan der Session (28.12.2026, `sim/P0027`, ADR-0174)
-
-Gebaut auf `feat/session-fortschritt`, noch nicht gemergt: Der Hub kennt den Plan jeder Session und zeigt ihn nach Zugende,
-Verdichtung und Neustart. Claude Code, pi und FreeHand sind live geprüft, Codex und OpenCode nur am Protokoll, Cursor ohne
-Mitschnitt. FreeHand braucht `planTool: false` in seiner Registrierung. Von selbst planen Claude und pi erst mit eingeschalteten
-Sitzungsregeln (6 von 6 Läufen, ohne 0 von 2).
-Neu sind `hubctl plan` und `hubctl checkpoint`; Letzteres ersetzt hier genau einen Abschnitt. Der Wortlaut der Sitzungsregeln
-(Fassung 2) braucht einen menschlichen Blick.
-
-## Chat und To-do in jeder Sitzung (28.12.2026, PR #1959, `sim/P0033`, `sim/P0034`)
-
-Die Kopfzeile einer geöffneten Sitzung erhält dieselbe Chat-Blase wie die Übersicht. Der
-Plan-Zähler zeigt jetzt `☑` statt nur eine Zahl. Live auf `https://cachyos-ai.taila03493.ts.net/`
-fehlte die Blase zusätzlich, weil die Produktivkonfiguration kein `chat`-Feld enthielt. Nach
-Ergänzung und Neustart meldet `/api/chat/profile` `enabled:true`; der Hub läuft auf main
-`9a40e70e...` (PWA `dirty:false`). Die vier Aufgaben der aktuellen Sitzung sind sichtbar.
-
-## Chat-Betrieb und Startzeiten (28.12.2026, PR #1820, `sim/P0030`, ADR-0175)
-
-PR #1820 ist in main gemergt (`9677481d7`). Die Warteschätzung verbindet laufende Hub-Auslastung,
-frühere Zugdauern und gemessene Startdauern. Der Hub liest Start- und Ready-Marken aus der jeweils
-konfigurierten Installation und faltet Mediane pro Adapter, Engine und Modell. Auf diesem Rechner
-erkannte `llm-switch` sieben Kombinationen; `paiton/q4pide` misst 141 s, was die Oberfläche als
-`2 min 21 s` anzeigt. Ohne Quelle sagt sie ausdrücklich „keine Messwerte“. Der produktive Hub auf
-Port 7373 läuft weiterhin `live/main-1228c` und muss für diese Funktionen erst ausgeliefert werden.
-
-## Lokale Modelle im Formular (28.12.2026, `sim/P0029`)
-
-Die Meldung im Formular stimmt jetzt: Der Hub reicht den Satz der Brücke durch, die Brücke nennt die Zeile von ssh
-oder curl, nach dem Fehler steht keine alte Phase mehr (BUG-0505, BUG-0506, PR #1926). Der Ausfall selbst bleibt:
-Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler-Zugänge scheitern mit `No route to host`.
-
-## Offen
-
-- Der produktive Hub läuft noch `live/main-1228c`; er braucht einen Neustart/Auslieferung auf main,
-  damit Session-Plan und dynamische Startzeiten dort sichtbar werden.
-- Der Wächter setzt `automerge` auf jeden PR, der kein Entwurf ist, auch in den Kreuzfreigabe-Bereichen
-  (`.github/**`, ADRs). Dort hält bisher nur das Entfernen des Labels von Hand.
-- BUG-0441: `stt-modus` und `stt-routes` gehärtet (`sim/P0025`); zwei E2E-Fälle ohne Fehlerbild bleiben.
-- Der Weg zum Evo steht seit 28.12.2026, 10:24 Uhr: `sudo systemctl restart netbird` auf dem Hub-Rechner oder am Evo,
-  dann `av-zugang check evo`; die neue Brücke kommt mit `bash scripts/evo/install.sh` (`sim/P0029`).
-- E2E läuft für main nur noch im Nightly. Ein Hänger in #1889 fiel erst im vollen E2E-Lauf auf, nicht in Unit-Tests.
-  Ein roter Nightly braucht jemanden, der ihn liest.
-- Im Hub-Profil bleiben `tmux list-sessions` und die `git`-Messung des Arbeitsstands die größten Posten, bei 15 % Last.
-- `3d-tiefe.spec.ts:78` reißt unter parallelen Workern gelegentlich seine 200-ms-Messlatte (`sim/P0025`).
-- Der Nightly-Job `vitest-full` war am 27.12. rot; das Log ist über den Vermittler nicht abrufbar. Zu Testfristen unter
-  CI-Last gibt es die Akten BUG-0497 und BUG-0498 einer anderen Session.
-- PRs nach main fahren nur `vitest --changed`; Ratchet-Brüche können so auf main landen. `ci-voll` fährt alles.
-
-## Arbeitsplatz P128 (28.12.2026)
-
-Alle sechs Pakete laut EPIC-P128 sind gebaut: Öffnen im zuletzt gewählten Fenster mit Tausch, das
-Sessions-Modal, die Vorgabe der Seitenleiste, der Würfel überall, der Hintergrund mit Schaltern, weitere Bildschirme
-mit eigenem Layout, Kürzel lernen und Befehl sprechen, Terminal, Dateieditor und Notizen (`sim/P0002`, `sim/P0003`),
-Provider-Status (`sim/P0020`) und Automationen (`sim/P0021`).
-Als Nächstes P118 für den Zustand je lokalem Modell.
-Offen am Gerät: T000.82 bis T000.86, darunter K2 mit drei Bildschirmen und K6 beim Befehl.
-Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`. Formatieren im Editor: `sim/P0022`. Übersicht einklappen: `sim/P0026`.
-Notizen im gewählten Aufbau: `sim/P0028`.
+Evo-Werkzeugnamen sind auf dem Pool korrigiert (P0042, BUG-0511).
+Die vorherigen Arbeitsstände bleiben im Git-Verlauf und den Problemakten erhalten.
