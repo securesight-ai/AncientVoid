@@ -19,6 +19,7 @@ describe("Hosts-Reiter: Zahlen (EPIC-P81 T81.10)", () => {
   it("null heißt nicht gemeldet, Null bleibt Null", () => {
     expect(formatHostValue(null, "W")).toBe(tStatistics("statistics.none"));
     expect(formatHostValue(0, "W")).toBe("0 W");
+    expect(formatHostValue(0.43, "EUR")).not.toBe(formatHostValue(0, "EUR"));
     expect(formatHostValue(1536 * 1024 ** 2, "bytes")).toMatch(/^1[.,]5 GB$/);
     expect(formatWh(950)).toBe("950 Wh");
     expect(formatWh(1250)).toMatch(/^1[.,]25 kWh$/);

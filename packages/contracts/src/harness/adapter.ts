@@ -12,10 +12,9 @@ export const TOOL_GATES = ["native", "sandbox", "allowlist", "bypass", "none"] a
 export type ToolGate = (typeof TOOL_GATES)[number];
 
 /**
- * ADR-0018: what a session of this adapter really accepts, per function —
- * replaces reading everything off `steer`. Computed from the adapter's
- * configuration (e.g. claude with --dangerously-skip-permissions is
- * `toolGate: "bypass"`). The server refuses what is `false` here.
+ * ADR-0018: what a session of this adapter really accepts, per function — replaces reading
+ * everything off `steer`. Computed from the adapter's configuration (claude with
+ * --dangerously-skip-permissions is `toolGate: "bypass"`); the server refuses what is `false`.
  */
 export interface HarnessFeatures {
   /** A new prompt after a turn. */
@@ -81,6 +80,7 @@ export interface ModelOption {
   efforts?: readonly string[];
   /** ADR-0158: provider default effort (display only); startupMs reports an optional measured start delay. */
   defaultEffort?: string;
+  images?: boolean; /** ADR-0158: can it see images — the engine's own word (pi's `images` column); absent = unknown. */
   startupMs?: number;
 }
 
