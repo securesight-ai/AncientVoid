@@ -13,6 +13,8 @@ test.describe("Externe Automatismen (EPIC-P73)", () => {
 
     await app.goto(`${hub.origin}/#/automationen`);
     const section = app.getByTestId("external-jobs-section");
+    await expect(section).toBeHidden();
+    await app.locator(".automation-once summary").click();
     await expect(section).toBeVisible();
     await expect(section).toContainText("Externe Automatismen");
     await expect(app.getByTestId("external-jobs-empty")).toContainText(/Keine externen Automatismen konfiguriert/);

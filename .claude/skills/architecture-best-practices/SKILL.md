@@ -40,6 +40,12 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
   [`docs/howto-feature-anlegen.md`](../../../docs/howto-feature-anlegen.md).
   `check:arch` / `check:di` / `check:feature-cycles` / `check:architektur`
   müssen grün bleiben.
+- ✅ PWA-Navigation nur aus dem Katalog `apps/pwa/src/app/shell/areas.ts` (EPIC-P103):
+  Leiste, Dock und Mehr-Sheet lesen dieselbe Liste; ein neues Ziel bekommt dort einen Eintrag,
+  keinen eigenen Menüpunkt in einer Komponente.
+- ✅ PWA-Navigation nur aus dem Katalog `apps/pwa/src/app/shell/areas.ts` (EPIC-P103):
+  Leiste, Dock und Mehr-Sheet lesen dieselbe Liste; ein neues Ziel bekommt dort einen Eintrag,
+  keinen eigenen Menüpunkt in einer Komponente.
 - ❌ Dateien über `max-lines` wachsen lassen (400 `.ts` / 300 `.tsx`;
   Composition ≤ 150, `main.ts` ≤ 200): vorher nach Schicht/Verantwortung teilen.
 - ✅ Hub-`presentation/` übersetzt nur: keine Klasse außer Fehlerklassen, kein
