@@ -25,7 +25,7 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (path.startsWith("/api/netz/datenorte") || path.startsWith("/api/netz/traum") || path.startsWith("/api/netz/traeume")) return "settings.manage";
   // EPIC-P125 (ADR-0167): Die Einträge des Starters sind eine Menschenfläche — Lesen ist keine
   // allgemeine Lese-Operation (Muster Vault); starten nur der Mensch.
-  if (path.startsWith("/api/apps/desktop")) return method === "POST" ? "apps.start" : "apps.read";
+  if (path.startsWith("/api/apps/desktop") || path.startsWith("/api/apps/studio/")) return method === "POST" ? "apps.start" : "apps.read";
   // Verbindungs-Registry (VoidWarden-Tokens, Endpoint-Schlüssel-Hinweise):
   // ebenfalls eine Menschenfläche — Lesen wie Schreiben (Muster Vault).
   if (path.startsWith("/api/connections")) return "settings.manage";

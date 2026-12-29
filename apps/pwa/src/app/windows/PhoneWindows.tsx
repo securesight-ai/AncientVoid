@@ -11,7 +11,7 @@ import { SideMarks } from "../../features/overview/presentation/SideMarks.tsx";
 import { isPopoutWindow } from "./windows.ts";
 import { closeAllWindows, closeWindow, cycle, followAddress, pinCurrent, setSwitcherOpen, snapshotOf, switchTo, useWindows, type SwitchDir } from "./phone-windows-store.ts";
 import { describe } from "./phone-card.ts";
-import { useApps } from "../../features/apps/application/use-apps.ts";
+import { useAppPages } from "../../features/apps/application/use-apps.ts";
 import { AppIcon } from "../../features/apps/index.ts";
 import { useDockGestures } from "./phone-dock-gestures.ts";
 import { tApp } from "../i18n.ts";
@@ -109,8 +109,7 @@ function Thumb({ id }: { id: string | null }) {
 
 function WindowCard({ id, hash, current, main, onOpen, onClose }: { id: string | null; hash: string; current: boolean; main: boolean; onOpen: () => void; onClose?: () => void }) {
   const hub = useHubStatus();
-  const { state: apps } = useApps();
-  const entries = apps.status === "ok" ? apps.entries : [];
+  const { entries } = useAppPages();
   const card = describe(hash, hub, entries);
   // EPIC-P125 T125.5: Die Karte eines Starter-Eintrags zeigt dessen Symbol aus dem Starter — wie Menü, Einstellungen und Übernahme.
   const route = parseAppHash(hash || "#/");
@@ -197,8 +196,7 @@ function WindowSwitcher() {
   };
   // Was dich braucht, steht vorn — sonst die Ablage-Reihenfolge.
   const hub = useHubStatus();
-  const { state: apps } = useApps();
-  const entries = apps.status === "ok" ? apps.entries : [];
+  const { entries } = useAppPages();
   const sorted = [...windows.windows].sort((a, b) => Number(describe(b.hash, hub, entries).call) - Number(describe(a.hash, hub, entries).call));
   return (
     <div class="pw-switcher" role="dialog" aria-modal="true" aria-label={tApp("windows.switcher")} onClick={(e) => e.target === e.currentTarget && close()}>

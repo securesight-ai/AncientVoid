@@ -27,6 +27,7 @@ import type {
   ChatStyleStore,
 } from "./application/ports.ts";
 import { ChatNotice, ChatSurface } from "./presentation/ChatSurface.tsx";
+import type { InferenceFaehigkeiten } from "@ancientvoid/contracts";
 
 /** D4: genau ein Parameter, alle Felder Pflicht — die Verdrahtung der App liefert sie. */
 export interface ChatFeatureDeps {
@@ -45,6 +46,8 @@ export interface ChatFeatureDeps {
   attachments: ChatAttachmentPort;
   /** Quellen einer Antwort (Plan Punkt 3) — das Fenster zwischen Frage und Antwort. */
   quellen: (sitzungsId: string, von: number, bis: number) => Promise<ChatQuellen>;
+  /** Bildfähigkeit je Modell, wie die Engine sie meldet (PR #2047) — fehlt sie, wird nichts verboten. */
+  faehigkeiten: () => Promise<InferenceFaehigkeiten>;
   /** WP5: gemessene Verdichtungsläufe des Hub. */
   compactions: ChatCompactionPort;
   /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
@@ -83,6 +86,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     appearance: deps.appearance,
     attachments: deps.attachments,
     quellen: deps.quellen,
+    faehigkeiten: deps.faehigkeiten,
     compactions: deps.compactions,
     speech: deps.speech,
     read: deps.read,

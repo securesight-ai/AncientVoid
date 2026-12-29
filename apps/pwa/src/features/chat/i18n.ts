@@ -16,6 +16,8 @@ const de = {
   "chat.attach": "Datei",
   "chat.attach_audio": "Audio",
   "chat.attach_audio_hint": "Audio-Datei wählen",
+  "chat.attach_blind_model":
+    "Dieses Modell sieht keine Bilder — die Engine meldet das so. Ein sehendes Modell antwortet auch auf Bilder.",
   "chat.attach_button": "Anhängen",
   "chat.attach_choose": "Was möchtest du anhängen?",
   "chat.attach_empty": "Die Datei ist leer.",
@@ -226,6 +228,8 @@ const en: Record<keyof typeof de, string> = {
   "chat.attach": "File",
   "chat.attach_audio": "Audio",
   "chat.attach_audio_hint": "Choose an audio file",
+  "chat.attach_blind_model":
+    "This model cannot see images — the engine reports it that way. A model that sees images answers images too.",
   "chat.attach_button": "Attach",
   "chat.attach_choose": "What would you like to attach?",
   "chat.attach_empty": "The file is empty.",

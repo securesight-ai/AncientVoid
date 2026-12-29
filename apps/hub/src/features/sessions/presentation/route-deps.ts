@@ -2,6 +2,7 @@ import type { FastifyRequest } from "fastify";
 import type { PromptAttachment, SessionRecord } from "@ancientvoid/contracts";
 import type { SessionDiff, SessionsDb } from "../application/ports.ts";
 import type { SessionsApi } from "../application/api.ts";
+import type { InferenceFaehigkeiten } from "@ancientvoid/contracts";
 
 /**
  * T106.67: schmales Deps-Interface der Sessions-HTTP-Fläche statt RouteContext (P112 N5).
@@ -16,6 +17,8 @@ export interface SessionsRouteDeps {
       /** Gebrauch bindet den Anhang an die Sitzung — ohne Bindung räumt ihn nie jemand weg. */
       bind(ids: readonly string[], sessionId: string): Promise<number>;
     };
+    /** Bildfähigkeit je Modell, wie die Engine sie meldet (PR #2047) — fehlt sie, wird nichts abgelehnt. */
+    faehigkeiten?: () => Promise<InferenceFaehigkeiten>;
     db: SessionsDb;
     settings?: {
       get(key: string): string | null;

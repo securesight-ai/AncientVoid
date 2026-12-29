@@ -5,6 +5,7 @@ import type { AppsLauncherPort } from "../application/ports.ts";
 /** EPIC-P125 (ADR-0167): die Wege zum Starter am Rechner des Hubs. Ein nicht erfolgreicher Start trägt seinen Grund. */
 export function createDesktopAppsHttpClient(http: Http): AppsLauncherPort {
   return {
+    studio: (path, init) => http.apiResponse("/api/apps/studio/" + path, init),
     state: () => http.api<DesktopAppsState>("/api/apps/desktop"),
     async start(desktopId) {
       try {
