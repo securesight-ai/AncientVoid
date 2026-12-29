@@ -1,5 +1,12 @@
 # Stand
 
+## Externe Messquellen und powermeter (29.12.2026, `sim/P0065`, ADR-0186 vorgeschlagen)
+
+`hostMetrics.externalSources` liest `ancientvoid.messwerte/1` von fremden Programmen; Brücke für powermeter in
+`scripts/messquellen/`. Werte zählen in keiner Summe. powermeter läuft auf omarchy, hivemind, evo und bmax, die
+Brücke liefert dort gültige Werte. AncientVoid liest sie noch nicht live: erst Merge, Rollout und `externalSources`
+je Hub. CPU-Leistung fehlt auf hivemind und evo (RAPL nur für root). Was aus tokdeck kommt: `docs/2026-12-29_tokdeck-uebernahme.md`, wartet auf EPIC-P131.
+
 ## Benachrichtigungen und Wächter (29.12.2026, sim/P0062, sim/P0064, BUG-0513)
 
 - Das Benachrichtigungs-Panel ist 360 bis 420 px breit und rollt nie waagrecht (P0062, #2026). Den

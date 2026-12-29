@@ -28,7 +28,7 @@ export function formatHostValue(value: number | null, unit: string): string {
   if (unit === "bool") return value ? "✓" : "✕";
   if (unit === "s") return `${fmtNumber(value / 3600, { maximumFractionDigits: 0 })} h`;
   if (unit === "count" || unit === "load") return fmtNumber(value, { maximumFractionDigits: 2 });
-  const digits = unit === "V" ? 2 : unit === "W" || unit === "°C" || unit === "%" ? 1 : 0;
+  const digits = unit === "V" || unit === "EUR" || unit === "ct/kWh" ? 2 : unit === "W" || unit === "°C" || unit === "%" ? 1 : 0;
   return `${fmtNumber(value, { maximumFractionDigits: digits })} ${unit}`;
 }
 
