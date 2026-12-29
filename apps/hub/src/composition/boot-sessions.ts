@@ -1,7 +1,7 @@
 /**
  * Composition: Sessions samt Dark-Factory und Loops (aus legacy.ts gelöst, EPIC-P106 T106.67).
  */
-import { learningLoopForProject } from "./learning-loop.ts";
+import { createLearningLoop } from "./learning-loop.ts";
 import { chatFaceFor } from "./chat-face.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { compactionSettingsKey } from "@ancientvoid/contracts";
@@ -47,7 +47,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     // ohne Sitzungsregeln, Learning-Loop, Fortschrittsdatei und Plan-Meldung (Chat-Block statt Werkstatt-Block).
     chatFace: chatFaceFor(config.chat),
     sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand() },
-    learningLoop: learningLoopForProject,
+    learningLoop: createLearningLoop((msg, fields) => logger.warn(msg, fields)),
     pforte: config.inference?.gate ? inferenzPforte : null,
     toolPermissions: {
       approvals,

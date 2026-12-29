@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCompactionDone, ProgressFilePath, SESSION_RULES, SESSION_RULES_VERSION, sessionRulesText, SessionRulesUpdate } from "../../src/index.ts";
+import { isCompactionDone, ProgressFilePath, PLAN_RULE, SESSION_RULES, SESSION_RULES_VERSION, sessionRulesText, SessionRulesUpdate } from "../../src/index.ts";
 
 const state = (rules: boolean, progressFile: string | null) => ({ version: SESSION_RULES_VERSION, rules, progressFile });
 
@@ -17,6 +17,18 @@ describe("Sitzungsregeln (EPIC-P114, ADR-0153)", () => {
     expect(sessionRulesText(state(false, "docs/stand.md"), null)).toMatch(/^\[AncientVoid\][^\n]*`docs\/stand\.md`/);
     expect(sessionRulesText(state(false, null), state(false, "docs/stand.md"))).toContain("nicht mehr");
     expect(sessionRulesText(state(false, null), null)).toBe("");
+  });
+
+  it("nennt die To-do-Liste ohne die Regelliste; ohne Werkzeug steht der Befehl an ihrer Stelle (ADR-0180)", () => {
+    const report = { command: "hubctl", sessionId: "s1" };
+    const text = sessionRulesText({ ...state(false, null), plan: true }, null, report);
+    expect(text).toContain(PLAN_RULE);
+    expect(text).toContain("hubctl plan s1");
+    expect(text).not.toContain(SESSION_RULES[0]);
+    const ohne = sessionRulesText({ ...state(false, null), plan: true, planReport: true }, null, report);
+    expect(ohne).toContain("kein Aufgaben-Werkzeug");
+    expect(ohne).toContain("hubctl plan s1");
+    expect(ohne).not.toContain(PLAN_RULE);
   });
 
   it("bleibt mit längstem Pfad unter 2 KB", () => {

@@ -26,7 +26,7 @@ import type { LiveSession } from "../domain/session-state.ts";
 const KEY_PROJECTS = "sessionRules.progressFiles";
 
 export interface SessionRulesOptions {
-  /** Betreiber-Schalter; die Fortschrittsdatei hängt nicht daran. */
+  /** Betreiber-Schalter der Regelliste; To-do-Liste, Learning-Loop und Fortschrittsdatei hängen nicht daran (ADR-0180). */
   enabled: boolean;
   settings: { get(key: string): string | null; set(key: string, value: string): void };
   /** Aufruf von hubctl auf diesem Rechner; ohne ihn nennt der Text keinen Befehl. */
@@ -57,9 +57,14 @@ function foldSessionRules(events: readonly Pick<NormalizedEvent, "type" | "paylo
   for (const event of events) {
     if (isCompactionDone(event)) state = { last: null, reason: "compaction" };
     else if (event.type === "system" && event.payload.kind === SESSION_RULES_DELIVERED) {
-      const { version, rules, progressFile, planReport } = event.payload as Record<string, unknown>;
+      const { version, rules, progressFile, plan, planReport, learning } = event.payload as Record<string, unknown>;
       state = {
-        last: { version: Number(version), rules: rules === true, progressFile: typeof progressFile === "string" ? progressFile : null, ...(planReport === true ? { planReport } : {}) },
+        last: {
+          version: Number(version), rules: rules === true, progressFile: typeof progressFile === "string" ? progressFile : null,
+          ...(plan === true ? { plan } : {}), ...(planReport === true ? { planReport } : {}),
+          // Ohne diesen Teil galt die Loop nach jedem Hub-Neustart als geändert und der ganze Text kam noch einmal.
+          ...(learning && typeof learning === "object" ? { learning: learning as LearningLoopState } : {}),
+        },
         reason: "changed",
       };
     }
@@ -127,11 +132,9 @@ export class SessionRules {
     const learning = this.deps.learningLoop?.(session.record.project) ?? null;
     if (!options && !learning) return submit(text);
     const progress = options ? this.projects().projects[session.record.project] : undefined;
-    // Nie eingeschaltet: das Journal braucht dafür niemand zu lesen. Ein ausgeschalteter
-    // Eintrag bleibt gespeichert, damit laufende Sessions davon erfahren.
+    // Ein ausgeschalteter Eintrag bleibt gespeichert, damit laufende Sessions davon erfahren.
     const planReport = options?.command !== undefined && this.deps.planReport(session.record.adapter);
-    if (!options?.enabled && !progress && !planReport && !learning) return submit(text);
-    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, ...(planReport ? { planReport } : {}), learning };
+    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, plan: true, ...(planReport ? { planReport } : {}), learning };
     if (fresh) session.rules = { last: null, reason: "new_context" };
     const before = (session.rules ??= foldSessionRules(await this.deps.replay(session.record.id)));
     const report = options?.command ? { command: options.command, sessionId: session.record.id } : undefined;
@@ -158,7 +161,7 @@ function openPlan(session: LiveSession): string {
 }
 
 function same(a: SessionRulesState, b: SessionRulesState | null): boolean {
-  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.planReport === b.planReport
+  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.plan === b.plan && a.planReport === b.planReport
     && a.learning?.global === b.learning?.global && a.learning?.project === b.learning?.project
     && a.learning?.globalExists === b.learning?.globalExists && a.learning?.projectExists === b.learning?.projectExists;
 }

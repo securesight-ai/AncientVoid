@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { basicFeatures, SESSION_RULES, SESSION_RULES_DELIVERED, SESSION_RULES_VERSION, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
+import { basicFeatures, PLAN_RULE, SESSION_RULES, SESSION_RULES_DELIVERED, SESSION_RULES_VERSION, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
@@ -84,6 +84,35 @@ const say = (hub: Hub, id: string, text: string) => hub.sessions.steer(id, { kin
 const delivered = async (hub: Hub, id: string) =>
   (await hub.sessions.tail(id, 0)).filter((e) => e.payload.kind === SESSION_RULES_DELIVERED).map((e) => e.payload);
 const hasRules = (text: string | undefined) => Boolean(text?.includes(SESSION_RULES[0]));
+const hasPlan = (text: string | undefined) => Boolean(text?.includes(PLAN_RULE));
+
+describe("To-do-Liste gilt immer (ADR-0180)", () => {
+  it("steht bei ausgeschalteten Regeln einmal je Kontext in der Nachricht, die Regelliste nicht", async () => {
+    const t = await setup({ enabled: false });
+    const hub = t.boot();
+    const { id } = await create(hub, t.dir, "a");
+    await say(hub, id, "b");
+    t.compact();
+    await say(hub, id, "c");
+    expect(t.received.map(hasPlan)).toEqual([true, false, true]);
+    expect(t.received.some(hasRules)).toBe(false);
+    expect(await delivered(hub, id)).toEqual([expect.objectContaining({ rules: false, plan: true, reason: "start" }), expect.objectContaining({ plan: true, reason: "compaction" })]);
+  });
+
+  it("setzt der Anbieter nativ fort, kommt sie samt Learning-Loop nach dem Hub-Neustart nicht doppelt (K7)", async () => {
+    const t = await setup({ enabled: false, native: true, learning: true });
+    const first = t.boot();
+    const { id } = await create(first, t.dir, "a");
+    await first.sessions.stop(id);
+    await first.store.flush();
+    await first.close();
+    const second = t.boot();
+    await second.sessions.recoverAll();
+    expect((await say(second, id, "b")).ok).toBe(true);
+    expect(hasPlan(t.received[0])).toBe(true);
+    expect(t.received[1]).toBe("b");
+  });
+});
 
 describe("Learning-Loop zustellen (EPIC-P130)", () => {
   it("nennt globale und projektindividuelle Loop auch ohne Sitzungsregeln, getrennt je Projekt", async () => {
@@ -214,7 +243,7 @@ describe("Sitzungsregeln zustellen (EPIC-P114, ADR-0153)", () => {
     hub.sessions.rules.setProjects({ [t.dir]: { enabled: false, path: "docs/stand.md" } });
     await say(hub, id, "d");
     await say(hub, id, "e");
-    expect(t.received[0]).toBe("a");
+    expect(t.received[0]).not.toContain("docs/stand.md");
     expect(t.received[1]).toContain("`docs/stand.md`");
     expect(hasRules(t.received[1])).toBe(false);
     expect(t.received[2]).toBe("c");

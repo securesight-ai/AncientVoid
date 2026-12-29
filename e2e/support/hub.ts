@@ -472,6 +472,8 @@ export class TestHub {
       PATH: [binDir, process.env.PATH ?? ""].join(delimiter),
       TMUX_TMPDIR: this.tmuxDir,
       QMD_E2E_STATE: join(this.root, "qmd-state.json"),
+      // ADR-0180: der Hub legt fehlende Learning-Loop-Dateien an — nie im echten Heimordner.
+      ANCIENTVOID_LEARNING_LOOP_GLOBAL: join(this.root, "learning-loop", "global.md"),
       AV_E2E_ENTIRE_DIR: this.entireDir,
       // ADR-0060: „Endpunkt anlegen“ schreibt in pi's models.json — nie in die echte des Nutzers.
       PI_CODING_AGENT_DIR: join(this.root, "pi-agent"),
