@@ -316,6 +316,23 @@ export type InferenceSourceList = z.infer<typeof InferenceSourceList>;
  * Routen und Tests dieselbe Schnittstelle verwenden wie die Implementierung —
  * ein Abgleich, den der Compiler prüft.
  */
+/** Was eine laufende Engine über ein Modell meldet — nur was dasteht, sonst `null`. */
+export interface InferenceModellFaehigkeit {
+  engine: string;
+  modell: string;
+  /** Größtes Fenster in Token; `null`, wenn die Engine nichts meldet. */
+  kontextFenster: number | null;
+  /** `true`/`false` nach den gemeldeten Eingabe-Arten, `null` wenn nichts gemeldet ist. */
+  bilder: boolean | null;
+}
+
+/** Die Fähigkeiten aller konfigurierten Engines, gesammelt; `fehler` nennt die Gründe in Alltagssprache. */
+export interface InferenceFaehigkeiten {
+  modelle: InferenceModellFaehigkeit[];
+  fehler: { engine: string; satz: string }[];
+  erhobenUm: string | null;
+}
+
 export type InferenceApi = {
   start(): void;
   stop(): void;
@@ -323,4 +340,6 @@ export type InferenceApi = {
   tickNow(): Promise<void>;
   sources(): InferenceSourceList;
   snapshot(id: string, fensterH?: number): InferenceSnapshot | null;
+  /** Was die Engines über ihre Modelle melden (Fenster, Bildfähigkeit) — „Engine fragen". */
+  faehigkeiten(): Promise<InferenceFaehigkeiten>;
 };

@@ -19,6 +19,24 @@ const hasCode = (text: string): boolean => text.includes("```") || /^\s{4,}\S/m.
 const LONG_CHARS = 1400;
 const SHORT_CHARS = 320;
 
+/** Unter dieser Länge steckt kein Inhalt in der Antwort — kein Grund für „Erklär es genauer". */
+const KEIN_INHALT_CHARS = 40;
+
+/** Begrüßung, Rückfrage oder Fehlerhinweis: eine Antwort, die nichts erklärt werden will. */
+function ohneSubstanz(text: string): boolean {
+  const body = text.trim();
+  if (body.length < KEIN_INHALT_CHARS) return true;
+  // Die Antwort fragt selbst zurück — „Erklär es genauer" ginge ins Leere.
+  const letzte = body.split("\n").filter((zeile) => zeile.trim() !== "").at(-1) ?? "";
+  return /[?]\s*$/.test(letzte);
+}
+
+/** „Erklär es genauer" direkt nochmal ist kein Fortschritt: der letzte Prompt war schon dieser. */
+export function ohneWiederholung(ids: ChatFollowUpId[], letzterPrompt: string, erklaerPrompt: string): ChatFollowUpId[] {
+  if (letzterPrompt.trim().toLocaleLowerCase() !== erklaerPrompt.trim().toLocaleLowerCase()) return ids;
+  return ids.filter((id) => id !== "deeper");
+}
+
 /**
  * Die Vorschläge zu einer fertigen Antwort, in dieser Reihenfolge. Ohne Antwort (oder während
  * sie noch läuft) gibt es keine — sonst würde man in eine laufende Antwort fragen.
@@ -32,8 +50,12 @@ export function followUpsOf(answer: ChatAnswer | null, question: ChatQuestion | 
   // nicht „Kürzer“ — der Code ist gerade der Grund für die Länge.
   if (!hasCode(answer.text)) {
     if (answer.text.length > LONG_CHARS) ids.push("shorter");
-    if (answer.text.length < SHORT_CHARS) ids.push("deeper");
+    if (answer.text.length < SHORT_CHARS && !ohneSubstanz(answer.text)) ids.push("deeper");
   }
-  if (ids.length === 0) ids.push(question ? "next_step" : "deeper");
+  if (ids.length === 0) {
+    // Kein Inhalt in der Antwort: gar kein Knopf statt eines unpassenden (Punkt 7, Lösung 4).
+    if (ohneSubstanz(answer.text)) return [];
+    ids.push(question ? "next_step" : "deeper");
+  }
   return [...new Set(ids)].slice(0, MAX_FOLLOW_UPS);
 }

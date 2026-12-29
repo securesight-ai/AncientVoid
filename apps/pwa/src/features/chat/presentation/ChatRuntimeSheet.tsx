@@ -12,6 +12,18 @@ const PERMISSION_LABEL: Record<string, "chat.settings_mode_auto" | "chat.setting
   bypassPermissions: "chat.settings_mode_allow_all",
 };
 
+const EFFORT_LABEL: Record<string, "chat.effort_none" | "chat.effort_low" | "chat.effort_medium" | "chat.effort_high" | "chat.effort_xhigh" | "chat.effort_max"> = {
+  none: "chat.effort_none",
+  off: "chat.effort_none",
+  minimal: "chat.effort_low",
+  low: "chat.effort_low",
+  medium: "chat.effort_medium",
+  high: "chat.effort_high",
+  xhigh: "chat.effort_xhigh",
+  max: "chat.effort_max",
+  maximal: "chat.effort_max",
+};
+
 function estimateText(target: ChatRuntimeTarget): string {
   const parts: string[] = [];
   if (target.live > 0) parts.push(tChat("chat.runtime_busy", { count: target.live }));
@@ -28,16 +40,23 @@ export function ChatRuntimeSheet({
   display,
   currentPermissionMode,
   permissionModes,
+  currentEffort,
+  efforts,
   loading,
   onPermission,
+  onEffort,
   onModel,
   onHandover,
 }: {
   display: ChatRuntimeDisplay;
   currentPermissionMode: string | null;
   permissionModes: readonly string[];
+  /** Die gewählte Denkaufwand-Stufe und die Stufen, die dieses Modell nachweislich hat. */
+  currentEffort: string | null;
+  efforts: readonly string[];
   loading: boolean;
   onPermission(permissionMode: string | null): void;
+  onEffort(effort: string | null): void;
   onModel(model: string | null): void;
   onHandover(adapter: string, model: string | null): void;
 }) {
@@ -76,6 +95,25 @@ export function ChatRuntimeSheet({
                 <option key={candidate.id} value={candidate.id}>{candidate.label}</option>
               ))}
             </select>
+          </label>
+        )}
+        {efforts.length > 0 && (
+          <label class="chat-runtime-field">
+            <span class="chat-runtime-caption">{tChat("chat.effort")}</span>
+            <select
+              class="chat-runtime-select"
+              value={currentEffort ?? ""}
+              onChange={(e) => {
+                const value = (e.target as HTMLSelectElement).value;
+                onEffort(value === "" ? null : value);
+              }}
+            >
+              <option value="">{tChat("chat.effort_default")}</option>
+              {efforts.map((stufe) => (
+                <option key={stufe} value={stufe}>{EFFORT_LABEL[stufe] ? tChat(EFFORT_LABEL[stufe]) : stufe}</option>
+              ))}
+            </select>
+            <span class="chat-runtime-note">{tChat("chat.effort_hint")}</span>
           </label>
         )}
         {permissionModes.length > 0 && (

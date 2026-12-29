@@ -36,6 +36,18 @@ export function registerSessionsRoutes(
     if (!ctx.deps.attachments) throw new Error("Anhänge sind auf diesem Hub nicht eingerichtet.");
     return ctx.deps.attachments.resolve(ids);
   }
+  /**
+   * Ein Gebrauch bindet den Anhang an die Sitzung (BUG-0383, Folge): ein Hochladen für sich
+   * weiß nicht, welches Gespräch ihn braucht. Scheitert die Bindung, bleibt die Sitzung
+   * bestehen — gemeldet wird der Fall, damit das Aufräumen nicht still unvollständig ist.
+   */
+  async function bindAttachments(ids: string[], sessionId: string) {
+    try {
+      await ctx.deps.attachments?.bind(ids, sessionId);
+    } catch (err) {
+      app.log.warn({ err, sessionId }, "Anhang-Bindung fehlgeschlagen — Aufräumen bleibt unvollständig");
+    }
+  }
   const { projectRoots, hostId, catalogRootFor, callerLabel, withAttachCmd, sessionDiff } = ctx;
 
   app.get("/api/sessions", async () => {
@@ -135,6 +147,7 @@ export function registerSessionsRoutes(
       const { attachmentIds, ...spec } = body;
       const attachments = attachmentIds?.length ? await resolveAttachments(attachmentIds) : undefined;
       const record = await api.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req) });
+      if (attachmentIds?.length) await bindAttachments(attachmentIds, record.id);
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {
       if (isSecretHeld(err)) return sendHold(reply, err);
@@ -242,6 +255,6 @@ export function registerSessionsRoutes(
     }
   });
 
-  registerSessionSteerRoutes(app, api, ctx, pcLive, resolveAttachments);
+  registerSessionSteerRoutes(app, api, ctx, pcLive, resolveAttachments, bindAttachments);
   registerSessionMutateRoutes(app, api, ctx, projectPolicy.drafts);
 }
