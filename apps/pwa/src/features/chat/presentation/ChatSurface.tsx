@@ -12,7 +12,9 @@ import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
 import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
 import { ChatSurfaceTools } from "./ChatSurfaceTools.tsx";
-import { ChatHistoryDrawer } from "./ChatHistoryDrawer.tsx";
+import { ChatHistoryRail } from "./ChatHistoryRail.tsx";
+import { ChatFrame } from "./ChatFrame.tsx";
+export { ChatNotice } from "./ChatFrame.tsx";
 import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatEmpty } from "./ChatEmpty.tsx";
@@ -36,8 +38,11 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const state = useChatConversation(ports.conversation, sessionId);
   const [draft, setDraft] = useState(() => ports.draft.read());
   const [style, setStyle] = useState<ChatStyle>(() => ports.style.get());
-  /** Eine Schublade auf einmal: Verlauf, Aussehen oder Quellen. */
-  const [sheet, setSheet] = useState<"none" | "history" | "appearance" | "runtime" | "sources">("none");
+  /** Ein Dialog auf einmal: Aussehen, Laufzeit oder Quellen. Der Verlauf ist die Leiste daneben. */
+  const [sheet, setSheet] = useState<"none" | "appearance" | "runtime" | "sources">("none");
+  /** Die Verlaufsleiste: auf dem Desktop standardmäßig offen, auf dem Handy zu, weil sie dort
+   *  die Fläche bedeckt. Beides ist mit dem Verlaufs-Knopf jederzeit umschaltbar. */
+  const [railOpen, setRailOpen] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
   /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet. */
   const [attached, setAttached] = useState<ChatAttachmentRef[]>([]);
   const [attachNote, setAttachNote] = useState("");
@@ -68,7 +73,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     gateCount.current = gate.items.length;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     if (nearBottom || arrived) el.scrollTop = el.scrollHeight;
-  }, [state.lastSeq, state.pending.length, state.status, gate.items.length]);
+  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
 
   const chooseStyle = (next: ChatStyle): void => {
     setStyle(next);
@@ -125,10 +130,30 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       })
     : [];
 
-  const openHistory = (): void => {
+  useEffect(() => {
+    if (profile === null) return;
     void ports.conversation.loadHistory();
-    setSheet(sheet === "history" ? "none" : "history");
+  }, [profile, ports.conversation]);
+
+  const toggleHistory = (): void => {
+    void ports.conversation.loadHistory();
+    setRailOpen((open) => !open);
   };
+
+  /** Der Inhalt des Seitenteils: genau ein Dialog, immer an derselben Stelle. */
+  const panelBody =
+    sheet === "appearance" ? <ChatAppearanceSheet appearance={ports.appearance} />
+      : sheet === "runtime" ? (
+        <ChatRuntimeSheet
+          display={runtime.display}
+          currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode}
+          permissionModes={currentHarness?.permissionModes ?? []}
+          loading={runtime.loading}
+          onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
+          onModel={(model) => void ports.conversation.configure({ model })}
+          onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
+        />
+      ) : sheet === "sources" ? <ChatSourcesSheet sources={ready?.sources ?? []} onClose={() => setSheet("none")} /> : null;
 
   return (
     <ChatFrame
@@ -136,8 +161,9 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       tools={
         <ChatSurfaceTools
           sheet={sheet}
+          railOpen={railOpen}
           runtimeLabel={runtime.display.label}
-          onHistory={openHistory}
+          onHistory={toggleHistory}
           onAppearance={() => setSheet(sheet === "appearance" ? "none" : "appearance")}
           onRuntime={() => setSheet(sheet === "runtime" ? "none" : "runtime")}
         />
@@ -163,34 +189,26 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         speechIssue={speech.issue}
         onListen={() => speech.toggle()}
       />}
-    >
-      {sheet === "history" && (
-        <ChatHistoryDrawer
+      rail={railOpen && (
+        <ChatHistoryRail
           rows={state.history}
           openSessionId={sessionId}
-          onOpen={(id) => {
-            setSheet("none");
-            ports.showSession(id);
-          }}
-          onClose={() => setSheet("none")}
+          onOpen={(id) => ports.showSession(id)}
+          onCollapse={() => setRailOpen(false)}
         />
       )}
-      {sheet === "appearance" && <ChatAppearanceSheet appearance={ports.appearance} />}
-      {sheet === "runtime" && (
-        <ChatRuntimeSheet
-          display={runtime.display}
-          currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode}
-          permissionModes={currentHarness?.permissionModes ?? []}
-          loading={runtime.loading}
-          onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
-          onModel={(model) => void ports.conversation.configure({ model })}
-          onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
-        />
+      panel={sheet === "none" ? null : (
+        <div class="chat-panel">
+          {sheet !== "sources" && (
+            <div class="chat-panel-head">
+              <span class="chat-panel-label">{tChat(sheet === "appearance" ? "chat.customize" : "chat.runtime")}</span>
+              <button class="chat-sheet-close" type="button" aria-label={tChat("chat.settings_close")} onClick={() => setSheet("none")}>✕</button>
+            </div>
+          )}
+          {panelBody}
+        </div>
       )}
-      {sheet === "sources" && (
-        <ChatSourcesSheet sources={ready?.sources ?? []} onClose={() => setSheet("none")} />
-      )}
-
+    >
       {empty ? (
         <ChatEmpty onPick={setDraft} />
       ) : (
@@ -209,6 +227,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           <ChatThread
             entries={state.entries}
             pending={state.pending}
+            live={state.live}
             status={state.status}
             busy={isBusy(state.status)}
             loading={state.loading}
@@ -244,51 +263,6 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       {state.error !== null && (
         <p class="chat-error">{tChat(state.error.key as "chat.off")}</p>
       )}
-    </ChatFrame>
-  );
-}
-
-type ChatFrameProps = { children?: ComponentChildren; footer?: ComponentChildren; tools?: ComponentChildren; scrollRef?: RefObject<HTMLDivElement | null> };
-function ChatFrame({ children, footer, tools, scrollRef }: ChatFrameProps) {
-  const ports = useChatFrame();
-  return (
-    <div class="chat-shell">
-      <header class="chat-top">
-        <span class="chat-brand">
-          <span class="brand-cube chat-brand-cube" aria-hidden="true" />
-          <span class="chat-brand-name">{tChat("chat.brand")}</span>
-          <span class="chat-brand-note">{tChat("chat.brand_note")}</span>
-        </span>
-        <span class="chat-tools">
-          {tools}
-          <button
-            class="chat-surface-link"
-            type="button"
-            aria-label={tChat("chat.surface_classic")}
-            title={tChat("chat.surface_classic")}
-            onClick={() => ports.openClassic()}
-          >
-            <ChatIcon name="layers" />
-            <span>{tChat("chat.surface_classic_short")}</span>
-          </button>
-        </span>
-      </header>
-      <div class="chat-scroll" ref={scrollRef}>
-        <div class="chat-main">{children}</div>
-      </div>
-      {footer !== undefined && <div class="chat-footer">{footer}</div>}
-    </div>
-  );
-}
-
-/**
- * Dieselbe Fläche ohne Inhalt: während das Chat-Profil lädt, und für einen Hub, der keinen
- * Chat anbietet. Der Weg zurück ist sichtbar — niemand sitzt auf einer Sackgasse.
- */
-export function ChatNotice({ message }: { message: string }) {
-  return (
-    <ChatFrame>
-      <p class="chat-notice">{message}</p>
     </ChatFrame>
   );
 }

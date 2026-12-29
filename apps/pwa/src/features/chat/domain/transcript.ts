@@ -1,5 +1,6 @@
 import { assistantMessages } from "@ancientvoid/contracts";
 import { stripStyleMarker } from "./prompt-marker.ts";
+import { splitFollowUpLine } from "./followup-line.ts";
 
 /**
  * Chat-Fassade WP3 — was in der Chat-Fläche als Text steht.
@@ -51,6 +52,11 @@ export interface ChatAnswer {
    * `blobRef` zeigt, wo der ganze Text liegt; `vollständig` ist false, bis er geladen ist.
    */
   blobRef: string | null;
+  /**
+   * Die Folgefragen, die das Modell am Ende der Antwort selbst vorgeschlagen hat (Zeile
+   * „Folgefragen: …"). Leere Liste, wenn keine gesetzt oder keine brauchbar war.
+   */
+  suggestions: string[];
 }
 
 export type ChatEntry = ChatQuestion | ChatAnswer;
@@ -103,14 +109,15 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
     const whole = str(event.payload.text);
     // K5: ausgelagerte Antwort — der Strom trägt nur eine Vorschau im `summary`.
     // Auch die Antwort kann den Stil-Marker am Ende tragen (Adapter, die den Prompt spiegeln).
-    const text = stripStyleMarker(whole ?? event.summary);
-    if (text === "") continue;
+    const written = splitFollowUpLine(stripStyleMarker(whole ?? event.summary));
+    if (written.text === "" && written.suggestions.length === 0) continue;
     entries.push({
       kind: "answer",
       seq: event.seq,
       endSeq: event.endSeq ?? event.seq,
       ts: event.ts,
-      text,
+      text: written.text,
+      suggestions: written.suggestions,
       blobRef: whole === null ? event.blobRef : null,
     });
   }
