@@ -16,16 +16,28 @@ import type { ModelOption } from "@ancientvoid/contracts";
  * Adapter im Gespräch bei pi ab (`get_available_thinking_levels`) und setzt nur, was pi nennt.
  * Ein Modell, dessen Zeile in `pi --list-models` kein Denken meldet, bietet nichts an.
  */
-/** pi-Zeile → Katalogeintrag: Stufen nur für Modelle, die denken; Bildfähigkeit nur, wenn pi sie meldet. */
-export function modellOptionen(liste: readonly ListedModel[]): ModelOption[] {
+/**
+ * pi-Zeile → Katalogeintrag: Stufen nur für Modelle, die denken; Bildfähigkeit nur, wenn pi sie meldet.
+ * `gemessen` enthält, was eine **laufende** Sitzung bei pi abgefragt hat (`get_available_thinking_levels`).
+ * Gemessene Stufen gewinnen immer: pi schließt Stufen je Modell aus (im Messlauf vom 29.12. waren es
+ * `minimal`, `high` und `max` bei `strata/qwen3.8-flash-next-iq3_s`) und klemmt eine nicht angebotene
+ * Stufe sonst still auf die nächste vorhandene — die Auswahl darf also nichts zeigen, was pi nicht annimmt.
+ */
+export function modellOptionen(
+  liste: readonly ListedModel[],
+  gemessen?: ReadonlyMap<string, readonly string[]>,
+): ModelOption[] {
   return liste.map((m) => {
-    const stufen = stufenFuerModell(m);
+    const gemessenStufen = gemessen?.get(m.id) ?? [];
+    const stufen = gemessenStufen.length > 0 ? gemessenStufen : stufenFuerModell(m);
     const haus = stufen.length > 0 ? hausstufeFuer(stufen) : null;
+    // Gemessene Stufen können den Hausstandard `medium` ausschließen; dann zeigt die Auswahl keine Stufe.
+    const standard = gemessenStufen.length > 0 && !gemessenStufen.includes(HAUSSTUFE) ? null : haus;
     return {
       id: m.id,
       ...(m.label ? { label: m.label } : {}),
       ...(stufen.length > 0 ? { efforts: [...stufen] } : {}),
-      ...(haus ? { defaultEffort: haus } : {}),
+      ...(standard ? { defaultEffort: standard } : {}),
       ...(m.images !== undefined ? { images: m.images } : {}),
     };
   });

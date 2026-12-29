@@ -31,6 +31,35 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   const k: PiCore = { cfg, env, procs, sessions, sessionModels, sessionStufen, sessionsDir, resumes, arbeiter };
   const { modellFenster, startWorker, steuereProzess, buildArgs, attach, settleFork } = createRuntime(k);
 
+  /** Frischhalte-Frist der gemessenen Stufen: eine laufende Sitzung ändert sie nur beim Modellwechsel. */
+  const STUFEN_FRIST_MS = 15_000;
+  const stufenPuffer = new Map<string, { stufen: readonly string[]; bei: number }>();
+
+  /**
+   * Stufen je Modell, wie sie eine **laufende** Sitzung bei pi abgefragt hat (`get_available_thinking_levels`).
+   * Die Tabelle aus `pi --list-models` nennt nur `thinking: yes/no`; welche Stufen das Modell wirklich
+   * annimmt, entscheidet pi selbst (Messlauf 29.12.2026: `strata/qwen3.8-flash-next-iq3_s` nimmt
+   * `off, low, medium, xhigh` — `minimal`, `high` und `max` sind durch seine `thinkingLevelMap`
+   * ausgeschlossen, und ein Setzen von `high` klemmte still auf `xhigh`). Die Auswahl im Chat darf
+   * nichts anbieten, was pi nicht annimmt.
+   */
+  async function stufenAusSitzungen(): Promise<Map<string, readonly string[]>> {
+    const karten = new Map<string, readonly string[]>();
+    for (const [sitzungsId, prozess] of arbeiter) {
+      const modell = sessionModels.get(sitzungsId) ?? cfg.model;
+      if (!modell || prozess.running || prozess.settling || prozess.failed) continue;
+      const gepuffert = stufenPuffer.get(modell);
+      if (gepuffert && Date.now() - gepuffert.bei < STUFEN_FRIST_MS) { karten.set(modell, gepuffert.stufen); continue; }
+      const anfrage = await prozess.rpc.request("get_available_thinking_levels", undefined, 2_000);
+      const stufen = anfrage.success ? stufenAusAntwort(anfrage.data) : [];
+      if (stufen.length > 0) {
+        stufenPuffer.set(modell, { stufen, bei: Date.now() });
+        karten.set(modell, stufen);
+      }
+    }
+    return karten;
+  }
+
   const adapter: Adapter = {
     id: "pi",
     version: "0.1.0",
@@ -44,7 +73,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const liste = await (cfg.modelsCommand
         ? modelsFromCommand(cfg.modelsCommand, { env })
         : modelsFromCommand([cfg.command, "--list-models"], { env, parse: parseModelTable }));
-      return modellOptionen(liste);
+      return modellOptionen(liste, await stufenAusSitzungen());
     },
 
     capabilities: () => capabilities(cfg),

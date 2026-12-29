@@ -5,6 +5,7 @@ import { describe, it, expect } from "vitest";
 import type { WorkerProcess } from "@ancientvoid/contracts";
 import { makeRecordingContext, waitFor } from "@ancientvoid/adapter-testkit";
 import { createAdapter } from "../src/index.ts";
+import { fileURLToPath } from "node:url";
 
 /**
  * Lenken mitten im Zug, ohne Zweitprozess (BUG-0261). Der nachgebaute
@@ -66,7 +67,7 @@ function piProzess(): Fake {
   return fake;
 }
 
-function sitzung(mode: "rpc" | "oneshot", opts?: { askUser?: boolean; planTool?: boolean; model?: string; laeuft?: boolean; autoCompactAtPercent?: number | false | undefined; nativeAuto?: boolean | undefined }) {
+function sitzung(mode: "rpc" | "oneshot", opts?: { askUser?: boolean; planTool?: boolean; model?: string; befehl?: string; laeuft?: boolean; autoCompactAtPercent?: number | false | undefined; nativeAuto?: boolean | undefined }) {
   const prozesse: Fake[] = [];
   const gestartet: string[][] = [];
   const ctx = makeRecordingContext({
@@ -79,7 +80,7 @@ function sitzung(mode: "rpc" | "oneshot", opts?: { askUser?: boolean; planTool?:
       return p;
     },
   });
-  const adapter = createAdapter({ mode, ...(opts?.askUser === undefined ? {} : { askUser: opts.askUser }), ...(opts?.planTool === undefined ? {} : { planTool: opts.planTool }), model: opts?.model, autoCompactAtPercent: opts?.autoCompactAtPercent });
+  const adapter = createAdapter({ mode, ...(opts?.askUser === undefined ? {} : { askUser: opts.askUser }), ...(opts?.planTool === undefined ? {} : { planTool: opts.planTool }), model: opts?.model, autoCompactAtPercent: opts?.autoCompactAtPercent, command: opts?.befehl ?? "pi" });
   return { adapter, ctx, prozesse, gestartet };
 }
 
@@ -308,4 +309,26 @@ it("Modellwechsel vor dem ersten Prompt erreicht den neuen Prozess", async () =>
   await adapter.steer(handle, { kind: "configure", model: "av-evo/qwen4-35b" }, ctx);
   await adapter.steer(handle, { kind: "prompt", text: "go" }, ctx);
   expect(gestartet[0]).toContain("av-evo/qwen4-35b");
+});
+
+it("Denkaufwand: die Auswahl nennt die Stufen der laufenden Sitzung, nicht die Grundmenge", async () => {
+  // Messlauf 29.12.2026 an echter pi-RPC: `strata/qwen3.8-flash-next-iq3_s` nimmt
+  // `off, low, medium, xhigh`; `minimal`, `high`, `max` schließt seine thinkingLevelMap aus.
+  const { adapter, ctx, prozesse } = sitzung("rpc", {
+    model: "strata/qwen3-8",
+    befehl: fileURLToPath(new URL("./fixtures/pi-tabelle.sh", import.meta.url)),
+  });
+  const vorher = (await adapter.models?.()) ?? [];
+  expect(vorher.find((m) => m.id === "strata/qwen3-8")?.efforts).toContain("high");
+  const handle = await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "go" }, ctx);
+  prozesse[0]!.stufen = ["off", "low", "medium", "xhigh"];
+  prozesse[0]!.ereignis({ type: "agent_settled" });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const nachher = (await adapter.models?.()) ?? [];
+  const eintrag = nachher.find((m) => m.id === "strata/qwen3-8")!;
+  expect(eintrag.efforts).toEqual(["off", "low", "medium", "xhigh"]);
+  expect(eintrag.efforts).not.toContain("minimal");
+  expect(nachher.find((m) => m.id === "abyss/denkt-nein")?.efforts).toBeUndefined();
+  expect(prozesse[0]!.gesendet).toContainEqual({ type: "get_available_thinking_levels", id: expect.any(String) });
+  void handle;
 });
