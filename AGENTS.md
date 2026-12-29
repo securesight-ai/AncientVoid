@@ -249,11 +249,7 @@ If a problem turns out to be the wrong question, set `status: superseded` and pu
 **Precedence:** if a task forbids reading other files, for example in a blinded evaluation, neither read nor write any of these places.
 <!-- END learning-agents -->
 
-## Lokale Suche (Suchmaschine auf diesem Rechner)
+## Lokale Suche
 
-Eine eigene Suchmaschine läuft auf diesem Rechner als Behälter, nur lokal erreichbar: `http://127.0.0.1:8888` (JSON über `?format=json`).
-Benutze sie für jede Web- und Bildersuche; ferne Suchdienste sind die Ausnahme.
-
-- Befehl: `suche [--bilder] [--art KATEGORIE] [--json] WÖRTER …` in `~/.local/bin` — drei Anläufe, klare Meldung, Exit-Code 3 bei Unerreichbarkeit.
-- unmittelbar: `curl -s 'http://127.0.0.1:8888/search?q=TEXT&format=json'`, Bilder zusätzlich mit `&categories=images`.
-- Ausfall: `docker start searxng`; Einstellungen in `~/srv/searxng/settings.yml`; der Behälter startet nach Neustart selbst (`--restart unless-stopped`).
+Gibt es auf dem Rechner den Befehl `suche` (eigene Suchmaschine, `http://127.0.0.1:8888`), nutze ihn für jede Web- und Bildersuche; ferne Dienste sind die Ausnahme.
+`suche [--bilder] [--art KATEGORIE] [--json] WÖRTER …` meldet Exit-Code 3, wenn sie nicht erreichbar ist; dann `docker start searxng`.
