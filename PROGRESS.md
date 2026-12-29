@@ -13,14 +13,15 @@ EPIC-P128 (Arbeitsplatz für parallele Sessions) ist abgenommen. Alle sechs Pake
 implementiert (T128.1–T128.25). Die Menschen-Abnahmen T000.82–T000.86 in EPIC-000 sind markiert.
 Bericht zu offenen Punkten in P118 und P122: `docs/bericht-p118-p122-offene-punkte.md`.
 
-## Externe Messquellen und powermeter (29.12.2026, `sim/P0065`, ADR-0186 angenommen)
+## Externe Messquellen und powermeter (29.12.2026, `sim/P0065`, ADR-0186 angenommen + Ergänzung `host`)
 
 `hostMetrics.externalSources` liest `ancientvoid.messwerte/1` von fremden Programmen; Brücke für powermeter in
-`scripts/messquellen/`. Werte zählen in keiner Summe. Gemergt mit #2034. Live auf allen drei Hubs (omarchy
-`99c470b8c` = main `8fc082bb1` + lokaler Studio-Commit; hivemind und evo `8fc082bb1`): je vier `ext:powermeter:*`-Punkte
-mit Verlauf, `power:components` ohne sie, keine Fehler im Journal. bmax hat keinen Hub und die Brücke liest nur lokal —
-Vorschlag (ssh-Transport nach dem Muster `sshProbe`) liegt beim Menschen. CPU-Leistung fehlt auf hivemind und evo
-(RAPL nur für root, udev-Regel offen). Was aus tokdeck kommt: `docs/2026-12-29_tokdeck-uebernahme.md`, wartet auf EPIC-P131.
+`scripts/messquellen/`. Werte zählen in keiner Summe. Live auf omarchy, hivemind, evo (seit #2034): je vier
+`ext:powermeter:*`-Punkte mit Verlauf. hivemind misst seit der RAPL-Freigabe auch CPU (udev-Regel in `%k`-Form;
+`MODE=` und die Glob-Form wirken nicht, P0065 V6); evo wartet auf Jans sudo. bmax (kein Hub, kein Node dort): die
+Brücke liest über ssh mit erzwungenem Befehl und `from=`, `host: "bmax"` macht den Eintrag im Hub zum Host der
+Art `external` — Code im PR, Sichtbarkeit im Hub nach Rollout (P0065 V7). Was aus tokdeck kommt:
+`docs/2026-12-29_tokdeck-uebernahme.md`, wartet auf EPIC-P131.
 
 ## Benachrichtigungen und Wächter (29.12.2026, sim/P0062, sim/P0064, BUG-0513)
 

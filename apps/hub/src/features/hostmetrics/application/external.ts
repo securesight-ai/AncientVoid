@@ -1,4 +1,5 @@
 import { ExternalReadings, type HostMetricPoint } from "@ancientvoid/contracts";
+import type { HostCollector } from "./collector.ts";
 import { point } from "./types.ts";
 
 export interface ExternalSourceDeps {
@@ -57,6 +58,24 @@ export function createExternalSource(deps: ExternalSourceDeps): { name: string; 
       }
       if (failure) throw failure;
       return last && now - last.at <= deps.intervalSec * 3000 ? last.points : [];
+    },
+  };
+}
+
+/**
+ * Externe Quelle als eigener Host (`host` am Konfigurationseintrag): der Takt liefert nur ihre Punkte.
+ * Ein Fehler landet wie bei jedem Sammler im Muster, die übrigen Hosts bleiben unberührt.
+ */
+export function createExternalHostCollector(external: { name: string; read(): Promise<HostMetricPoint[]> }, nowMs: () => number): HostCollector {
+  return {
+    async collect() {
+      const ts = new Date(nowMs()).toISOString();
+      try {
+        return { ts, points: await external.read(), errors: [] };
+      } catch (err) {
+        const error = (err instanceof Error ? err.message : String(err)).slice(0, 200);
+        return { ts, points: [], errors: [{ source: external.name, error }] };
+      }
     },
   };
 }
