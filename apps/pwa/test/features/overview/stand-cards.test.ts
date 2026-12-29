@@ -43,7 +43,7 @@ async function setup() {
       renderCardDecision: () => null,
     },
     display: { state: () => "quiet", label: () => "", needsYou: () => false },
-    frame: { renderSkillSuggestions: () => null, useOpenWindows: () => ({}), useSessionsElsewhere: () => new Map(), targetKey: () => "", openFilesRoot() {}, renderVcsRail: () => null },
+    frame: { renderSkillSuggestions: () => null, renderProjectMemory: () => null, useOpenWindows: () => ({}), useSessionsElsewhere: () => new Map(), targetKey: () => "", openFilesRoot() {}, renderVcsRail: () => null },
   } as never);
   const show = async (sessions: object[]) => {
     render(h(feature.Provider, {}, h(feature.Dashboard, { sessions, onOpen: () => undefined } as never)), root as never);
