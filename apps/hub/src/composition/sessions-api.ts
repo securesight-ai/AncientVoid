@@ -61,6 +61,7 @@ export function publicSessions(service: SessionsApi): SessionsApi {
     sessionRulesView: service.sessionRulesView.bind(service),
     setProgressProjects: service.setProgressProjects.bind(service),
     planView: service.planView.bind(service),
+    planProgress: service.planProgress.bind(service),
     reportPlan: service.reportPlan.bind(service),
     reportCheckpoint: service.reportCheckpoint.bind(service),
     resume: service.resume.bind(service),

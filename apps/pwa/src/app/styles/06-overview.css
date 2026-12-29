@@ -170,6 +170,14 @@
   margin-top: var(--space-1);
 }
 
+.card-plan-now {
+  flex: 3 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .card-plan-bar {
   flex: 1;
   height: 3px;

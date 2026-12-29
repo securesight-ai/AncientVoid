@@ -1,5 +1,5 @@
 ---
-id: P0049
+id: P0051
 title: Chat-Flaeche — sechs Funde aus der Nutzung (Uhrzeit, Statuszeile, Erklaerung, Vorlesen, Mitrollen, Fragezeichen)
 status: solved
 area: pwa

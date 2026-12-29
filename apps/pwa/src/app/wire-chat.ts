@@ -28,9 +28,8 @@ import {
 import type { ChatApprovalRenderPort } from "../features/chat/application/frame.ts";
 import type { ChatDictationPort } from "../features/chat/application/ports.ts";
 import { appHttp } from "../shared/session/http.ts";
-import { createSessionAwareApi } from "../features/session/infrastructure/session-api.ts";
+import { createConversationFiles } from "../features/session/infrastructure/conversation-files.ts";
 import { fileHash } from "./route.ts";
-import type { FileLinkContext } from "../shared/ui/Markdown.tsx";
 import { createChatAppearancePort } from "./chat-appearance.ts";
 import { wireChatVoice } from "./wire-chat-voice.ts";
 import { isPopoutWindow } from "./windows/windows.ts";
@@ -68,16 +67,7 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
   return createChatFeature({
     profile,
     // Dateien und Bilder der Unterhaltung: derselbe Weg, den die klassische Fläche nutzt.
-    files: (sessionId: string): FileLinkContext => {
-      const api = createSessionAwareApi(appHttp)(null);
-      return {
-        sessionId,
-        hrefFor: (path: string) => fileHash(sessionId, path),
-        onOpen: (path: string) => { location.hash = fileHash(sessionId, path); },
-        imageSrc: async (path: string) => { try { return await api.toolImageBlobUrl(`session=${encodeURIComponent(sessionId)}`, path); } catch { return null; } },
-        anhangSrc: async (id: string) => { try { return await api.attachmentUrl(id); } catch { return null; } },
-      };
-    },
+    files: createConversationFiles(appHttp, fileHash),
     draft: createDraftStore(),
     style: createChatStyleStore(),
     settings: createChatSettingsStore(),

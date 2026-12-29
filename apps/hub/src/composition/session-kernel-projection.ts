@@ -67,6 +67,7 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
     store, repo, logger, metrics, usageByAdapter, usageSnapshots: opts.usageSnapshots, artifacts, notificationsUC, artifactsUC, titlesUC,
     rules: control.rules,
     plans: control.plans,
+    planGuard: control.planGuard,
     budget: control.budget,
     redactEvent: k.redactEvent,
     accessNotices: k.access && collaborators.access.notices({
@@ -90,6 +91,7 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
     injectedMakeContext: opts.makeContext,
     shuttingDown: () => k.state.shuttingDown,
     activityTracker: control.activityTracker,
+    planGuard: control.planGuard,
     interruption: control.interruption,
     handleEmitFailure: (session, event, err) => emitUC.handleEmitFailure(session, event, err),
     publishFrame: (session, frame) => host.events.publishFrame(session, frame),

@@ -50,7 +50,7 @@ export function registerSessionsRoutes(
           workState: workStates?.get(session.id) ?? WORK_STATE_NOT_MEASURED,
           pullRequest: pullRequests?.get(session.id) ?? PULL_REQUEST_NOT_MEASURED,
         };
-        return { ...(await withAttachCmd(session)), ...facts, stand: deriveSessionStand({ status: session.status, doneAt: session.doneAt, ...facts }) };
+        return { ...(await withAttachCmd(session)), planProgress: api.planProgress(session.id), ...facts, stand: deriveSessionStand({ status: session.status, doneAt: session.doneAt, ...facts }) };
       }),
     );
   });
