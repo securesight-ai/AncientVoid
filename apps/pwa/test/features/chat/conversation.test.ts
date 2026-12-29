@@ -37,7 +37,7 @@ const ev = (seq: number, type: string, payload: Record<string, unknown>): ChatEv
 });
 
 interface Harness {
-  calls: { created: string[]; create: ChatCreateInput[]; steer: { id: string; input: ChatSteerInput }[]; stop: string[]; events: { id: string; afterSeq: number }[]; blob: string[]; configure: { id: string; input: { model?: string; permissionMode?: string } }[]; handoverDraft: string[]; handover: { id: string; input: ChatHandoverInput }[] };
+  calls: { created: string[]; create: ChatCreateInput[]; steer: { id: string; input: ChatSteerInput }[]; stop: string[]; events: { id: string; afterSeq: number }[]; blob: string[]; configure: { id: string; input: { model?: string; permissionMode?: string } }[]; handoverDraft: string[]; handover: { id: string; input: ChatHandoverInput }[]; remove: { id: string }[] };
   push: (events: ChatEvent[]) => void;
   pushFrames: (frames: EmittedStreamFrame[]) => void;
   conversation: ReturnType<typeof createConversation>;
@@ -50,10 +50,12 @@ function harness(input: {
   eventsBySession?: Record<string, ChatEvent[]>;
   blobs?: Record<string, string | null>;
   interrupt?: boolean;
+  /** Was das Löschen der Reihe nach zurückgibt — der Hub lehnt eine arbeitende Sitzung mit 409 ab. */
+  removeOutcomes?: Array<{ ok: boolean; status?: number; detail?: string }>;
 } = {}): Harness {
-  const calls = { created: [] as string[], create: [] as ChatCreateInput[], steer: [] as { id: string; input: ChatSteerInput }[], stop: [] as string[], events: [] as { id: string; afterSeq: number }[], blob: [] as string[], configure: [] as { id: string; input: { model?: string; permissionMode?: string } }[], handoverDraft: [] as string[], handover: [] as { id: string; input: ChatHandoverInput }[] };
+  const calls = { created: [] as string[], create: [] as ChatCreateInput[], steer: [] as { id: string; input: ChatSteerInput }[], stop: [] as string[], events: [] as { id: string; afterSeq: number }[], blob: [] as string[], configure: [] as { id: string; input: { model?: string; permissionMode?: string } }[], handoverDraft: [] as string[], handover: [] as { id: string; input: ChatHandoverInput }[], remove: [] as { id: string }[] };
   const profiles: ChatProfileView | null = input.profile === undefined ? profile : input.profile;
-  const sessions = input.sessions ?? [session()];
+  const sessions = [...(input.sessions ?? [session()])];
   const eventsBySession = input.eventsBySession ?? {};
   const blobs = input.blobs ?? {};
   let tailHandlers: { onEvents(events: ChatEvent[]): void; onFrames?: (frames: EmittedStreamFrame[]) => void } | null = null;
@@ -92,6 +94,15 @@ function harness(input: {
     stop: async (id) => {
       calls.stop.push(id);
       return { ok: true };
+    },
+    remove: async (id) => {
+      calls.remove.push({ id });
+      const outcome = (input.removeOutcomes ?? [{ ok: true }])[Math.min(calls.remove.length - 1, (input.removeOutcomes ?? [{ ok: true }]).length - 1)];
+      if (outcome.ok) {
+        const at = sessions.findIndex((one) => one.id === id);
+        if (at >= 0) sessions.splice(at, 1);
+      }
+      return outcome;
     },
   };
 
@@ -248,6 +259,47 @@ describe("chat: Unterhaltung (application)", () => {
     await noInterrupt.conversation.openSession("s1");
     await noInterrupt.conversation.stop();
     expect(noInterrupt.calls.stop).toEqual([]);
+  });
+
+  it("löscht ein Gespräch aus dem Verlauf und zieht die Liste neu", async () => {
+    const h = harness({ sessions: [session({ id: "s1", title: "Erst" }), session({ id: "s2", title: "Zweit" })] });
+    await h.conversation.start(null);
+    expect(h.conversation.state().history.map((row) => row.id)).toEqual(["s1", "s2"]);
+
+    const ack = await h.conversation.removeSession("s1");
+    expect(ack.ok).toBe(true);
+    expect(h.calls.remove).toEqual([{ id: "s1" }]);
+    expect(h.conversation.state().history.map((row) => row.id)).toEqual(["s2"]);
+    expect(h.conversation.state().error).toBeNull();
+  });
+
+  it("schließt eine arbeitende Sitzung und löscht sie danach", async () => {
+    const busy = { ok: false, status: 409, detail: "Die Session läuft noch — erst stoppen, dann löschen." };
+    const h = harness({ removeOutcomes: [busy, { ok: true }] });
+    await h.conversation.start(null);
+    expect((await h.conversation.removeSession("s1")).ok).toBe(true);
+    expect(h.calls.stop).toEqual(["s1"]);
+    expect(h.calls.remove.length).toBe(2);
+    expect(h.conversation.state().history).toEqual([]);
+    expect(h.conversation.state().error).toBeNull();
+  });
+
+  it("meldet ein Gespräch ehrlich, das sich nicht schließen lässt, statt zu löschen", async () => {
+    const busy = { ok: false, status: 409, detail: "Die Session läuft noch — erst stoppen, dann löschen." };
+    const h = harness({ removeOutcomes: Array.from({ length: 8 }, () => busy) });
+    await h.conversation.start(null);
+    expect((await h.conversation.removeSession("s1")).ok).toBe(false);
+    expect(h.calls.stop).toEqual(["s1"]);
+    expect(h.conversation.state().error?.key).toBe("chat.err_delete_running");
+    expect(h.conversation.state().history.map((row) => row.id)).toEqual(["s1"]);
+  });
+
+  it("verlässt die gelöschte Unterhaltung, wenn sie gerade offen war", async () => {
+    const h = harness();
+    await h.conversation.openSession("s1");
+    expect((await h.conversation.removeSession("s1")).ok).toBe(true);
+    expect(h.conversation.state().sessionId).toBeNull();
+    expect(h.conversation.state().entries).toEqual([]);
   });
 
   it("holt eine ausgelagerte Antwort vollständig und meldet einen Fehlversuch ehrlich", async () => {
