@@ -1,5 +1,15 @@
 # Stand
 
+## Handy: Session-Kopf und Ergebnisse einklappbar (29.12.2026, sim/P0062)
+
+Ein Griff in der Titelzeile klappt am Handy und Tablet (unter 1024 px) Chips, Reiter, Infoblock,
+Nebenläufe und letzten Auftrag zusammen; das Gerät merkt sich die Wahl. Ergebnis-Karten sind am Handy
+schmale Zeilen und klappen als „Ergebnisse · n“. Das Benachrichtigungs-Panel ist mindestens 360 px breit
+(Tablet vorher 202 px), bleibt im Fenster und rollt nie waagrecht. Belege: kopf-einklappen.spec.ts,
+benachrichtigung-breite.spec.ts. Mitbehoben: zwei
+Ratschenverstöße von main (BUG-0513). Offen: funktionsinventar.spec.ts S02/S23/S25 (Kachel am Desktop)
+ist auf main rot, Ursache nicht untersucht.
+
 ## Live-Stand (29.12.2026, 11:02)
 
 Der Live-Hub läuft auf `7a53c6ac8` (Sessions-Eintrag und Alt+Super, Swarm-Leitstand, Sitzungssteuerung,
@@ -7,6 +17,18 @@ BUG-0487-Fix, Netz-Analyse, Chat-Fläche). Rollout: `kiosk-release.EzpXWt/rollou
 startete ohne Hänger und ohne Notfall, 14 Sessions wiederhergestellt. Eine wartende Codex-Session steht danach
 auf `error` (`codex app-server` endete mit dem Neustart). evox2 und silenttz-server laufen weiter auf
 `61f03c68f`. Offen: Sichtprüfung am Gerät, dafür die App einmal neu laden.
+
+## Chat-Verlauf: Sachnamen und Löschen am ✕ (29.12.2026, `sim/P0061`)
+
+Alle 14 Gespräche des Chat-Arbeitsplatzes tragen kurze Sachnamen (`title_source=manual`, der
+Titel-Verschreiber überschreibt sie nicht); die Zeitstempel wurden aus den Ereignissen zurückgesetzt,
+sonst steht die Liste komplett auf „gerade eben“. Am ✕ jeder Verlaufszeile geht ein Gespräch weg: ein
+Tipfen fragt in der Zeile nach, das zweite löscht, „Behalten“ bricht ab. Nötig dabei: `deleteNow` lehnt
+jede Sitzung ab, die im Hintergrund noch lebt (409) — die Fläche schließt vorher und löscht danach.
+Verlauf und Löschen wohnen jetzt in `application/history-store.ts` (conversation.ts wieder 395 Zeilen).
+Belegt: 20 gezielte Tests, Typecheck/Lint/check:i18n/check:max-lines/check:arch/check:di grün; Live-Ablauf
+am laufenden Hub gespielt (angelegt → ✕ → Nachfrage → weg: Datenbankzeile, Worktree, Sitzungsordner).
+Nebenbefund behoben: die Liste zeigte ein neu angelegtes Gespräch erst nach dem Neuladen.
 
 ## Hub-Start-Hänger (BUG-0487, 29.12.2026, `sim/P0053`)
 
@@ -29,6 +51,19 @@ und an der Chatsteuerung bleiben erhalten.
 Offen bleiben Rollout und Live-Abnahme. Der laufende Hub weist den Vorschlag noch mit 403 ab.
 Live-Abgleich über hub-lesen erfolgreich. Von 29 Fehlern betreffen 23 den Fetch von origin/main bei voidz.
 Je zwei Meldungen betreffen Netz, Kontingent und Adapter. github-issues und paket-modell fehlen.
+## ARTEX: drei LLM-Profile angelegt, Schlüssel fehlen noch (29.12.2026, `sim/P0061`)
+
+ARTEX läuft auf `127.0.0.1:8087` (health ok). Profile: `halogen` (Flash Next,
+Schlüssel gesetzt), `glimmer` (Evo-Gateway, `muse-glimmer-1.5-30b-uncensored`)
+und `deepseek` (api.deepseek.com, `deepseek-flash`) — letztere beiden als
+Schalen ohne Schlüssel, weil der Vermittler sie nicht injizieren kann (Broker
+bindet nur `127.0.0.1`, Container erreicht die Ports nicht; `av-zugang` hat
+kein Inject-Kommando). Nächster Schritt: Schlüssel in der ARTEX-Konsole
+nachtragen. Doku `docs/pentest-seite.md` korrigiert (8087, `artex.key`,
+`llmProfile: halogen`). Kein Vermittler-Zugang für ARTEX nötig: Login ist
+Passwort→JWT, der Hub-Adapter loggt per `credentialsFile` ein. Offen: visuelle
+Live-Anzeige laufender Läufe auf der Pentest-Seite (Zwischenstatus/Fortschritt
+wird im Adapter verworfen) — Entscheidung des Nutzers ausstehend.
 
 ## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0052`, BUG-0515)
 
