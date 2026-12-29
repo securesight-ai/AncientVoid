@@ -39,3 +39,19 @@ eine Vorschau), wird nie nachgeladen — die Fläche zeigt den Anfang und meldet
     wachsende Blase mehr, kein Unvollständigkeits-Hinweis; Vorschau-Fall (260 Zeichen) nicht mehr
     reproduzierbar. Domän-Test `apps/pwa/test/features/chat/live-text.test.ts` 3/3 grün (Übergabe
     nur bei geladenem Volltext).
+
+- V2 2026-12-28 (eigener Fehler, durch die Pipeline gefunden)
+  - **Context:** Branch `chat-flaeche-fuenf-punkte`, Pull Request #1981; der breite Prueflauf
+    haengt 43 Minuten in einem einzigen Schritt,während andere Läufe nach 3–8 Minuten fertig sind
+  - **Change:** Das Nachladen aus V1 wurde an eine Grenze gelegt: ausgelöst nur, wenn wirklich noch
+    ein Volltext zu holen ist (nicht geladen, nicht als Fehlversuch gemerkt, sauberer Verweis).
+  - **Why:** Meine eigene Regel war zu weit gefasst. `rebuild()` sah einen Eintrag ohne Volltext,
+    rief das Nachladen auf, das Nachladen rief `rebuild()` auf — und weil ein nicht holbarer
+    Volltext für immer „ohne Volltext“ aussieht, drehte die Fläche sich im Kreis. Dieselbe Antwort
+    zweimal im Strom verstärkte es.
+  - **Hypothesis:** Wenn die Fläche nur nachlädt, wenn etwas zu holen ist, endet die Kette nach dem
+    ersten Fehlversuch, und `incomplete` bleibt ehrlich.
+  - **Expected (before the test):** Ein Test mit nicht holbarem Volltext endet in Sekunden und meldet
+    genau einen hol-Versuch; ohne die Grenze läuft er endlos.
+  - **Result:** Ohne Grenze: der Test hängt (120 s ohne Ergebnis, der Lauf wurde abgebrochen). Mit
+    Grenze: 14/14 grün in 0,3 s, genau ein Versuch, `incomplete` gemeldet.

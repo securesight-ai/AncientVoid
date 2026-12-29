@@ -164,8 +164,18 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
     if (liveIsSettled(state.live, entries)) set({ live: NO_LIVE });
     // K5: eine ausgelagerte Antwort, die erst später eintrifft, braucht ihren Volltext —
-    // sonst steht eine angeschnittene Antwort in der Fläche. Ein Fehlversuch wird gemerkt.
-    if (missingBlob && state.sessionId !== null && !blobFilling) {
+    // sonst steht eine angeschnittene Antwort in der Fläche. Ausgelöst wird das nur, wenn
+    // wirklich noch etwas zu holen ist: sonst drehte die Fläche sich im Kreis, sobald ein
+    // Volltext nicht zu holen war (Fehlversuche bleiben gemerkt, `incomplete` sagt es ehrlich).
+    const openBlob = [...events.values()].some(
+      (event) =>
+        event.type === "assistant"
+        && event.blobRef !== null
+        && !blobTexts.has(event.seq)
+        && !blobFailed.has(event.seq)
+        && String(event.blobRef).replace(/^sha256:/, "") !== "",
+    );
+    if (openBlob && state.sessionId !== null && !blobFilling) {
       blobFilling = true;
       void fillBlobs(state.sessionId)
         .catch(() => undefined)
