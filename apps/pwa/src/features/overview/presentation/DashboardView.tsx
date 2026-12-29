@@ -44,6 +44,8 @@ export function DashboardView(m: OverviewModel) {
     RECENT_LIMIT,
     SECTION_ORDER,
     SECTION_TITLE,
+    sectionOrder = SECTION_ORDER,
+    moveSection,
     pendingApprovals,
     onOpenApprovals,
     sessionKey,
@@ -106,7 +108,7 @@ export function DashboardView(m: OverviewModel) {
               <div class="ui-empty">{emptyText({ query, hostFiltered: Boolean(hostFilter), showArchived })}</div>
             )
           ) : (
-            SECTION_ORDER.filter((key) => sections[key].length > 0).map((key) => {
+            sectionOrder.filter((key) => sections[key].length > 0).map((key) => {
                 const folded = foldedSection(key);
                 const list = folded ? [] : key === "zuletzt" /* i18n-ignore: Daten-Key */ && !showArchived && !allRecent && !query ? sections[key].slice(0, RECENT_LIMIT) : sections[key];
                 const title = showArchived ? t("common.archive") : SECTION_TITLE[key];
@@ -130,6 +132,16 @@ export function DashboardView(m: OverviewModel) {
                           {title} <span class="dim num">{sections[key].length}</span>
                         </>
                       )}
+                      {!showArchived && !query.trim() && moveSection ? (
+                        <span class="section-move">
+                          <button class="section-move-up" type="button" title="eine Stelle hoeher" aria-label={SECTION_TITLE[key] + " hoeher"} /* i18n-ignore: Reihenfolge der Gruppen */ onClick={() => moveSection(key, -1)}>
+                            ↑
+                          </button>
+                          <button class="section-move-down" type="button" title="eine Stelle tiefer" aria-label={SECTION_TITLE[key] + " tiefer"} /* i18n-ignore: Reihenfolge der Gruppen */ onClick={() => moveSection(key, 1)}>
+                            ↓
+                          </button>
+                        </span>
+                      ) : null}
                       {key === "braucht" /* i18n-ignore: Daten-Key */ && pendingApprovals > 0 && onOpenApprovals && (
                         <button class="link-btn approval-link" type="button" data-shortcut="approvals.next" onClick={onOpenApprovals}>
                           {pendingApprovals} {pendingApprovals === 1 ? t("common.approval") : t("common.approvals")} {t("common.show_all")}

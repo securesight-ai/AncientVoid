@@ -208,6 +208,21 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
   const counts = SECTION_ORDER.reduce((alle, key) => ({ ...alle, [key]: sections[key].length }), {} as Record<Section, number>);
   const quietShown = quietOpen(quietChoice ?? (embedded ? true : null), counts, showArchived || query.trim() !== "" || hostFilter !== null || statusFilter === "recent");
   const [collapsed, setCollapsed] = useState(() => new Set(SECTION_ORDER.filter((key) => !overviewFrame.prefs.sectionOpen(key))));
+  // Die Gruppenreihenfolge: gespeichert, fehlende Gruppen hinten an, unbekannte vorn weg.
+  const [sectionOrder, setSectionOrderState] = useState<Section[]>(() => {
+    const gespeichert = overviewFrame.prefs.sectionOrder?.() ?? [];
+    const bekannte = SECTION_ORDER.filter((key) => gespeichert.includes(key));
+    return [...bekannte, ...SECTION_ORDER.filter((key) => !bekannte.includes(key))];
+  });
+  const moveSection = (key: Section, richtung: -1 | 1) => {
+    const aktuell = sectionOrder.indexOf(key);
+    const ziel = aktuell + richtung;
+    if (aktuell === -1 || ziel < 0 || ziel >= sectionOrder.length) return;
+    const nachste = [...sectionOrder];
+    [nachste[aktuell], nachste[ziel]] = [nachste[ziel]!, nachste[aktuell]!];
+    setSectionOrderState(nachste);
+    overviewFrame.prefs.setSectionOrder?.(nachste);
+  };
   const foldedSection = (key: Section) => !showArchived && !query.trim() && (key === "zuletzt" ? !quietShown : collapsed.has(key));
   const toggleSection = (key: Section) => {
     if (key === "zuletzt") return setQuietChoice(!quietShown);
@@ -339,6 +354,8 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     setQuietChoice,
     counts,
     foldedSection,
+    sectionOrder,
+    moveSection,
     toggleSection,
     moved,
     todayCost,

@@ -40,7 +40,8 @@ export function SessionsModal({ onClose, onNew, targetNo, ...overview }: Session
     ? withOverride.filter((s) => s.archived === true && matchesSession(s, query.trim())).sort(compareByActivity)
     : [];
   const byKey = new Map([...model.sorted, ...archived].map((s) => [model.sessionKey(s), s]));
-  const visible = group === "alle" ? SECTION_ORDER.filter((key) => !model.foldedSection(key)) : [group];
+  const sichtbar = model.sectionOrder ?? SECTION_ORDER;
+  const visible = group === "alle" ? sichtbar.filter((key) => !model.foldedSection(key)) : [group];
   const wanted = [...visible.flatMap((section) => sections[section]), ...archived].map(model.sessionKey);
   // Die Reihenfolge gilt je Ansicht: Suchtext, Gruppe oder Archiv geändert → neu sortiert, sonst bleibt jede Karte stehen.
   const view = JSON.stringify([query.trim(), group, visible, withArchive]);
@@ -140,7 +141,7 @@ export function SessionsModal({ onClose, onNew, targetNo, ...overview }: Session
               <Chip active={group === "alle"} onClick={() => setGroup("alle")}>
                 {t("common.all")} <span class="num">{model.sorted.length}</span>
               </Chip>
-              {SECTION_ORDER.map((key) => (
+              {sichtbar.map((key) => (
                 <div class="session-group-choice" key={key}>
                   <Chip active={group === key} onClick={() => setGroup(group === key ? "alle" : key)}>
                     {SECTION_TITLE[key]} <span class="num">{sections[key].length}</span>
