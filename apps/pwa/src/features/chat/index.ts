@@ -47,6 +47,8 @@ export interface ChatFeatureDeps {
   clipboard: ChatClipboardPort;
   /** WP4: injizierte Freigabe-Karte aus dem Approvals-Feature. */
   approvals: ChatApprovalRenderPort;
+  /** Dateien und Bilder der Unterhaltung — der Weg kommt aus der App. */
+  files: ChatFrame["files"];
 }
 
 export interface ChatFeature {
@@ -74,6 +76,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     read: deps.read,
     clipboard: deps.clipboard,
     approvals: deps.approvals,
+    files: deps.files,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(ChatFrameContext.Provider, { value: frame }, children) as VNode;
   return { Provider, frame, Surface: ChatSurface, Notice: ChatNotice };

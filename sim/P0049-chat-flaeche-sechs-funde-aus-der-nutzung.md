@@ -47,6 +47,18 @@ hat sechs Stellen gezeigt, an denen die Flaeche zu duenn oder falsch still ist.
    gelesen wurde.
 6. Ein Vorschlag ohne Fragesatz traegt kein Fragezeichen mehr; echte Fragen behalten es.
 
+## Noch dazu (derselbe Nutzungsbericht)
+
+7. **Quellen waren Knöpfe, keine Adressen.** Ein Klick führte nur in die Quellenliste. Jetzt
+   sind die Pills echte Links (neuer Tab, `rel=noopener`), und Pfade aus dem Arbeitsordner der
+   Unterhaltung werden über denselben Weg klickbar, den die klassische Fläche schon nutzt —
+   Bilder daraus erscheinen direkt in der Antwort.
+9. **Bilder.** Dieselbe Verkabelung liefert eingebettete Bilder: was der Hub für diese
+   Unterhaltung ausliefert, wird geladen; sonst bleibt ein Dateilink statt einer kaputten Kachel.
+10. **Videos.** Eine angesprochene Video-Adresse (YouTube: normal, Kurzlink, Einbettung) wird
+    zu einer Karte. Der Spieler lädt erst nach dem Klick — und dann von der Cookie-freien
+    Adresse, nicht still aus der Antwort heraus.
+
 ## Beleg
 
 Browserlauf gegen den laufenden Hub: Zeiten an beiden Blasen, Erklaerung mit
@@ -54,4 +66,4 @@ Browserlauf gegen den laufenden Hub: Zeiten an beiden Blasen, Erklaerung mit
 Geraetestimme (0 → 1 Aussprache), nach dem Senden am unteren Rand (Abstand unten 0),
 Vorschlaege ohne Fragezeichen. Pruefungen: `status.test.ts` (3), `moment.test.ts` (3),
 `followup-line.test.ts` (7), `readout.test.ts` (13), `readout-device.test.ts` (2),
-`conversation.test.ts` (16).
+`conversation.test.ts` (16), `markdown.test.ts` 26/26 (videokarte vor/nach Klick).

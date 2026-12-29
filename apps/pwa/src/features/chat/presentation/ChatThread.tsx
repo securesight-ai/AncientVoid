@@ -1,4 +1,4 @@
-import { Markdown } from "../../../shared/ui/Markdown.tsx";
+import { Markdown, type FileLinkContext } from "../../../shared/ui/Markdown.tsx";
 import { tChat, tChatDynamic } from "../i18n.ts";
 import type { ChatFollowUpId } from "../domain/followups.ts";
 import { NO_PROVENANCE, type Provenance, type ProvenanceFact } from "../domain/provenance.ts";
@@ -40,6 +40,8 @@ export interface ChatThreadProps {
   onFollowUp(prompt: string): void;
   onStop(): void;
   onSources(): void;
+  /** Dateien und Bilder der eigenen Unterhaltung — Pfade in der Antwort werden lebendig. */
+  files: FileLinkContext | null;
   copiedSeq: number | null;
   copyFailedSeq: number | null;
   onCopy(seq: number, text: string): void;
@@ -74,6 +76,7 @@ function Answer({
   why,
   onFollowUp,
   onSources,
+  files,
   copied,
   copyFailed,
   onCopy,
@@ -86,6 +89,7 @@ function Answer({
   why: Provenance;
   onFollowUp(prompt: string): void;
   onSources(): void;
+  files: FileLinkContext | null;
   copied: boolean;
   copyFailed: boolean;
   onCopy(seq: number, text: string): void;
@@ -97,7 +101,7 @@ function Answer({
   return (
     <div class="chat-entry chat-answer">
       <time class="chat-when" datetime={answer.ts}>{shownTime(answer.ts)}</time>
-      <Markdown class="chat-answer-text" text={answer.text} />
+      <Markdown class="chat-answer-text" text={answer.text} fileLinks={files ?? undefined} />
       <div class="chat-answer-tools">
         <button class="chat-answer-tool" type="button" onClick={() => onCopy(answer.seq, answer.text)}>
           <ChatIcon name="copy" />
@@ -127,10 +131,10 @@ function Answer({
         <div class="chat-sources">
           <span class="chat-sources-label">{tChat("chat.sources")}</span>
           {sources.map((source) => (
-            <button class="chat-source" type="button" title={source.host} onClick={() => onSources()}>
+            <a class="chat-source" href={source.url} target="_blank" rel="noopener noreferrer" title={source.host}>
               <ChatIcon name="globe" />
               <span>{source.label}</span>
-            </button>
+            </a>
           ))}
         </div>
       )}
@@ -221,6 +225,7 @@ export function ChatThread(props: ChatThreadProps) {
             why={index === lastAnswer ? why : NO_PROVENANCE}
             onFollowUp={props.onFollowUp}
             onSources={props.onSources}
+            files={props.files}
             copied={props.copiedSeq === entry.seq}
             copyFailed={props.copyFailedSeq === entry.seq}
             onCopy={props.onCopy}
@@ -237,7 +242,7 @@ export function ChatThread(props: ChatThreadProps) {
       ))}
       {live.text !== "" && (
         <div class="chat-entry chat-answer is-live">
-          <Markdown class="chat-answer-text" text={live.text} />
+          <Markdown class="chat-answer-text" text={live.text} fileLinks={props.files ?? undefined} />
         </div>
       )}
       {(() => {

@@ -124,6 +124,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const canVideo = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
+  const fileLinks = state.sessionId ? ports.files(state.sessionId) : null;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
   const why = ready
@@ -257,6 +258,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
               void ports.conversation.send(prompt, style);
             }}
             onSources={() => setSheet("sources")}
+            files={fileLinks}
             onStop={() => void ports.conversation.stop()}
             copiedSeq={copy.copiedSeq}
             copyFailedSeq={copy.failedSeq}
