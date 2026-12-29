@@ -58,6 +58,7 @@ test("Überblick, Details, Alles: was jede Stufe zeigt, und die Wahl übersteht 
   await expect(level(app, "details")).toHaveAttribute("aria-checked", "true");
 
   // 3. Alles: jedes Ereignis, ungefiltert.
+  await level(app, "all").focus();
   await level(app, "all").click();
   const seqs = (await hub.events(id)).map((e) => e.seq);
   await expect.poll(() => tail.locator(".event[data-seq]").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-seq"))))).toEqual(seqs);

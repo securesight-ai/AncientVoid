@@ -5,6 +5,7 @@ import type { HubNotification, SoundCategory } from "../domain/types.ts";
 export interface NotificationsClient {
   notifications(after: number): Promise<{ items: HubNotification[]; lastId: number; cachedAt: string | null }>;
   pendingApprovals(): Promise<{ sessionId: string }[]>;
+  pakete(update?: { id: string; seit: string; ja: boolean }): Promise<import("@ancientvoid/contracts").PaketCheck | null>;
   runNotificationAction(path: string): Promise<unknown>;
 }
 

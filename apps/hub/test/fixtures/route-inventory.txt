@@ -118,6 +118,7 @@ GET /api/netz/dienste
 GET /api/netz/state
 GET /api/netz/traeume
 GET /api/netz/traum
+GET /api/netz/traum/pakete
 GET /api/notifications
 GET /api/pentest/jobs
 GET /api/pentest/jobs/:id
@@ -301,6 +302,7 @@ HEAD /api/netz/dienste
 HEAD /api/netz/state
 HEAD /api/netz/traeume
 HEAD /api/netz/traum
+HEAD /api/netz/traum/pakete
 HEAD /api/notifications
 HEAD /api/pentest/jobs
 HEAD /api/pentest/jobs/:id
@@ -524,6 +526,7 @@ POST /api/sessions/:id/workspace/retry
 POST /api/sessions/:id/workspace/services/:serviceId/preview-ticket
 POST /api/sessions/:id/workspace/services/:serviceId/proxy
 POST /api/sessions/:id/workspace/services/:serviceId/proxy/*
+POST /api/sessions/:sessionId/access-proposal
 POST /api/skills
 POST /api/skills/revise
 POST /api/skills/suggestions/dismiss
@@ -550,6 +553,7 @@ PUT /api/connections/reports
 PUT /api/connections/voidwarden/:id
 PUT /api/hosts/:hostId/*
 PUT /api/knowledge/sources/:id
+PUT /api/netz/traum/pakete
 PUT /api/push/enabled
 PUT /api/sessions/:id/draft
 PUT /api/sessions/:id/workspace/services/:serviceId/proxy

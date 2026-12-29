@@ -32,7 +32,7 @@ export interface NetzDeps {
   peers: NetzPeerWerk | null;
   now(): Date;
   /** null = kein Traumzyklus (abgeschaltet, kein Sammler oder keine Freigabe-Warteschlange). */
-  traum: Pick<TraumLaufDeps, "store" | "freigaben" | "ausfuehrer" | "notiz" | "autofix" | "stunde" | "logger"> | null;
+  traum: Pick<TraumLaufDeps, "pakete" | "store" | "freigaben" | "ausfuehrer" | "notiz" | "autofix" | "stunde" | "logger"> | null;
   /** Push bei `crit`; null, solange niemand sammelt. */
   push: Pick<NetzPushDeps, "gemeldet" | "melden" | "logger"> | null;
 }
@@ -70,6 +70,7 @@ export function createNetzFeature(deps: NetzDeps): NetzFeature {
       }
       registerNetzRoutes(app, {
         reader,
+        pakete: deps.traum?.pakete,
         traeume: () => traumLauf?.traeume() ?? { laeufe: [], aktionen: [] },
         traum: traum,
         dienste: createNetzDiensteReader({ abzug: deps.abzug, soll: deps.soll, sammelt: deps.sammelt }),

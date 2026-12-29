@@ -93,6 +93,11 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
     await expect(sections.nth(1).locator(".notif-item")).toContainText("Rückfrage");
     await expect(sections.nth(2).locator(".section-title")).toHaveText(/^Fertig/);
     await expect(sections.nth(2).locator(".notif-item")).toContainText("Zug fertig");
+    const analysis = sections.first().locator(".notif-analysis");
+    await analysis.getByText("Fehler analysieren").click();
+    await expect(analysis).toContainText("Wartezeit");
+    await expect(analysis.locator("textarea")).toHaveValue(/Warte vor Änderungen/);
+    await expect(analysis.locator("textarea")).not.toHaveValue(/Kontingent erschöpft/);
     // Der Fehler liegt im DOM über der Frage und der Frage über dem Fertigen.
     const order = await app.evaluate(() =>
       [...document.querySelectorAll(".notif-item")].map((el) => el.textContent ?? ""),

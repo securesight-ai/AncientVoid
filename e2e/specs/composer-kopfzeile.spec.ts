@@ -46,6 +46,7 @@ for (const [form, breite, hoehe, beschriftung, minHoehe] of [
     test("Modus, Modell, Effort, Einmalwahl und Verlauf teilen sich eine Zeile über dem Eingabefeld", async ({ app, hub }) => {
       const id = await sessionMitAllenWahlen(hub);
       await app.goto(`${hub.origin}/#/sessions/${id}`);
+      await app.locator(".dock-actions .composer-input").first().focus();
       await expect(app.getByLabel("Modus")).toBeVisible();
       await expect(app.getByLabel("Modell", { exact: true })).toBeVisible();
       await expect(app.getByLabel("Nur diese Nachricht")).toBeVisible();
