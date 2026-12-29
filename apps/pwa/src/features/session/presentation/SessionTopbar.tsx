@@ -43,6 +43,7 @@ export function SessionTopbar(props: { detach: ComponentChildren; pc: { open: bo
     record, pinned, archived, setRenaming, setTitleDraft, setDeleteAsk, suggestingFocus,
     renaming, menuRef, menuDo, togglePin, toggleDone, toggleArchive, suggestFocus, setRecord,
     features, observerOnly, status, conn, pause, stop, loopView, shownModel, hostLabel, title,
+    headFolded, toggleHead,
   } = v;
 
   const source = record.handoverFrom && sessionFrame.getHubStatus().sessions.find(
@@ -87,6 +88,19 @@ export function SessionTopbar(props: { detach: ComponentChildren; pc: { open: bo
           </div>
           {!renaming && <SessionTitleControl />}
         </div>
+        {!tile && (
+          <button
+            type="button"
+            class="head-fold"
+            data-testid="head-fold"
+            aria-expanded={!headFolded}
+            aria-label={tSession(headFolded ? "session.head_unfold" : "session.head_fold")}
+            title={tSession(headFolded ? "session.head_unfold" : "session.head_fold")}
+            onClick={toggleHead}
+          >
+            <span aria-hidden="true">{headFolded ? "▾" : "▴"}</span>
+          </button>
+        )}
         {canControl && (tile ? actions : (
           <Button class="session-controls" onClick={() => setControls(true)}>{tSession("session.control")}</Button>
         ))}

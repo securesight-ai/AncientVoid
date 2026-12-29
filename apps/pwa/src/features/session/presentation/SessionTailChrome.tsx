@@ -18,11 +18,12 @@ export function SessionTailChrome(props: {
   diffWarning: ComponentChildren;
   showVerlaufFilterBar: boolean;
 }) {
-  const { status, graphFull, copyFlash, activeTab } = useViewModel();
+  const { status, graphFull, copyFlash, activeTab, headFolded } = useViewModel();
   return (
     <>
       <div
         data-tab={activeTab}
+        data-head={headFolded ? "folded" : "open"}
         class={`session-live${status === "working" ? " st-working" : status === "waiting_approval" ? " st-waiting" : ""}${graphFull ? " graph-full" : ""}`}
       >
         {copyFlash && (

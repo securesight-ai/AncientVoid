@@ -12467,6 +12467,18 @@
       "en": "M"
     },
     {
+      "key": "session.head_fold",
+      "match": "Kopfbereich einklappen",
+      "de": "Kopfbereich einklappen",
+      "en": "Collapse header"
+    },
+    {
+      "key": "session.head_unfold",
+      "match": "Kopfbereich aufklappen",
+      "de": "Kopfbereich aufklappen",
+      "en": "Expand header"
+    },
+    {
       "key": "session.more_actions",
       "match": "Weitere Aktionen",
       "de": "Weitere Aktionen",

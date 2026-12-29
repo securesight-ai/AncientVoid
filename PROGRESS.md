@@ -1,5 +1,13 @@
 # Stand
 
+## Handy: Session-Kopf und Ergebnisse einklappbar (29.12.2026, sim/P0062)
+
+Ein Griff in der Titelzeile klappt am Handy und Tablet (unter 1024 px) Chips, Reiter, Infoblock,
+Nebenläufe und letzten Auftrag zusammen; das Gerät merkt sich die Wahl. Ergebnis-Karten sind am Handy
+schmale Zeilen und klappen als „Ergebnisse · n“. Beleg: kopf-einklappen.spec.ts. Mitbehoben: zwei
+Ratschenverstöße von main (BUG-0513). Offen: funktionsinventar.spec.ts S02/S23/S25 (Kachel am Desktop)
+ist auf main rot, Ursache nicht untersucht.
+
 ## Live-Stand (29.12.2026, 11:02)
 
 Der Live-Hub läuft auf `7a53c6ac8` (Sessions-Eintrag und Alt+Super, Swarm-Leitstand, Sitzungssteuerung,
