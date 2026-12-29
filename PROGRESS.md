@@ -6,6 +6,14 @@ EPIC-P128 (Arbeitsplatz für parallele Sessions) ist abgenommen. Alle sechs Pake
 implementiert (T128.1–T128.25). Die Menschen-Abnahmen T000.82–T000.86 in EPIC-000 sind markiert.
 Bericht zu offenen Punkten in P118 und P122: `docs/bericht-p118-p122-offene-punkte.md`.
 
+## Externe Messquellen und powermeter (29.12.2026, `sim/P0065`, ADR-0186 angenommen)
+
+`hostMetrics.externalSources` liest `ancientvoid.messwerte/1` von fremden Programmen; Brücke für powermeter in
+`scripts/messquellen/`. Werte zählen in keiner Summe. powermeter 8b024d5 läuft auf omarchy, hivemind, evo und bmax
+(dienstlich, beim Booten startend, eine Messzeile je Minute), die Brücke liefert dort gültige Werte. Live liest
+AncientVoid sie noch nicht: erst Merge, Rollout und `externalSources` je Hub. CPU-Leistung fehlt auf hivemind und
+evo (RAPL nur für root). Was aus tokdeck kommt: `docs/2026-12-29_tokdeck-uebernahme.md`, wartet auf EPIC-P131.
+
 ## Benachrichtigungen und Wächter (29.12.2026, sim/P0062, sim/P0064, BUG-0513)
 
 - Das Benachrichtigungs-Panel ist 360 bis 420 px breit und rollt nie waagrecht (P0062, #2026). Den
