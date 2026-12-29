@@ -3,7 +3,7 @@ import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
 import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
-import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
+import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
 import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
 import { splitFollowUpLine } from "../domain/followup-line.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
@@ -162,7 +162,14 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
           : fromEvents,
     });
     // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
-    if (liveIsSettled(state.live, entries)) set({ live: NO_LIVE });
+    // Eine lange Antwort, deren Volltext nicht zu holen ist, gibt ebenfalls ab: sonst stünde
+    // dieselbe Antwort zweimal in der Fläche, einmal abgeschnitten und einmal als gewachsener Text.
+    // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
+    // Eine lange Antwort, deren Volltext nicht zu holen ist, gibt ebenfalls ab: sonst stünde
+    // dieselbe Antwort zweimal in der Fläche, einmal abgeschnitten und einmal als gewachsener Text.
+    const lastAnswer = lastAnswerOf(entries);
+    const stuckAnswer = lastAnswer !== null && lastAnswer.blobRef !== null && blobFailed.has(lastAnswer.seq);
+    if (liveIsSettled(state.live, entries) || stuckAnswer) set({ live: NO_LIVE });
     // K5: eine ausgelagerte Antwort, die erst später eintrifft, braucht ihren Volltext —
     // sonst steht eine angeschnittene Antwort in der Fläche. Ausgelöst wird das nur, wenn
     // wirklich noch etwas zu holen ist: sonst drehte die Fläche sich im Kreis, sobald ein
@@ -227,6 +234,10 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     closeTail = null;
     events.clear();
     blobTexts.clear();
+    // Fehlversuche gelten pro Unterhaltung: ihre Nummern wiederholen sich in der nächsten.
+    // Würde das Merken bleiben, bliebe eine lange Antwort dort abgeschnitten, obwohl sie holbar wäre.
+    blobFailed.clear();
+
     if (sessionId === null) {
       set({ sessionId: null, session: null, entries: [], status: "idle", loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
       return;
