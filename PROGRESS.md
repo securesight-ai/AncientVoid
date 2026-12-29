@@ -1,5 +1,15 @@
 # Stand
 
+## Chat-Fläche: Nachlese der letzten Änderungen (29.12.2026, `sim/P0047`)
+
+Nach dem Zusammenführen wurde die eigene Arbeit noch einmal komplett gelesen. Drei Funde:
+ein gemeldetes Merkmal (ruhiger Strich an der wachsenden Antwort) war nie im Code; fehl-
+geschlagene Volltext-Anfragen blieben über den Wechsel der Unterhaltung gemerkt und schnitten
+dort eine holbare Antwort ab; und eine nicht holbare lange Antwort stand doppelt in der Fläche.
+Alle drei korrigiert. Beleg: zwei neue Tests sind vorher rot, nachher 16/16 grün; der Strich
+ist im Browser nachgemessen (45 → 1015 → 1820 Zeichen, danach eine Blase pro Antwort).
+
+
 ## Sessions-Übersicht: fehlender Eintrag und Alt+Super (29.12.2026, `sim/P0045`)
 
 Der Eintrag „Sessions“ fehlte am PC, weil er in der gespeicherten Seitenleiste ausgeblendet war; kein
@@ -53,7 +63,7 @@ Fünf Punkte aus der Rückmeldung zur Chat-Fläche, jeweils im Browser geprüft 
 
 Nebenbefund und behoben (`sim/P0044`):
 
-**Mikrofon im Chat (`sim/P0043`):** der Chat hatte eine eigene Aufnahme und fragte nur den Hub —
+**Mikrofon im Chat (`sim/P0046`):** der Chat hatte eine eigene Aufnahme und fragte nur den Hub —
 dieser Hub hat keine lokale Erkennung, also begann nie eine Aufnahme (24 Stunden Protokoll: kein
 einziger Erkennungs-Aufruf vom Chat). Jetzt hört der Chat über dieselbe Stelle wie das Diktat
 der Arbeitsfläche: Quelle, Wahl und Gründe sind eins, die eigene Aufnahme ist weg. Nachweis im

@@ -3,8 +3,9 @@ import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
 import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
-import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
+import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
 import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
+import { createOffloadedTexts, offloadedOf } from "./offloaded-texts.ts";
 import { splitFollowUpLine } from "../domain/followup-line.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
@@ -96,12 +97,11 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
 
   const listeners = new Set<Listener>();
   const events = new Map<number, ChatEvent>();
-  /** Nach seq: der volle Text einer K5-ausgelagerten Antwort. */
-  const blobTexts = new Map<number, string>();
+  /** Nach seq: der volle Text einer K5-ausgelagerten Antwort (K5, eine Unterhaltung lang). */
+  const offloaded = createOffloadedTexts();
   let closeTail: (() => void) | null = null;
   /** Ausgelagerte Volltexte: eine Anfrage zugleich, Fehlversuche werden nicht erneut geholt. */
   let blobFilling = false;
-  const blobFailed = new Set<number>();
   let state: ChatConversationState = {
     profile: null,
     sessionId: null,
@@ -132,7 +132,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     const ordered = [...events.values()].sort((a, b) => a.seq - b.seq);
     const entries = transcriptOf(ordered).map((entry): ChatEntry => {
       if (entry.kind !== "answer" || entry.blobRef === null) return entry;
-      const whole = blobTexts.get(entry.seq);
+      const whole = offloaded.text(entry.seq);
       if (whole === undefined) return entry;
       const written = splitFollowUpLine(stripStyleMarker(whole));
       return { ...entry, text: written.text, suggestions: written.suggestions, blobRef: null };
@@ -162,20 +162,19 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
           : fromEvents,
     });
     // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
-    if (liveIsSettled(state.live, entries)) set({ live: NO_LIVE });
+    // Eine lange Antwort, deren Volltext nicht zu holen ist, gibt ebenfalls ab: sonst stünde
+    // dieselbe Antwort zweimal in der Fläche, einmal abgeschnitten und einmal als gewachsener Text.
+    // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
+    // Eine lange Antwort, deren Volltext nicht zu holen ist, gibt ebenfalls ab: sonst stünde
+    // dieselbe Antwort zweimal in der Fläche, einmal abgeschnitten und einmal als gewachsener Text.
+    const lastAnswer = lastAnswerOf(entries);
+    const stuckAnswer = lastAnswer !== null && lastAnswer.blobRef !== null && offloaded.failed(lastAnswer.seq);
+    if (liveIsSettled(state.live, entries) || stuckAnswer) set({ live: NO_LIVE });
     // K5: eine ausgelagerte Antwort, die erst später eintrifft, braucht ihren Volltext —
     // sonst steht eine angeschnittene Antwort in der Fläche. Ausgelöst wird das nur, wenn
     // wirklich noch etwas zu holen ist: sonst drehte die Fläche sich im Kreis, sobald ein
     // Volltext nicht zu holen war (Fehlversuche bleiben gemerkt, `incomplete` sagt es ehrlich).
-    const openBlob = [...events.values()].some(
-      (event) =>
-        event.type === "assistant"
-        && event.blobRef !== null
-        && !blobTexts.has(event.seq)
-        && !blobFailed.has(event.seq)
-        && String(event.blobRef).replace(/^sha256:/, "") !== "",
-    );
-    if (openBlob && state.sessionId !== null && !blobFilling) {
+    if (offloaded.worthFetching(events.values()) && state.sessionId !== null && !blobFilling) {
       blobFilling = true;
       void fillBlobs(state.sessionId)
         .catch(() => undefined)
@@ -188,16 +187,14 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
 
   /** K5: ausgelagerte Antworten vollständig laden — ein Fehler bleibt ehrlich markiert. */
   const fillBlobs = async (sessionId: string): Promise<void> => {
-    const open = [...events.values()].filter((event) => event.type === "assistant" && event.blobRef !== null);
+    const open = offloaded.loadable(events.values());
     let failed = false;
     for (const event of open.slice(-5)) {
-      const hash = String(event.blobRef).replace(/^sha256:/, "");
-      if (hash === "" || blobTexts.has(event.seq) || blobFailed.has(event.seq)) continue;
-      const text = await api.blob(sessionId, hash);
+      const text = await api.blob(sessionId, offloadedOf(event));
       if (text === null) {
         failed = true;
-        blobFailed.add(event.seq);
-      } else blobTexts.set(event.seq, text);
+        offloaded.markFailed(event.seq);
+      } else offloaded.remember(event.seq, text);
     }
     if (failed) set({ error: state.error ?? { key: "chat.err_incomplete" } });
   };
@@ -226,7 +223,10 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     closeTail?.();
     closeTail = null;
     events.clear();
-    blobTexts.clear();
+    // Volltexte und Fehlversuche gelten pro Unterhaltung: ihre Ereignisnummern wiederholen sich.
+    // Bliebe das Merken zurück, schnitte es eine holbare Antwort in der nächsten ab.
+    offloaded.clear();
+
     if (sessionId === null) {
       set({ sessionId: null, session: null, entries: [], status: "idle", loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
       return;
