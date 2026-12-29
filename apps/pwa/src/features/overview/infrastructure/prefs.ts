@@ -11,6 +11,16 @@ export function createOverviewPrefs(): OverviewPrefs {
     statusFilter: () => sessionStorage.getItem(FILTER_KEY) ?? "all",
     view: () => sessionStorage.getItem(VIEW_KEY),
     setView: (v) => sessionStorage.setItem(VIEW_KEY, v),
+    sessionOrder: (section) => {
+      try {
+        const roh = localStorage.getItem("ancientvoid.overview.sessionOrder." + section);
+        const liste = roh === null ? [] : (JSON.parse(roh) as unknown);
+        return Array.isArray(liste) ? liste.filter((e): e is string => typeof e === "string") : [];
+      } catch {
+        return [];
+      }
+    },
+    setSessionOrder: (section, keys) => localStorage.setItem("ancientvoid.overview.sessionOrder." + section, JSON.stringify(keys)),
     sectionOrder: () => {
       try {
         const roh = localStorage.getItem("ancientvoid.overview.sectionOrder");

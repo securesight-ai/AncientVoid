@@ -149,7 +149,7 @@ export function DashboardView(m: OverviewModel) {
                       )}
                     </h2>
                     {list.map((s) => (
-                      <OverviewCard key={sessionKey(s)} model={m} session={s} />
+                      <OverviewCard key={sessionKey(s)} model={m} session={s} section={key} />
                     ))}
                     {!folded && list.length < sections[key].length && (
                       <Button onClick={() => setAllRecent(true)} class="more-sessions">

@@ -7,6 +7,7 @@ import { useCardDialog } from "./use-card-dialog.ts";
 import { compareByActivity, sessionsForOverview } from "./session-list.ts";
 import { leavesEmptyArchive } from "../domain/archive-view.ts";
 import { compareQueue, pendingFor, quietOpen, SECTION_ORDER, SECTION_TITLE, sectionOf, type Section } from "./queue.ts";
+import { applyOrder, movedOrder } from "../domain/manual-order.ts";
 import { totalCostText } from "../domain/metrics.ts";
 import { projectName } from "../domain/project-name.ts";
 import { filterWithHits, hitKey, hitsBySession, type ContentHit } from "../domain/content-hits.ts";
@@ -176,6 +177,9 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
   const cardDialog = useCardDialog(withOverride, deleted, (s) => sessionKey(overviewFrame.shell.seen, s));
   // Der Ordner der Chat-Flaeche: Unterhaltungen darin bekommen ihre eigene Gruppe.
   const chatProject = overviewFrame.chatProject?.() ?? null;
+
+  // Re-render when someone set a new order by dragging.
+  const [orderRevision, setOrderRevision] = useState(0);
   const visible = useMemo(() => {
     const base = sessionsForOverview(withOverride, showArchived)
       .filter((s) => (hostFilter ? (s.hostId ?? "local") === hostFilter : true))
@@ -198,8 +202,18 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], chat: [], fertig: [], zuletzt: [] };
     for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.display, overviewFrame.shell.seen, s, chatProject)].push(s);
     out.braucht.sort(compareQueue((s) => (remoteHost(s.hostId) ? null : (pendingFor(open, s.id)?.timeoutAt ?? null))));
+    // A hand-made order (drag and drop) wins in the chat group; see domain/manual-order.ts.
+    out.chat = applyOrder(out.chat, overviewFrame.prefs.sessionOrder?.("chat") ?? [], (x) => sessionKey(overviewFrame.shell.seen, x));
     return out;
-  }, [sorted, showArchived, open, chatProject]);
+  }, [sorted, showArchived, open, chatProject, orderRevision]);
+
+  const moveSessionWithin = (key: Section, gezogen: string, ziel: string) => {
+    const stellen = sections[key].map((x) => sessionKey(overviewFrame.shell.seen, x));
+    const nachher = movedOrder(stellen, gezogen, ziel);
+    if (nachher.join("|") === stellen.join("|")) return;
+    overviewFrame.prefs.setSessionOrder?.(key, nachher);
+    setOrderRevision((n) => n + 1);
+  };
   const [quietChoice, setQuietChoiceState] = useState<boolean | null>(() => overviewFrame.prefs.quietChoice());
   const setQuietChoice = (open: boolean) => {
     overviewFrame.prefs.setQuietChoice(open);
@@ -356,6 +370,7 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     foldedSection,
     sectionOrder,
     moveSection,
+    moveSessionWithin,
     toggleSection,
     moved,
     todayCost,
