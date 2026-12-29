@@ -210,6 +210,8 @@ const de = {
   "session.handover_text_first_input": "Übergabetext (wird als erste Eingabe gesendet)",
   "session.has_changed_draft":
     "hat den\n                        Entwurf geändert:",
+  "session.head_fold": "Kopfbereich einklappen",
+  "session.head_unfold": "Kopfbereich aufklappen",
   "session.hide_controls": "Steuerung ausblenden",
   "session.hide_large": "Große Ausgaben ausblenden",
   "session.hub_cannot_queue":
@@ -806,6 +808,8 @@ const en: Record<keyof typeof de, string> = {
   "session.handover_text_first_input": "Handover text (sent as the first input)",
   "session.has_changed_draft":
     "has changed the\n                        draft:",
+  "session.head_fold": "Collapse header",
+  "session.head_unfold": "Expand header",
   "session.hide_controls": "Hide controls",
   "session.hide_large": "Hide large results",
   "session.hub_cannot_queue": "The hub cannot save the queue yet — update the hub",

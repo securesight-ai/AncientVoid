@@ -409,3 +409,21 @@
 .message-fold { min-height: var(--target); }
 /* BUG-0472: In den Details steht rechts daneben „Letzten Zug aufklappen“ — ohne Luft klebten beide Wortlaute zusammen. */
 .event .message-fold { margin-right: var(--space-3); }
+
+/* P0062: Am Handy klappt ein Griff den ganzen Kopfbereich zusammen — Chips, Reiter, Infoblock,
+ * Nebenläufe und letzter Auftrag. Übrig bleibt die Titelzeile mit Status, Steuerung und Griff. */
+.head-fold { display: none; }
+@media (max-width: 1023px) {
+  .session-topbar .head-fold {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: var(--target); min-height: var(--target);
+    color: var(--fg-dim); background: transparent;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+  }
+  .session-live[data-head="folded"] .session-topbar .head-fold { color: var(--accent); border-color: var(--accent); }
+  .session-live[data-head="folded"] .session-topbar .session-top-meta,
+  .session-live[data-head="folded"] .session-topbar .subtabs-wrap,
+  .session-live[data-head="folded"] .side-stories,
+  .session-live[data-head="folded"] .run-strip-row,
+  .session-live[data-head="folded"] .pinned-prompt { display: none; }
+}
