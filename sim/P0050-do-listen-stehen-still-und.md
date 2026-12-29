@@ -39,6 +39,8 @@ verschwinden. (d) Die Leiste in der Session klappte bei jedem Zugende absichtlic
   - **Expected (before the test):** Auftrag mit 9 Punkten, FreeHand und pi: größte Lücke höchstens 15 Werkzeuge, nie mehr als ein laufender Punkt, am Ende alles
     abgehakt
   - **Result:** FreeHand (630 s, 37 Werkzeuge): erfüllt. Größte Lücke 11, immer genau ein laufender Punkt, neun Häkchen einzeln, am Ende alles abgehakt, ohne
-    eine Erinnerung des Hubs. Der kurze Befehl trägt also den größten Teil. Ein kürzerer Lauf davor hakte einmal drei Punkte zusammen ab. pi: Lauf noch offen
+    eine Erinnerung des Hubs. Der kurze Befehl trägt also den größten Teil. Ein kürzerer Lauf davor hakte einmal drei Punkte zusammen ab. pi (766 s, 58 Werkzeuge):
+    alle Punkte abgehakt, immer ein laufender Punkt, größte Lücke 13. Zweimal zwei Punkte zusammen abgehakt. Nach 12 Werkzeugen ohne neuen Stand kam die
+    Erinnerung, einen Aufruf später war der Punkt abgehakt. Je ein Lauf, keine Quote
   - **Decision:** adopted
   - **Evidence:** `apps/hub/test/features/sessions/plan-guard.test.ts`, `e2e/specs/plan-leiste.spec.ts`
