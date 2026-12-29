@@ -1,6 +1,7 @@
 import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
 import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
-import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
+import type { ChatHistoryRow } from "../domain/history.ts";
+import { createHistoryStore } from "./history-store.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
 import { isBusy, NO_WORK, statusFromSession, statusOf, workOf, type ChatStatusId, type ChatWork } from "../domain/status.ts";
 import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
@@ -70,6 +71,8 @@ export interface ChatConversation {
   handoverTo(adapter: string, model: string | null): Promise<ChatAck>;
   stop(): Promise<void>;
   loadHistory(): Promise<void>;
+  /** Ein Gespräch aus dem Verlauf löschen — nur auf Wunsch des Menschen. */
+  removeSession(sessionId: string): Promise<ChatAck>;
   /** Die lebende Leitung zumachen (die Fläche tut das beim Verlassen). */
   close(): void;
   /** Offene Freigaben dieser Sitzung — nur die Karte zeigt sie, nie ein Tool-Log. */
@@ -255,20 +258,12 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     return profile;
   };
 
-  const scope = () =>
-    state.profile && state.profile.enabled
-      ? { project: state.profile.project }
-      : null;
-
-  const loadHistory = async (): Promise<void> => {
-    const list = await api.sessions();
-    set({ history: historyRows(list, scope()) });
-  };
+  const history = createHistoryStore({ api, profile: () => state.profile, set, closeOpen: async (id) => { if (state.sessionId === id) await openSession(null); } });
 
   const start = async (sessionId: string | null): Promise<void> => {
     const profile = await profileClient.profile();
     set({ profile });
-    await loadHistory();
+    await history.load();
     if (sessionId !== null) await openSession(sessionId);
   };
 
@@ -298,6 +293,8 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
         return;
       }
       onSessionCreated(id);
+      // Die Liste zeigt das neue Gespräch sofort — sonst fehlt es dort bis zum nächsten Laden.
+      await history.load();
       await openSession(id);
       return;
     }
@@ -386,7 +383,8 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     configure,
     handoverTo,
     stop,
-    loadHistory,
+    loadHistory: () => history.load(),
+    removeSession: (sessionId) => history.remove(sessionId),
     approvals: async (sessionId: string) => {
       return api.approvals(sessionId);
     },

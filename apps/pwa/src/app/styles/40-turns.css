@@ -477,6 +477,24 @@
   display: block;
   margin-bottom: var(--space-1);
   font-size: var(--text-xs);
+  cursor: pointer;
+  list-style: none;
+}
+
+.artifacts-title::-webkit-details-marker {
+  display: none;
+}
+
+.artifacts-title::before {
+  content: "▾ ";
+}
+
+.artifacts-row:not([open]) > .artifacts-title {
+  margin-bottom: 0;
+}
+
+.artifacts-row:not([open]) > .artifacts-title::before {
+  content: "▸ ";
 }
 
 .artifacts-cards {
@@ -565,4 +583,50 @@
   display: block;
   margin-top: var(--space-1);
   font-size: var(--text-xs);
+}
+
+/* P0062: am Handy eine Zeile je Datei — kleine Miniatur, Name, Größe und die Wege daneben. */
+@media (max-width: 639px) {
+  .artifacts-title {
+    display: flex;
+    align-items: center;
+    min-height: var(--target);
+    margin-bottom: 0;
+  }
+  .artifacts-cards {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .artifact-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-1) var(--space-2);
+  }
+  .artifact-card-thumb {
+    flex: none;
+    width: 40px;
+    height: 40px;
+  }
+  .artifact-card-glyph {
+    font-size: var(--text-lg);
+  }
+  .artifact-card-name {
+    flex: 1 1 0;
+    font-size: var(--text-sm);
+  }
+  .artifact-card-meta {
+    flex: none;
+  }
+  .artifact-card-note {
+    flex-basis: 100%;
+    padding-left: calc(40px + var(--space-2));
+  }
+  .artifact-card-actions {
+    flex-basis: 100%;
+    margin-top: 0;
+    padding-left: calc(40px + var(--space-2));
+  }
 }

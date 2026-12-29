@@ -89,8 +89,9 @@ export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: A
     onOpenFile?.(artifact.path);
   };
   return (
-    <div class="artifacts-row" data-testid="artifacts-row" data-seq={item.seq}>
-      <span class="artifacts-title dim">{tSession("session.artifacts_title")}</span>
+    // P0062: die Zeile klappt wie ein Abschnitt — am Handy nimmt sie sonst den halben Bildschirm.
+    <details class="artifacts-row" open data-testid="artifacts-row" data-seq={item.seq}>
+      <summary class="artifacts-title dim">{tSession("session.artifacts_title")} · {item.refs.length + item.omitted}</summary>
       <div class="artifacts-cards">
         {item.refs.map((artifact) => (
           <ArtifactCard key={artifact.path} api={api} artifact={artifact} target={target} sessionId={sessionId} saveError={item.saveErrors[artifact.path]} onOpen={oeffnen} release={lightbox.release} />
@@ -103,6 +104,6 @@ export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: A
       ) : null}
       {item.reason ? <span class="dim artifacts-note">{tSession("session.artifacts_reason", { reason: item.reason })}</span> : null}
       {lightbox.shown && <ArtifactLightbox artifact={lightbox.shown.artifact} url={lightbox.shown.url} onClose={lightbox.close} />}
-    </div>
+    </details>
   );
 }

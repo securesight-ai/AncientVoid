@@ -10,6 +10,7 @@ import { readTailScroll, writeTailScroll } from "./tail-scroll.ts";
 const QUEUE_DELIVERY = "ancientvoid.queueDelivery";
 const CONTROLS_HIDDEN = "ancientvoid.controlsHidden";
 const RUN_OPEN = "av.run-open";
+const HEAD_FOLDED = "av.session-head-folded";
 const SOURCE_VIEW = "ancientvoid.source-view";
 const PENDING_CODE_SEARCH = "ancientvoid.pendingCodeSearch";
 
@@ -80,6 +81,14 @@ export const sessionDeviceStore: SessionDeviceStore = {
   },
   loadRunOpen: () => localStorage.getItem(RUN_OPEN) === "1",
   saveRunOpen: (open) => localStorage.setItem(RUN_OPEN, open ? "1" : "0"),
+  loadHeadFolded: () => localStorage.getItem(HEAD_FOLDED) === "1",
+  saveHeadFolded: (folded) => {
+    try {
+      localStorage.setItem(HEAD_FOLDED, folded ? "1" : "0");
+    } catch {
+      /* privater Modus: die Wahl gilt dann nur für diesen Laden */
+    }
+  },
   saveControlsHidden: (hidden) => localStorage.setItem(CONTROLS_HIDDEN, hidden ? "1" : "0"),
   readSourceView: () => JSON.parse(sessionStorage.getItem(SOURCE_VIEW) ?? "null") as { hash?: string; view?: string } | null,
   readStatusNote: (id) => (localStorage.getItem(noteKey(id)) ?? "").slice(0, 400),
