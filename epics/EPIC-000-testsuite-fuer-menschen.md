@@ -794,6 +794,13 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
 
 ### Übernommen aus EPIC-P95 (2026-12-28)
 
+### Übernommen aus sim/P0060 (2026-12-29)
+
+- [ ] **T000.90 — ARTEX: Schlüssel für `glimmer` und `deepseek` in der ARTEX-Konsole nachtragen.**
+  (Herkunft: `sim/P0060-artex-hat-nur-ein-llm.md` V1)
+  - In der ARTEX-Konsole (http://127.0.0.1:8087) die Profile `glimmer` (Evo-Gateway, Schlüssel wie `halogen`) und `deepseek` (api.deepseek.com, `DEEPSEEK_API_KEY`) öffnen und den Schlüssel eintragen; danach `GET /api/llm/profiles` zeigt beide mit gesetztem Schlüssel.
+  - Bis dahin ist nur `halogen` (Flash Next) für Pentest-Läufe nutzbar; die Schalen ohne Schlüssel schlagen laut fehl, statt still zu schweigen.
+
 - [ ] **T000.89 — P95 Kontingent und Strom auf der Provider-Seite am Gerät.**
   (Herkunft: [EPIC-P95](EPIC-P95-kontingent-und-strom-statusseite.md) T95.6/T95.7, AC-P95-3/-5/-6/-11)
   - System → Provider-Status am Handy und am PC öffnen: Je Kontingentfenster von claude/codex stehen Balken, „… % übrig“ und „neu ab <Tag, Uhrzeit, Zone>, in …“; die Zeit stimmt mit der Anzeige des Anbieters überein.

@@ -273,6 +273,9 @@ export interface SessionDeviceStore {
   /** Blieb die Leiste mit der To-do-Liste zuletzt offen? Gilt für das Gerät, nicht je Ansicht. */
   loadRunOpen: () => boolean;
   saveRunOpen: (open: boolean) => void;
+  /** P0062: Kopfbereich am Handy zusammengeklappt (Kopfzeile-Chips, Reiter, Infoblock, letzter Auftrag). */
+  loadHeadFolded: () => boolean;
+  saveHeadFolded: (folded: boolean) => void;
   loadControlsHidden: () => boolean | null;
   saveControlsHidden: (hidden: boolean) => void;
   /** Wirft bei kaputtem Eintrag — der Aufrufer räumt ihn dann weg. */
