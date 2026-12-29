@@ -58,7 +58,7 @@ it("Grenze: eine unbekannte Art scheitert beim Start und nennt die bekannten", (
   assert.throws(
     () => createInferenceTracker(attrappen().deps, [{ id: "x", kind: "halgon", url: "http://x/metrics" }]),
     (err: unknown) => err instanceof Error
-      && /^inference: unbekannte Engine-Art „halgon“ \(Quelle „x“\); bekannt: halogen, llamacpp, strata$/.test(err.message),
+      && /^inference: unbekannte Engine-Art „halgon“ \(Quelle „x“\); bekannt: halogen, llamacpp, pool, strata$/.test(err.message),
     "Startfehler mit einem Satz, der die bekannten Arten nennt",
   );
 });

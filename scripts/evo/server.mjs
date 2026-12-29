@@ -622,6 +622,7 @@ function kurz(id) {
     seit: w ? iso(w.bereit ? w.bereitSeit : w.startSeit) : (g?.seit ?? null),
     letzt: w?.letztesEnde ? iso(w.letztesEnde) : null,
     giB: w ? { belegt: runde(w.used), plan: cfg.limit } : null,
+    kontext: cfg.context ?? null,
     live,
     laufend,
   };

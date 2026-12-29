@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.6 umgesetzt, T131.7 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.7 umgesetzt, T131.8 als Nächstes. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -396,13 +396,24 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   (Liste) und 4 KB (Detail). `scripts/evo/bridge.test.mjs` 18/18 (sechs neue Fälle: 403, Liste/Detail aus
   einem Abruf, Alter und Nachladen, adaptiver Takt gezählt, Pool fehlt, Weg steht nicht). Suite
   `scripts/evo/` 65/65 in 53 s.
-- [ ] **T131.7** Nach 6, Hub-Adapter `pool` (K7/K9, AC10/AC11/AC12/AC16). `lese` und `aufloesen` über
+- [x] **T131.7** Nach 6, Hub-Adapter `pool` (K7/K9, AC10/AC11/AC12/AC16). `lese` und `aufloesen` über
   die Registry — kein Zweig im Tracker; dynamische Quellen, Request-Store je Modell-ID;
   `kind: "pool"` in `config.ts`; `domain/loom.ts` bildet `loom_serve_*` auf die Normalform ab (Raten aus
   Deltas wie `promReading`, TTFT-Perzentile aus dem Histogramm, `poolBelegung` aus `pool_resident` /
   `pool_capacity`) — ein Adapter, zwei Stufen (AC-P131-21). `inference-tracker.test.ts`: drei Modelle, Wechsel lädt → aktiv,
   Brücke weg → ein Satz für alle `evo:*` bei grünem Halogen, Perzentile aus dem Store;
   `routes.test.ts`: 404 für unbekanntes Modell mit `verfuegbare`; Recovery-Test nach Hub-Neustart.
+  Beleg (PR zu T131.7, Nummer folgt): `application/pool-adapter.ts` — `aufloesen` liest `GET /v1/status`
+  und macht je Katalogmodell eine Tochterquelle `evo:<id>` (stabil für den Store, K7); `lese` holt das
+  Detail nur für nicht „verfügbar“ (K2: kein Abruf ohne Anlass) und trägt das `pool`-Feld an der Quelle.
+  `domain/loom.ts` bildet das Detail auf die Normalform ab: tok/s nur aus den Zählern der Engine
+  (AC-P131-21), Stücke/s nur im Hinweis (AC-P131-5), Fenster-Rate aus Zähler-Deltas, KV-Belegung,
+  Speicher aus `used`, Zeilen je Antwort aus dem Stromweg mit Modell-Präfix. Der Tracker kennt Verbunde
+  (Eltern trägt keine Werte, sein Ausfall ist der aller Töchter, AC-P131-11; erscheint nur, solange er
+  keine Töchter hat); `perRequest` gilt auch, wenn nur der Store Zeilen hat (K7 — nach dem Neustart
+  meldet die Tafel „verfügbar“, die Verteilung blieb sonst unsichtbar). Vertrag: `kontext` im
+  Listeneintrag; `bewerte` unterscheidet „nicht geladen“ von „nicht erreichbar“. Tests:
+  `pool-adapter.test.ts` 6/6, `routes.test.ts` + 1, Suite Inference 55/55, Contracts 15/15.
 - [ ] **T131.8** Nach 7, PWA (K10, AC2/AC3/AC10/AC13/AC18). Chips je Modell, Heldenzeilen, Kacheln,
   Texte de und en, Satz für „keine Quellen“. `e2e/specs/inferenz-pool-echtzeit.spec.ts` mit
   Brücken-Attrappe am Test-Hub: Werte wechseln zwischen zwei Abrufen, ein Modell lädt, ein Modell nicht

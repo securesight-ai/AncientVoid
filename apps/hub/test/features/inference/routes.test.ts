@@ -137,6 +137,30 @@ describe("GET /api/inference/* (EPIC-P79)", () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it("Pool (EPIC-P131 T131.7): ein Konfigurationseintrag wird zu einer Quelle je Modell; Unbekanntes ist 404 mit den evo:*-Ids", async () => {
+    const KURZ = (id: string, label: string, zustand: "verfügbar" | "aktiv") => ({ id, label, zustand, grund: null, seit: null, letzt: null, giB: zustand === "aktiv" ? { belegt: 21.8, plan: 24 } : null, kontext: 65536, live: null, laufend: null });
+    const liste = { erzeugt: "2026-11-21T12:00:00.000Z", alterS: 0, modelle: [KURZ("gemma-4-12b", "Gemma 4 12B", "verfügbar"), KURZ("muse-glimmer-1.5-30b-uncensored", "Muse Glimmer 1.5 30B", "aktiv")] };
+    const t = createInferenceTracker(
+      { httpGet: async (url) => ({ status: url.endsWith("/v1/status") ? 200 : 404, ok: url.endsWith("/v1/status"), text: async () => JSON.stringify(liste) }), readFile: async () => null, appendFile: async () => {}, now: () => new Date("2026-11-21T12:00:00.000Z"), logger: { info() {}, warn() {}, error() {} } },
+      [{ id: "evo", kind: "pool", url: "http://127.0.0.1:18340", label: "Evo" }],
+      { storeFile: join(dir, "requests.jsonl"), windowHours: 24 },
+    );
+    const tApp = await buildApp(t);
+    await t.tickNow();
+    const kopf = { authorization: `Bearer ${token}` };
+    const quellen = InferenceSourceList.parse((await tApp.inject({ method: "GET", url: "/api/inference/sources", headers: kopf })).json());
+    expect(quellen.quellen.map((q) => q.id)).toEqual(["evo:gemma-4-12b", "evo:muse-glimmer-1.5-30b-uncensored"]);
+    expect(quellen.quellen[1]?.pool?.zustand).toBe("aktiv");
+    const snap = InferenceSnapshot.parse((await tApp.inject({ method: "GET", url: "/api/inference/snapshot?id=evo:gemma-4-12b", headers: kopf })).json());
+    expect(snap.kind).toBe("pool");
+    expect(snap.pool?.zustand).toBe("verfügbar");
+    expect(snap.live).toBeNull();
+    const fremd = await tApp.inject({ method: "GET", url: "/api/inference/snapshot?id=evo:phantom", headers: kopf });
+    expect(fremd.statusCode).toBe(404);
+    expect((fremd.json() as { verfuegbare: string[] }).verfuegbare).toEqual(["evo:gemma-4-12b", "evo:muse-glimmer-1.5-30b-uncensored"]);
+    await tApp.close();
+  });
+
   it("Snapshot einer Art, die der Hub nicht kennt, wird ausgeliefert — die Seite rendert aus features (ADR-0184)", async () => {
     // EPIC-P131 T131.2: `kind` ist ein offener Name; ein Adapter unter `xyz` genügt, Vertrag und Route bleiben unverändert.
     const t = createInferenceTracker(
