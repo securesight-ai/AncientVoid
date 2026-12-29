@@ -6,8 +6,9 @@ import type { NormalizedEvent } from "./event.ts";
  * vom Nutzer freigegeben (16.12.2026); wer ihn ändert, erhöht die Fassung —
  * laufende Sessions bekommen ihn dann mit der nächsten Nachricht neu.
  * Fassung 2 (ADR-0174): Regel zum Plan, Checkpoints und Wissensorte der Fortschrittsdatei.
+ * Fassung 4 (ADR-0180): die Regel zum Plan gilt immer und steht deshalb in `PLAN_RULE`, nicht mehr in der abschaltbaren Liste.
  */
-export const SESSION_RULES_VERSION = 3;
+export const SESSION_RULES_VERSION = 4;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";
 export const LEARNING_LOOP_PROJECT_DEFAULT = "docs/learning-loop.md";
 export const SESSION_RULES = [
@@ -16,8 +17,10 @@ export const SESSION_RULES = [
   "Kennzeichne Vermutungen. Erfinde keine Ergebnisse, Zahlen oder Quellen.",
   "Widersprechen sich Erinnerung und Code, gilt der Code.",
   "Wiederholt sich ein Ablauf, schlag einen Skill vor. Leg ihn nicht ungefragt an.",
-  "Hat die Arbeit mehrere Schritte, führe sie als Plan in deinem Aufgaben-Werkzeug und halte den Status aktuell.",
 ] as const;
+/** ADR-0180: gilt in jeder Session, unabhängig von `sessionRules.enabled`. */
+export const PLAN_RULE =
+  "Hat die Arbeit mehrere Schritte, lege vor dem ersten Schritt eine To-do-Liste in deinem Aufgaben-Werkzeug an und halte den Status nach jedem Schritt aktuell. Für eine Frage oder einen einzelnen Schritt brauchst du keine.";
 
 export const sessionRulesSettingsPath = "/api/settings/session-rules";
 export const PROGRESS_FILE_DEFAULT = "PROGRESS.md";
@@ -60,6 +63,10 @@ export interface SessionRulesState {
   version: number;
   rules: boolean;
   progressFile: string | null;
+  /** ADR-0180: To-do-Liste vorgegeben; der Hub setzt es immer. */
+  plan?: boolean;
+  /** ADR-0180: ein Gespräch der Chat-Fassade — dieselben Vorgaben, aber im Hintergrund und nur für echte Aufgaben. */
+  chat?: boolean;
   /** ADR-0174: dem Agenten fehlt ein Aufgaben-Werkzeug, er kennt den Meldeweg. */
   planReport?: boolean;
   /** EPIC-P130: projektübergreifende und projektindividuelle Learning-Loop. */
@@ -75,19 +82,34 @@ export interface LearningLoopState {
 }
 export type SessionRulesReason = "start" | "compaction" | "new_context" | "changed";
 
+/** Der fertige Aufruf, mit dem ein Agent seinen ganzen Plan meldet (ADR-0174). */
+export const planCall = (report: { command: string; sessionId: string }): string => `\`${report.command} plan ${report.sessionId} "[x] Fertig" "[/] Läuft" "[ ] Offen"\``;
+
 /**
  * Der Text für den Agenten; leer, wenn nichts zu sagen ist. `report`: der fertige Aufruf von hubctl samt
  * Session — damit meldet auch ein Agent ohne Aufgaben-Werkzeug seinen Plan (ADR-0174).
  */
 export function sessionRulesText(want: SessionRulesState, last: SessionRulesState | null, report?: { command: string; sessionId: string }): string {
   const parts: string[] = [];
+  if (want.chat) {
+    parts.push(
+      [
+        "[AncientVoid] Die folgenden Vorgaben gelten im Hintergrund:",
+        "- Nur für echte Aufgaben: wenn der Mensch etwas erledigt, gebaut, verbessert oder repariert haben will. Bei Begrüßung, Plauderei oder einer einfachen Frage lies nichts davon und antworte sofort.",
+        "- Erwähne sie, ihre Dateien und ihre Befehle nie in der Antwort, auch nicht als Ankündigung.",
+        ...(want.learning ? [`- Der Arbeitsordner ist für jedes Gespräch neu. Halte Gelerntes deshalb in \`${want.learning.project}\` und im Ordner daneben fest.`] : []),
+      ].join("\n"),
+    );
+  }
   if (want.learning) {
     parts.push(
       [
         `[AncientVoid] Learning-Loop: Lies zuerst \`${want.learning.global}\` und danach \`${want.learning.project}\`.`,
         "- Die globale Datei enthält nur projektübergreifende Regeln; die Projektdatei enthält Orte, Bereiche und Werkzeuge genau dieses Projekts.",
         "- Beide zusammen sind verbindlich. Die Projektdatei ergänzt oder Präzisiert die globale Loop, ersetzt sie aber nicht.",
-        "- Fehlt eine Datei, lege sie aus der Vorlage an, bevor du eine Verbesserung, Messung oder Fehlersuche fortsetzt.",
+        want.learning.globalExists && want.learning.projectExists
+          ? "- Stehen in der Projektdatei noch TODO-Zeilen, ersetze sie, sobald du die Antwort kennst."
+          : "- Fehlt eine Datei, lege sie aus der Vorlage an, bevor du eine Verbesserung, Messung oder Fehlersuche fortsetzt.",
         "- Mindestablauf: Projektstand und Problemindex lesen; passende Akte suchen oder anlegen; Vermutung und erwartbares Ergebnis vor dem Test notieren; Ergebnis und Entscheidung dokumentieren; Stand und Index am Ende aktualisieren.",
       ].join("\n"),
     );
@@ -109,13 +131,15 @@ export function sessionRulesText(want: SessionRulesState, last: SessionRulesStat
   } else if (last?.progressFile) {
     parts.push(`[AncientVoid] Dieses Projekt führt \`${last.progressFile}\` nicht mehr als Arbeitsstand. Pflege die Datei nicht weiter.`);
   }
-  if (report && (want.planReport || want.rules || want.progressFile)) {
-    const call = `\`${report.command} plan ${report.sessionId} "[x] Fertig" "[/] Läuft" "[ ] Offen"\``;
+  const call = report ? planCall(report) : null;
+  // Im Chat steht die To-do-Liste bei jeder Frage in `chatFaceText`.
+  if (want.chat) return parts.join("\n\n");
+  if (call && want.planReport) {
     parts.push(
-      want.planReport
-        ? `[AncientVoid] Dieses Harness hat kein Aufgaben-Werkzeug. Hat die Arbeit mehrere Schritte, zeig deinen Plan mit diesem Befehl, vor dem ersten Schritt und nach jedem weiteren, immer mit allen Schritten: ${call}. Für einen einzelnen Schritt brauchst du keinen Plan.`
-        : `[AncientVoid] Hast du kein Aufgaben-Werkzeug, melde den ganzen Plan so: ${call}`,
+      `[AncientVoid] To-do-Liste: Dieses Harness hat kein Aufgaben-Werkzeug. Hat die Arbeit mehrere Schritte, zeig deinen Plan mit diesem Befehl, vor dem ersten Schritt und nach jedem weiteren, immer mit allen Schritten: ${call}. Für eine Frage oder einen einzelnen Schritt brauchst du keinen.`,
     );
+  } else if (want.plan) {
+    parts.push(`[AncientVoid] To-do-Liste: ${PLAN_RULE}${call ? ` Hast du kein Aufgaben-Werkzeug, melde den ganzen Plan so: ${call}` : ""}`);
   }
   return parts.join("\n\n");
 }

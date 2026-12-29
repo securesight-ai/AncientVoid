@@ -19,6 +19,7 @@ import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatEmpty } from "./ChatEmpty.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { ChatPlan } from "./ChatPlan.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 import { useChatRuntime } from "../application/use-chat-runtime.ts";
@@ -255,6 +256,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             read={read}
             onSpeak={(seq, text) => read.toggle(seq, speakableText(text))}
           />
+          {state.plan !== null && <ChatPlan plan={state.plan} />}
           {gate.items.length > 0 && (
             <div class="chat-approvals">
               {gate.items.map((req) => (

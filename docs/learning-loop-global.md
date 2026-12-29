@@ -39,5 +39,6 @@ Entscheidung und Beleg. Ein Tool-Hinweis ohne Zustandsänderung ist kein Beleg.
 ## Harness
 
 Pi, FreeHand, Claude und jeder andere Harness lesen dieselbe globale Loop und die Projektdatei.
-Der Hub nennt beiden Zugriff zu Beginn und nach Kontextverdichtung. Fehlt eine Datei, wird sie
-aus einer Vorlage angelegt; sie wird nicht still übersprungen.
+Der Hub nennt beide zu Beginn und nach Kontextverdichtung und legt fehlende aus der Vorlage an.
+Mehrschrittige Arbeit führt jeder Harness als To-do-Liste: im eigenen Aufgaben-Werkzeug, sonst mit
+dem Befehl, den der Hub nennt.

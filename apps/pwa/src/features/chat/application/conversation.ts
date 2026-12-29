@@ -5,6 +5,7 @@ import { effectiveModelFromEvents } from "../domain/model.ts";
 import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
 import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
 import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
+import { chatPlanOf, type ChatPlan } from "../domain/plan.ts";
 import { createOffloadedTexts, offloadedOf } from "./offloaded-texts.ts";
 import { splitFollowUpLine } from "../domain/followup-line.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
@@ -34,6 +35,8 @@ export interface ChatConversationState {
   sessionId: string | null;
   session: ChatSessionView | null;
   entries: ChatEntry[];
+  /** ADR-0180: die To-do-Liste zur laufenden Aufgabe; null, wenn es nichts zu zeigen gibt. */
+  plan: ChatPlan | null;
   /** Eigene Fragen, die der Hub noch nicht bestätigt hat — sie stehen sofort in der Fläche. */
   pending: ChatQuestion[];
   status: ChatStatusId;
@@ -107,6 +110,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     sessionId: null,
     session: null,
     entries: [],
+    plan: null,
     pending: [],
     status: "idle",
     loading: false,
@@ -148,6 +152,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     const effectiveModel = effectiveModelFromEvents(ordered);
     set({
       entries,
+      plan: chatPlanOf(ordered),
       effectiveModel,
       pending,
       neededApproval: ordered.some((event) => event.type === "gate"),
@@ -161,9 +166,6 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
           ? fromSession
           : fromEvents,
     });
-    // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
-    // Eine lange Antwort, deren Volltext nicht zu holen ist, gibt ebenfalls ab: sonst stünde
-    // dieselbe Antwort zweimal in der Fläche, einmal abgeschnitten und einmal als gewachsener Text.
     // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
     // Eine lange Antwort, deren Volltext nicht zu holen ist, gibt ebenfalls ab: sonst stünde
     // dieselbe Antwort zweimal in der Fläche, einmal abgeschnitten und einmal als gewachsener Text.
@@ -228,7 +230,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     offloaded.clear();
 
     if (sessionId === null) {
-      set({ sessionId: null, session: null, entries: [], status: "idle", loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
+      set({ sessionId: null, session: null, entries: [], plan: null, status: "idle", loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
       return;
     }
     set({ sessionId, loading: true, error: null });
@@ -256,7 +258,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
 
   const scope = () =>
     state.profile && state.profile.enabled
-      ? { adapter: state.profile.adapter, project: state.profile.project }
+      ? { project: state.profile.project }
       : null;
 
   const loadHistory = async (): Promise<void> => {

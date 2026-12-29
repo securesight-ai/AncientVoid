@@ -82,6 +82,31 @@ function chipsOf(payload: Record<string, unknown>): ChatAttachmentChip[] {
   return chips;
 }
 
+/** Länger ist keine Ankündigung mehr, sondern ein Ergebnis — das bleibt stehen. */
+const ANNOUNCEMENT_MAX = 280;
+
+/**
+ * „Ich schaue mir kurz den Projektstand an“: eine kurze Meldung vor einem Werkzeug, der im selben Zug noch eine
+ * mindestens so lange Antwort folgt. Sie ist Arbeitsgeräusch und verrät, was im Hintergrund läuft; Modelle schreiben
+ * sie trotz Weisung. Im Zweifel bleibt der Text stehen, und die klassische Oberfläche zeigt weiter alles.
+ */
+function announcements(events: readonly ChatEvent[]): Set<number> {
+  const hidden = new Set<number>();
+  let turn: { seq: number; length: number; tool: boolean }[] = [];
+  const close = (): void => {
+    const last = turn.at(-1);
+    for (const one of turn) if (last && one !== last && one.tool && one.length < ANNOUNCEMENT_MAX && one.length <= last.length) hidden.add(one.seq);
+    turn = [];
+  };
+  for (const event of events) {
+    if (event.type === "user") close();
+    else if (event.type === "assistant") turn.push({ seq: event.seq, length: (str(event.payload.text) ?? event.summary).trim().length, tool: false });
+    else if (event.type === "tool_use" && turn.length > 0) turn.at(-1)!.tool = true;
+  }
+  close();
+  return hidden;
+}
+
 /**
  * Der Strom als Gespräch. Fragen und Antworten in ihrer Reihenfolge; alles andere fehlt.
  *
@@ -92,7 +117,9 @@ function chipsOf(payload: Record<string, unknown>): ChatAttachmentChip[] {
 export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
   const ordered = [...events].sort((a, b) => a.seq - b.seq);
   const entries: ChatEntry[] = [];
-  for (const event of assistantMessages(ordered)) {
+  const messages = assistantMessages(ordered);
+  const hidden = announcements(messages);
+  for (const event of messages) {
     if (event.type === "user") {
       const text = stripStyleMarker(str(event.payload.text) ?? event.summary);
       if (text === "") continue;
@@ -105,7 +132,7 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
       });
       continue;
     }
-    if (event.type !== "assistant") continue;
+    if (event.type !== "assistant" || hidden.has(event.seq)) continue;
     const whole = str(event.payload.text);
     // K5: ausgelagerte Antwort — der Strom trägt nur eine Vorschau im `summary`.
     // Auch die Antwort kann den Stil-Marker am Ende tragen (Adapter, die den Prompt spiegeln).
