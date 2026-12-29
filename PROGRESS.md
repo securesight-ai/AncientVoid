@@ -1,5 +1,13 @@
 # Stand
 
+## Chat-Flaeche: sechs Funde aus der Nutzung (29.12.2026, `sim/P0049`)
+
+Uhrzeit an jeder Blase; die Statuszeile nennt, was gerade geschieht (suchen / lesen /
+erledigen) statt eines ewigen „Ich pruefe etwas“; „Woher diese Antwort?“ zeigt zuerst in
+Alltagsworten, was der Zug getan hat und hält Adapter, Ordner und Kennung dahinter;
+Vorlesen spricht auch ohne Sprachdienst am Hub (Stimme des Geraets); die Flaeche rollt nach
+dem Fragen mit; ein Vorschlag ohne Fragesatz traegt kein Fragezeichen.
+
 ## Chat-Fläche: Zuhören bis zum Knopfdruck, Vorschläge ohne Selbstwiederholung (29.12.2026, `sim/P0048`)
 
 Nutzerwunsch: das Mikrofon im Chat soll mitlaufen und von Hand beendet werden, und die
