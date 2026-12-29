@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { test, expect, signIn, dockGo, sessionTab } from "../support/fixtures.ts";
+import { test, expect, signIn, dockGo, sessionTab, openHead } from "../support/fixtures.ts";
 import { TestHub } from "../support/hub.ts";
 
 test.describe("Flotte (EPIC-P6)", () => {
@@ -126,7 +126,7 @@ test.describe("Flotte (EPIC-P6)", () => {
       const prefix = hub.origin + "/#/hosts/home-server/sessions/";
       await app.goto(prefix + target.body.id);
       await app.reload();
-      const link = app.getByRole("link", { name: "Quell-Session öffnen" });
+      const link = (await openHead(app)).getByRole("link", { name: "Quell-Session öffnen" });
       await expect(link).toHaveAttribute("href", "#/hosts/home-server/sessions/" + source);
       await link.click();
       await expect(app).toHaveURL(prefix + source);

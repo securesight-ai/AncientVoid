@@ -54,9 +54,10 @@ test("nach einem Absturz des Hubs steht derselbe Plan da und läuft weiter @desk
   await hub.restart("SIGKILL");
   // Dieselbe offene Seite verbindet sich neu; der Stand kommt aus dem Journal.
   await hub.api(`/api/sessions/${id}/plan`, { body: { tasks: [{ title: "Quellen lesen", status: "completed" }, { title: "Umbau schreiben", status: "in_progress" }] } });
-  await expect(app.locator(".head")).toHaveAttribute("style", /--p: 50/, { timeout: 20_000 });
+  // Der dritte Punkt fehlt in der neuen Meldung und bleibt offen stehen (ADR-0181): einer von dreien ist fertig.
+  await expect(app.locator(".head")).toHaveAttribute("style", /--p: 33/, { timeout: 20_000 });
   await app.reload();
-  await expect(app.locator(".head")).toHaveAttribute("style", /--p: 50/);
+  await expect(app.locator(".head")).toHaveAttribute("style", /--p: 33/);
 });
 
 test("zwei Sessions zeigen je ihren eigenen Plan, eine ohne Plan zeigt keinen @desktop", async ({ app, hub }) => {

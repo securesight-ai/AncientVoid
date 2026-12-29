@@ -102,7 +102,7 @@ test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
     await sessionTab(app, "Änderungen");
     await expect(app.locator(".changes-report .kv-list").first()).toContainText("Dauer");
 
-    await bar.locator(".subtabs-more-wrap > button").click();
+    await (await viewBar(app)).locator(".subtabs-more-wrap > button").click();
     const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
     // „Datei“, „Git“ und „Suche“ sind keine Menüpunkte mehr (EPIC-P119 T119.1); „Browser“ folgt dem Befehl (T119.6).
     await expect(menu.getByRole("menuitem")).toHaveText(["Bericht", "Graph", "GitLab", "Geräte"]);

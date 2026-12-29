@@ -1,4 +1,4 @@
-import { test, expect, enableAutoTiling } from "../support/fixtures.ts";
+import { test, expect, enableAutoTiling, viewBar } from "../support/fixtures.ts";
 
 test("Browser und Geräte öffnen Karten mit festem Sessionbezug @desktop @tablet", async ({ app, hub }, info) => {
   test.skip(info.project.name === "mobile", "PC-/Tablet-Grid");
@@ -9,7 +9,7 @@ test("Browser und Geräte öffnen Karten mit festem Sessionbezug @desktop @table
   await expect(first.locator(".head-name b")).toHaveText("Gebundene Werkzeuge");
   await app.evaluate((sid) => { location.hash = `#/sessions/${sid}/browser`; }, id);
   await expect(app.locator(".tile")).toHaveCount(2);
-  await first.locator(".subtabs-more-wrap > button").click();
+  await (await viewBar(first)).locator(".subtabs-more-wrap > button").click();
   await first.getByRole("menuitem", { name: "Geräte", exact: true }).click();
   await expect(app.locator(".tile")).toHaveCount(3);
   await expect(app.locator(".tile").getByTestId("browser-panel")).toHaveCount(1);

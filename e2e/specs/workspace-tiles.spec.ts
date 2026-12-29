@@ -264,7 +264,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     const grid = await app.locator(".tile-grid").boundingBox();
     expect(grid!.width).toBeGreaterThanOrEqual(2560 * 0.9);
     // One tile: the chat keeps a readable line length instead of 2,500 px lines.
-    const row = await tile(app, 1).locator(".topbar").boundingBox();
+    const row = await tile(app, 1).locator(".tail-scroll").boundingBox();
     expect(row!.width).toBeLessThanOrEqual(1300);
     await app.reload();
     await expect(app.locator(".split-list .dashboard")).toBeHidden();

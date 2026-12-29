@@ -57,7 +57,7 @@ test("Code-Suchergebnisse öffnen zusätzliche Karten; Hintergrundkarten überne
   await app.goto(`${hub.origin}/#/sessions/${id}`);
   await enableAutoTiling(app);
   const first = app.locator('.tile[data-tile="1"]');
-  await first.getByRole("button", { name: "Befehle", exact: true }).click();
+  await sessionTab(first, "Befehle");
   const search = app.locator('.tile[data-tile="2"]');
   await search.getByLabel("Code durchsuchen").fill("parseToken");
   await search.getByRole("button", { name: "Suchen", exact: true }).click();

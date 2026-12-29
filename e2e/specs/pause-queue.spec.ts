@@ -102,7 +102,7 @@ test.describe("Pause und Warteschlange", () => {
     await expect((await openHead(app)).getByRole("button", { name: "Pause" })).toHaveCount(0);
     await app.keyboard.press("Escape");
     await app.getByPlaceholder("Antworten…").fill("mach bitte weiter");
-    await app.getByRole("button", { name: "Weiter" }).click();
+    await app.getByRole("button", { name: "Weiter", exact: true }).click();
     await expect(statusPill(app)).not.toHaveAttribute("data-status", "parked");
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant" && e.summary.length > 0), "Antwort nach der Pause", 20_000);
   });
@@ -168,15 +168,15 @@ test.describe("Zustellung wählen und Vorgemerktes nachträglich ändern (ADR-00
 
       const chip = app.getByTestId("delivery-toggle");
       await expect(chip).toHaveText("am Zugende");
-      // Nutzerfund 18.11.: der Chip stand links am Hauptknopf und trug ein Emoji — beides
-      // ist jetzt festgehalten: er steht rechts, ist so hoch wie der Knopf, und sein Symbol
+      // Nutzerfund 18.11.: der Chip trug ein Emoji und war kleiner als der Knopf. Seit ADR-0185 ist er ein Schalter
+      // mit zwei Plätzen direkt vor dem runden Senden-Knopf: so hoch wie dieser, und jedes Symbol
       // ist ein Linienzeichen (eigenes <svg>), kein gerätefärbiges Emoji.
       const mainBox = await app.getByTestId("send-queue").boundingBox();
       const chipBox = await chip.boundingBox();
       expect([chipBox, mainBox]).toEqual([expect.objectContaining({}), expect.objectContaining({})]);
-      expect(chipBox!.x).toBeGreaterThan(mainBox!.x + mainBox!.width - 1);
+      expect(mainBox!.x).toBeGreaterThan(chipBox!.x + chipBox!.width - 1);
       expect(Math.abs(chipBox!.height - mainBox!.height)).toBeLessThanOrEqual(2);
-      await expect(chip.locator("svg")).toHaveCount(1);
+      await expect(chip.locator("svg")).toHaveCount(2);
       const label = await chip.textContent();
       expect(label).not.toMatch(/[\u2300-\u27BF\u{1F300}-\u{1FAFF}]/u); // kein Emoji in der Beschriftung
       expect(label ?? "").not.toContain("\uFE0F"); // auch kein Variation Selector als Emoji-Markierung

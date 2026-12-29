@@ -1538,6 +1538,10 @@ html:has(.chat-shell) body {
   font-size: var(--text-xs);
 }
 
+.chat-history-ask {
+  min-width: 0;
+}
+
 .chat-history-actions {
   display: flex;
   gap: 6px;

@@ -174,9 +174,9 @@ function SessionFacts() {
           <small>{projectName(session.project)} · {hostLabel}</small>
           {session.controlMode !== "mirror" && <WorkplaceBadge session={record} />}
         </HeadFact>
-        {source && (
+        {record.handoverFrom && (
           <HeadFact label={tSession("session.head_from")}>
-            <a href={sessionFrame.sessionHash(record.handoverFrom!, remoteHost(record.hostId))} aria-label={tSession("session.lead_open_source")}>{source.title ?? projectName(source.project)}</a>
+            <a href={sessionFrame.sessionHash(record.handoverFrom, remoteHost(record.hostId))} aria-label={tSession("session.lead_open_source")}>{source ? (source.title ?? projectName(source.project)) : tSession("session.lead_open_source")}</a>
           </HeadFact>
         )}
         {mainSync && (

@@ -1,4 +1,4 @@
-import { test, expect, dockGo, enableAutoTiling } from "../support/fixtures.ts";
+import { test, expect, dockGo, enableAutoTiling, viewBar } from "../support/fixtures.ts";
 
 const gridTags = "@desktop @tablet";
 test(`Inhalte bleiben als eigene Karten erhalten, auch nach Reload ${gridTags}`, async ({ app, hub }, info) => {
@@ -34,7 +34,7 @@ test(`Session, Graph und Datei öffnen eigene Karten ${gridTags}`, async ({ app,
   await enableAutoTiling(app);
   const first = app.locator('.tile[data-tile="1"]');
   const originalTab = await first.locator(".session-live").getAttribute("data-tab");
-  await first.locator(".subtabs-more-wrap > button").click();
+  await (await viewBar(first)).locator(".subtabs-more-wrap > button").click();
   await first.getByRole("menuitem", { name: "Graph", exact: true }).click();
   await expect(app.locator(".tile")).toHaveCount(2);
   await expect(first.locator(".session-live")).toHaveAttribute("data-tab", originalTab!);

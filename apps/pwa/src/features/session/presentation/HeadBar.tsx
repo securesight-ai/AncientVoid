@@ -1,4 +1,4 @@
-import type { ComponentChildren, ComponentProps } from "preact";
+import { Fragment, type ComponentChildren, type ComponentProps } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HeadState } from "../domain/head-state.ts";
 import { tSession } from "../i18n.ts";
@@ -99,21 +99,23 @@ export function HeadBar(props: HeadBarProps) {
   );
   return (
     <header ref={root} class="head" data-state={state} data-connection={props.connection} data-status={props.status} data-open={open} data-landed={landed && open ? "" : undefined} data-plan={percent === null ? "none" : "yes"} data-rest={state === "quiet" && percent !== null && percent < 100 ? "" : undefined} data-back={props.back ? "" : undefined} style={`--p: ${percent ?? 0}`}>
+      {/* Feste Schlüssel: Wechselt der Ring zwischen Knopf und Anzeige, darf der Rest der Zeile nicht umgehängt werden, sonst
+       * schließt sich ein gerade offenes Menü. */}
       <div class="head-bar">
-        {props.start && <span class="head-start">{props.start}</span>}
+        {props.start && <span key="start" class="head-start">{props.start}</span>}
         {props.back && (
-          <button class="head-back" type="button" aria-label={props.back.label} title={props.back.label} onClick={props.back.run}>
+          <button key="back" class="head-back" type="button" aria-label={props.back.label} title={props.back.label} onClick={props.back.run}>
             <HeadIcon name="back" />
           </button>
         )}
         {props.mark ? (
-          <span class="head-mark">{props.mark}</span>
+          <span key="mark" class="head-mark">{props.mark}</span>
         ) : action && !open ? (
-          <button class="head-ring" type="button" aria-label={action.label} title={action.label} onClick={action.run}>{ring}</button>
+          <button key="knopf" class="head-ring" type="button" aria-label={action.label} title={action.label} onClick={action.run}>{ring}</button>
         ) : (
-          <span class="head-ring">{ring}</span>
+          <span key="ring" class="head-ring">{ring}</span>
         )}
-        <button class="head-title" type="button" aria-expanded={open} onClick={() => onOpen(!open)}>
+        <button key="title" class="head-title" type="button" aria-expanded={open} onClick={() => onOpen(!open)}>
           <span class="head-name"><b>{title}</b><HeadIcon name="chevron" /></span>
           <span class="head-live" role="status">
             <span class="head-live-text" key={live}>{live}</span>
@@ -125,10 +127,10 @@ export function HeadBar(props: HeadBarProps) {
             )}
           </span>
         </button>
-        {props.hint}
-        {props.ask && <span class="head-ask">{props.ask}</span>}
-        {props.views}
-        {props.end && <span class="head-end">{props.end}</span>}
+        <Fragment key="hint">{props.hint}</Fragment>
+        {props.ask && <span key="ask" class="head-ask">{props.ask}</span>}
+        <Fragment key="views">{props.views}</Fragment>
+        {props.end && <span key="end" class="head-end">{props.end}</span>}
       </div>
       <div class="head-panel" inert={!open}>
         <div class="head-panel-clip">

@@ -5,7 +5,11 @@ import { expect, openHead, test } from "../support/fixtures.ts";
  * Hub einen Chat anbietet; das Fenster zeigt die Chat-Fläche, folgt der Sitzung im Hash und schließt sich über
  * „bisherige Oberfläche“.
  */
+/** Die Seitenleiste gibt es nur am PC. */
+const nurPc = () => test.skip(({ isMobile }) => isMobile, "Seitenleiste nur am PC");
+
 test.describe("Chat-Fenster aus der Seitenleiste — ohne Hub-Profil", () => {
+  nurPc();
   test("kein Chat-Knopf in der Seitenleiste @desktop", async ({ app }) => {
     await expect(app.locator("nav.sidebar")).toBeVisible();
     await expect(app.getByRole("button", { name: "Chat in eigenem Fenster öffnen" })).toHaveCount(0);
@@ -14,6 +18,7 @@ test.describe("Chat-Fenster aus der Seitenleiste — ohne Hub-Profil", () => {
 
 test.describe("Chat-Fenster aus der Seitenleiste — mit Hub-Profil", () => {
   test.use({ hubOptions: { chat: { enabled: true, adapter: "opencode" } } });
+  nurPc();
 
   test("öffnet den Chat als eigenes Fenster, ein zweiter Klick holt dasselbe Fenster nach vorn @desktop", async ({ app, context }) => {
     const knopf = app.getByRole("button", { name: "Chat in eigenem Fenster öffnen" });

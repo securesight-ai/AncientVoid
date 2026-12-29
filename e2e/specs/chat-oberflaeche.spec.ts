@@ -17,7 +17,7 @@ test.describe("Chat-Fassade WP2 — Fläche ohne Hub-Profil", () => {
     await expect(app.locator(".chat-notice")).toBeVisible();
     await expect(app.getByRole("heading", { name: "Wie kann ich Ihnen weiterhelfen?", exact: true })).toHaveCount(0);
 
-    await app.getByRole("button", { name: /bisherige Oberfläche öffnen/ }).click();
+    await app.getByTestId("chat-classic").click();
     await expect(app).toHaveURL(/#\/$/);
     await expect(app.getByRole("button", { name: "Chat", exact: true })).toHaveCount(0);
   });

@@ -219,7 +219,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await app.locator(".session-card").filter({ hasText: "Nadel Alpha" }).locator(".session-open").click();
     await expect(app.locator(".head")).toContainText("Nadel Alpha");
     const overviewBtn = app.getByLabel("Zur Übersicht");
-    await expect(overviewBtn.locator(".tab-icon")).toBeVisible();
+    await expect(overviewBtn.locator(".head-icon")).toBeVisible();
     await sessionTab(app, "Suche");
     await app.locator(".search-input").fill("Nadel Beta");
     await app.locator(".search-form button[type=submit]").click();

@@ -159,6 +159,7 @@
  * am oberen Rand des Scrollports — sonst wandert er mit dem Inhalt über
  * den Bildschirmrand (toggleTop < 0). */
 .chat-dock-head {
+  container: dockkopf / inline-size;
   display: flex;
   position: sticky;
   top: 0;
@@ -171,7 +172,7 @@
 .chat-level {
   display: flex;
   flex: 0 1 340px;
-  min-width: 0;
+  min-width: min-content;
   height: 44px;
   box-sizing: border-box;
   padding: 4px;
@@ -180,7 +181,7 @@
 }
 .chat-level button {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: max-content;
   padding: 0 var(--space-2);
   border: 0;
   border-radius: 18px;
@@ -200,6 +201,13 @@
   background: var(--bg-elev);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 16%, transparent), 0 0 0 1px color-mix(in srgb, var(--fg) 7%, transparent);
   color: var(--fg);
+}
+/* Schmale Kachel: die drei Wörter rücken zusammen, statt sich zu überlagern. */
+@container dockkopf (max-width: 330px) {
+  .chat-level button {
+    padding: 0 5px;
+    font-size: var(--text-xs);
+  }
 }
 .chat-level + .dock-toggle {
   flex: none;

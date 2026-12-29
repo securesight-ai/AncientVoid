@@ -27,7 +27,8 @@
 .head[data-state="paused"],
 .head[data-state="quiet"] { --tone: var(--fg-faint); }
 
-.head[data-open="true"] { z-index: var(--z-overlay); }
+.head[data-open="true"],
+.head:has(.head-views [aria-expanded="true"]) { z-index: var(--z-overlay); }
 .tile .head,
 .tile .head-bar { border-radius: var(--radius) var(--radius) 0 0; }
 
@@ -239,6 +240,7 @@ button.head-ring:active { scale: 0.94; }
 .head-facts > .dim { margin: 0; font-size: var(--text-md); line-height: 20px; }
 .head-lead { display: grid; align-content: start; justify-items: start; gap: 18px; }
 .head-lead p { justify-self: center; margin: 0; color: var(--fg-dim); font-size: var(--text-sm); line-height: 19px; }
+.head .head-estimate { margin-top: -12px; color: var(--fg-faint); text-align: center; }
 .head-acts { display: grid; gap: 8px; width: 100%; }
 .head .head-acts button { width: 100%; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--soft); font-size: var(--text-md); font-weight: 600; }
 .head .head-acts button:hover { background: var(--line); }
@@ -321,7 +323,8 @@ button.head-ring:active { scale: 0.94; }
 
 /* ── Im einfachen Chat ── */
 .chat-shell > .head { z-index: var(--z-dock); margin-inline: 0; padding-top: env(safe-area-inset-top); }
-.chat-shell > .head[data-open="true"] { z-index: var(--z-overlay); }
+.chat-shell > .head[data-open="true"],
+.head:has(.head-views [aria-expanded="true"]) { z-index: var(--z-overlay); }
 .head-mark .brand-cube { width: 34px; height: 34px; }
 .head-tools { display: flex; flex: none; gap: 2px; }
 .head-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--fg-dim); font-size: var(--text-md); font-weight: 500; cursor: pointer; }
@@ -397,8 +400,21 @@ button.head-ring:active { scale: 0.94; }
 }
 :root[data-ctx-motion="off"] .head :is(*, *::before) { animation: none !important; transition: none !important; }
 
-/* Ohne Verbindung steht der Hinweis unter dem Kopf statt darauf. */
+/* Ohne Verbindung steht der Hinweis unter dem Kopf statt darauf: ein Streifen in voller Breite, damit er keine Zeile des
+ * Gesprächs halb verdeckt. Er liegt darüber und verschiebt nichts. */
 body:has(.head) .conn-badge { top: calc(env(safe-area-inset-top) + 72px); }
+body:has(.head):not(:has(.split)) .conn-badge:has(.conn-retry) {
+  top: calc(env(safe-area-inset-top) + 64px);
+  inset-inline: 0;
+  padding: 4px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, var(--bg-elev));
+  background: color-mix(in srgb, var(--warn) 8%, var(--bg-elev));
+  pointer-events: auto;
+}
+body:has(.head):not(:has(.split)) .conn-badge .conn-retry { border: 0; background: none; box-shadow: none; }
+@media (max-height: 520px) {
+  body:has(.head):not(:has(.split)) .conn-badge:has(.conn-retry) { top: calc(env(safe-area-inset-top) + 52px); }
+}
 .session-live.graph-full .head { display: none; }
 
 /* Die Kante der Kachel spricht dieselbe Sprache wie der Ring. */
