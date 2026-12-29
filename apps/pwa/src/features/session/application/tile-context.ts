@@ -8,9 +8,9 @@ export interface TileContext {
   active: boolean;
   /** A small tile starts with the controls folded away (P18 premortem 3). */
   compact: boolean;
-  /** EPIC-P43 T43.6: der Kachelkopf — Griff und Nummer vorn, Herauslösen und Leeren hinten; die Reiter
-   * stehen dazwischen statt in einer senkrechten Leiste. */
-  head?: { start: ComponentChildren; end: ComponentChildren };
+  /** EPIC-P43 T43.6: der Kachelkopf — Griff und Nummer vorn, Schließen hinten; Herauslösen steht im
+   * aufgeklappten Kopf. */
+  head?: { start: ComponentChildren; end: ComponentChildren; popout?: (() => void) | undefined };
   /** EPIC-P43 T43.7 (ADR-0068): ein Ansichtsfenster zeigt genau diesen Reiter — ohne Reiter, Antwortfeld und Menü. */
   only?: SessionTab;
 }

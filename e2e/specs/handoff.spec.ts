@@ -1,5 +1,5 @@
 import { devices, type Browser, type Page } from "@playwright/test";
-import { sessionControl, test, expect } from "../support/fixtures.ts";
+import { sessionControl, test, expect, sessionTab } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 /**
@@ -25,7 +25,7 @@ function turns(events: { type: string; payload: Record<string, unknown> }[]) {
 }
 
 async function send(page: Page, text: string): Promise<void> {
-  await page.getByRole("button", { name: "Chat" }).click();
+  await sessionTab(page, "Chat");
   await page.getByPlaceholder("Antworten…").fill(text);
   await page.getByRole("button", { name: /^(Senden|Weiter)$/ }).click();
 }
@@ -40,13 +40,13 @@ test.describe("Handoff PC ↔ Handy (AC-P5-2) @desktop", () => {
     await pc.getByLabel("Adapter").selectOption("opencode");
     await pc.getByPlaceholder("Refactore den Auth-Flow…").fill("Zug 1 am PC");
     await pc.getByRole("button", { name: "Starten" }).click();
-    await pc.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(pc, "Chat");
     await expect(pc.locator(".tail-scroll").getByText(/Antwort auf: Zug 1 am PC/)).toBeVisible();
     const link = pc.url();
 
     const phone = await device(browser, hub, "phone");
     await phone.goto(link);
-    await phone.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(phone, "Chat");
     await expect(phone.locator(".tail-scroll").getByText(/Antwort auf: Zug 1 am PC/)).toBeVisible();
     await send(phone, "Zug 2 vom Handy");
     await expect(phone.locator(".tail-scroll").getByText(/Antwort auf: Zug 2 vom Handy/)).toBeVisible();
@@ -75,7 +75,7 @@ test.describe("Handoff PC ↔ Handy (AC-P5-2) @desktop", () => {
     const pc = await device(browser, hub, "pc");
     await pc.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionControl(pc, "Stop");
-    await expect(pc.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
+    await expect(pc.locator(".head")).toHaveAttribute("data-status", "stopped");
 
     const phone = await device(browser, hub, "phone");
     await phone.goto(`${hub.origin}/#/sessions/${id}`);
@@ -83,7 +83,7 @@ test.describe("Handoff PC ↔ Handy (AC-P5-2) @desktop", () => {
     await expect(phone.locator(".tail-scroll").getByText(/Antwort auf: Zug 2 vom Handy .*\(fortgesetzt\)/)).toBeVisible();
 
     await sessionControl(phone, "Stop");
-    await expect(pc.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
+    await expect(pc.locator(".head")).toHaveAttribute("data-status", "stopped");
     await send(pc, "Zug 3 am PC");
     await pc.getByRole("button", { name: "Übernehmen", exact: true }).click();
     await expect(pc.locator(".tail-scroll").getByText(/Antwort auf: Zug 3 am PC .*\(fortgesetzt\)/)).toBeVisible();

@@ -8,6 +8,13 @@ import { AttachmentThumb } from "./AttachmentThumb.tsx";
 import { ImageLightbox } from "./ImageLightbox.tsx";
 import { tAttachments } from "../i18n.ts";
 
+/** Büroklammer als ein durchgehender Draht statt des Emojis, das jedes Gerät anders zeichnet. */
+const ClipGlyph = () => (
+  <svg class="composer-glyph" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M20 11.300l-8.100 8.100a5 5 0 0 1-7.100-7.100l8.400-8.400a3.350 3.350 0 0 1 4.750 4.750l-8.350 8.350a1.700 1.700 0 0 1-2.400-2.400l7.400-7.400" />
+  </svg>
+);
+
 /** The paperclip: pick, upload, watch the extraction, remove. */
 export function AttachmentPicker({
   attachments,
@@ -39,9 +46,8 @@ export function AttachmentPicker({
         onClick={() => input.current?.click()}
         title={tAttachments("attachments.attach_files_images")}
         aria-label={tAttachments("attachments.add_attachment")}
-        class="attach-btn"
       >
-        📎
+        <ClipGlyph />
       </Button>
       {(attachments.length > 0 || uploading.length > 0) && (
         <div class="attachment-chips">

@@ -56,7 +56,7 @@ test.describe("Tastatur und Screenreader (EPIC-P43 T43.9)", () => {
     await app.keyboard.press("Escape");
 
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".session-top-title").first()).toBeVisible();
+    await expect(app.locator(".head-name b").first()).toBeVisible();
     expect(await unnamed(app), "Session").toEqual([]);
   });
 

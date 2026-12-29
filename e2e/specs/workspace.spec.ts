@@ -1,5 +1,5 @@
 import { installSpeechRecognition } from "../support/speech.ts";
-import { test, expect, statusPill, openApprovals, sessionTab, cardAction, hostedRunner } from "../support/fixtures.ts";
+import { test, expect, statusPill, openApprovals, sessionTab, cardAction, hostedRunner, headAction } from "../support/fixtures.ts";
 import { phone } from "../support/phone.ts";
 
 test.describe("Archiv (P5 §9)", () => {
@@ -138,8 +138,7 @@ test.describe("Archiv (P5 §9)", () => {
   test("Archivieren aus der Session heraus bringt das Handy in die Übersicht; die Karte ist weg", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByLabel("Weitere Aktionen").click();
-    await app.locator(".session-menu").getByRole("button", { name: "Archivieren" }).click();
+    await headAction(app, "Archivieren");
     await expect(app).toHaveURL(/#\/$/);
     await expect(app.locator(".session-card")).toHaveCount(0);
     expect((await hub.api<{ archived: boolean }>(`/api/sessions/${id}`)).body.archived).toBe(true);
@@ -149,8 +148,7 @@ test.describe("Archiv (P5 §9)", () => {
     const id = await hub.createSession({ adapter: "dummy" });
     await hub.api(`/api/sessions/${id}/stop`, { body: {} });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByLabel("Weitere Aktionen").click();
-    await app.locator(".session-menu").getByRole("button", { name: "Löschen" }).click();
+    await headAction(app, "Löschen");
     // Rückfrage im Base-Modal, nicht mehr der Browser-Dialog.
     await app.getByTestId("modal").getByRole("button", { name: "Löschen" }).click();
     await expect(app).toHaveURL(/#\/$/);

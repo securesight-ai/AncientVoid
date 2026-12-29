@@ -1,4 +1,4 @@
-import { test, expect } from "../support/fixtures.ts";
+import { test, expect, openHead } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 /**
@@ -28,7 +28,7 @@ test.describe("Fenster am Handy", () => {
     const sessionId = await hub.createSession({ adapter: "dummy", prompt: "Fenster-Probe" });
     await page.goto(`${hub.origin}/#/sessions/${sessionId}`);
     // Im Session-Kopf steht das Ablegen im ⋮-Menü (die Zeile gehört Titel, Zustand, Pause und Stop).
-    await page.locator(".session-menu summary").click();
+    await openHead(page);
     await page.getByRole("button", { name: /Als Fenster ablegen/ }).click();
 
     // Navigation über das Dock gehört dem Hauptfenster — das Fenster bleibt liegen.

@@ -8,15 +8,15 @@ test.describe("Hub-Neustart (AC-P5-3, K7, BUG-0018)", () => {
       const id = await hub.createSession({ adapter: "dummy" });
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       await sessionTab(app, "Verlauf");
-      await expect(app.locator(".session-topbar[data-connection=live]")).toBeVisible();
+      await expect(app.locator(".head[data-connection=live]")).toBeVisible();
       await hub.until(async () => (await hub.events(id)).length >= 12, "some events");
       const before = await hub.events(id);
 
       await hub.kill("SIGKILL");
-      await expect(app.locator(".session-topbar[data-connection=live]")).toHaveCount(0);
+      await expect(app.locator(".head[data-connection=live]")).toHaveCount(0);
       const restartMs = await hub.restart();
       info.annotations.push({ type: "restart-ms (inkl. Node-Start)", description: String(restartMs) });
-      await expect(app.locator(".session-topbar[data-connection=live]")).toBeVisible({ timeout: 20_000 });
+      await expect(app.locator(".head[data-connection=live]")).toBeVisible({ timeout: 20_000 });
 
       const after = await hub.events(id);
       expect(after.slice(0, before.length).map((e) => [e.seq, e.type, e.summary])).toEqual(
@@ -42,7 +42,7 @@ test.describe("Hub-Neustart (AC-P5-3, K7, BUG-0018)", () => {
 
     await app.reload();
     await openFromOverview(app, "opencode");
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Chat");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Vor dem Neustart/)).toBeVisible();
     await app.getByPlaceholder("Antworten…").fill("Nach dem Neustart");
     await app.getByRole("button", { name: "Weiter" }).click();
@@ -68,8 +68,8 @@ test.describe("Hub-Neustart (AC-P5-3, K7, BUG-0018)", () => {
     expect(recovered?.payload.controllable).toBe(true);
 
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
-    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
+    await sessionTab(app, "Chat");
     await app.getByPlaceholder("Antworten…").fill("Nach dem Kill");
     await app.getByRole("button", { name: "Senden" }).click();
     await expect(app.getByText(new RegExp(`Antwort auf: Nach dem Kill · Session ${native} \\(fortgesetzt\\)`))).toBeVisible();
@@ -85,9 +85,9 @@ test.describe("Hub-Neustart (AC-P5-3, K7, BUG-0018)", () => {
       await hub.restart("SIGTERM");
 
       await app.goto(`${hub.origin}/#/sessions/${id}`);
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Lege eine DATEI an WARTE3/)).toBeVisible({ timeout: 15_000 });
-      await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+      await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
       const events = await hub.events(id);
       expect(events.some((e) => e.payload.kind === "session.stopped"), "planned restart stops nothing").toBe(false);
       const { existsSync } = await import("node:fs");
@@ -105,9 +105,9 @@ test.describe("Hub-Neustart (AC-P5-3, K7, BUG-0018)", () => {
       await hub.restart("SIGKILL");
 
       await app.goto(`${hub.origin}/#/sessions/${id}`);
-      await app.getByRole("button", { name: "Chat" }).click();
+      await sessionTab(app, "Chat");
       await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Arbeite WARTE3/)).toBeVisible({ timeout: 15_000 });
-      await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+      await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
 
       const after = await hub.events(id);
       expect(after.slice(0, before.length).map((e) => e.summary)).toEqual(before.map((e) => e.summary));

@@ -1,4 +1,4 @@
-import { test, expect, sessionTab } from "../support/fixtures.ts";
+import { test, expect, sessionTab, openHead, closeHead } from "../support/fixtures.ts";
 
 test.describe("Desktop (T8.5, AC-P8-6)", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -8,10 +8,10 @@ test.describe("Desktop (T8.5, AC-P8-6)", () => {
     await hub.createSession({ adapter: "opencode", project: hub.beta, prompt: "Zweite Aufgabe" });
     await expect(app.locator(".tile-empty")).toContainText("Session links wählen");
     await app.locator(".split-list .session-card").filter({ hasText: "Erste Aufgabe" }).locator(".session-open").click();
-    await expect(app.locator(".split-detail .session-top-title")).toHaveText("Erste Aufgabe");
+    await expect(app.locator(".split-detail .head-name b")).toHaveText("Erste Aufgabe");
     await expect(app.locator(".split-list .session-card")).toHaveCount(2);
     await app.locator(".split-list .session-card").filter({ hasText: "Zweite Aufgabe" }).locator(".session-open").click();
-    await expect(app.locator(".split-detail .session-top-title")).toHaveText("Zweite Aufgabe");
+    await expect(app.locator(".split-detail .head-name b")).toHaveText("Zweite Aufgabe");
     const [list, detail] = await Promise.all([app.locator(".split-list").boundingBox(), app.locator(".split-detail").boundingBox()]);
     expect(list!.x + list!.width).toBeLessThanOrEqual(detail!.x);
     expect(detail!.width).toBeGreaterThan(600);
@@ -23,7 +23,7 @@ test.describe("Desktop (T8.5, AC-P8-6)", () => {
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${first}`)).body.status === "idle", "Zug fertig");
     await hub.createSession({ adapter: "opencode", project: hub.beta, prompt: "Zweite Aufgabe" });
     await app.locator(".split-list .session-card").filter({ hasText: "Erste Aufgabe" }).locator(".session-open").click();
-    await expect(app.locator(".split-detail .session-top-title")).toContainText("Erste Aufgabe");
+    await expect(app.locator(".split-detail .head-name b")).toContainText("Erste Aufgabe");
 
     // Das Fenster selbst scrollt nie.
     const overflow = await app.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
@@ -36,20 +36,20 @@ test.describe("Desktop (T8.5, AC-P8-6)", () => {
 
     // EPIC-P43 T43.6: die Ansichten stehen im Kachelkopf (Griff, Titel, Zustand, Reiter, rechts Herauslösen) —
     // Chat, Änderungen, Git, Suche, Befehle und „Mehr“ (Bericht, Graph, GitLab, Geräte; Umgebung nur mit Workspace; EPIC-P119 T119.1).
-    const tabs = app.locator(".tile .session-topbar .tile-tabs");
+    const tabs = app.locator(".tile .head .head-views-list");
     await expect(tabs.getByRole("button")).toHaveCount(6);
-    const head = app.locator(".tile .session-topbar").first();
-    const [tabBox, headBox, titleBox, detachBox] = await Promise.all([
+    const head = app.locator(".tile .head").first();
+    const [tabBox, headBox, titleBox] = await Promise.all([
       tabs.boundingBox(),
       head.boundingBox(),
-      head.locator(".session-top-title").boundingBox(),
-      head.getByRole("button", { name: "Kachel 1 in eigenem Fenster öffnen" }).boundingBox(),
+      head.locator(".head-name b").boundingBox(),
     ]);
-    expect(tabBox!.y).toBeLessThan(headBox!.y + headBox!.height);
-    const context = (await head.locator(".session-top-meta").boundingBox())!;
-    expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(context.y + 1);
-    expect(context.y + context.height).toBeLessThanOrEqual(tabBox!.y + 1);
-    expect(detachBox!.x).toBeGreaterThanOrEqual(titleBox!.x + titleBox!.width - 1);
+    // ADR-0185: ein Kopf, eine Zeile — Titel links, Ansichten daneben, rechts Herauslösen.
+    expect(headBox!.height).toBeLessThanOrEqual(72);
+    expect(tabBox!.y).toBeLessThan(titleBox!.y + titleBox!.height);
+    expect(tabBox!.x).toBeGreaterThanOrEqual(titleBox!.x + titleBox!.width - 1);
+    await expect((await openHead(app.locator(".tile").first())).getByRole("button", { name: "Eigenes Fenster" })).toBeVisible();
+    await closeHead(app.locator(".tile").first());
     await expect(app.locator(".tile-rail")).toHaveCount(0);
     await sessionTab(app.locator(".tile").first(), "Bericht");
     // Der Bericht gehört zu „Änderungen“: dort steht die Markierung, auch wenn er über „Mehr“ geöffnet wurde.
@@ -64,6 +64,6 @@ test.describe("Desktop (T8.5, AC-P8-6)", () => {
     await expect(app.locator(".tile")).toHaveCount(2);
     await app.getByRole("group", { name: "Kachel-Aktionen" }).getByRole("button", { name: "✕ Schließen", exact: true }).click();
     await expect(app.locator(".tile")).toHaveCount(1);
-    await expect(app.locator(".tile .session-top-title")).toContainText("Erste Aufgabe");
+    await expect(app.locator(".tile .head-name b")).toContainText("Erste Aufgabe");
   });
 });

@@ -90,97 +90,7 @@ html:has(.chat-shell) body {
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.chat-top {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-5) 10px;
-  box-sizing: border-box;
-}
-
-.chat-brand {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.chat-brand-cube {
-  width: 32px;
-  height: 32px;
-  filter: drop-shadow(0 0 10px var(--chat-glow));
-}
-
-.chat-brand-name {
-  min-width: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.chat-brand-note {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: 1;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--call);
-  background: var(--chat-amber-soft);
-  border: 1px solid var(--chat-amber-line);
-  border-radius: 999px;
-  padding: 3px 7px;
-  white-space: nowrap;
-}
-
-.chat-surface-link {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: var(--target);
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--chat-line));
-  border-radius: 999px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--bg-elev) 82%, transparent), color-mix(in srgb, var(--accent) 8%, transparent));
-  color: var(--fg);
-  padding: 0 12px;
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 6%, transparent);
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.chat-surface-link:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--chat-line));
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg-elev));
-  color: var(--accent);
-  box-shadow: 0 8px 22px -14px var(--chat-glow);
-}
-
-.chat-surface-link .chat-icon {
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
-}
-
-/* Der mittlere Teil füllt den Rest und trägt den Inhalt; nur er scrollt.
+}/* Der mittlere Teil füllt den Rest und trägt den Inhalt; nur er scrollt.
  * `safe center`: zentriert, aber ohne den Kopf abzuschneiden, wenn der Inhalt höher ist
  * als das Fenster (sonst ragt er oben über die scrollbare Fläche hinaus). */
 .chat-scroll {
@@ -626,52 +536,10 @@ html:has(.chat-shell) body {
 }
 
 @media (max-width: 639px) {
-  .chat-top {
-    padding: 12px 12px 8px;
-    gap: 6px;
-  }
-
-  .chat-brand {
-    gap: 6px;
-  }
-
-  .chat-brand-cube {
-    width: 26px;
-    height: 26px;
-  }
-
-  .chat-brand-name {
-    font-size: var(--text-xs);
-    letter-spacing: 0.05em;
-  }
-
-  .chat-brand-note {
-    display: none;
-  }
-
-  .chat-tools {
-    gap: 4px;
-  }
-
-  .chat-tool {
-    width: 40px;
-    padding: 0;
-  }
-
-  .chat-tool-label {
-    display: none;
-  }
 
   .chat-main {
     padding: 20px 16px 28px;
-  }
-
-  .chat-surface-link {
-    padding: 7px 9px;
-    font-size: var(--text-xs);
-  }
-
-  .chat-hero {
+  }  .chat-hero {
     width: 86px;
     height: 86px;
   }
@@ -772,21 +640,6 @@ html:has(.chat-shell) body {
 .chat-footer .chat-composer {
   max-width: 820px;
   margin: 0 auto;
-}
-
-.chat-thread-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.chat-thread-title {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-dim);
 }
 
 .chat-new {
@@ -939,127 +792,6 @@ html:has(.chat-shell) body {
   font-size: var(--text-md);
   line-height: 1.4;
   animation: chat-fade 0.2s ease both;
-}
-
-/* ADR-0180: To-do-Liste, eine Zeile zum Aufklappen. */
-.chat-plan {
-  width: 100%;
-  max-width: 760px;
-  margin: 2px 0 12px;
-  border: 1px solid var(--chat-line);
-  border-radius: 14px;
-  background: var(--chat-surface-soft);
-  font-size: var(--text-md);
-}
-
-.chat-plan summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  min-height: 44px;
-  padding: 8px 14px;
-  cursor: pointer;
-}
-
-.chat-plan-bar {
-  width: 56px;
-  height: 6px;
-  accent-color: var(--accent);
-}
-
-.chat-plan-count {
-  font-weight: 600;
-}
-
-.chat-plan-now {
-  flex: 1 1 100%;
-  overflow: hidden;
-  color: var(--fg-dim);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chat-plan-list {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0 14px 12px;
-  list-style: none;
-}
-
-.chat-plan-list li {
-  display: flex;
-  gap: var(--space-2);
-  overflow-wrap: anywhere;
-}
-
-.chat-plan-list .is-completed {
-  color: var(--fg-dim);
-}
-
-.chat-plan-mark {
-  flex: none;
-  width: 1.2em;
-  color: var(--accent);
-}
-
-/* Angedockt: ein Reiter hinter der Oberkante der Eingabe, genau eine Zeile hoch. Er rollt nicht mit dem Gespräch weg. */
-.chat-plan.is-docked {
-  box-sizing: border-box;
-  width: auto;
-  max-width: 784px;
-  margin: 0 auto -16px;
-  padding-bottom: 16px;
-  border-bottom: 0;
-  border-radius: 16px 16px 0 0;
-  background: var(--bg-elev);
-  animation: chat-fade 0.2s ease both;
-}
-
-.chat-plan.is-docked summary {
-  flex-wrap: nowrap;
-  padding: 4px 14px;
-  list-style: none;
-}
-
-.chat-plan.is-docked summary::-webkit-details-marker {
-  display: none;
-}
-
-.chat-plan.is-docked summary::after {
-  content: "";
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin: 3px 3px 0 auto;
-  border: solid var(--fg-dim);
-  border-width: 1.5px 0 0 1.5px;
-  transform: rotate(45deg);
-}
-
-.chat-plan.is-docked[open] summary::after {
-  margin-top: -3px;
-  transform: rotate(225deg);
-}
-
-.chat-plan.is-docked .chat-plan-bar,
-.chat-plan.is-docked .chat-plan-count {
-  flex: none;
-}
-
-.chat-plan.is-docked .chat-plan-now {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.chat-plan.is-docked .chat-plan-list {
-  max-height: min(36vh, 320px);
-  overflow-y: auto;
-}
-
-.chat-plan.is-docked + .chat-composer {
-  position: relative;
 }
 
 /* ── Bilder und Dateien einer Antwort ── */
@@ -1488,55 +1220,6 @@ html:has(.chat-shell) body {
   color: var(--accent);
 }
 
-/* ── WP4: Schublade für Verlauf und Aussehen ───────────────────────────────
- * Beide Schubladen erreichen dieselben Einstellungen wie die klassische
- * Oberfläche; sie sind ein zweiter Weg, nicht eine zweite Ablage.
- */
-.chat-tools {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-
-.chat-tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: var(--target);
-  border: 1px solid var(--chat-line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--fg-dim);
-  font: inherit;
-  font-size: var(--text-sm);
-  padding: 0 12px;
-  cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-}
-
-.chat-tool .chat-icon {
-  width: 16px;
-  height: 16px;
-}
-
-.chat-tool-label {
-  display: inline;
-}
-
-.chat-tool:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--chat-line));
-  background: var(--bg-elev);
-  color: var(--fg);
-}
-
-.chat-tool.is-on {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--chat-line));
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
-  color: var(--accent);
-}
-
 .chat-sheet {
   padding: 16px;
   border-radius: 18px;
@@ -1643,34 +1326,6 @@ html:has(.chat-shell) body {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
   margin-top: 8px;
-}
-
-.chat-runtime-chip {
-  max-width: 22ch;
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid var(--chat-line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--fg-dim);
-  font: inherit;
-  font-size: var(--text-xs);
-  line-height: 1;
-  padding: 0 11px;
-  cursor: pointer;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-}
-
-.chat-runtime-chip:hover,
-.chat-runtime-chip.is-on {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--chat-line));
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--accent);
 }
 
 .chat-runtime-sheet {
@@ -1952,33 +1607,6 @@ html:has(.chat-shell) body {
   color: var(--fg-dim);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 639px) {
-  .chat-tools {
-    gap: 4px;
-  }
-
-  .chat-tool {
-    width: 40px;
-    padding: 0;
-  }
-
-  .chat-tool-label {
-    display: none;
-  }
-}
-
-/* Bei schmaler Breite oder großer Schrift umbrechen die Werkzeuge des Kopfs – die Marke
- * darf nie abgeschnitten aussehen („KI-HU“). Eine zweite Zeile ist ehrlicher als ein
- * halbes Wort. */
-.chat-top {
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-
-.chat-brand {
-  min-width: 0;
 }
 
 /* ── WP4: Anhänge an der Eingabe ───────────────────────────────────────────

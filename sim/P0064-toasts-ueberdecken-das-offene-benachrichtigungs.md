@@ -1,5 +1,5 @@
 ---
-id: P0063
+id: P0064
 title: Toasts überdecken das offene Benachrichtigungs-Panel, weil der Toast-Stapel über der Panel-Ebene liegt und beim Öffnen stehen bleibt
 status: solved
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0063: Toasts überdecken das offene Benachrichtigungs-Panel, weil der Toast-Stapel über der Panel-Ebene liegt und beim Öffnen stehen bleibt
+# P0064: Toasts überdecken das offene Benachrichtigungs-Panel, weil der Toast-Stapel über der Panel-Ebene liegt und beim Öffnen stehen bleibt
 
 **Suspected cause:** `.toast-stack` liegt auf `--z-toast` (200), das Panel auf `--z-sheet` (60). `NotificationCenter` zeigt den Stapel unabhängig davon, ob das Panel offen ist, und räumt ihn beim Öffnen nicht ab. Am Handy verdecken zwei Fehler-Toasts die obere Hälfte des Panels (Messung vom 29.12.2026, Pixel 7, Zoom 1.3). Dabei stehen dieselben Meldungen ohnehin im Panel.
 

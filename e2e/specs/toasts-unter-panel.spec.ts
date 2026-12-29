@@ -1,6 +1,6 @@
 import { test, expect } from "../support/fixtures.ts";
 
-// sim/P0063: bei offenem Benachrichtigungs-Panel verdeckten Fehler-Toasts dessen
+// sim/P0064: bei offenem Benachrichtigungs-Panel verdeckten Fehler-Toasts dessen
 // obere Hälfte (Toast-Ebene 200 über Panel-Ebene 60). Dieselben Meldungen stehen
 // im Panel — der Stapel verschwindet beim Öffnen und bleibt weg, solange es offen ist.
 test("offenes Panel wird von keinem Toast verdeckt @tablet @desktop", async ({ app, hub }, info) => {

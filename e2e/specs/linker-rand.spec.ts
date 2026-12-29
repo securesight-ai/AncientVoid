@@ -45,7 +45,7 @@ test.describe("Linker Rand", () => {
     await app.waitForTimeout(400);
     await app.screenshot({ path: info.outputPath("liste.png") });
     await card.locator(".session-open").click();
-    await expect(app.locator(".tile .session-top-title")).toHaveText("Aufgabe Alpha");
+    await expect(app.locator(".tile .head-name b")).toHaveText("Aufgabe Alpha");
     await away(app);
     await expect(card).toBeHidden();
     await app.waitForTimeout(400);

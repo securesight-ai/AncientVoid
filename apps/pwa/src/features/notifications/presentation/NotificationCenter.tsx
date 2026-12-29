@@ -145,7 +145,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
       >
         🔔{unread > 0 && <span class="notif-count">{unread > 9 ? "9+" : unread}</span>}
       </button>
-      {/* sim/P0063: bei offenem Panel stehen dieselben Meldungen in der Liste —
+      {/* sim/P0064: bei offenem Panel stehen dieselben Meldungen in der Liste —
        * der Toast-Stapel (Ebene über dem Panel) würde sie nur verdecken. */}
       <ToastStack
         toasts={open ? [] : toasts}

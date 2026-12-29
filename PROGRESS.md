@@ -1,11 +1,12 @@
 # Stand
 
-## Benachrichtigungen und Wächter (29.12.2026, sim/P0062, sim/P0063, BUG-0513)
+## Benachrichtigungen und Wächter (29.12.2026, sim/P0062, sim/P0064, BUG-0513)
 
-- Handy: Session-Kopf und Ergebnis-Karten sind einklappbar. Das Benachrichtigungs-Panel ist 360 bis 420 px
-  breit und rollt nie waagrecht (P0062, gemergt mit #2026).
+- Das Benachrichtigungs-Panel ist 360 bis 420 px breit und rollt nie waagrecht (P0062, #2026). Den
+  Einklapp-Griff für den Session-Kopf aus P0062 hat main inzwischen durch einen einzeiligen Kopf ersetzt
+  (P0063, ADR-0185).
 - Toasts verdecken das offene Panel nicht mehr. Beim Öffnen verschwinden sie, und bei offenem Panel
-  entstehen keine neuen (P0063, `toasts-unter-panel.spec.ts`).
+  entstehen keine neuen (P0064, `toasts-unter-panel.spec.ts`).
 - BUG-0513 behoben: `css-tokens` und `ui-primitives` laufen per `import.meta.glob` bei jeder PWA-Änderung
   im PR mit, ohne Änderung an `ci.yml`.
 - `funktionsinventar.spec.ts` ist wieder grün (11/11). Der Test kannte zwei gewollte Änderungen von main

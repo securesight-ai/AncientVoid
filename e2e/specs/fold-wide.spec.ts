@@ -15,7 +15,7 @@ const PHONE = { width: 412, height: 915 };
 function overflowing(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const vw = window.innerWidth;
-    const sel = ".session-topbar button, .composer button, .strip-item, .dock button, .files-tabs button";
+    const sel = ".head button, .composer button, .strip-item, .dock button, .files-tabs button";
     return [...document.querySelectorAll(sel)]
       .map((el) => {
         const r = el.getBoundingClientRect();
@@ -55,7 +55,7 @@ test.describe("Z Fold ausgeklappt (BUG-0180)", () => {
     await app.setViewportSize(PHONE);
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await expect(app.locator(".split")).toHaveCount(0);
-    await expect(app.locator(".session-topbar")).toBeVisible();
+    await expect(app.locator(".head")).toBeVisible();
     expect(await overflowing(app)).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect, sessionTab } from "../support/fixtures.ts";
+import { test, expect, sessionTab, viewBar, openHead, closeHead } from "../support/fixtures.ts";
 
 /**
  * EPIC-P43 T43.4: der Chat in Zügen. Die Arbeit eines Zugs (Werkzeugschritte) faltet sich zu einer Zeile,
@@ -77,15 +77,17 @@ test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
     await expect(tag.locator("span")).toBeVisible();
   });
 
-  test("Statuszeile nur mit Gemessenem; das Unbekannte steht im Bericht @desktop", async ({ app, hub }) => {
+  test("Der Kopf nennt nur Gemessenes; das Unbekannte steht im Bericht @desktop", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Statuszeile" });
     await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     const live = app.locator(".session-live, .tile").first();
-    await expect(live.locator(".status-line .run-tokens")).toContainText("Tokens");
-    // Die Attrappe meldet weder Kontextfenster noch Kontingent: in der Zeile schweigt beides.
-    await expect(live.locator(".status-line")).not.toContainText("unbekannt");
-    await expect(live.locator(".status-line .run-quota")).toHaveCount(0);
+    const facts = (await openHead(live)).locator(".head-facts");
+    await expect(facts).toContainText("Tokens");
+    // Die Attrappe meldet weder Kontextfenster noch Kontingent: im Kopf schweigt beides.
+    await expect(facts).not.toContainText("unbekannt");
+    await expect(facts.locator(".run-quota")).toHaveCount(0);
+    await closeHead(live);
     await sessionTab(live, "Bericht");
     await expect(live.locator(".kv-list").first()).toContainText("Kontingent");
   });
@@ -95,19 +97,19 @@ test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Reiter: Lege eine DATEI an" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    const bar = app.locator(".subtabs-wrap").first();
-    await expect(bar.getByRole("button")).toHaveCount(6);
+    const bar = await viewBar(app);
+    await expect(bar.locator(".head-views-list").getByRole("button")).toHaveCount(6);
     await sessionTab(app, "Änderungen");
     await expect(app.locator(".changes-report .kv-list").first()).toContainText("Dauer");
 
-    await bar.locator('[aria-haspopup="menu"]').click();
+    await (await viewBar(app)).locator(".subtabs-more-wrap > button").click();
     const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
     // „Datei“, „Git“ und „Suche“ sind keine Menüpunkte mehr (EPIC-P119 T119.1); „Browser“ folgt dem Befehl (T119.6).
     await expect(menu.getByRole("menuitem")).toHaveText(["Bericht", "Graph", "GitLab", "Geräte"]);
     await expect(menu.getByRole("menuitem", { name: "Browser", exact: true })).toHaveCount(0);
     await menu.getByRole("menuitem", { name: "Graph" }).click();
     await expect(menu).toHaveCount(0);
-    await expect(bar.locator('[aria-haspopup="menu"]')).toHaveText("Graph");
+    await expect(bar.locator(".subtabs-more-wrap > button")).toHaveText("Graph");
     await expect(app.locator(".graph-pane")).toBeVisible();
   });
 
