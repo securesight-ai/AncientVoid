@@ -54,6 +54,38 @@ export const PlanReport = z
   .strict();
 export type PlanReport = z.infer<typeof PlanReport>;
 
+/**
+ * ADR-0181: einen Punkt abhaken, ohne die ganze Liste neu zu schreiben. Gezählt wird ab 1, wie die Liste es zeigt. Ohne
+ * `start` läuft danach der nächste offene Punkt — das ist die Bedeutung der Meldung, der Hub rät nichts.
+ */
+export const PlanTick = z
+  .object({ done: z.array(z.number().int().min(1).max(200)).max(200).default([]), start: z.number().int().min(1).max(200).optional() })
+  .strict()
+  .refine((step) => step.done.length > 0 || step.start !== undefined, "done oder start angeben");
+export type PlanTick = z.infer<typeof PlanTick>;
+
+/** Der Hub erinnert den Agenten an seine Liste; im Verlauf steht nur, dass und warum. */
+export const SESSION_PLAN_REMINDER = "session.plan_reminder";
+
+/** Der Stand für Karten und Leisten: vom Hub, nicht aus einem Zwischenspeicher des Clients. */
+export interface PlanProgress {
+  done: number;
+  total: number;
+  /** Woran gerade gearbeitet wird. */
+  current: string | null;
+}
+
+export function planProgress(plan: Pick<SessionPlan, "tasks"> | null | undefined): PlanProgress | null {
+  const { done, total } = planCounts(plan?.tasks ?? []);
+  return total === 0 ? null : { done, total, current: plan?.tasks.find((task) => task.status === "in_progress")?.title ?? null };
+}
+
+const PLAN_MARK = { completed: "x", in_progress: "/", pending: " ", cancelled: "-" } as const satisfies Record<SessionTaskStatus, string>;
+
+/** Die Liste als nummerierter Text — so liest sie der Agent, und mit diesen Nummern hakt er ab. */
+export const planList = (tasks: readonly Pick<SessionTask, "status" | "title">[]): string =>
+  tasks.map((task, i) => `${i + 1}. [${PLAN_MARK[task.status]}] ${task.title}`).join("\n");
+
 export const SESSION_PLAN_UPDATED = "session.plan_updated";
 
 const PlanUpdated = z.object({

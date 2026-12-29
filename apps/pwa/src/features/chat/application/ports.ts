@@ -1,6 +1,7 @@
 import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
+import type { EmittedStreamFrame } from "@ancientvoid/contracts";
 import type { ChatStyle } from "../domain/start.ts";
 
 /**
@@ -10,7 +11,7 @@ import type { ChatStyle } from "../domain/start.ts";
  * (die App reicht es durch). So bleibt das Feature austauschbar und die Präsentation testbar.
  */
 export interface ChatProfileClient {
-  /** `null` = auf diesem Hub gibt es keinen Chat (abgeschaltet, nicht erreichbar, 501). */
+  /** `null` = der Hub hat geantwortet: kein Chat (abgeschaltet, 404, 501). Ein gescheiterter Abruf wirft. */
   profile(): Promise<ChatProfileView | null>;
 }
 
@@ -99,6 +100,8 @@ export interface ChatTailPort {
     sessionId: string,
     handlers: {
       onEvents(events: ChatEvent[]): void;
+      /** Teiltexte des laufenden Blocks — für die wachsende Antwort (ADR-0083). */
+      onFrames?(frames: EmittedStreamFrame[]): void;
       onState?(state: "connecting" | "live" | "reconnecting" | "closed"): void;
     },
   ): () => void;
@@ -217,7 +220,11 @@ export interface ChatAttachmentPort {
 export type ChatListenEvent =
   | { state: "listening" }
   | { state: "transcribing" }
+  /** Was schon verstanden ist — die Vorschau wächst, während gesprochen wird. */
+  | { state: "preview"; text: string }
   | { state: "text"; text: string }
+  /** Das Zuhören ist zu Ende; `heard` sagt, ob überhaupt etwas angekommen ist. */
+  | { state: "ended"; text: string; heard: boolean; reason: "stopped" | "fatal" | "restarted-out" | "no-source"; message?: string }
   | { state: "error"; reason: ChatSpeechIssue };
 
 export interface ChatListenHandle {
@@ -228,9 +235,28 @@ export interface ChatListenHandle {
 }
 
 export interface ChatSpeechPort {
-  /** Frische Auskunft: kann dieses Gerät aufnehmen, und kennt der Hub eine Erkennung? */
+  /** Frische Auskunft: kann dieses Gerät sprechen, und auf welchem Weg? */
   capability(): Promise<{ recordable: boolean; available: boolean; engine?: string }>;
   listen(onEvent: (event: ChatListenEvent) => void): ChatListenHandle;
+}
+
+/**
+ * Die gemeinsame Spracherkennung der App — dieselbe Quelle und dieselbe Quellenwahl wie das
+ * Diktat der Arbeitsfläche (ADR-0094). Der Chat baut kein zweites Mikrofon; er fragt diese
+ * Stelle, was gerade spricht, und lässt sie hören.
+ */
+export interface ChatDictationPort {
+  /** Welche Quelle beim Draufdrücken zum Zug kommt; `grund` der ehrliche Satz, wenn keine. */
+  probe(): Promise<{ path: "lokal" | "browser" | "kein"; grund?: string }>;
+  /**
+   * Hören, bis selbst beendet wird — die Vorschau kommt, während gesprochen wird.
+   * Der Chat baut kein zweites Zuhören; er fragt die gemeinsame Stelle der App.
+   */
+  listen(handlers: {
+    onPreview(text: string): void;
+    onSegment?(text: string): void;
+    onEnd(info: { reason: "stopped" | "fatal" | "restarted-out" | "no-source"; message?: string; heard: boolean; text: string }): void;
+  }): ChatListenHandle;
 }
 
 /** WP4 — Vorlesen über die bestehende Hub-Route `POST /api/tts` (kein Autoplay). */

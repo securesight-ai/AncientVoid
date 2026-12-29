@@ -33,6 +33,8 @@
 //             the answer is echoed back as JSON in the reply
 //   FEHLER    the prompt fails with a rate-limit error
 import { randomUUID } from "node:crypto";
+// Der Hub hängt seine Vorgaben an die Nachricht (ADR-0153, ADR-0180); die Attrappe wiederholt nur, was der Mensch schrieb.
+const human = (text) => text.split("\n\n[AncientVoid]")[0];
 
 let buffer = "";
 let nextId = 1000;
@@ -63,6 +65,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function prompt(id, { sessionId, prompt: blocks }) {
   const text = blocks.map((b) => (b.type === "text" ? b.text : `[${b.type}]`)).join(" ");
+  // ADR-0181: die Erinnerung des Hubs an offene Punkte — ein Agent, der nichts zu klären hat, quittiert.
+  if (text.includes("Automatische Erinnerung des Hubs")) {
+    update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "OK" } });
+    return send({ id, result: { stopReason: "end_turn", usage: { totalTokens: 42, inputTokens: 30, outputTokens: 12 } } });
+  }
   if (text.includes("KONTINGENT_1308")) return send({ id, error: { code: -32000, message: "429 已达到 5 小时的使用上限。您的限额将在 2026-12-01 08:24:19 重置。 (type=1308)" } });
   if (text.includes("FEHLER")) return send({ id, error: { code: -32000, message: "Rate limit exceeded (429) — slow down" } });
   if (text.includes("STUMM")) return;
@@ -80,7 +87,7 @@ async function prompt(id, { sessionId, prompt: blocks }) {
   }
   if (text.includes("NACHTRAG")) {
     send({ id, result: { stopReason: "end_turn", usage: { totalTokens: 42, inputTokens: 30, outputTokens: 12 } } });
-    const reply = `Antwort auf: ${text.split("\n").pop()} · ACP`;
+    const reply = `Antwort auf: ${human(text).split("\n").pop()} · ACP`;
     await sleep(300);
     update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply.slice(0, 10) } });
     await sleep(5_000);
@@ -173,7 +180,7 @@ async function prompt(id, { sessionId, prompt: blocks }) {
     });
   }
   const model = models.get(sessionId);
-  const reply = `Antwort auf: ${text.split("\n").pop()} · ACP${tail}${model ? ` · Modell ${model}` : ""}`;
+  const reply = `Antwort auf: ${human(text).split("\n").pop()} · ACP${tail}${model ? ` · Modell ${model}` : ""}`;
   if (text.includes("STREAM")) {
     update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply.slice(0, 10) } });
     await sleep(5_000);

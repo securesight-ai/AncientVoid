@@ -1,8 +1,8 @@
-# 0179: Zugangsvorschlag der eigenen Sitzung und Freigabe je Paketbefund
+# 0183: Zugangsvorschlag der eigenen Sitzung und Freigabe je Paketbefund
 
 - **Status:** vorgeschlagen
 - **Date:** 2026-12-29
-- **Evidence:** [P0043](../../sim/P0043-sitzungssteuerung-beansprucht-platz-und-nachtmeldungen.md)
+- **Evidence:** [P0054](../../sim/P0054-sitzungssteuerung-beansprucht-platz-und-nachtmeldungen.md)
 
 ## Anlass
 

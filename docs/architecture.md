@@ -5,10 +5,10 @@
 Stand: 2026-12-28. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
-Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
-`packages/core` (seit T106.67 gelöscht): [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md).
+Umbau: [EPIC-P101](../epics/done/EPIC-P101-architektur-feature-schichten.md), Backend aus
+`packages/core` (seit T106.67 gelöscht): [EPIC-P106](../epics/done/EPIC-P106-backend-umzug-aus-core.md).
 Weg zur Note 1 (Zielstruktur §3.4, Messlatte N1–N26, `check:architektur`; Endstand: [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)):
-[EPIC-P112](../epics/EPIC-P112-architektur-note-1.md). P112 ist abgeschlossen (27.12.2026,
+[EPIC-P112](../epics/done/EPIC-P112-architektur-note-1.md). P112 ist abgeschlossen (27.12.2026,
 alle 170 Aufgaben mit Beleg in `main`, Abschlussvermerk am Ende der Epic-Datei); die
 Note-1-Bewertung bleibt Menschen-Abnahme in P000 (T000.59).
 Feature anlegen: [`howto-feature-anlegen.md`](howto-feature-anlegen.md).

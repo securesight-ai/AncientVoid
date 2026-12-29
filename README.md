@@ -179,7 +179,7 @@ guide: [`docs/adapters.md`](docs/adapters.md) · contract test kit:
 
 The hub speaks MCP, so any MCP knowledge server plugs in as a *source* —
 no adapter code, just URL and token ([ADR-0096](docs/adr/0096-knowledge-source-mcp-client.md),
-[EPIC-P74](epics/EPIC-P74-knowledge-mcp-brick.md)):
+[EPIC-P74](epics/active/EPIC-P74-knowledge-mcp-brick.md)):
 
 - **In the app:** Settings → *Wissensquellen* → add URL + token (bearer,
   custom header, or none). Search, read and explore the graph from the

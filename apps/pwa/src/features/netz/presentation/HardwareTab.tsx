@@ -1,6 +1,6 @@
 import type { NetzDiensteReport, NetzDiensteHost, NetzRaid, NetzStateHost } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { plattenStufe } from "../domain/netz-model.ts";
+import { hostStufe, plattenStufe } from "../domain/netz-model.ts";
 import { tNetz } from "../i18n.ts";
 import { Ampel } from "./Ampel.tsx";
 import { seitText, uhrzeit } from "./netz-texte.ts";
@@ -33,7 +33,7 @@ export function HardwareTab({
         return (
           <article key={host.id} class="netz-karte" data-testid="netz-hardware">
             <div class="netz-zeile">
-              <Ampel level={host.level} />
+              <Ampel level={hostStufe(host)} />
               <h3 class="netz-titel">{host.label}</h3>
               <WarumLink pfad={host.warumd} href={vaultDatei} />
             </div>
@@ -51,7 +51,7 @@ export function HardwareTab({
                           <span style={{ width: `${d.usedPercent}%` }} />
                         </span>
                       </td>
-                      <td class="netz-zahl">{d.usedPercent} %</td>
+                      <td class="netz-zahl">{Math.round(d.usedPercent)} %</td>
                     </tr>
                   ))}
                 </tbody>

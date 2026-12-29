@@ -16,7 +16,7 @@
 //
 // Exit 0 = fertig; 1 = missing-Liste (abarbeiten, dann wieder aufrufen); 2 = Aufruf falsch.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -160,7 +160,11 @@ export function tickLines(text, tasks, evidence) {
 
 function epicFile(root, id) {
   const re = new RegExp(`^EPIC-${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-.+\\.md$`);
-  const hit = readdirSync(join(root, "epics")).find((n) => re.test(n));
+  const walk = (d, prefix) => readdirSync(d).flatMap((n) => {
+    const rel = prefix ? `${prefix}/${n}` : n;
+    return statSync(join(d, n)).isDirectory() ? walk(join(d, n), rel) : re.test(n) ? [rel] : [];
+  });
+  const hit = walk(join(root, "epics"), "").find(Boolean);
   if (!hit) throw new Error(`keine Epic-Datei für ${id} in epics/`);
   return join("epics", hit);
 }

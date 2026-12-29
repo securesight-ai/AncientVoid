@@ -1,17 +1,17 @@
 ---
-id: P0043
+id: P0056
 title: Sitzungssteuerung beansprucht Platz und Nachtmeldungen fehlen Kontext
 status: open
 area: pwa
 opened: 2026-12-29
 updated: 2026-12-29
 models: []
-adr: [0179]
+adr: [0183]
 skills: []
 superseded_by:
 ---
 
-# P0043: Sitzungssteuerung beansprucht Platz und Nachtmeldungen fehlen Kontext
+# P0056: Sitzungssteuerung beansprucht Platz und Nachtmeldungen fehlen Kontext
 
 **Suspected cause:** Feste Zeilen im Startdialog und ständig sichtbare Steuerung, fehlende Einordnung der Warnungen.
 

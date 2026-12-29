@@ -677,7 +677,7 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
   .new-session-form .start-action button { justify-self: end; min-width: 12rem; }
 }
 
-@media (min-width: 1050px) {
+@media (min-width: 1280px) {
   .new-session-modal .new-session-form {
     grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 1fr));
     gap: 14px 20px;
@@ -689,4 +689,33 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
   }
   .new-session-modal .new-session-col + .new-session-col { grid-column: 3; }
   .new-session-modal .start-action { grid-column: 1 / -1; }
+}
+
+/* Angesprochene Video-Adresse: erst die Karte, nach dem Klick der Spieler. */
+.md-video {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+  text-decoration: none;
+}
+
+.md-video-zeichen {
+  width: 0;
+  height: 0;
+  border-left: 9px solid currentColor;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+.md-video-spieler {
+  display: block;
+  width: min(100%, 560px);
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+  background: black;
 }

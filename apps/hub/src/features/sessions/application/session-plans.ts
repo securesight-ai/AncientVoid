@@ -6,14 +6,18 @@ import {
   createPlanState,
   foldPlan,
   planCounts,
+  planList,
+  planProgress,
   SessionCheckpoint,
   SessionPlan,
   type Ack,
   type CheckpointReport,
   type EmittedEvent,
   type NormalizedEvent,
+  type PlanProgress,
   type PlanReport,
   type PlanState,
+  type PlanTick,
   type SessionSnapshot,
 } from "@ancientvoid/contracts";
 import { checkpointEvent, completesPlan, planEvents } from "../domain/session-plan.ts";
@@ -29,6 +33,17 @@ interface Host {
 export interface SessionPlanView {
   plan: SessionPlan | null;
   checkpoint: SessionCheckpoint | null;
+}
+
+/** Ein Schritt in der bestehenden Liste; ein Satz, wenn er nicht geht. */
+function stepped(plan: SessionPlan | null, { done, start }: PlanTick): PlanReport | string {
+  if (!plan?.tasks.length) return "Es gibt noch keine Liste. Leg sie zuerst mit allen Punkten an.";
+  const wrong = [...done, ...(start === undefined ? [] : [start])].find((n) => n > plan.tasks.length);
+  if (wrong !== undefined) return `Punkt ${wrong} gibt es nicht, die Liste hat ${plan.tasks.length}:\n${planList(plan.tasks)}`;
+  const tasks = plan.tasks.map(({ title, description, status }, i) => ({ title, ...(description ? { description } : {}), status: done.includes(i + 1) ? ("completed" as const) : status }));
+  const next = start !== undefined ? tasks[start - 1] : tasks.some((task) => task.status === "in_progress") ? undefined : tasks.find((task) => task.status === "pending");
+  if (next) next.status = "in_progress";
+  return { ...(plan.title ? { title: plan.title } : {}), tasks };
 }
 
 const REPORTS_WHILE = ["working", "idle", "waiting_approval"];
@@ -79,20 +94,31 @@ export class SessionPlans {
     return state;
   }
 
-  /** Meldeweg für Agenten ohne eigenes Plan-Werkzeug: dieselbe Form wie die Pläne von Codex und ACP. */
-  async report(sessionId: string, report: PlanReport): Promise<Ack> {
+  /** Für die Liste der Sitzungen: sofort aus dem Speicher; ein noch nicht gelesener Stand wird nebenher geladen. */
+  progress(sessionId: string): PlanProgress | null {
+    const session = this.host.session(sessionId);
+    if (session && session.plan === undefined) void this.ensure(session).catch(() => undefined);
+    return planProgress(session?.plan?.plan);
+  }
+
+  /** Meldeweg für Agenten ohne eigenes Plan-Werkzeug: die ganze Liste oder ein Schritt darin (ADR-0181). */
+  async report(sessionId: string, report: PlanReport | PlanTick): Promise<Ack> {
     const session = await this.open(sessionId);
     if (!session) return { ok: false, detail: "Session nimmt keinen Plan an." };
-    const { done, total } = planCounts(report.tasks);
-    const todos = report.tasks.map(({ title, ...rest }) => ({ content: title, ...rest }));
+    const next = "tasks" in report ? report : stepped(session.plan?.plan ?? null, report);
+    if (typeof next === "string") return { ok: false, detail: next };
+    if (next.tasks.some(({ title }) => /^<.*>$/.test(title))) return { ok: false, detail: "Das sind Platzhalter. Schreib statt <…> die echten Punkte deiner Aufgabe." };
+    const { done, total, running } = planCounts(next.tasks);
+    const todos = next.tasks.map(({ title, ...rest }) => ({ content: title, ...rest }));
     await this.host.emit(session, [
       {
         type: "tool_use",
         summary: `Plan: ${done}/${total} erledigt`,
-        payload: { name: "todowrite", input: { todos, ...(report.title ? { title: report.title } : {}) }, source: "session.report" },
+        payload: { name: "todowrite", input: { todos, ...(next.title ? { title: next.title } : {}) }, source: "session.report" },
       },
     ]);
-    return { ok: true };
+    const hint = running > 1 ? `\n${running} Punkte stehen auf „läuft“. Hake mit --done ab, was fertig ist; nur einer läuft.` : "";
+    return { ok: true, detail: `${planList(next.tasks)}${hint}` };
   }
 
   async checkpoint(sessionId: string, report: Pick<SessionCheckpoint, "reason"> & Partial<CheckpointReport>): Promise<Ack> {

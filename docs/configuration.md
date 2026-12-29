@@ -77,8 +77,16 @@ liest der Hub nicht aus.
 "sessionRules": { "enabled": true }   // Standard: false
 ```
 
-Eingeschaltet gibt der Hub jeder Session sechs kurze Regeln mit: Belege nennen,
-Ungeprüftes offen sagen, nichts erfinden, mehrschrittige Arbeit als Plan führen. Sie kommen mit der ersten Nachricht und
+Immer, ohne Schalter, gibt der Hub jeder Session zwei Vorgaben mit
+([ADR-0180](adr/0180-to-do-liste-und-learning-loop-gelten.md)): bei mehrschrittiger Arbeit eine To-do-Liste führen und
+der Learning-Loop folgen. Deren Dateien legt er an, wenn sie fehlen: `~/.agents/learning-loop/global.md` und je Projekt
+`~/.agents/learning-loop/projekte/<name>-<kennung>.md`. Hat das Projekt eine eigene `docs/learning-loop.md`, gilt die.
+Einen anderen Ort setzt `ANCIENTVOID_LEARNING_LOOP_GLOBAL`. Steht die
+To-do-Liste still oder endet ein Zug mit offenen Punkten, erinnert der Hub den Agenten ([ADR-0181](adr/0181-der-hub-haelt-die-to-do-liste-ehrlich.md)). Ausgenommen sind Loop-Adapter, Zweitmeinungen und
+Slash-Befehle; die Chat-Fassade bekommt alles im Hintergrund, ihre Antworten nennen nichts davon.
+
+Eingeschaltet gibt der Hub jeder Session zusätzlich fünf kurze Regeln mit: Belege nennen,
+Ungeprüftes offen sagen, nichts erfinden. Sie kommen mit der ersten Nachricht und
 erneut, wenn der Anbieter den Kontext verdichtet hat. Den Wortlaut zeigt die PWA
 unter Einstellungen → Sitzungsregeln, dazu `GET /api/settings/session-rules` und
 [ADR-0153](adr/0153-sitzungsregeln-und-fortschrittsdatei.md).

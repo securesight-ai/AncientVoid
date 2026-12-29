@@ -287,6 +287,9 @@
   color: var(--fg-dim);
   font-size: var(--text-sm);
 }
+.notif-repeat {
+  font-variant-numeric: tabular-nums;
+}
 .event.system.provider-error {
   border-color: var(--err);
 }

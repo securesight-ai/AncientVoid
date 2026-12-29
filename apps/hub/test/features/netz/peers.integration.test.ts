@@ -10,6 +10,7 @@ import type { NetzSoll } from "../../../src/features/netz/application/ports.ts";
 
 const { cleanup, aufraeumen, hub, lager } = netzRoutenWerkzeug();
 afterEach(aufraeumen);
+afterEach(() => vi.useRealTimers());
 
 const T0 = Date.UTC(2026, 11, 27, 3, 30);
 const MIN = 60_000;
@@ -97,6 +98,10 @@ describe("Peers (EPIC-P110 T110.7, ADR-0173 §4)", () => {
   it("ein Peer: der Home-Hub liest seinen Abzug beim ersten Lesen und bewertet ihn nach eigenem Soll", async () => {
     const fetch = peerStellen(() => new Response(JSON.stringify(peerAntwort), { status: 200 }));
     const { netz, sammler } = await lager([quelle("omarchy", [{ text: ABZUG }])], soll, null, undefined, hivemind);
+    // Die Daten dieses Falls stehen an einem eingefrorenen Tag; die Uhr des Berichts muss
+    // dabeibleiben, sonst bewertet der Bericht sie nach der echten Tageszeit (wandert mit).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(T0));
     await sammler.tick("omarchy");
     const h = await hub({ netz });
     // Erst das Lesen holt den Abzug — mit dem Fleet-Token als Leserecht.

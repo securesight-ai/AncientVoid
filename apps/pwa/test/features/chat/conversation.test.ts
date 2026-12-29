@@ -3,6 +3,7 @@ import type { ChatSettingsStore, ChatProfileView } from "@ancientvoid/contracts"
 import { createConversation } from "../../../src/features/chat/application/conversation.ts";
 import type { ChatApi, ChatCreateInput, ChatHandoverDraft, ChatHandoverInput, ChatSessionView, ChatSteerInput, ChatTailPort } from "../../../src/features/chat/application/ports.ts";
 import type { ChatEvent } from "../../../src/features/chat/domain/transcript.ts";
+import type { EmittedStreamFrame } from "@ancientvoid/contracts";
 
 const profile: ChatProfileView = {
   enabled: true,
@@ -38,6 +39,7 @@ const ev = (seq: number, type: string, payload: Record<string, unknown>): ChatEv
 interface Harness {
   calls: { created: string[]; create: ChatCreateInput[]; steer: { id: string; input: ChatSteerInput }[]; stop: string[]; events: { id: string; afterSeq: number }[]; blob: string[]; configure: { id: string; input: { model?: string; permissionMode?: string } }[]; handoverDraft: string[]; handover: { id: string; input: ChatHandoverInput }[] };
   push: (events: ChatEvent[]) => void;
+  pushFrames: (frames: EmittedStreamFrame[]) => void;
   conversation: ReturnType<typeof createConversation>;
 }
 
@@ -54,7 +56,7 @@ function harness(input: {
   const sessions = input.sessions ?? [session()];
   const eventsBySession = input.eventsBySession ?? {};
   const blobs = input.blobs ?? {};
-  let tailHandlers: { onEvents(events: ChatEvent[]): void } | null = null;
+  let tailHandlers: { onEvents(events: ChatEvent[]): void; onFrames?: (frames: EmittedStreamFrame[]) => void } | null = null;
 
   const api: ChatApi = {
     sessions: async () => sessions,
@@ -119,6 +121,7 @@ function harness(input: {
   return {
     calls,
     push: (events) => tailHandlers?.onEvents(events) ?? undefined,
+    pushFrames: (frames) => tailHandlers?.onFrames?.(frames) ?? undefined,
     conversation,
   };
 }
@@ -136,7 +139,7 @@ describe("chat: Unterhaltung (application)", () => {
     await h.conversation.start(null);
     const state = h.conversation.state();
     expect(state.profile?.enabled).toBe(true);
-    expect(state.history.map((row) => row.id)).toEqual(["s1", "s7"]);
+    expect(state.history.map((row) => row.id)).toEqual(["s1", "s8", "s7"]);
     expect(state.sessionId).toBeNull();
   });
 
@@ -259,6 +262,48 @@ describe("chat: Unterhaltung (application)", () => {
     await missing.conversation.openSession("s1");
     expect(missing.conversation.state().incomplete).toBe(true);
     expect(missing.conversation.state().error?.key).toBe("chat.err_incomplete");
+  });
+
+  it("lädt eine später eintreffende Auslagerung nach — und holt nicht ewig nach", async () => {
+    const offloaded: ChatEvent = { ...ev(3, "assistant", { preview: "Anfang…" }), summary: "Anfang…", blobRef: "sha256:abc" };
+    const h = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Preis?" })] } });
+    await h.conversation.openSession("s1");
+    h.push([offloaded]);
+    await new Promise((ready) => setTimeout(ready, 0));
+    h.push([offloaded]);
+    await new Promise((ready) => setTimeout(ready, 0));
+    // Genau ein Versuch: ohne die Grenze dreht die Fläche zwischen Nachladen und Neubau.
+    expect(h.calls.blob).toEqual(["abc"]);
+    expect(h.conversation.state().incomplete).toBe(true);
+    expect(h.conversation.state().error?.key).toBe("chat.err_incomplete");
+  });
+
+  it("zeigt eine nicht holbare lange Antwort nur einmal", async () => {
+    const offloaded: ChatEvent = { ...ev(2, "assistant", { preview: "Anfang…" }), summary: "Anfang…", blobRef: "sha256:abc" };
+    const h = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Preis?" })] } });
+    await h.conversation.openSession("s1");
+    h.pushFrames([{ turnId: "t1", stream: "assistant", seq: 0, text: "Anfang und das Ende der langen Antwort.", final: true }]);
+    expect(h.conversation.state().live.text).toBe("Anfang und das Ende der langen Antwort.");
+    h.push([offloaded]);
+    await new Promise((ready) => setTimeout(ready, 0));
+    const state = h.conversation.state();
+    // Der Volltext ist nicht zu holen: die gewachsene Blase gibt ab, sonst stünde dieselbe
+    // Antwort zweimal in der Fläche — einmal abgeschnitten, einmal vollständig.
+    expect(state.live.text).toBe("");
+    expect(state.entries.filter((entry) => entry.kind === "answer")).toHaveLength(1);
+    expect(state.incomplete).toBe(true);
+  });
+
+  it("vergisst fehlgeschlagene Volltexte beim Wechsel der Unterhaltung", async () => {
+    const alt: ChatEvent = { ...ev(2, "assistant", { preview: "Anfang…" }), summary: "Anfang…", blobRef: "sha256:alt" };
+    const neu: ChatEvent = { ...ev(2, "assistant", { preview: "Neuer Anfang…" }), summary: "Neuer Anfang…", blobRef: "sha256:neu" };
+    const h = harness({ eventsBySession: { s1: [alt], s2: [neu] }, blobs: { neu: "Neuer Anfang und sein Ende." } });
+    await h.conversation.openSession("s1");
+    expect(h.conversation.state().incomplete).toBe(true);
+    await h.conversation.openSession("s2");
+    // Dieselbe Ereignisnummer, andere Unterhaltung: der Fehlversuch dort darf hier nicht gelten.
+    expect(h.calls.blob).toEqual(["alt", "neu"]);
+    expect(h.conversation.state().entries[0]).toMatchObject({ text: "Neuer Anfang und sein Ende." });
   });
 
   it("rechnet Quellen und Folgefragen zur letzten Antwort", async () => {

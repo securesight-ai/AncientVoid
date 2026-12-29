@@ -58,7 +58,7 @@ export interface WireSessionsInput {
   /** EPIC-P130: globaler und projektindividueller Learning-Loop-Zugang. */
   learningLoop?: SessionsOptions["learningLoop"];
   toolPermissions: ToolGate;
-  aiTitles: PlannerModelConfig | null;
+  aiTitles: PlannerModelConfig | null; chatProject?: string | null;
   notifier: (n: HubNotification) => unknown;
   /** `importRoots` (BUG-0443): Ordner außerhalb des Arbeitsordners, aus denen ein Ergebnis als Anhang gesichert werden darf. */
   artifactStorage?: { dataDir: string; attachments: AttachmentApi; importRoots?: readonly string[] };
@@ -118,7 +118,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     ...(input.chatFace ? { chatFace: input.chatFace } : {}), ...(input.learningLoop ? { learningLoop: input.learningLoop } : {}),
     workspaceApprovals: input.approvals,
     toolPermissions: input.toolPermissions,
-    aiTitles: input.aiTitles,
+    aiTitles: input.aiTitles, chatProject: input.chatProject ?? null,
     notifier: input.notifier,
     artifacts, artifactImportRoots: artifactStorage?.importRoots ?? [],
     tokens: input.tokens,

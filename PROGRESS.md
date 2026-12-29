@@ -1,12 +1,12 @@
 # Stand
 
-## Session und Paketprüfung (29.12.2026, sim/P0043)
+## Session und Paketprüfung (29.12.2026, sim/P0056)
 
 Die Glocke bündelt gleiche Fehler und Warnungen je Host und Sitzung und zeigt den Lesestand vor dem Öffnen.
-Filter Alle und Neu sowie zwei Stunden Ruhe für identische In-App-Hinweise lokal geprüft (P0043 V7–V8).
-Beim Abgleich mit main erhielt diese Akte P0043. Routeninventar und 76 weitere Tests grün.
+Filter Alle und Neu sowie zwei Stunden Ruhe für identische In-App-Hinweise lokal geprüft (P0056 V7–V8).
+Beim Abgleich mit main erhielt diese Akte P0056. Routeninventar und 76 weitere Tests grün.
 
-Die Chat-Karte für neue API-Zugänge ist lokal für die eigene Sitzung getestet (ADR-0179).
+Die Chat-Karte für neue API-Zugänge ist lokal für die eigene Sitzung getestet (ADR-0183).
 Die Paketprüfung ist ab Werk aus. Im aktiven Traumzyklus sind Stunde, Prüfquelle und optionales
 Modell einstellbar. Erst Ja in der Glocke sendet einen Titel an GitHub. 48 gezielte Tests und
 fünf Chromium-Fälle grün, externe Dienste simuliert. Die vorigen Änderungen am Desktopdialog
@@ -15,6 +15,66 @@ und an der Chatsteuerung bleiben erhalten.
 Offen bleiben Rollout und Live-Abnahme. Der laufende Hub weist den Vorschlag noch mit 403 ab.
 Live-Abgleich über hub-lesen erfolgreich. Von 29 Fehlern betreffen 23 den Fetch von origin/main bei voidz.
 Je zwei Meldungen betreffen Netz, Kontingent und Adapter. github-issues und paket-modell fehlen.
+
+## Chat-Knöpfe am PC: Meldung nicht reproduziert, ein Weg behoben (29.12.2026, `sim/P0052`, BUG-0515)
+
+Die Chat-Einstiege (Kopfzeile, Seitenleiste, Kachel) waren am PC laut Meldung weg. Am Live-Stand `e998acfbd`
+und auf main sind sie in frischen Profilen überall da, auch im Fenster „Bildschirm 2“ und im echten Fenster
+(Aufnahme 09:44 Uhr). Belegt ist ein Weg: Scheitert der Abruf von `/api/chat/profile` beim Start, blieben alle
+drei bis zum Neuladen weg. Jetzt bleibt der Zustand „unbekannt“ und der Abruf wird wiederholt. Offen: welches
+Fenster der Nutzer meinte.
+
+## Chat-Flaeche: sechs Funde aus der Nutzung (29.12.2026, `sim/P0049`)
+
+Uhrzeit an jeder Blase; die Statuszeile nennt, was gerade geschieht (suchen / lesen /
+erledigen) statt eines ewigen „Ich pruefe etwas“; „Woher diese Antwort?“ zeigt zuerst in
+Alltagsworten, was der Zug getan hat und hält Adapter, Ordner und Kennung dahinter;
+Vorlesen spricht auch ohne Sprachdienst am Hub (Stimme des Geraets); die Flaeche rollt nach
+dem Fragen mit; ein Vorschlag ohne Fragesatz traegt kein Fragezeichen. Dazu: Quellen-Pills sind
+echte Links, Dateien und Bilder des Unterhaltungsordners werden klickbar bzw. sichtbar, und eine
+angesprochene Video-Adresse wird eine Karte, deren Spieler erst nach dem Klick (cookie-frei)
+laedt.
+
+## Chat-Fläche: Zuhören bis zum Knopfdruck, Vorschläge ohne Selbstwiederholung (29.12.2026, `sim/P0048`)
+
+Nutzerwunsch: das Mikrofon im Chat soll mitlaufen und von Hand beendet werden, und die
+Vorschlagsfragen sollen nicht die Fragen wiederholen, die die Antwort selbst schon stellt.
+Die gemeinsame Erkennung hat jetzt ein durchgehendes Zuhören (kein Zeitlimit, kein Ende beim
+ersten Stück); die Alltagsweisung schließt Selbstwiederholungen und allgemeine Angebote aus,
+und die Fläche filtert wortgleiche Wiederholungen zusätzlich heraus. Beleg: 9/9, 2/2 und 6/6
+Prüfungen plus Browsernachweis (Knopf bleibt an bis zum zweiten Drücken, Text bleibt stehen).
+
+
+## Chat-Fläche: Nachlese der letzten Änderungen (29.12.2026, `sim/P0047`)
+
+Nach dem Zusammenführen wurde die eigene Arbeit noch einmal komplett gelesen. Drei Funde:
+ein gemeldetes Merkmal (ruhiger Strich an der wachsenden Antwort) war nie im Code; fehl-
+geschlagene Volltext-Anfragen blieben über den Wechsel der Unterhaltung gemerkt und schnitten
+dort eine holbare Antwort ab; und eine nicht holbare lange Antwort stand doppelt in der Fläche.
+Alle drei korrigiert. Beleg: zwei neue Tests sind vorher rot, nachher 16/16 grün; der Strich
+ist im Browser nachgemessen (45 → 1015 → 1820 Zeichen, danach eine Blase pro Antwort).
+
+
+## Sessions-Übersicht: fehlender Eintrag und Alt+Super (29.12.2026, `sim/P0045`)
+
+Der Eintrag „Sessions“ fehlte am PC, weil er in der gespeicherten Seitenleiste ausgeblendet war; kein
+Codefehler. Gespeicherte Stände holen ihn jetzt einmal unter „Start“ zurück (V2). Neu: Alt+Super kurz antippen öffnet die Übersicht
+(Unit- und Browser-Test). Offen: an echter Tastatur unter Hyprland prüfen, danach ausrollen. Netz: die
+nächtliche Beobachtung steht pausiert unter „Automationen“, `netz.sollDatei` ist am Live-Hub nicht gesetzt.
+
+## Netz: Fehler direkt analysieren (29.12.2026, `sim/P0043`)
+
+Alarme, Host-Meldungen und fehlgeschlagene Dienste sind anklickbar und öffnen „Neue Session“ mit vorbereitetem
+Analyse-Auftrag (erst lesen, Ursache belegen, ändern erst nach Freigabe). Plattenwerte gerundet, ungemessene Hosts
+grau statt grün. Noch nicht live. Als Nächstes: BUG-0487 (Hub hängt beim Start vor `listening`).
+
+## Live-Stand (29.12.2026, 01:01)
+
+Der Live-Hub läuft auf `e998acfbd` (System-Seite, Terminal-Nachladen, Harness-Versionen, EPIC-P95 mit GLM-Kontingent
+und DeepSeek-Guthaben). evox2 und silenttz-server laufen auf `61f03c68f`. Rollout:
+`kiosk-release.EzpXWt/rollout/2026-12-29-kontingent`. Der erste Start hing wieder vor `listening` (BUG-0487, neu
+geöffnet); der Notfallpfad brach die laufenden Züge ab, die Sessions setzten fort. Offen: Sichtprüfung am Gerät,
+Netz-Daten der Peers in der Oberfläche.
 
 ## Evo-Modelle über pi: Werkzeuge wieder nutzbar (29.12.2026, `sim/P0042`, BUG-0511)
 
@@ -26,6 +86,35 @@ Evo läuft mit dem Fix: 8 von 8 `bash`, pi führt `bash` und `read` aus. Der Zug
 neu geprüft. Offen: Die Brücke auf dem Hub-Rechner steht noch auf dem 26.12.2026 —
 `bash scripts/evo/install.sh` holt sie auf main. Die zwei betroffenen Sessions neu starten statt
 fortsetzen: Ihre Historie enthält die Fehlaufrufe.
+## Chat-Fläche: fünf Nutzerwünsche (28.12.2026, `sim/P0044`, ADR-0179)
+
+Fünf Punkte aus der Rückmeldung zur Chat-Fläche, jeweils im Browser geprüft (1280x720 und 390x844):
+
+1. **Einstellungen immer sichtbar** — die Schubladen lagen im Gespraechsstrom und verschwanden
+   beim Lesen. `ChatFrame.tsx` rahmt die Flaeche: Verlauf links, Einstellungen rechts als eigenes
+   Feld. Nachweis: Gespraech bis 14.565 px gescrollt, Dialog oeffnet sich vollstaendig im
+   Sichtbaren und ist erreichbar.
+2. **Mitlaufende Antwort** — der Hub schickt Teiltexte seit ADR-0083, der Chat hat sie nie
+   angenommen. `tail.ts` gibt sie weiter, `domain/live-text.ts` fuellt sie zur Blase. Nachweis:
+   0 → 132 → 1897 Zeichen in zwelf Sekunden, Uebergabe ohne Doppelung.
+3. **Folgefragen vom Modell** — ADR-0179: die Alltagsweisung setzt eine Zeile
+   `Folgefragen: … | … | …`, `domain/followup-line.ts` macht Knöpfe daraus, feste Aktionen bleiben
+   der Ausweich.
+4. **Verlauf als Leiste** — auf dem Desktop standardmäßig offen und einklappbar, auf dem Handy zu
+   und als Ebene oeffnbar.
+5. **Ehrlicher Status** — „Ich pruefe etwas“ erschien ohne Pruefung; jetzt „Ich schreibe eine
+   Antwort“, „Ich pruefe etwas“ nur bei Werkzeugereignissen, und waehrend die Antwort waechst steht
+   kein Statustext.
+
+Nebenbefund und behoben (`sim/P0044`):
+
+**Mikrofon im Chat (`sim/P0046`):** der Chat hatte eine eigene Aufnahme und fragte nur den Hub —
+dieser Hub hat keine lokale Erkennung, also begann nie eine Aufnahme (24 Stunden Protokoll: kein
+einziger Erkennungs-Aufruf vom Chat). Jetzt hört der Chat über dieselbe Stelle wie das Diktat
+der Arbeitsfläche: Quelle, Wahl und Gründe sind eins, die eigene Aufnahme ist weg. Nachweis im
+Browser: eine Erkennungs-Instanz des Browsers entsteht, Sprache gesetzt, ehrlicher Hinweis statt
+Stillschweigen; Tests `speech-port.test.ts` (3) und `speech-probe.test.ts` (4). ausgelagerte Antworten (K5) wurden nur beim Verbinden
+nachgeladen, live eingetroffene blieben angeschnitten stehen (260 von 4117 Zeichen).
 
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 
@@ -46,19 +135,10 @@ Nicht hochgeladen: main ist lokal drei Schritte voraus und vier zurück.
 Seitenleiste: ein Eintrag „System“ für Provider-Status, Netz, Statistik, Pentest, Release-Notes und PC (PR #1977).
 Terminal-Ladefehler nach Hub-Update behoben (`sim/P0036`, PR #1971, gemergt). Harness-Versionen je Adapter aus dem
 echten Programm (PR #1973). Netz zeigt Platten- und Swap-Werte der Peers aus deren Host-Metriken (PR #1974, gemergt);
-evox2 und silenttz-server laufen noch auf 58b43d75 ohne `/api/netz/abzug`, ihr Update steht aus.
+Die Peers sind seit dem 29.12. aktualisiert.
 EPIC-P95 abgeschlossen für claude/codex und lokale Engines (`sim/P0040`, ADR-0178): Kontingentbalken mit Rest und
 Neustart, Stand überlebt Hub-Neustart (`<dataDir>/usage-snapshots.json`), Ø-Strom 5 h/7 d je Engine-Rechner.
 Seit 29.12.: GLM-Kontingent und DeepSeek-Guthaben als eigene Karten (`accountQuota` in der Hub-Config, `sim/P0041`);
-evox2 und silenttz-server laufen auf `61f03c68f`. Offen: Netz-Umbau mit
-„Fehler analysieren“-Modal ist noch nicht begonnen.
-
-## Live-Stand (28.12.2026, 21:21)
-
-Der Live-Hub läuft auf `07181401e`; alles unten zu Routing, Plan-Lesen, BUG-0501, Sessions-Modal und Neustart-Verhalten
-ist damit ausgeliefert. Rollout: `kiosk-release.EzpXWt/rollout/2026-12-28-bugs-p102` (6 Sessions wiederhergestellt,
-Health über Loopback, Tailscale und NetBird 200). Offen: Test von Menschenhand. Unabhängig davon antwortet Halogen auf
-:18099 nicht.
 
 ## EVO (28.12.2026, P0029 V5/V6)
 
