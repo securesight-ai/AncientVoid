@@ -3,12 +3,14 @@ import { ChatIcon } from "./ChatIcon.tsx";
 
 export function ChatSurfaceTools({
   sheet,
+  railOpen,
   runtimeLabel,
   onHistory,
   onAppearance,
   onRuntime,
 }: {
   sheet: string;
+  railOpen: boolean;
   runtimeLabel: string;
   onHistory(): void;
   onAppearance(): void;
@@ -17,9 +19,11 @@ export function ChatSurfaceTools({
   return (
     <>
       <button
-        class={`chat-tool${sheet === "history" ? " is-on" : ""}`}
+        class={`chat-tool${railOpen ? " is-on" : ""}`}
         type="button"
         aria-label={tChat("chat.history")}
+        aria-pressed={railOpen}
+        title={tChat(railOpen ? "chat.history_collapse" : "chat.history_expand")}
         onClick={onHistory}
       >
         <ChatIcon name="history" />

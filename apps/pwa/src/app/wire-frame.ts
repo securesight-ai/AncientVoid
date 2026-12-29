@@ -57,6 +57,7 @@ import { createVcsHttpClient } from "../features/vcs/infrastructure/api.ts";
 import { wireOverviewFeature } from "./wire-overview.ts";
 // Chat-Fassade WP2: der Frame der Chat-Fläche gehört an die App-Wurzel (T112.126).
 import { wireChatFeature } from "./wire-chat.ts";
+import { chatDictation } from "./chat-dictation.ts";
 import { SessionChatEntry } from "./SessionChatEntry.tsx";
 import type { ChatFeature } from "../features/chat/index.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
@@ -366,9 +367,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     settingsPushDevice: opts.settingsPushDevice,
   }));
   const chat = use(
-    wireChatFeature({
-      ApprovalCard: (props) => h(approvals.ApprovalCard, { req: props.req, onDecided: props.onDecided }),
-    }),
+    wireChatFeature(
+      { ApprovalCard: (props) => h(approvals.ApprovalCard, { req: props.req, onDecided: props.onDecided }) },
+      // Der Chat hört über dasselbe wie das Diktat — Quelle, Wahl und Gründe bleiben eins (ADR-0094).
+      chatDictation(stt),
+    ),
   );
   chatFeature = chat;
   return (wired = { Providers: compose(), chat });
