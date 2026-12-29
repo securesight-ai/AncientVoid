@@ -36,8 +36,8 @@ describe("Lernorte lesen (EPIC-P132 §3.4)", () => {
   });
 
   it("liest Nummer, Titel und Status beider ADR-Formate", () => {
-    expect(parseDecision("0153-regeln.md", "# ADR-0153 — Regeln\n\nStatus: angenommen (Nutzerauftrag) · Bezug: P114\n", null)).toMatchObject({ id: "0153", title: "ADR-0153 — Regeln", status: "angenommen" });
-    expect(parseDecision("0176-zugang.md", "# 0176: Zugang\n\n- **Status:** accepted\n- **Date:** 2026-12-28\n", null)).toMatchObject({ id: "0176", status: "accepted" });
+    expect(parseDecision("0153-regeln.md", "# ADR-0153 — Regeln\n\nStatus: angenommen (Nutzerauftrag) · Bezug: P114\n", null)).toMatchObject({ id: "0153", title: "Regeln", status: "angenommen" });
+    expect(parseDecision("0176-zugang.md", "# 0176: Zugang\n\n- **Status:** accepted\n- **Date:** 2026-12-28\n", null)).toMatchObject({ id: "0176", title: "Zugang", status: "accepted" });
   });
 
   it("jede Lücke erscheint genau dann, wenn ihre Bedingung zutrifft (AC-P132-7)", () => {

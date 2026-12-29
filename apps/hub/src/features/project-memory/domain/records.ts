@@ -48,7 +48,9 @@ export function parseExperiment(file: string, text: string, at: string | null): 
 /** `NNNN-*.md`: Nummer aus dem Namen, Titel aus der ersten Überschrift, Status aus `Status:` oder `- **Status:**`. */
 export function parseDecision(file: string, text: string, at: string | null): ProjectMemoryDecision {
   const id = file.match(/^(\d+)/)?.[1] ?? file;
-  const title = text.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? file;
+  const heading = text.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? file;
+  // „# ADR-0153 — Regeln“ oder „# 0176: Zugang“: die Nummer steht schon in `id`.
+  const title = heading.replace(/^(?:ADR[- ]?)?\d+\s*(?:[:—–-]\s*)?/i, "") || heading;
   const raw = text.match(/^\s*(?:-\s*)?\*{0,2}Status:?\*{0,2}:?\s*(.+)$/im)?.[1] ?? "";
   return { id, title, status: raw.split(/\s+[·(]|,/)[0]?.trim() ?? "", at };
 }
