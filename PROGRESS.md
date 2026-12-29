@@ -4,7 +4,9 @@
 
 Ein Griff in der Titelzeile klappt am Handy und Tablet (unter 1024 px) Chips, Reiter, Infoblock,
 Nebenläufe und letzten Auftrag zusammen; das Gerät merkt sich die Wahl. Ergebnis-Karten sind am Handy
-schmale Zeilen und klappen als „Ergebnisse · n“. Beleg: kopf-einklappen.spec.ts. Mitbehoben: zwei
+schmale Zeilen und klappen als „Ergebnisse · n“. Das Benachrichtigungs-Panel ist mindestens 360 px breit
+(Tablet vorher 202 px), bleibt im Fenster und rollt nie waagrecht. Belege: kopf-einklappen.spec.ts,
+benachrichtigung-breite.spec.ts. Mitbehoben: zwei
 Ratschenverstöße von main (BUG-0513). Offen: funktionsinventar.spec.ts S02/S23/S25 (Kachel am Desktop)
 ist auf main rot, Ursache nicht untersucht.
 

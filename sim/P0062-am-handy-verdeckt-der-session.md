@@ -26,3 +26,13 @@ superseded_by:
   - **Result:** `kopf-einklappen.spec.ts` grün (mobile), `ergebnisse-im-chat.spec.ts`, `layout.spec.ts`, `session.spec.ts` grün in mobile/tablet/desktop. Screenshot: eingeklappt bleibt eine Titelzeile, die Karten sind Zeilen. Die CSS-Ratsche war zuerst rot, aber durch main: doppelter `.section-move`-Block mit `font-size: 13px` und `@media (max-width: 620px)` aus zwei heutigen Merges (BUG-0513); mitbehoben. `funktionsinventar.spec.ts` ist an S02/S23/S25 (Kachel am Desktop) rot, ebenso auf sauberem `origin/main` (a31f5905d), also nicht durch diese Änderung.
   - **Decision:** adopted.
   - **Evidence:** e2e/specs/kopf-einklappen.spec.ts, apps/pwa/src/app/styles/10-voice-and-dock.css, apps/pwa/src/app/styles/40-turns.css
+
+- V2 2026-12-29
+  - **Context:** Claude Opus 5.5, Chromium (Pixel 7, Tablet 800 px, Desktop 1280 px), UI-Zoom 1 und 1.3, Test-Hub mit drei opencode-Fehlermeldungen (eine mit einem langen Wort ohne Umbruch).
+  - **Change:** Benachrichtigungs-Panel: Im Fluss-Modus nimmt es nicht mehr die Breite der Listenspalte, sondern mindestens 360 px und höchstens 420 px, nie breiter als das Fenster minus 16 px; `left` wird ins Fenster geklemmt. `.notif-panel` hat `overflow: hidden auto`, Einträge und Analyse `min-width: 0` und `overflow-wrap: anywhere`, das Textfeld `max-width: 100%` mit `box-sizing: border-box`.
+  - **Why:** Nutzerfund: Das Panel ist zu klein und ragt aus dem Bild. Waagrechte Rollbalken darf es nie geben.
+  - **Hypothesis:** Der Fluss-Modus übernimmt die Breite der Kopfzeile der Listenspalte. Auf dem Tablet sind das rund 200 px, und die Überschrift bricht mitten im Wort um. `overflow-y: auto` setzt `overflow-x` ebenfalls auf auto.
+  - **Expected (before the test):** Vor der Änderung gemessen: Tablet 202 px breit, `overflow-x` überall `auto`. Danach auf allen drei Geräten und beiden Zoomstufen: Breite mindestens min(320, Fenster − 32), Panel ganz im Fenster, `scrollWidth ≤ clientWidth`, `overflow-x: hidden`.
+  - **Result:** `benachrichtigung-breite.spec.ts` grün in allen 6 Fällen; `notifications.spec.ts` und `kopf-einklappen.spec.ts` bleiben grün (33/33). Erst rot, weil Playwright aus `e2e/` gestartet wurde: ohne die Wurzel-Konfiguration baut es das Bundle nicht neu. Vom Wurzelordner aus starten.
+  - **Decision:** adopted.
+  - **Evidence:** e2e/specs/benachrichtigung-breite.spec.ts, apps/pwa/src/features/notifications/presentation/NotificationCenter.tsx, apps/pwa/src/app/styles/14-notifications.css
