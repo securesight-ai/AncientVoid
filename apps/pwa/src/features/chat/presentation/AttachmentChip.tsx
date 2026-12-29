@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { attachmentLabel } from "../domain/attachments.ts";
+import { attachmentPreview } from "../application/attachments.ts";
 
 /**
  * Chat-Fassade — ein Anhang einer Frage.
@@ -23,11 +24,9 @@ export function AttachmentChip({
   useEffect(() => {
     if (!istBild || !src) return;
     let gilt = true;
-    void src(chip.id)
-      .then((quelle) => {
-        if (gilt && typeof quelle === "string") setVorschau(quelle);
-      })
-      .catch(() => undefined);
+    void attachmentPreview(src, chip.id, (quelle) => {
+      if (gilt && quelle !== null) setVorschau(quelle);
+    });
     return () => {
       gilt = false;
     };
