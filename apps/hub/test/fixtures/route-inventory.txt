@@ -160,6 +160,7 @@ GET /api/sessions/:id/draft
 GET /api/sessions/:id/estimate
 GET /api/sessions/:id/evaluation
 GET /api/sessions/:id/events
+GET /api/sessions/:id/sources
 GET /api/sessions/:id/forge/issues
 GET /api/sessions/:id/forge/jobs
 GET /api/sessions/:id/forge/operations

@@ -92,6 +92,7 @@ export * from "./hostmetrics/external.ts";
 export * from "./inference/index.ts";
 export * from "./chat/face.ts";
 export * from "./chat/profile.ts";
+export * from "./chat/quellen.ts";
 export * from "./chat/style-marker.ts";
 export * from "./statistics/statistics.ts";
 export * from "./terminal/terminal.ts";
