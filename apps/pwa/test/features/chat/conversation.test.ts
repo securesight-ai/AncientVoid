@@ -146,22 +146,22 @@ describe("chat: Unterhaltung (application)", () => {
 
   it("zieht ein Gespräch nach einer Frage und nach der fertigen Antwort im Verlauf nach oben (P0079)", async () => {
     const h = harness({
-      sessions: [session({ id: "neu", updatedAt: "2026-12-27T12:00:00Z" }), session({ id: "s1", updatedAt: "2026-12-27T10:00:00Z" })],
+      sessions: [session({ id: "neu", activityAt: "2026-12-27T12:00:00Z" }), session({ id: "s1", activityAt: "2026-12-27T10:00:00Z" })],
       eventsBySession: { s1: [ev(1, "user", { text: "Start" }), ev(2, "system", { kind: "session.turn_end" })] },
     });
     await h.conversation.start("s1");
     expect(h.conversation.state().history.map((row) => row.id)).toEqual(["neu", "s1"]);
-    // Der Hub schreibt beim Annehmen der Frage die Zeit fort.
-    h.sessions[1] = session({ id: "s1", updatedAt: "2026-12-27T13:00:00Z" });
+    // Der Hub schreibt beim Annehmen der Frage die letzte Aktivität fort.
+    h.sessions[1] = session({ id: "s1", activityAt: "2026-12-27T13:00:00Z" });
     await h.conversation.send("Und morgen?", "standard");
     await Promise.resolve();
     expect(h.conversation.state().history.map((row) => row.id)).toEqual(["s1", "neu"]);
     // Die fertige Antwort bringt die neue Zeit in den Verlauf.
     h.push([ev(3, "user", { text: "Und morgen?" }), ev(4, "thinking", { text: "…" })]);
-    h.sessions[1] = session({ id: "s1", updatedAt: "2026-12-27T13:05:00Z" });
+    h.sessions[1] = session({ id: "s1", activityAt: "2026-12-27T13:05:00Z" });
     h.push([ev(5, "assistant", { text: "Sonnig." }), ev(6, "system", { kind: "session.turn_end" })]);
     await Promise.resolve();
-    expect(h.conversation.state().history[0]).toMatchObject({ id: "s1", updatedAt: "2026-12-27T13:05:00Z" });
+    expect(h.conversation.state().history[0]).toMatchObject({ id: "s1", activityAt: "2026-12-27T13:05:00Z" });
   });
 
   it("reiht ein, während ein Zug läuft, und sendet sonst direkt", async () => {

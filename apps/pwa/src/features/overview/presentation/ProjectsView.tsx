@@ -3,6 +3,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { Card, EmptyState } from "../../../shared/ui/index.ts";
 import type { OverviewProject, OverviewSession } from "../application/ports.ts";
 import { useOverviewFrame } from "../application/frame-context.ts";
+import { lastActivityAt } from "../application/session-list.ts";
 import { mergeSide } from "../domain/side-runs.ts";
 import { blockedTitles, projectRank, standCounts, type StandCounts } from "../domain/stand.ts";
 import { rankProjects, type OverviewSortierung } from "../domain/sortierung.ts";
@@ -32,7 +33,8 @@ export function ProjectsView({
   // Entscheidung 2 (Nutzer, 23.12.2026) gilt unter „Nach Stand“: erst die höchste Gruppe ihrer Sessions — Blockiert, Läuft,
   // Unfertig, Fertig, Still —, darin nach letzter Aktivität. Standard seit P0079 (30.12.): allein die letzte Aktivität.
   const ranked = useMemo(() => {
-    const lastActivity = (own: readonly OverviewSession[]) => Math.max(0, ...own.map((s) => Date.parse(s.updatedAt)));
+    // Die letzte Aktivität, nicht updatedAt: das setzt der Hub auch beim Wiederanlauf neu (P0080).
+    const lastActivity = (own: readonly OverviewSession[]) => Math.max(0, ...own.map((s) => Date.parse(lastActivityAt(s))));
     const items = (projects ?? []).map((project) => ({ project, own: sessions.filter((s) => s.archived !== true && s.project === project.path) }));
     return rankProjects(items, sortierung, (item) => projectRank(item.own), (item) => lastActivity(item.own));
   }, [projects, sessions, sortierung]);

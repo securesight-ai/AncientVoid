@@ -45,7 +45,7 @@ interface Harness {
   pushFrames: (frames: EmittedStreamFrame[]) => void;
   /** Ereignisse je Anfrage bestimmen statt fest je Gespräch. */
   onEvents: (answer: (afterSeq: number, id: string) => ChatEvent[] | Promise<ChatEvent[]>) => void;
-  /** Die Sitzungsliste des Hubs — ein Test ändert sie, wie der Hub `updatedAt` weiterschreibt. */
+  /** Die Sitzungsliste des Hubs — ein Test ändert sie, wie der Hub die letzte Aktivität weiterschreibt. */
   sessions: ChatSessionView[];
   conversation: ReturnType<typeof createConversation>;
 }

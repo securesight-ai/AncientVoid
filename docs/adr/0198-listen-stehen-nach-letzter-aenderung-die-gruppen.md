@@ -47,3 +47,10 @@ eine Freigabe wartete, und eine angeheftete fielen dahinter, und der Hinweis auf
 Darunter folgt der Rest als eine Liste nach letzter Änderung. Die Pfeile zum Verschieben der Gruppen gibt es nur unter
 „Nach Stand“. Weitere Gruppen kommen nicht nach oben: Laufende Sitzungen ändern sich ohnehin ständig.
 
+## Nachtrag (30.12.2026, P0080): „Zuletzt geändert“ heißt letzte Aktivität, nicht `updatedAt`
+
+Nach einem Hub-Neustart stand jedes Gespräch auf derselben Zeit: Der Wiederanlauf schreibt `session.recovered`, und jedes
+Systemereignis setzt `updatedAt`. Die Datensätze waren richtig, gelesen wurde das falsche Feld. Seitdem gilt für Chat-Verlauf
+und Projektkarten dieselbe Zeit wie für die Sitzungskarten: `lastActivity.at`, nur ohne sie `updatedAt` (EPIC-P15 T15.6).
+Die Zeile nennt die Zeit, nach der sie steht (unter „Zuletzt angelegt“ das Anlagedatum), der Tooltip Titel und beide Zeiten.
+

@@ -25,6 +25,7 @@ interface SessionRow {
   status: string;
   updatedAt: string;
   createdAt?: string;
+  lastActivity?: { at?: string } | null;
   lastSeq?: number;
   archived?: boolean;
 }
@@ -49,6 +50,7 @@ const viewOf = (row: SessionRow): ChatSessionView => ({
   permissionMode: row.permissionMode ?? null,
   effort: typeof row.effort === "string" ? row.effort : null,
   updatedAt: row.updatedAt,
+  activityAt: typeof row.lastActivity?.at === "string" ? row.lastActivity.at : row.updatedAt,
   createdAt: row.createdAt ?? row.updatedAt,
   lastSeq: row.lastSeq ?? 0,
   archived: row.archived === true,
