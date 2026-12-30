@@ -2,7 +2,7 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-28. Zielbild und Durchsetzung:
+Stand: 2026-12-30. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/done/EPIC-P101-architektur-feature-schichten.md), Backend aus
@@ -86,7 +86,7 @@ Die Messgrößen N1–N20 erreichten am 15.12. ihre Zielwerte (siehe
 [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)). Den aktuellen Stand liefert
 `node scripts/check-architektur.mjs --status`; `npm run check:architektur-note1` bricht, sobald eine Größe das Ziel verfehlt.
 
-Nachgemessen am 28.12.2026: N1–N22, N24 und N26 stehen auf 0, N23 bei 17 (Höchstwert 30),
+Nachgemessen am 30.12.2026: N1–N22, N24 und N26 stehen auf 0, N23 bei 17 (Höchstwert 30),
 N25 bei 9 (die neun Browser-API-Fälle: `fleet` 5, `files` 3, `terminal` 1).
 
 Seit P112 T112.123 prüft `npm run check:architektur` in `verify` zusätzlich
@@ -193,17 +193,16 @@ Provider (`app/frame-providers.ts`) und setzt sie einmal an der App-Wurzel
 (`application/frame-context.ts`). Ergebnis: je App-Instanz eigener Zustand, kein
 Modulspeicher, keine Nachinjektion.
 
-**Chat-Fassade (WP2, Arbeitszweig `feat/chat-oberflaeche`):** Die PWA bekommt mit
-`features/chat` eine zweite Fläche innerhalb derselben App: die Adresse `#/chat` (Route in
-`app/route.ts`, Ansicht `app/ChatView.tsx`) rendert die Fläche statt der klassischen Hülle,
-die Hülle selbst bleibt für alle anderen Adressen unverändert. Der Hub liefert darüber nur
-**ein**lesbares Profil (`GET /api/chat/profile`, Policy-Operation `read`, Composition in
-`apps/hub/src/composition/chat.ts`); abgeschaltet, 501 oder nicht erreichbar zählen als „kein
-Chat“. Der Umschalter erscheint in beiden Oberflächen nur, wenn dieses Profil „an“ sagt.
-Der Frame kommt als Provider an die App-Wurzel (`app/wire-frame.ts`), die Präsentation liest
-ihn über `useChatFrame()` — kein Feature-Import, kein Modul-Speicher. Eigene Antworten,
-Sitzungsanlage und Anhänge folgen in den nächsten Arbeitspaketen auf den bestehenden
-Verträgen (Sessions, Events, Attachments, STT/TTS); neue Hub-Verträge sind hier nicht vorgesehen.
+**Chat-Fassade ([ADR-0170](adr/0170-chat-fassade-zweite-oberflaeche-mit-hub-schalter.md)):** `features/chat` ist in der PWA eine
+zweite Fläche innerhalb derselben App. Die Adressen `#/chat`, `#/chat/<id>` und `#/chat/<id>/seq/<n>` (Route in `app/route.ts`,
+Ansicht `app/ChatView.tsx`) zeigen sie statt der klassischen Hülle; alle anderen Adressen bleiben unverändert. Ob es den Chat gibt,
+sagt das Hub-Profil (`GET /api/chat/profile`, Policy-Operation `read`, Composition in `apps/hub/src/composition/chat.ts`). Der
+Umschalter erscheint nur, wenn es „an“ sagt; abgeschaltet und 501 heißen „kein Chat“, ein gescheiterter Abruf wird wiederholt.
+Der Frame kommt als Provider an die App-Wurzel (`app/wire-frame.ts`), die Präsentation liest ihn über `useChatFrame()`.
+Gespräche sind gewöhnliche Sessions des Chat-Projekts und nutzen deren Verträge (Sessions, Events, Attachments, STT/TTS). Eigene
+lesende Zugänge gibt es für Startdauern und Verdichtungsläufe (`features/chat`), Quellen und Weiterfragen (`features/sessions`)
+und die Gesprächssuche (`features/search`, [ADR-0191](adr/0191-gespraechssuche-im-chat.md)). Ihr Wortindex liegt nur im Speicher
+des Hubs und entsteht aus `transcript_lines` neu (K7).
 
 ## Pakete & Abhängigkeitsrichtung
 
