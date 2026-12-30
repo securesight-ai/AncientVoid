@@ -133,7 +133,7 @@ const de = {
   "chat.place_unavailable":
     "Dein Gerät findet gerade keinen Standort. Ist die Standortbestimmung eingeschaltet?",
   "chat.place_where":
-    "Mit deinem Standort nennt der Chat echte Fußwege. Die KI erfährt nur deine Gegend und Entfernungen; den genauen Punkt bekommen nur Kartendienste (OpenStreetMap).",
+    "Mit deinem Standort nennt der Chat die Adresse, echte Fußwege und was direkt neben dir liegt. Die KI erfährt Gegend, Adresse und Entfernungen; den genauen Punkt sehen nur Kartendienste (OpenStreetMap).",
   "chat.place_yes": "Einschalten",
   "chat.read": "Vorlesen",
   "chat.read_busy": "Sprachausgabe ist ausgelastet — gleich nochmal versuchen.",
@@ -394,7 +394,7 @@ const en: Record<keyof typeof de, string> = {
   "chat.place_unavailable":
     "Your device can’t find a location right now. Is location turned on?",
   "chat.place_where":
-    "With your location the chat gives real walking distances. The AI only learns your area and distances; only map services (OpenStreetMap) get the exact point.",
+    "With your location the chat gives the address, real walking distances and what is right next to you. The AI learns the area, the address and distances; only map services (OpenStreetMap) see the exact point.",
   "chat.place_yes": "Turn on",
   "chat.read": "Read aloud",
   "chat.read_busy": "Speech output is busy — please try again shortly.",

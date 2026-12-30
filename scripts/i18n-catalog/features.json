@@ -3670,8 +3670,8 @@
     },
     {
       "key": "chat.place_where",
-      "de": "Mit deinem Standort nennt der Chat echte Fußwege. Die KI erfährt nur deine Gegend und Entfernungen; den genauen Punkt bekommen nur Kartendienste (OpenStreetMap).",
-      "en": "With your location the chat gives real walking distances. The AI only learns your area and distances; only map services (OpenStreetMap) get the exact point."
+      "de": "Mit deinem Standort nennt der Chat die Adresse, echte Fußwege und was direkt neben dir liegt. Die KI erfährt Gegend, Adresse und Entfernungen; den genauen Punkt sehen nur Kartendienste (OpenStreetMap).",
+      "en": "With your location the chat gives the address, real walking distances and what is right next to you. The AI learns the area, the address and distances; only map services (OpenStreetMap) see the exact point."
     },
     {
       "key": "chat.place_yes",
