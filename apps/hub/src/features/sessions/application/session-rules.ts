@@ -44,6 +44,8 @@ interface SessionRulesDeps {
   planReport: (adapterId: string) => boolean;
   /** Die Chat-Fassade: dieses Gespräch führt ein Mensch ohne Technikkenntnisse — er liest von den Vorgaben nichts. */
   chatFace?: ((record: SessionRecord) => boolean) | undefined;
+  /** ADR-0193: die Gegend des Menschen und der Befehl für Orte in der Nähe; steht im Chat bei jeder Frage. */
+  chatPlace?: ((sessionId: string) => Promise<string>) | undefined;
   /** EPIC-P130: jeder Projektordner bekommt seinen Loop-Zugang, auch wenn Sitzungsregeln aus sind. */
   learningLoop?: ((project: string) => LearningLoopState | null) | undefined;
   replay: (sessionId: string) => Promise<NormalizedEvent[]>;
@@ -115,6 +117,17 @@ export class SessionRules {
     return { projects, invalid };
   }
 
+  /** Ohne Standort geht die Frage trotzdem hinaus. */
+  private async placeLine(sessionId: string): Promise<string> {
+    try {
+      const place = await this.deps.chatPlace?.(sessionId);
+      return place ? `\n- ${place}` : "";
+    } catch (err) {
+      this.deps.warn("position hint failed", { sessionId, err: String(err) });
+      return "";
+    }
+  }
+
   /** Nach erfolgreichem Verdichten ist der Text weg — auch einer, der gerade unterwegs ist. */
   note(session: LiveSession, events: readonly NormalizedEvent[]): void {
     if (events.some(isCompactionDone)) session.rules = { last: null, reason: "compaction" };
@@ -147,7 +160,7 @@ export class SessionRules {
     const report = options?.command ? { command: options.command, sessionId: session.record.id } : undefined;
     const rules = same(want, before.last) ? "" : sessionRulesText(want, before.last, report);
     const block = [rules, before.reason === "compaction" || before.reason === "new_context" ? openPlan(session) : ""].filter(Boolean).join("\n\n");
-    const face = chat ? chatFaceText({ call: report ? planCall(report) : undefined, only: planReport, review: options?.reviewSkill }) : "";
+    const face = chat ? chatFaceText({ call: report ? planCall(report) : undefined, only: planReport, review: options?.reviewSkill }) + (await this.placeLine(session.record.id)) : "";
     if (!block) return submit(face ? `${text}\n\n${face}` : text);
     const result = await submit([text, block, face].filter(Boolean).join("\n\n"));
     // Ein anderes Objekt heißt: während der Übergabe wurde verdichtet — dann gilt nichts als zugestellt.

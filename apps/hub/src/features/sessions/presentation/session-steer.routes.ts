@@ -50,7 +50,7 @@ export function registerSessionSteerRoutes(
     if (!parsed.success) {
       return reply.code(400).send({ error: "invalid steer input" });
     }
-    const { inputId, revision, clientId, takeover, queue, args, ...raw } = parsed.data;
+    const { inputId, revision, clientId, takeover, queue, args, position, ...raw } = parsed.data;
     // ADR-0155 §3: interne Argumente (`turnModel`, `oneTurn`) setzt nur der Hub selbst.
     const internal = internalArgsRefusal(args);
     if (internal) return reply.code(422).send({ ok: false, detail: internal });
@@ -86,6 +86,7 @@ export function registerSessionSteerRoutes(
             : { ok: false, detail: "Agenten können eine Session nur mit einem Prompt fortsetzen." };
       return reply.code("approvalId" in ack && ack.approvalId ? 202 : 422).send(ack);
     }
+    if (position !== undefined && api.get(id)) ctx.deps.sharePosition?.(id, position);
     const held = input.kind === "prompt" && !allowsSecrets(req) ? api.secretHold(input.text) : null;
     if (held) return sendHold(reply, held);
     const ack = await api.steer(id, input, callerLabel(req) ?? undefined, {

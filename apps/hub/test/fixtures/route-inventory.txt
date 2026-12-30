@@ -560,6 +560,7 @@ POST /api/sessions/:id/forge/mr/plan
 POST /api/sessions/:id/handover
 POST /api/sessions/:id/main-sync
 POST /api/sessions/:id/meta
+POST /api/sessions/:id/nearby
 POST /api/sessions/:id/plan
 POST /api/sessions/:id/queue/:queueId/send
 POST /api/sessions/:id/repair

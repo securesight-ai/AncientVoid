@@ -101,6 +101,8 @@ export interface SessionsOptions {
   sessionRules?: SessionRulesOptions | undefined;
   /** Die Chat-Fassade: Sessions, die als Gespräch für Nicht-Techniker starten, bekommen den Alltags-Block statt des Werkstatt-Blocks. */
   chatFace?: ((record: SessionRecord) => boolean) | undefined;
+  /** ADR-0193: was ein Chat-Agent zu dieser Frage über den Standort des Menschen erfährt. */
+  chatPlace?: ((sessionId: string) => Promise<string>) | undefined;
   /** EPIC-P130: ohne Angabe gibt es keinen Learning-Loop-Zugang. */
   learningLoop?: ((project: string) => LearningLoopState | null) | undefined;
   /** Ehemals enableToolPermissions. */

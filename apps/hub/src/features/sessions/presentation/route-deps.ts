@@ -1,5 +1,5 @@
 import type { FastifyRequest } from "fastify";
-import type { PromptAttachment, SessionRecord } from "@ancientvoid/contracts";
+import type { PromptAttachment, SessionRecord, SharedPosition } from "@ancientvoid/contracts";
 import type { SessionDiff, SessionsDb } from "../application/ports.ts";
 import type { SessionsApi } from "../application/api.ts";
 import type { InferenceFaehigkeiten } from "@ancientvoid/contracts";
@@ -21,6 +21,8 @@ export interface SessionsRouteDeps {
     faehigkeiten?: () => Promise<InferenceFaehigkeiten>;
     /** Zusatzanfrage bei fehlenden Weiterfragen (Plan Schritt 9): der Vorrat prüft Lücke und Merker. */
     folgefragen?: (sitzungsId: string, ereignisse: readonly { type: string; seq: number; payload: unknown }[]) => Promise<{ folgefragen: readonly string[]; grund: string | null }>;
+    /** ADR-0193: Standort des Menschen für dieses Gespräch, nur im Speicher. */
+    sharePosition?: (sessionId: string, position: SharedPosition | null) => void;
     db: SessionsDb;
     settings?: {
       get(key: string): string | null;

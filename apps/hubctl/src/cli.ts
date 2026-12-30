@@ -43,7 +43,6 @@ function usage(): never {
   console.log(t("usage_cli"));
   process.exit(1);
 }
- 
 
 async function main(): Promise<void> {
   // EPIC-P61: --lang wird vor dem Dispatch aus argv entfernt — Unterbefehle sehen den Flag nicht.
@@ -67,6 +66,9 @@ async function main(): Promise<void> {
       await (await import("./plan.ts")).planCommand(args);
       break;
     }
+    case "umkreis":
+      await (await import("./umkreis.ts")).umkreisCommand(args);
+      break;
     case "checkpoint": {
       await (await import("./plan.ts")).checkpointCommand(args);
       break;

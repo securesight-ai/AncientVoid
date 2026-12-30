@@ -1,7 +1,7 @@
 /**
  * EPIC-P112 T112.52 — Zod-Bodies der Sessions-HTTP-Fläche (aus routes.ts gesplittet).
  */
-import { AttachmentId, ENV_VAR_NAME, LoopSpec, WorkspaceMode } from "@ancientvoid/contracts";
+import { AttachmentId, ENV_VAR_NAME, LoopSpec, SharedPosition, WorkspaceMode } from "@ancientvoid/contracts";
 import { z } from "zod";
 
 export const CreateSessionBody = z.object({
@@ -34,6 +34,8 @@ export const CreateSessionBody = z.object({
   confirmSharedFolder: z.boolean().optional(),
   /** EPIC-P19: Loop / Dark Factory. Ohne Angabe verhält sich der Start wie vorher. */
   loop: LoopSpec.optional(),
+  /** ADR-0193: freigegebener Standort zur ersten Frage; geht nie in Prompt oder Journal. */
+  position: SharedPosition.optional(),
 });
 
 export const SteerBody = z.intersection(
@@ -56,6 +58,8 @@ export const SteerBody = z.intersection(
     queue: z.boolean().optional(),
     /** ADR-0155 §3: `args` war nie Teil von steer. Es wird nur gelesen, um interne Schlüssel mit 422 abzulehnen — der Rest bleibt stimmlos weg. */
     args: z.record(z.string(), z.unknown()).optional(),
+    /** ADR-0193: freigegebener Standort zu dieser Frage; `null` nimmt den alten zurück. */
+    position: SharedPosition.nullable().optional(),
   }),
 );
 

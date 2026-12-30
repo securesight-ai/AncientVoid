@@ -17,6 +17,7 @@ Usage:
   hubctl activity <sessionId> <id> run -- <command> [args...]  registers a job with heartbeat; the session’s own access is enough (ANCIENTVOID_ACTIVITY_TOKEN)
   hubctl plan <sessionId> [--title <t>] ["[x] Done" "[/] Running" "[ ] Open"]   shows the work plan or reports it as a whole; the session’s own access is enough to report (ADR-0174)
   hubctl checkpoint <sessionId> --note <sentence> [--reason milestone|validated|handover|end] [--file PROGRESS.md --section <heading> [--replaces <fingerprint>]]   sets a checkpoint; with --section the text on stdin replaces exactly that section
+  hubctl umkreis <sessionId> <what> [<what> …] [--radius <metres>] [--json]   places near the person with walking distance and opening hours; the session's own access is enough (ADR-0193)
   hubctl discover
   hubctl inventory
   hubctl show <sessionId>

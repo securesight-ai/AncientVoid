@@ -118,6 +118,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     scan: scan ?? disabled("scan"),
     inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),
     search: { transcript, conversations },
+    nearby: s.nearby,
     // Von der App-Fabrik selbst verdrahtet (knowledge aus settings/approvals/operations) bzw. ohne Projekt-Freigaben.
     knowledge: disabled("knowledge"),
     trust: disabled("trust"),

@@ -54,7 +54,7 @@ export interface WireSessionsInput {
   mainSyncSettings: (projectPath: string) => MainSyncSettings;
   pforte: Pforte | null;
   sessionRules: NonNullable<SessionsOptions["sessionRules"]>;
-  chatFace?: SessionsOptions["chatFace"]; // Die Chat-Fassade: Gespräche starten in Alltagssprache, nicht mit dem Werkstatt-Block.
+  chatPlace?: SessionsOptions["chatPlace"]; chatFace?: SessionsOptions["chatFace"]; // Die Chat-Fassade: Gespräche starten in Alltagssprache, nicht mit dem Werkstatt-Block.
   /** EPIC-P130: globaler und projektindividueller Learning-Loop-Zugang. */
   learningLoop?: SessionsOptions["learningLoop"];
   toolPermissions: ToolGate;
@@ -115,7 +115,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     mainSyncSettings: input.mainSyncSettings,
     pforte: input.pforte,
     sessionRules: input.sessionRules,
-    ...(input.chatFace ? { chatFace: input.chatFace } : {}), ...(input.learningLoop ? { learningLoop: input.learningLoop } : {}),
+    ...(input.chatFace ? { chatFace: input.chatFace } : {}), ...(input.chatPlace ? { chatPlace: input.chatPlace } : {}), ...(input.learningLoop ? { learningLoop: input.learningLoop } : {}),
     workspaceApprovals: input.approvals,
     toolPermissions: input.toolPermissions,
     aiTitles: input.aiTitles, chatProject: input.chatProject ?? null,

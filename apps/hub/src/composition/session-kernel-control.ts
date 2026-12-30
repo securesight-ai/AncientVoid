@@ -37,7 +37,7 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
     settle: (session, code) => setStatus(session, "idle").then(() => emitSystem(session, "session.turn_end", { code })),
     settleFailed: (session) => setStatus(session, "error"),
   });
-  const rules = new SessionRules({ options: opts.sessionRules, ...(opts.chatFace ? { chatFace: opts.chatFace } : {}), planReport: (id) => registry.get(id)?.capabilities.features.planReport === true, learningLoop: opts.learningLoop, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
+  const rules = new SessionRules({ options: opts.sessionRules, ...(opts.chatFace ? { chatFace: opts.chatFace } : {}), ...(opts.chatPlace ? { chatPlace: opts.chatPlace } : {}), planReport: (id) => registry.get(id)?.capabilities.features.planReport === true, learningLoop: opts.learningLoop, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
   const plans = new SessionPlans({ store, session: (id) => live.get(id), emit: calls.emitEvents });
   const planGuard = new PlanGuard({
     midTurn: (session) => session.adapter.capabilities().midTurnInput === true,
