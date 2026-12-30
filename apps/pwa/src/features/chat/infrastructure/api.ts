@@ -58,6 +58,16 @@ function failed(err: unknown): ChatAck {
   return { ok: false, ...(errAs?.status !== undefined ? { status: errAs.status } : {}), detail: errAs?.detail ?? errAs?.message };
 }
 
+/** Ausgelagert ist nicht der Text, sondern das ganze Ereignis: `{ "text": "…", … }`. */
+function textOfBlob(raw: string): string {
+  try {
+    const { text } = JSON.parse(raw) as { text?: unknown };
+    return typeof text === "string" ? text : raw;
+  } catch {
+    return raw;
+  }
+}
+
 interface ChatApiDeps {
   /** Der Zugang zum Hub; in Tests eine eingehängte Instanz. */
   http: Http;
@@ -105,7 +115,7 @@ export function createChatApi(deps: ChatApiDeps): ChatApi {
     async blob(id: string, hash: string): Promise<string | null> {
       try {
         const res = await http.apiResponse(`/api/sessions/${encodeURIComponent(id)}/blobs/${encodeURIComponent(hash)}`);
-        return await res.text();
+        return textOfBlob(await res.text());
       } catch {
         // K5: der Blob ist (noch) nicht da — die Fläche sagt „nicht vollständig geladen“.
         return null;

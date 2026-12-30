@@ -1,9 +1,9 @@
 import type { ChatEvent } from "../domain/transcript.ts";
 
 /**
- * Chat-Fassade — die Volltexte ausgelagerter Antworten (K5).
+ * Chat-Fassade — die Volltexte ausgelagerter Fragen und Antworten (K5).
  *
- * Von langen Antworten schickt der Hub nur den Anfang; der Volltext liegt im Auslagerungs-
+ * Von langen Nachrichten schickt der Hub nur den Anfang; der Volltext liegt im Auslagerungs-
  * speicher. Diese Datei weiß, welche Volltexte schon da sind, welche nicht zu holen waren,
  * und wann sich eine weitere Anfrage überhaupt lohnt. Geltungsbereich ist immer eine
  * Unterhaltung: `clear()` beim Wechsel, sonst schneiden Ereignisnummern aus einer
@@ -24,7 +24,7 @@ export interface OffloadedTexts {
   clear(): void;
 }
 
-export const offloadedOf = (event: ChatEvent): string => (event.type === "assistant" && event.blobRef !== null ? String(event.blobRef).replace(/^sha256:/, "") : "");
+export const offloadedOf = (event: ChatEvent): string => ((event.type === "assistant" || event.type === "user") && event.blobRef !== null ? String(event.blobRef).replace(/^sha256:/, "") : "");
 
 export function createOffloadedTexts(): OffloadedTexts {
   const texts = new Map<number, string>();

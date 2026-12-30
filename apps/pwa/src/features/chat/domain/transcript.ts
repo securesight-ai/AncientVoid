@@ -39,6 +39,8 @@ export interface ChatQuestion {
   seq: number;
   ts: string;
   text: string;
+  /** K5: Von einer sehr langen Frage steht hier nur der Anfang, bis der Volltext geholt ist. */
+  blobRef?: string | null;
   attachments: ChatAttachmentChip[];
 }
 
@@ -125,13 +127,15 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
   const answers: ChatAnswer[] = [];
   for (const event of messages) {
     if (event.type === "user") {
-      const text = stripStyleMarker(str(event.payload.text) ?? event.summary);
+      const whole = str(event.payload.text);
+      const text = stripStyleMarker(whole ?? event.summary);
       if (text === "") continue;
       entries.push({
         kind: "question",
         seq: event.seq,
         ts: event.ts,
         text,
+        ...(whole === null && event.blobRef !== null ? { blobRef: event.blobRef } : {}),
         attachments: chipsOf(event.payload),
       });
       continue;

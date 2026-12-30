@@ -20,6 +20,7 @@ import type {
   ChatDraftStore,
   ChatHarnessPort,
   ChatRuntimePort,
+  ChatSearchPort,
   ChatProfileClient,
   ChatReadAloudPort,
   ChatSettingsStore,
@@ -40,7 +41,8 @@ export interface ChatFeatureDeps {
   conversation: ChatConversation;
   openClassic(): void;
   newChat(): void;
-  showSession(sessionId: string): void;
+  showSession(sessionId: string, seq?: number): void;
+  search: ChatSearchPort;
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
@@ -85,6 +87,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     openClassic: deps.openClassic,
     newChat: deps.newChat,
     showSession: deps.showSession,
+    search: deps.search,
     appearance: deps.appearance,
     attachments: deps.attachments,
     quellen: deps.quellen,
@@ -117,5 +120,6 @@ export type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "./
 
 export { createConversation } from "./application/conversation.ts";
 export { createChatApi } from "./infrastructure/api.ts";
+export { createChatSearchPort } from "./infrastructure/search-api.ts";
 export { createChatTail } from "./infrastructure/tail.ts";
 export { createChatSettingsStore, createChatStyleStore, createDraftStore } from "./infrastructure/storage.ts";

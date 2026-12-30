@@ -7,7 +7,7 @@ import { openWorkspaceContent } from "./workspace/open-content.ts";
 /** Ansicht der App: Seite (Liste) oder Sitzung (Tail). `S` ist der Sitzungstyp, den die
  * Hub-API liefert — die Route selbst liest von ihr nur die Id. */
 export type RouteState<S extends { id: string } = { id: string }> =
-  { view: "list"; page: Page; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; missing?: { sessionId: string; reason: SessionLoadFailure } } | { view: "tail"; session: S; code?: CodeTarget; tab?: TailTab; file?: string; seq?: number; browser?: true } | { view: "app"; appId: string } | { view: "chat"; sessionId?: string };
+  { view: "list"; page: Page; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; missing?: { sessionId: string; reason: SessionLoadFailure } } | { view: "tail"; session: S; code?: CodeTarget; tab?: TailTab; file?: string; seq?: number; browser?: true } | { view: "app"; appId: string } | { view: "chat"; sessionId?: string; seq?: number };
 
 /** Adresse → Ansicht: `hashchange` (und einmalig nach dem Token-Gate) setzt die Ansicht,
  * ein Anhang-Deep-Link liegt über der Seite davor (Navigations-Historie). */
@@ -94,7 +94,7 @@ export function useHashRoute<S extends { id: string }>(deps: {
       // Chat-Fassade WP2: die Chat-Fläche ist eine eigene Ansicht — sie wird nicht auf die
       // Übersicht heruntergebrochen.
       if (parsed.view === "chat") {
-        setRoute({ view: "chat", ...(parsed.sessionId ? { sessionId: parsed.sessionId } : {}) });
+        setRoute({ view: "chat", ...(parsed.sessionId ? { sessionId: parsed.sessionId } : {}), ...(parsed.seq !== undefined ? { seq: parsed.seq } : {}) });
         return;
       }
       if (parsed.view !== "tail") {

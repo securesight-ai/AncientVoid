@@ -1,5 +1,4 @@
 import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
-import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import type { ChatHistoryRow } from "../domain/history.ts";
 import { createHistoryStore } from "./history-store.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
@@ -8,10 +7,9 @@ import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatE
 import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
 import { chatPlanOf, type ChatPlan } from "../domain/plan.ts";
 import { createOffloadedTexts, offloadedOf } from "./offloaded-texts.ts";
-import { finishEntries } from "./surface-entries.ts";
+import { finishEntries, readyAnswerOf, type ChatReadyAnswer } from "./surface-entries.ts";
 import { splitFollowUpLine } from "../domain/followup-line.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
-import { sourcesOf, type ChatSource } from "../domain/sources.ts";
 import type { ChatStyle } from "../domain/start.ts";
 import type { ChatAck, ChatApi, ChatHandoverDraft, ChatHandoverInput, ChatProfileClient, ChatSessionView, ChatSettingsStore, ChatTailPort } from "./ports.ts";
 
@@ -23,13 +21,6 @@ import type { ChatAck, ChatApi, ChatHandoverDraft, ChatHandoverInput, ChatProfil
  * den Zustand berechnen, den die Fläche anzeigt. Sie weiß nichts über HTTP, WebSocket oder
  * `localStorage` und entscheidet nie über Aussehen.
  */
-
-/** Was eine Sitzung an Antworten enthält — die Fläche rechnet daraus Pills und Vorschläge. */
-interface ChatReadyAnswer {
-  answer: ChatAnswer;
-  sources: ChatSource[];
-  followUps: ChatFollowUpId[];
-}
 
 export interface ChatConversationState {
   profile: ChatProfileView | null;
@@ -67,6 +58,8 @@ export interface ChatConversation {
   /** Profil holen und, wenn die Route eine Sitzung nennt, diese laden. */
   start(sessionId: string | null): Promise<void>;
   openSession(sessionId: string | null): Promise<void>;
+  /** Eine Nachricht vor dem geladenen Fenster nachholen, lückenlos bis dorthin (Sprung aus der Suche, ADR-0191). */
+  reach(seq: number): Promise<void>;
   send(text: string, style: ChatStyle, attachmentIds?: readonly string[]): Promise<void>;
   configure(input: { model?: string | null; permissionMode?: string | null; effort?: string | null }): Promise<ChatAck>;
   handoverTo(adapter: string, model: string | null): Promise<ChatAck>;
@@ -94,16 +87,13 @@ export interface ChatConversationDeps {
 
 /** Wie weit der Ereignisstrom beim Öffnen zurückgeladen wird (Plan §5). */
 const EVENT_WINDOW = 2000;
+/** So viel Verlauf steht vor einer nachgeholten Nachricht, damit sie nicht am Rand klebt. */
+const REACH_LEAD = 200;
 
 type Listener = (state: ChatConversationState) => void;
 
 export function createConversation(deps: ChatConversationDeps): ChatConversation {
-  const profileClient = deps.profile;
-  const settings = deps.settings;
-  const api = deps.api;
-  const tail = deps.tail;
-  const clock = deps.clock;
-  const onSessionCreated = deps.onSessionCreated;
+  const { profile: profileClient, settings, api, tail, clock, onSessionCreated } = deps;
 
   const listeners = new Set<Listener>();
   const events = new Map<number, ChatEvent>();
@@ -149,7 +139,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       entries.filter((entry): entry is ChatQuestion => entry.kind === "question").map((entry) => entry.text.trim()),
     );
     const pending = state.pending.filter((entry) => !asked.has(entry.text.trim()));
-    const missingBlob = entries.some((entry) => entry.kind === "answer" && entry.blobRef !== null);
+    const missingBlob = entries.some((entry) => Boolean(entry.blobRef));
     const fromSession = statusFromSession(state.session, "idle");
     const fromEvents = statusOf(ordered, fromSession);
     const effectiveModel = effectiveModelFromEvents(ordered);
@@ -191,9 +181,9 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     }
   };
 
-  /** K5: ausgelagerte Antworten vollständig laden — ein Fehler bleibt ehrlich markiert. */
-  const fillBlobs = async (sessionId: string): Promise<void> => {
-    const open = offloaded.loadable(events.values());
+  /** K5: ausgelagerte Nachrichten vollständig laden, die jüngsten oder genau eine — ein Fehler bleibt ehrlich markiert. */
+  const fillBlobs = async (sessionId: string, only?: number): Promise<void> => {
+    const open = offloaded.loadable(events.values()).filter((event) => only === undefined || event.seq === only);
     let failed = false;
     for (const event of open.slice(-5)) {
       const text = await api.blob(sessionId, offloadedOf(event));
@@ -239,17 +229,38 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     }
     set({ sessionId, loading: true, error: null });
     const session = await api.session(sessionId);
+    // Wer Treffer schnell durchklickt, ist schon weiter: Eine späte Antwort gehört nicht in das neue Gespräch.
+    if (state.sessionId !== sessionId) return;
     if (!session) {
       set({ loading: false, session: null, status: "idle", error: { key: "chat.err_session" } });
       return;
     }
     const afterSeq = Math.max(0, session.lastSeq - EVENT_WINDOW);
     const loaded = await api.events(sessionId, afterSeq, EVENT_WINDOW);
+    if (state.sessionId !== sessionId) return;
     for (const event of loaded) events.set(event.seq, event);
-    set({ session, loading: false, status: statusFromSession(session, "idle") });
+    set({ session, status: statusFromSession(session, "idle") });
     await fillBlobs(sessionId);
+    if (state.sessionId !== sessionId) return;
     rebuild();
+    set({ loading: false });
     attachTail(sessionId);
+  };
+
+  const reach = async (seq: number): Promise<void> => {
+    const sessionId = state.sessionId;
+    const first = [...events.keys()].reduce((low, one) => Math.min(low, one), Infinity);
+    if (sessionId === null) return;
+    for (let after = Math.max(0, seq - REACH_LEAD); seq < first && after < first - 1; ) {
+      const page = await api.events(sessionId, after, EVENT_WINDOW);
+      if (state.sessionId !== sessionId) return;
+      if (page.length === 0) break;
+      for (const event of page) events.set(event.seq, event);
+      after = Math.max(...page.map((event) => event.seq));
+    }
+    // Der Sprung braucht den ganzen Text, sonst fehlt das gesuchte Wort in der langen Nachricht.
+    await fillBlobs(sessionId, seq);
+    if (state.sessionId === sessionId) rebuild();
   };
 
   /** Das Profil holen, falls die Fläche direkt eine Sitzung geöffnet hat. */
@@ -358,22 +369,6 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     if (!ack.ok) set({ error: { key: "chat.err_stop", detail: ack.detail } });
   };
 
-  const ready = (): ChatReadyAnswer | null => {
-    let answer: ChatAnswer | null = null;
-    let question: ChatQuestion | null = null;
-    for (let i = state.entries.length - 1; i >= 0; i -= 1) {
-      const entry = state.entries[i];
-      if (!answer && entry?.kind === "answer") answer = entry;
-      else if (answer && entry?.kind === "question") {
-        question = entry;
-        break;
-      }
-    }
-    if (!answer) return null;
-    const sources = sourcesOf(answer.text);
-    return { answer, sources, followUps: followUpsOf(answer, question, sources.length) };
-  };
-
   return {
     state: () => state,
     subscribe: (listener) => {
@@ -382,6 +377,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     },
     start,
     openSession,
+    reach,
     send,
     configure,
     handoverTo,
@@ -395,6 +391,6 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       closeTail?.();
       closeTail = null;
     },
-    ready,
+    ready: () => readyAnswerOf(state.entries),
   };
 }

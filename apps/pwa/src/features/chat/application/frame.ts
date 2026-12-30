@@ -17,6 +17,7 @@ import type {
   ChatSpeechPort,
   ChatStyleStore,
   ChatRuntimePort,
+  ChatSearchPort,
 } from "./ports.ts";
 
 /**
@@ -76,8 +77,10 @@ export interface ChatFrame {
   conversation: ChatConversation;
   /** Eine neue Unterhaltung: dieselbe Adresse ohne Sitzungs-Id, nichts wird gelöscht. */
   newChat(): void;
-  /** Die Adresse folgt der Sitzung, die gerade entstanden ist (`#/chat/<id>`). */
-  showSession(sessionId: string): void;
+  /** Ein Gespräch zeigen (`#/chat/<id>`), mit `seq` an dieser Nachricht (`…/seq/<n>`). */
+  showSession(sessionId: string, seq?: number): void;
+  /** Gesprächssuche im Verlauf (ADR-0191). */
+  search: ChatSearchPort;
   /** WP4: Aussehen (Akzent, Schrift, Größe, Hell/Dunkel) — gemeinsam mit der klassischen Fläche. */
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */

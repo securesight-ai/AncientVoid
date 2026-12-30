@@ -81,12 +81,13 @@ export function appHash(appId: string): string {
 
 /**
  * Chat-Fassade WP2: die Chat-Fläche als eigene Vollfläche — `#/chat` (neue Unterhaltung) und
- * `#/chat/<id>` (eine vorhandene Sitzung). Kein Eintrag in `PAGE_SLUG`: die Fläche ist keine
+ * `#/chat/<id>` (eine vorhandene Sitzung), mit `/seq/<n>` an einer bestimmten Nachricht. Kein Eintrag in `PAGE_SLUG`: die Fläche ist keine
  * Liste in der klassischen Hülle, sondern eine eigene Ansicht innerhalb derselben App und
  * desselben Gerate-Tokens.
  */
-export function chatHash(sessionId?: string): string {
-  return sessionId ? `#/chat/${encodeURIComponent(sessionId)}` : "#/chat";
+export function chatHash(sessionId?: string, seq?: number): string {
+  if (!sessionId) return "#/chat";
+  return `#/chat/${encodeURIComponent(sessionId)}${seq === undefined ? "" : `/seq/${seq}`}`;
 }
 
 
@@ -154,7 +155,7 @@ export type AppRoute =
   /** EPIC-P115: eine App als Seite; `appId` ist immer eine Kennung, nie ein Ziel. */
   | { view: "app"; appId: string }
   /** Chat-Fassade WP2: eigene Vollfläche; ohne `sessionId` ist sie eine neue Unterhaltung. */
-  | { view: "chat"; sessionId?: string };
+  | { view: "chat"; sessionId?: string; seq?: number };
 
 function codeTarget(raw: string | undefined): CodeTarget | undefined {
   if (!raw) return undefined;
@@ -212,8 +213,8 @@ export function parseAppHash(hash: string): AppRoute {
   if (anhang?.[1]) return { view: "attachment", attachmentId: decodeURIComponent(anhang[1]) };
   if (hash.startsWith("#/entwuerfe?")) return { view: "list", page: "mockups" };
   // Chat-Fassade WP2: vor dem Slug-Match — `#/chat` und `#/chat/<id>` sind keine Listen-Seite.
-  const chat = /^#\/chat(?:\/([^/?#]+))?\/?$/.exec(hash);
-  if (chat) return { view: "chat", ...(chat[1] ? { sessionId: decodeURIComponent(chat[1]) } : {}) };
+  const chat = /^#\/chat(?:\/([^/?#]+)(?:\/seq\/(\d+))?)?\/?$/.exec(hash);
+  if (chat) return { view: "chat", ...(chat[1] ? { sessionId: decodeURIComponent(chat[1]) } : {}), ...(chat[2] ? { seq: Number(chat[2]) } : {}) };
   const slug = /^#\/([a-z]*)\/?$/.exec(hash || "#/")?.[1];
   if (slug !== undefined) {
     const page = (Object.keys(PAGE_SLUG) as ListPage[]).find((p) => PAGE_SLUG[p] === slug);

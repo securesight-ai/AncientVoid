@@ -119,7 +119,7 @@ function Answer({
   const speaking = read.activeSeq === answer.seq && (read.phase === "playing" || read.phase === "loading");
   const loading = read.phase === "loading";
   return (
-    <div class="chat-entry chat-answer">
+    <div class="chat-entry chat-answer" data-seq={answer.seq}>
       <time class="chat-when" datetime={answer.ts}>{shownTime(answer.ts)}</time>
       <Markdown class="chat-answer-text" text={answer.text} fileLinks={links?.(answer.files)} />
       <ChatFileCards files={cardsOf(answer.text, answer.files)} view={saving} />
@@ -221,7 +221,7 @@ export function ChatThread(props: ChatThreadProps) {
     <div class="chat-thread">
       {entries.map((entry, index) =>
         entry.kind === "question" ? (
-          <div class="chat-entry chat-question" key={`f${entry.seq}`}>
+          <div class="chat-entry chat-question" key={`f${entry.seq}`} data-seq={entry.seq}>
             <p class="chat-question-text">{entry.text}</p>
             <time class="chat-when" datetime={entry.ts}>{shownTime(entry.ts)}</time>
             {entry.attachments.length > 0 && (

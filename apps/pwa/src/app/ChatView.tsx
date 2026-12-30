@@ -78,8 +78,8 @@ export function useChatSurface(feature: ChatFeature, route: { view: string }, re
 }
 
 /** Was `#/chat` zeigt: die Fläche, der Hinweis während das Profil lädt, oder der Hinweis ohne Chat. */
-export function ChatView({ status, sessionId }: { status: ChatStatus; sessionId: string | null }) {
-  if (status === "an") return <ChatSurface sessionId={sessionId} />;
+export function ChatView({ status, sessionId, seq }: { status: ChatStatus; sessionId: string | null; seq: number | null }) {
+  if (status === "an") return <ChatSurface sessionId={sessionId} seq={seq} />;
   // Ohne Chat zeigt dieselbe Fläche einen ehrlichen Hinweis statt einer leeren Eingabe —
   // und der Kopf bleibt der Weg zurück in die klassische Oberfläche.
   return <ChatNotice message={tChat(status === "aus" ? "chat.off" : "chat.loading")} />;
