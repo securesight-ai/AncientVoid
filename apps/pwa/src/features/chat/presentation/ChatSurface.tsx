@@ -32,6 +32,7 @@ import { ChatRuntimeSheet } from "./ChatRuntimeSheet.tsx";
 import { useChatVoice } from "../application/use-chat-voice.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
+import { useChatFinder } from "./use-chat-finder.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
 import { angebot } from "../domain/denkaufwand.ts";
@@ -42,7 +43,7 @@ import { angebot } from "../domain/denkaufwand.ts";
  * der Weg zurück in die bisherige Oberfläche. Seit WP3 hängt daran die echte Unterhaltung:
  * Fragen werden gesendet, der Status wechselt mit, Antworten erscheinen.
  */
-export function ChatSurface({ sessionId }: { sessionId: string | null }) {
+export function ChatSurface({ sessionId, seq = null }: { sessionId: string | null; seq?: number | null }) {
   const ports = useChatFrame();
   const state = useChatConversation(ports.conversation, sessionId);
   const [draft, setDraft] = useState(() => ports.draft.read());
@@ -52,14 +53,12 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const [style, setStyle] = useState<ChatStyle>(() => ports.style.get());
   /** Ein Dialog auf einmal: Aussehen, Laufzeit oder Quellen. Der Verlauf ist die Leiste daneben. */
   const [sheet, setSheet] = useState<"none" | "appearance" | "runtime" | "sources">("none");
-  /** Die Verlaufsleiste: auf dem Desktop standardmäßig offen, auf dem Handy zu, weil sie dort
-   *  die Fläche bedeckt. Beides ist mit dem Verlaufs-Knopf jederzeit umschaltbar. */
-  const [railOpen, setRailOpen] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
   /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet, mit Vorschau. */
   const { attached, note, uploading, previews, pick, remove, clear } = useChatAttachments(ports.attachments);
   // Die gemessenen Verdichtungsläufe des Hub — die Grundlage, wenn eine Zahl genannt wird.
   const { grundlagen } = useChatCompactions(ports.compactions);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const { railOpen, setRailOpen, search, openChat, openHit } = useChatFinder(ports, state, { sessionId, seq }, scrollRef);
   /** Eine frisch gestellte Frage rollt die Fläche nach — auch nach späterem Mitlesen. */
   const justAsked = useRef(false);
   const gateCount = useRef(0);
@@ -226,7 +225,9 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           rows={state.history}
           archiv={state.archiv}
           openSessionId={sessionId}
-          onOpen={(id) => ports.showSession(id)}
+          search={search}
+          onOpen={(id) => openChat(id)}
+          onOpenHit={openHit}
           onCollapse={() => setRailOpen(false)}
         />
       )}

@@ -1,5 +1,6 @@
 import type { PeerGetJson, PeerLike, SearchIo } from "../application/ports.ts";
 import type { ProjectSearch } from "../application/api.ts";
+import type { Conversations } from "../application/conversations.ts";
 import type { SessionTextIndex } from "../application/session-text-index.ts";
 
 /**
@@ -9,7 +10,7 @@ import type { SessionTextIndex } from "../application/session-text-index.ts";
 export interface SearchRouteDeps {
   deps: {
     dataDir?: string;
-    search?: { transcript: SessionTextIndex };
+    search?: { transcript: SessionTextIndex; conversations?: Conversations };
     fleet?: { peers(): PeerLike[] };
   };
   /** qmd + lokale Dokumentsuche mit gebundenem I/O (T112.141). */

@@ -1,10 +1,12 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { useChatFrame } from "../application/frame-context.ts";
 import { useChatRemove } from "../application/use-chat-remove.ts";
 import type { ChatHistoryRow } from "../domain/history.ts";
 import { tChat } from "../i18n.ts";
 import { shownAgo } from "./moment.ts";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { ChatSearchField, ChatSearchResults, type ChatSearchTarget } from "./ChatSearch.tsx";
+import type { ChatSearchView } from "../application/use-chat-search.ts";
 
 /**
  * Chat-Fassade — die Verlaufsleiste.
@@ -18,17 +20,22 @@ import { ChatIcon } from "./ChatIcon.tsx";
  * („Wirklich löschen?“), erst das zweite Tipfen löscht — kein verrutschtes Tipfen hebt ein
  * Gespräch auf. Die Nachfrage sitzt in der Zeile statt als Dialog über der Fläche, weil auf dem
  * Handy jeder Dialog die Eingabe verdeckt. Gelöscht wird nur, was der Mensch angetippt hat.
+ *
+ * Das Suchfeld steht immer oben (ADR-0191). Sobald es eine Antwort gibt, stehen die Treffer an der Stelle der Liste.
  */
 export interface ChatHistoryRailProps {
   rows: ChatHistoryRow[];
   /** Die abgelegten Gespräche — eigens darunter, ausklappbar und ebenso löschbar. */
   archiv: ChatHistoryRow[];
   openSessionId: string | null;
+  search: ChatSearchView;
   onOpen(sessionId: string): void;
+  onOpenHit(target: ChatSearchTarget): void;
   onCollapse(): void;
 }
 
-export function ChatHistoryRail({ rows, archiv, openSessionId, onOpen, onCollapse }: ChatHistoryRailProps) {
+export function ChatHistoryRail({ rows, archiv, openSessionId, search, onOpen, onOpenHit, onCollapse }: ChatHistoryRailProps) {
+  const rail = useRef<HTMLElement | null>(null);
   const ports = useChatFrame();
   /** Die Zeile, deren Löschung nachgefragt wird; `null` = keine. */
   const [askId, setAskId] = useState<string | null>(null);
@@ -48,6 +55,7 @@ export function ChatHistoryRail({ rows, archiv, openSessionId, onOpen, onCollaps
           <button
             class={`chat-history-row${row.id === openSessionId ? " is-on" : ""}`}
             type="button"
+            data-nav
             onClick={() => onOpen(row.id)}
           >
             <span class="chat-history-title">{row.title}</span>
@@ -86,8 +94,27 @@ export function ChatHistoryRail({ rows, archiv, openSessionId, onOpen, onCollaps
     </ul>
   );
 
+  const searching = search.answered || search.phase === "failed";
+  /** Mit den Pfeiltasten durch die Zeilen; über der ersten liegt das Suchfeld. */
+  const step = (by: 1 | -1): void => {
+    const stops = [...(rail.current?.querySelectorAll<HTMLElement>("[data-nav]") ?? [])];
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    (stops[at + by] ?? (by < 0 ? rail.current?.querySelector("input") : null))?.focus();
+  };
+
   return (
-    <aside class="chat-rail" aria-label={tChat("chat.history")}>
+    <aside
+      class="chat-rail"
+      aria-label={tChat("chat.history")}
+      ref={rail}
+      onKeyDown={(event) => {
+        if (!(event.target as HTMLElement).matches("[data-nav]")) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          step(event.key === "ArrowDown" ? 1 : -1);
+        } else if (event.key === "Escape" && search.answered) rail.current?.querySelector("input")?.focus();
+      }}
+    >
       <div class="chat-rail-head">
         <span class="chat-rail-label">{tChat("chat.history")}</span>
         <button
@@ -100,12 +127,15 @@ export function ChatHistoryRail({ rows, archiv, openSessionId, onOpen, onCollaps
           <ChatIcon name="chevronLeft" />
         </button>
       </div>
-      {rows.length === 0 ? (
+      {(rows.length > 0 || archiv.length > 0) && <ChatSearchField search={search} onDown={() => step(1)} />}
+      {searching ? (
+        <ChatSearchResults search={search} openSessionId={openSessionId} onOpen={onOpenHit} />
+      ) : rows.length === 0 ? (
         <p class="chat-rail-empty">{tChat("chat.history_empty")}</p>
       ) : (
         Zeilen(rows)
       )}
-      {archiv.length > 0 && (
+      {!searching && archiv.length > 0 && (
         <div class="chat-rail-archiv">
           <button
             class="chat-rail-archiv-head"

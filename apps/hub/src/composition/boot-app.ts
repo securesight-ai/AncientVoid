@@ -36,7 +36,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   fabric.setDispatcher(wireFabricDispatcher({ darkFactory, sessions }));
   fabric.setRunProbe(wireFabricRunProbe({ darkFactory, sessions }));
   darkFactory.setContractSource((target) => fabric.contractFor(target));
-  const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, automationActions, darkTriggers, externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, transcript } = v;
+  const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, automationActions, darkTriggers, externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, transcript, conversations } = v;
   return await createHubApp({
     access,
     accessProposals,
@@ -117,7 +117,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     inference: inference ?? disabled("inference"),
     scan: scan ?? disabled("scan"),
     inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),
-    search: { transcript },
+    search: { transcript, conversations },
     // Von der App-Fabrik selbst verdrahtet (knowledge aus settings/approvals/operations) bzw. ohne Projekt-Freigaben.
     knowledge: disabled("knowledge"),
     trust: disabled("trust"),

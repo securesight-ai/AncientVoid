@@ -221,12 +221,15 @@ describe("Chat-Route (Chat-Fassade WP2)", () => {
     expect(parseAppHash("#/chat")).toEqual({ view: "chat" });
     expect(parseAppHash("#/chat/")).toEqual({ view: "chat" });
     expect(parseAppHash(chatHash("s1"))).toEqual({ view: "chat", sessionId: "s1" });
+    expect(chatHash("s1", 42)).toBe("#/chat/s1/seq/42");
+    expect(parseAppHash(chatHash("s1", 42))).toEqual({ view: "chat", sessionId: "s1", seq: 42 });
     expect(chatHash()).toBe("#/chat");
     expect(chatHash("s 1")).toBe("#/chat/s%201");
   });
 
   it("fällt bei einem unbekannten Weg unter #/chat nicht auf die Übersicht zurück", () => {
     expect(parseAppHash("#/chat/s1/irgendwas").view).not.toBe("chat");
+    expect(parseAppHash("#/chat/s1/seq/x").view).not.toBe("chat");
   });
 });
 

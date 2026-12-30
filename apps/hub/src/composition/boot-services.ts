@@ -56,8 +56,8 @@ export async function bootServices(rt: Runtime, p: Platform, s: SessionStack) {
   const { externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, startup: integrationStart, shutdown: integrationStop } = await wireIntegrations({ config, dataDir, sessions, approvals, operations, settings, db, logger });
 
   // Suche: Index samt Nachlauf-Takt in composition/search.ts.
-  const transcriptSearch = wireTranscriptSearch({ db, dataDir, logger });
-  const transcript = transcriptSearch.index;
+  const transcriptSearch = wireTranscriptSearch({ db, dataDir, logger, helperModel: assistantModel ?? null });
+  const { index: transcript, conversations } = transcriptSearch;
   const mainSyncScheduler = wireMainSyncScheduler({ sessions, service: mainSyncService, logger });
-  return { mc, media, accessWatch, player, browser, devices, team, swarm, automations, automationActions, darkTriggers, automationStart, automationStop, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, integrationStart, integrationStop, netzSammler, transcriptSearch, transcript, mainSyncScheduler };
+  return { mc, media, accessWatch, player, browser, devices, team, swarm, automations, automationActions, darkTriggers, automationStart, automationStop, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, integrationStart, integrationStop, netzSammler, transcriptSearch, transcript, conversations, mainSyncScheduler };
 }

@@ -145,7 +145,7 @@ function Main() {
     return <TokenGate onReady={() => void becomeReady()} rejected={gateError} deps={{ getToken, setToken, verifyToken: () => hubApi.adapters() }} />;
   }
 
-  if (route.view === "chat") return <ChatView status={chatStatus} sessionId={route.sessionId ?? null} />;
+  if (route.view === "chat") return <ChatView status={chatStatus} sessionId={route.sessionId ?? null} seq={route.seq ?? null} />;
   const tileNos = tileNumbers(ws);
   return (
     <>

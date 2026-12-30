@@ -3559,8 +3559,8 @@
     },
     {
       "key": "chat.history_expand",
-      "de": "Verlauf einblenden",
-      "en": "Show history"
+      "de": "Verlauf und Suche einblenden",
+      "en": "Show history and search"
     },
     {
       "key": "chat.history_delete",
@@ -21358,6 +21358,106 @@
       "key": "chat.effort_hint",
       "de": "Gilt ab dem nächsten Antwortzug dieses Gesprächs.",
       "en": "Applies from the next answer of this conversation."
+    },
+    {
+      "key": "chat.search",
+      "de": "Gespräche durchsuchen",
+      "en": "Search conversations"
+    },
+    {
+      "key": "chat.search_clear",
+      "de": "Suche leeren",
+      "en": "Clear search"
+    },
+    {
+      "key": "chat.search_count.one",
+      "de": "{count} Gespräch gefunden",
+      "en": "{count} conversation found"
+    },
+    {
+      "key": "chat.search_count.other",
+      "de": "{count} Gespräche gefunden",
+      "en": "{count} conversations found"
+    },
+    {
+      "key": "chat.search_corrected",
+      "de": "Gesucht nach „{words}“",
+      "en": "Searched for “{words}”"
+    },
+    {
+      "key": "chat.search_period_drop",
+      "de": "Zeitangabe entfernen: {period}",
+      "en": "Remove time: {period}"
+    },
+    {
+      "key": "chat.search_widened",
+      "de": "In dieser Zeit war nichts dabei. Das hier ist von anderen Tagen:",
+      "en": "Nothing from that time. These are from other days:"
+    },
+    {
+      "key": "chat.search_maybe",
+      "de": "Könnte passen",
+      "en": "Might fit"
+    },
+    {
+      "key": "chat.search_you",
+      "de": "Du",
+      "en": "You"
+    },
+    {
+      "key": "chat.search_reply",
+      "de": "Antwort",
+      "en": "Reply"
+    },
+    {
+      "key": "chat.search_archived",
+      "de": "abgelegt",
+      "en": "archived"
+    },
+    {
+      "key": "chat.search_spots.one",
+      "de": "{count} Stelle",
+      "en": "{count} match"
+    },
+    {
+      "key": "chat.search_spots.other",
+      "de": "{count} Stellen",
+      "en": "{count} matches"
+    },
+    {
+      "key": "chat.search_none",
+      "de": "Dazu finde ich kein Gespräch.",
+      "en": "I can’t find a conversation about that."
+    },
+    {
+      "key": "chat.search_none_hint",
+      "de": "Oft hilft ein einzelnes Wort daraus. Auch Zeiten gehen: „Rezept letzte Woche“.",
+      "en": "A single word from it often helps. Times work too: “recipe last week”."
+    },
+    {
+      "key": "chat.search_failed",
+      "de": "Die Suche antwortet gerade nicht.",
+      "en": "Search isn’t responding right now."
+    },
+    {
+      "key": "chat.search_retry",
+      "de": "Nochmal versuchen",
+      "en": "Try again"
+    },
+    {
+      "key": "chat.search_meaning",
+      "de": "Nicht dabei? Nach dem Sinn suchen",
+      "en": "Not there? Search by meaning"
+    },
+    {
+      "key": "chat.search_meaning_busy",
+      "de": "Suche auch nach dem Sinn …",
+      "en": "Searching by meaning too …"
+    },
+    {
+      "key": "chat.search_meaning_silent",
+      "de": "Die Suche nach dem Sinn hat gerade nicht geantwortet.",
+      "en": "Search by meaning didn’t respond just now."
     },
     {
       "key": "project-memory.title",

@@ -18,6 +18,7 @@ import {
   createChatFeature,
   createChatHarnessPort,
   createChatRuntimePort,
+  createChatSearchPort,
   createChatProfileClient,
   createChatSettingsStore,
   createChatStyleStore,
@@ -31,7 +32,7 @@ import type { ChatApprovalRenderPort, ChatHeadPort, ChatLightboxPort } from "../
 import type { ChatDictationPort } from "../features/chat/application/ports.ts";
 import { appHttp } from "../shared/session/http.ts";
 import { createConversationFiles } from "../features/session/infrastructure/conversation-files.ts";
-import { fileHash } from "./route.ts";
+import { chatHash, fileHash } from "./route.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
 import { wireChatVoice } from "./wire-chat-voice.ts";
 import { isPopoutWindow } from "./windows/windows.ts";
@@ -60,8 +61,8 @@ function newChat(): void {
 }
 
 /** Die Adresse folgt der frisch angelegten Sitzung: Neuladen holen dieselben Antworten. */
-function showSession(sessionId: string): void {
-  location.hash = `#/chat/${sessionId}`;
+function showSession(sessionId: string, seq?: number): void {
+  location.hash = chatHash(sessionId, seq);
 }
 
 export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: ChatDictationPort, renderLightbox: ChatLightboxPort, head: ChatHeadPort): ChatFeature {
@@ -90,11 +91,12 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
         token: () => appHttp.token(),
       }),
       clock: () => new Date().toISOString(),
-      onSessionCreated: showSession,
+      onSessionCreated: (sessionId) => showSession(sessionId),
     }),
     openClassic,
     newChat,
     showSession,
+    search: createChatSearchPort({ http: appHttp }),
     appearance: createChatAppearancePort(),
     attachments: createChatAttachmentPort({ http: appHttp }),
     faehigkeiten: () => appHttp.api<InferenceFaehigkeiten>("/api/inference/faehigkeiten"),

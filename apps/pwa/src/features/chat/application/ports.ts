@@ -1,4 +1,4 @@
-import type { ApprovalRequest, ChatProfileView, VerdichtungsMitte } from "@ancientvoid/contracts";
+import type { ApprovalRequest, ChatProfileView, ConversationMeaningResponse, ConversationSearchResponse, VerdichtungsMitte } from "@ancientvoid/contracts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { EmittedStreamFrame } from "@ancientvoid/contracts";
@@ -86,7 +86,7 @@ export interface ChatApi {
   session(id: string): Promise<ChatSessionView | null>;
   /** Ereignisfenster ab `afterSeq` (aufwärts). */
   events(id: string, afterSeq: number, limit: number): Promise<ChatEvent[]>;
-  /** K5: der volle Text einer ausgelagerten Antwort. */
+  /** K5: der volle Text einer ausgelagerten Frage oder Antwort. */
   blob(id: string, hash: string): Promise<string | null>;
   /** WP4: offene Freigaben dieser Sitzung — bestehende Route `/api/approvals`, client-seitig gefiltert. */
   approvals(id: string): Promise<ApprovalRequest[]>;
@@ -299,4 +299,10 @@ export interface ChatReadAloudPort {
 /** WP4 — Kopieren ohne erfundene Zwischenablage; der Rückruf sagt, ob es das System annahm. */
 export interface ChatClipboardPort {
   copy(text: string): Promise<boolean>;
+}
+
+/** Gesprächssuche des Hubs (ADR-0191). Ein Ausfall wirft; `signal` bricht ab, sobald weitergetippt wird. */
+export interface ChatSearchPort {
+  words(asked: { project: string; q: string; from: Date | null; to: Date | null }, signal: AbortSignal): Promise<ConversationSearchResponse>;
+  meaning(asked: { project: string; q: string }, signal: AbortSignal): Promise<ConversationMeaningResponse>;
 }
