@@ -157,6 +157,8 @@ async function start(state = "active", startResult = "active", weg = "", extraEn
       FAKE_POOL: poolUrl,
       FAKE_HALOGEN: address(engine),
       FAKE_WEG: weg,
+      // Die Schonfrist prüfen eigene Fälle; alle anderen sehen den Wechsel sofort.
+      BRIDGE_HALOGEN_GRACE_MS: "0",
       ...extraEnv,
     },
     stdio: ["ignore", "ignore", "pipe"],
@@ -406,6 +408,62 @@ test("Vorwärmen wartet auf Halogen und leitet Belegung des Pools ohne Stopp wei
   const busy = { error: "Evo: Eine Antwort läuft.", busy: true };
   scenario = { "/warm": () => ({ status: 200, type: ndjson, text: event(busy) }) };
   expect(lines(await warm("qwen4-35b")).at(-1)).toEqual(busy);
+});
+
+// P0071: Schonfrist für Halogen und „laufend“ (wer geladen ist, antwortet).
+const GNADE = { BRIDGE_HALOGEN_GRACE_MS: "60000" };
+const pooltafel = (modelle) => () => ok(tafelVon(modelle));
+
+test("Kurz nach einer Antwort verdrängt eine Chat-Anfrage an den Pool Halogen nicht", async () => {
+  await start("active", "active", "", GNADE);
+  scenario = { "/": () => qwen4 };
+  expect((await chat(halogen.id)).status).toBe(200);
+  const answer = await chat("qwen4-35b");
+  expect(answer.status).toBe(507);
+  expect(message(answer)).toContain("bleibt noch 1 min geladen");
+  expect(stopped()).toBe(false);
+  expect(calls()).not.toContain("pool /");
+});
+
+test("Wer in der Oberfläche wählt (Vorwärmen), wechselt trotz Schonfrist sofort", async () => {
+  await start("active", "active", "", GNADE);
+  scenario = { "/warm": () => ({ status: 200, type: ndjson, text: check + event({ ready: true }) }) };
+  expect((await chat(halogen.id)).status).toBe(200);
+  expect(lines(await warm("qwen4-35b")).at(-1)).toEqual({ ready: true });
+  expect(stopped()).toBe(true);
+});
+
+test("Ist Halogen von außen gestoppt, hält die Schonfrist den Pool nicht auf", async () => {
+  await start("active", "active", "", GNADE);
+  scenario = { "/": () => qwen4 };
+  expect((await chat(halogen.id)).status).toBe(200);
+  writeFileSync(unit, "inactive");
+  expect((await chat("qwen4-35b")).status).toBe(200);
+});
+
+test("„laufend“ antwortet mit Halogen, wenn Halogen läuft, ohne etwas umzuschalten", async () => {
+  await start();
+  const answer = await chat("laufend");
+  expect(answer.status).toBe(200);
+  expect(answer.text).toContain("Hallo");
+  expect(calls().filter((c) => c.startsWith("pool") || c === "unit stop")).toEqual([]);
+});
+
+test("„laufend“ antwortet mit dem geladenen Modell des Pools und lässt Halogen aus", async () => {
+  await start("inactive");
+  let gefragt;
+  scenario = { "/status": pooltafel([GEMMA, MUSE]), "/": (body) => ((gefragt = body.model), qwen4) };
+  expect((await chat("laufend")).status).toBe(200);
+  expect(gefragt).toBe(MUSE.id);
+  expect(calls()).not.toContain("unit start");
+});
+
+test("Ist nichts geladen, nimmt „laufend“ Qwen4", async () => {
+  await start("inactive");
+  let gefragt;
+  scenario = { "/status": pooltafel([GEMMA]), "/": (body) => ((gefragt = body.model), qwen4) };
+  expect((await chat("laufend")).status).toBe(200);
+  expect(gefragt).toBe("qwen4-35b");
 });
 
 // EPIC-P131 T131.6 (ADR-0184 §8, AC-P131-6/-9/-11): die Tafel über die Brücke.

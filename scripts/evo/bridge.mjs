@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { json } from "node:stream/consumers";
 import { setTimeout as delay } from "node:timers/promises";
-import { apiKey, entry, halogen, ids } from "./catalog.mjs";
+import { apiKey, entry, halogen, ids, laufend, ohneGeladenes } from "./catalog.mjs";
 
 // Die Brücke ist der Schlichter um den Grafikspeicher des Evo (Beschluss
 // 25.12.2026): Halogen und die Modelle des Pools laufen nie nebeneinander, denn
@@ -217,7 +217,7 @@ async function forwardPool(res, body, warm) {
 
 // Halogen weicht: Die Brücke hält es an, im Vorwärmstrom steht die Zeile davor.
 async function yieldHalogen(res, warm) {
-  await exclusive(stopHalogen);
+  await exclusive(() => stopHalogen(warm));
   if (warm) res.write(event({ line: "Halogen wird angehalten" }));
 }
 
@@ -318,7 +318,11 @@ const runde = (v) => Math.round(v * 10) / 10;
 // Halogen: Die Units gehören securesight. Die Brücke merkt sich, dass es läuft,
 // und zählt die Antworten, die über sie laufen. Der Lebenszyklus und der Beginn
 // einer Antwort laufen nacheinander: Was zwischen Prüfung und Stopp beginnt, weicht nicht.
-const state = { up: false, active: 0, poolRequests: 0 };
+const state = { up: false, active: 0, poolRequests: 0, used: 0 };
+// Schonfrist (sim/P0071): So lange nach seiner letzten Antwort weicht Halogen keiner Chat-Anfrage an
+// den Pool, sonst lädt die nächste Nachricht minutenlang neu. Eine Wahl in der Oberfläche
+// (Vorwärmen) wechselt sofort.
+const schonfristMs = Number(process.env.BRIDGE_HALOGEN_GRACE_MS ?? 15 * 60000);
 let settled = Promise.resolve();
 function exclusive(fn) {
   const result = settled.then(fn);
@@ -351,6 +355,7 @@ async function answers() {
 
 const ready = () => {
   state.up = true;
+  state.used = Date.now();
   log("halogen ready");
 };
 
@@ -393,11 +398,19 @@ async function ensureHalogen(report) {
   }
 }
 
-async function stopHalogen() {
+async function stopHalogen(gewaehlt) {
   if (state.active)
     throw new Busy(
       `${halogen.label} antwortet noch in einer anderen Session. Warten, bis es fertig ist, dann erneut senden.`,
     );
+  const rest = state.used + schonfristMs - Date.now();
+  if (!gewaehlt && rest > 0) {
+    // Von außen gestoppt, gibt es nichts zu schonen.
+    if ((await running()) !== "active") return void (state.up = false);
+    throw new Busy(
+      `${halogen.label} wurde gerade benutzt und bleibt noch ${Math.ceil(rest / 60000)} min geladen. Ein Modell in der Oberfläche zu wählen, wechselt sofort.`,
+    );
+  }
   const stopped = await unit("stop", halogen.units);
   if (stopped.code !== 0)
     throw new Refusal(`${halogen.label} lässt sich nicht anhalten: ${stopped.detail}`);
@@ -437,8 +450,22 @@ async function serveHalogen(res, body, warm) {
       if (round || res.destroyed) throw Object.assign(Error(ursache), { ursache });
     } finally {
       state.active--;
+      state.used = Date.now();
     }
   }
+}
+
+// Wer gerade geladen ist, antwortet: erst Halogen, dann das zuletzt benutzte Modell des Pools. Läuft
+// die Prüfung in der Reihe hinter einem Halogen-Start, gilt schon dessen Ergebnis.
+function geladen() {
+  return exclusive(async () => {
+    if ((await running()) === "active") return halogen.id;
+    state.up = false;
+    const { status, text } = await ask("status", {});
+    const da = status === 200 ? JSON.parse(text).modelle.filter((m) => m.zustand === "aktiv" || m.zustand === "lädt") : [];
+    da.sort((a, b) => String(b.letzt).localeCompare(String(a.letzt)));
+    return da[0]?.id ?? ohneGeladenes;
+  });
 }
 
 createServer(async (req, res) => {
@@ -452,7 +479,7 @@ createServer(async (req, res) => {
     return res.writeHead(200, jsonType).end(
       JSON.stringify({
         object: "list",
-        data: ids.map((id) => ({ id, object: "model" })),
+        data: [...ids, laufend].map((id) => ({ id, object: "model" })),
       }),
     );
   if (req.method === "GET" && (req.url === "/v1/status" || req.url.startsWith("/v1/status/")))
@@ -462,6 +489,10 @@ createServer(async (req, res) => {
     return res.writeHead(404).end();
   try {
     const body = await json(req);
+    if (body.model === laufend && !warm) {
+      body.model = await geladen();
+      log("laufend", body.model);
+    }
     if (!ids.includes(body.model)) return res.writeHead(400).end();
     if (body.model === halogen.id)
       return await serveHalogen(res, body, warm);

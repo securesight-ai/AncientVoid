@@ -123,6 +123,10 @@ export const halogen = {
   reasoning: true,
   seconds: 120,
 };
+/** Kein Modell, sondern „wer gerade geladen ist“ (Zeratuls erster lokaler Fallback, sim/P0071). */
+export const laufend = "laufend";
+/** Das Modell für „laufend“, wenn nichts geladen ist: 131k Kontext, bereit in rund 30 s. */
+export const ohneGeladenes = "qwen4-35b";
 /** Alles, was die Brücke ausliefert: die Modelle des Pools und Halogen. */
 export const ids = [...models.keys(), halogen.id];
 export const entry = (id) => (id === halogen.id ? halogen : models.get(id));

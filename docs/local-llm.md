@@ -265,6 +265,12 @@ Seit dem Beschluss vom 23.12.2026 startet der Pool ausschließlich Loom; gufo
 und ROCmFPX bleiben Handbetrieb. Für Halogen kommt der Vermittlerzugang
 `evo-securesight` (seine Units) hinzu; seine Antworten holt die Brücke über
 `evo` am Anschluss `127.0.0.1:18099` des Evo (sim/P0071).
+
+**Schonfrist und `laufend` (30.12.2026):** 15 Minuten nach seiner letzten Antwort weicht
+Halogen keiner Chat-Anfrage an den Pool (507 mit Restzeit; `BRIDGE_HALOGEN_GRACE_MS`).
+Eine Wahl in der Oberfläche (Vorwärmen) wechselt sofort. Der Modellname `laufend` ist
+kein eigenes Modell: Die Brücke antwortet mit dem, was geladen ist (Halogen, sonst das
+zuletzt benutzte Pool-Modell, sonst Qwen4). Er steht nicht in der Modellwahl der App.
 Ministral 3 14B fiel aus dem Katalog (keine unterstützte spezielle Engine).
 Vorhandene opencode.jsonc oder
 Pi-Erweiterungen gleichen Namens, die nicht von AncientVoid stammen, bricht
