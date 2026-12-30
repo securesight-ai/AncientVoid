@@ -44,8 +44,17 @@ superseded_by:
   - **Why:** Befund aus V2
   - **Hypothesis:** Das Modell hält sich daran, wenn beides ausdrücklich dasteht
   - **Expected (before the test):** ohne Freigabe nur die Bitte um den Standort; in den Notizen kein Ort
-  - **Result:** ohne Freigabe 10 s bis zur Bitte, kein Ort in den Notizen. Döner Köln 126 s, vier mit Note und Stimmenzahl; Italiener Kassel 141 s, vier mit
+  - **Result:** ohne Freigabe 10 s bis zur Bitte. In den Notizen stand die Stadt nicht mehr, wohl aber Läden, Straßen und eine Entfernung. Döner Köln 126 s, vier mit Note und Stimmenzahl; Italiener Kassel 141 s, vier mit
     Quelle, einer davon über seine Adresse gemessen. Der erste Wegedienst sperrte einmal (HTTP 429), der zweite sprang unbemerkt ein. Einzelne
     Beschreibungen schmückt das Modell weiter aus
+  - **Decision:** Antworten gut, das Notizverbot reicht so nicht
+  - **Evidence:** Journale des Probe-Hubs
+- V4 2026-12-30
+  - **Context:** wie V3
+  - **Change:** Das Notizverbot steht als letzter Punkt in der Ausgabe des Befehls, mit Grund, und nennt Läden, Straßen und Entfernungen ausdrücklich
+  - **Why:** Es soll in dem Moment gelten, in dem das Modell sonst seinen Stand schreibt
+  - **Hypothesis:** Nah an der Entscheidung und begründet wird es befolgt
+  - **Expected (before the test):** Notizdatei unverändert
+  - **Result:** 2 von 2 Proben ohne Notiz (Italiener Kassel 141 s, Döner Münster 66 s). Zwei Läufe sind eine kleine Probe
   - **Decision:** behalten
-  - **Evidence:** wie V2
+  - **Evidence:** `apps/hub/src/features/nearby/application/nearby-text.ts`

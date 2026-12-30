@@ -41,7 +41,8 @@ describe("Orte in der Nähe (ADR-0193)", () => {
     expect(vi.mocked(deps.places[0]!.find).mock.calls[0]![0].center).toEqual({ lat: 51.963, lon: 7.626 });
     expect(vi.mocked(deps.walks[0]!.walks).mock.calls[0]![0]).toMatchObject({ lat: 51.963417, lon: 7.625698 });
     expect(text + (await one.hint("s1", "hubctl"))).not.toMatch(/51\.9634|7\.6256/);
-    expect(await one.hint("s1", "hubctl")).toContain("Schreib ihn nie in Notizen");
+    expect(await one.hint("s1", "hubctl")).toContain("entsteht keine Notiz");
+    expect(text).toContain("Schreib zu dieser Frage nichts in Stand, Notizen");
   });
 
   it("sucht weiter, bis genug zur Wahl steht, und hält einen vorgegebenen Umkreis ein", async () => {
