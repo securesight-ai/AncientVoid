@@ -101,8 +101,8 @@ export const models = new Map([
   ],
 ]);
 // Halogen läuft nicht im Pool: Die Units gehören securesight, die Brücke startet
-// und stoppt sie über den Vermittler, die Antworten laufen über den Zugang
-// „evo-qwen“. Beim Start braucht es die Maschine allein: 88,9 GiB laut eigenem
+// und stoppt sie über den Vermittler, die Antworten laufen wie beim Pool über
+// SSH an seinen Anschluss auf dem Evo (sim/P0071). Beim Start braucht es die Maschine allein: 88,9 GiB laut eigenem
 // Startbericht, 90 GiB nach der KFD-Abfrage vom 25.12.2026 (120 GiB gesamt, 30
 // bleiben). seconds ist der Richtwert bis zur Antwort: am 25.12.2026 gemessen
 // 44–94 s, einmal 237 s direkt nach Qwen4 (Gewichte von der Platte, ein

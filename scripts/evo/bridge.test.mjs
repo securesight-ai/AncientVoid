@@ -16,7 +16,8 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 const [kind, name, ...rest] = process.argv.slice(2);
 const env = process.env;
-if (kind === "url") { process.stdout.write(env.FAKE_HALOGEN); process.exit(0); }
+// Kein HTTP-Zugang für Halogens Antworten: Sie gehen denselben SSH-Weg wie alles andere (P0071).
+if (kind === "url") process.exit(1);
 // $FAKE_WEG: Der Vermittler kommt nicht ans Ziel und sagt auf der Fehlerausgabe, warum.
 if (env.FAKE_WEG) { process.stderr.write(env.FAKE_WEG + "\\n"); process.exit(255); }
 if (name === "evo-securesight") {
@@ -30,23 +31,25 @@ if (name === "evo-securesight") {
   writeFileSync(env.FAKE_UNIT, action === "start" ? env.FAKE_START : "inactive");
   process.exit(0);
 }
+const chat = rest.join(" ").includes("18099/v1/chat/completions");
 // Die Brücke fragt Halogen ohne Schlüssel an seinem Anschluss: läuft die Unit, antwortet er 401.
-if (rest.join(" ").includes("18099")) {
+if (!chat && rest.join(" ").includes("18099")) {
   process.stdout.write(readFileSync(env.FAKE_UNIT, "utf8") === "active" ? "401" : "000");
   process.exit(0);
 }
-const path = new URL(rest.join(" ").match(/http:\\/\\/localhost\\/\\S*/)[0]).pathname;
+const path = chat ? "" : new URL(rest.join(" ").match(/http:\\/\\/localhost\\/\\S*/)[0]).pathname;
 let body = "";
 for await (const part of process.stdin) body += part;
-appendFileSync(env.FAKE_LOG, "pool " + path + "\\n");
+if (!chat) appendFileSync(env.FAKE_LOG, "pool " + path + "\\n");
 const up = request(
-  env.FAKE_POOL + path,
+  chat ? env.FAKE_HALOGEN : env.FAKE_POOL + path,
   { method: "POST", headers: { "content-type": "application/json" } },
   (answer) => {
     process.stdout.write(
       "HTTP/1.1 " + answer.statusCode + " X\\r\\ncontent-type: " +
         answer.headers["content-type"] + "\\r\\n\\r\\n",
     );
+    answer.on("aborted", () => process.exit(18));
     answer.pipe(process.stdout);
   },
 );
@@ -107,6 +110,7 @@ const engine = createServer(async (req, res) => {
   }
   res.writeHead(200, { "content-type": "text/event-stream" });
   res.write("data: " + JSON.stringify(j.messages[0].content) + "\n\n");
+  if (j.messages[0].content === "Abbruch") return void setTimeout(() => res.destroy(), 50);
   res.end("data: [DONE]\n\n");
 });
 
@@ -350,13 +354,18 @@ test("Kommt der Vermittler nicht ans Evo, steht seine Zeile im Journal und im Sa
   await start("active", "active", weg);
   const satz =
     "Evo: über den Vermittler nicht erreichbar — " + weg +
-    " (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).";
+    " (Zugänge evo und evo-securesight sowie den Pool-Dienst auf dem Evo prüfen).";
   const answer = await chat("qwen4-35b");
   expect(answer.status).toBe(502);
   expect(message(answer)).toBe(satz);
   expect(lines(await warm(halogen.id)).at(-1)).toEqual({ error: satz });
   // Das Journal des Hub-Rechners nennt den Grund in der Zeile der Brücke, nicht nur davor.
   expect(journal).toContain("evo-bridge fehler " + weg);
+});
+
+test("Reißt der Weg mitten in Halogens Antwort ab, gilt sie nicht als fertig", async () => {
+  await start();
+  await expect(chat(halogen.id, "Abbruch")).rejects.toThrow("Antwort vorzeitig beendet");
 });
 
 test("Hält jemand anderes Halogen an, startet die Brücke es für die nächste Anfrage neu", async () => {

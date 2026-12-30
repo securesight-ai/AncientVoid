@@ -262,8 +262,9 @@ curl, python3 auf dem Evo (fragt den freien Grafikspeicher über `/dev/kfd`
 ab), die Modellordner aus [catalog.mjs](../scripts/evo/catalog.mjs) (je mit
 Loom-Modelkarte `model.json`) und `~/.local/bin/loom-serve` auf dem Evo.
 Seit dem Beschluss vom 23.12.2026 startet der Pool ausschließlich Loom; gufo
-und ROCmFPX bleiben Handbetrieb. Für Halogen kommen die Vermittlerzugänge
-`evo-securesight` (seine Units) und `evo-qwen` (seine Antworten) hinzu.
+und ROCmFPX bleiben Handbetrieb. Für Halogen kommt der Vermittlerzugang
+`evo-securesight` (seine Units) hinzu; seine Antworten holt die Brücke über
+`evo` am Anschluss `127.0.0.1:18099` des Evo (sim/P0071).
 Ministral 3 14B fiel aus dem Katalog (keine unterstützte spezielle Engine).
 Vorhandene opencode.jsonc oder
 Pi-Erweiterungen gleichen Namens, die nicht von AncientVoid stammen, bricht
