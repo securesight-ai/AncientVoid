@@ -44,3 +44,33 @@ wird nie gelöscht) noch nebenbei an einen Modellanbieter gehen.
 - Die Weisung verbietet dem Agenten, den Standort in Notizen festzuhalten. Erzwingen kann der Hub das nicht.
 - Fehlt ein Laden in OpenStreetMap, findet ihn erst seine Adresse. Öffnungszeiten an Feiertagen kennt der Hub nicht.
 - Eine Frage wartet höchstens 3,5 s auf den Standort, direkt nach dem Einschalten 8 s, und geht dann ohne ihn hinaus.
+
+## Nachtrag 30.12.2026: Die Adresse und die nächsten Orte gehören zum Hinweis
+
+Kai im Chat: „wo genau befinde ich mich“. Die Antwort nannte Stadt, Kreis und Lage und sagte ehrlich dazu:
+„Welche Straße oder welches Haus das genau ist, sehe ich daraus aber nicht.“ Es fehlte nicht der Wille des
+Modells – es bekam keine Adresse (§3 trug nur die Gegend). Auftrag: direkt mit der genauen Adresse antworten,
+und – wenn es nahezu dasselbe kostet – sagen, was sich in direkter Nähe befindet.
+Beleg: [P0075](../../sim/P0075-die-standortantwort-nennt-keine-adresse.md).
+
+1. **Zu §3 – was das Modell erfährt.** Der Hinweis trägt zusätzlich die Adresse aus den Kartendaten
+   („Rathausstraße, 59555 Lippstadt“) und die benannten Orte im Umkreis von 300 m: höchstens vier, nächste
+   zuerst, Entfernung als Luftlinie und als solche benannt. Auf „Wo bin ich?“ oder „Was ist hier in der
+   Nähe?“ antwortet das Modell damit direkt, ohne erst `umkreis` aufzurufen. Für einen bestimmten Zweck
+   (Essen, Läden, Ärzte, Wege) bleibt es beim Befehl mit echtem Fußweg.
+2. **Zu §5 – eine Ausnahme.** Die Adresse braucht der Rückwärts-Dienst am **genauen** Punkt: ein auf 100 m
+   gerundeter Punkt führt an einer Kreuzung in die falsche Straße. Er geht an diesen einen Dienst und an
+   sonst nirgends hin; Ortssuche (100 m) und Wegedienst bleiben wie bisher. Koordinaten stehen weiterhin in
+   keinem Prompt, keinen Ereignissen und keiner Datenbank.
+3. **Quellen.** Adresse zuerst bei Nominatim (`zoom=18`: Straße, Hausnummer wo die Karte sie kennt,
+   Postleitzahl, Ort), Ersatz Photon nennt mindestens die Straße – dann steht auch nur die Straße da. Ohne
+   Straße gibt es keine Adresszeile; der Ort steht schon in der Gegend.
+4. **Zeit und Kosten (gemessen 30.12.2026, Punkt auf dem Lippstädter Marktplatz).** Gegend, Adresse und
+   Nachbarschaft laufen nebeneinander in derselben Frist (1,5 s bzw. 2,2 s je Dienst). Die erste Frage einer
+   Unterhaltung zahlte dafür 400 ms insgesamt – zuvor war die Gegend allein bis 1,5 s erlaubt. Jede weitere
+   Frage 0 ms aus dem Vorrat (200 Punkte). Der Hinweis wächst nur bei eingeschaltetem Standort um rund 40
+   Wörter je Frage.
+5. **Folgen.** Straße und – wo vorhanden – Hausnummer gehen damit an den Modellanbieter und stehen im
+   Verlauf, wie jede Antwort. Das ist die bewusste Folge des Auftrags. Die Messgenauigkeit steht im Hinweis
+   dazu: bei 10 m ist die Straßenangabe verlässlich, bei 500 m nicht, und das sagt der Text dem Modell mit.
+
