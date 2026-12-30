@@ -135,6 +135,10 @@ const de = {
   "chat.place_where":
     "Mit deinem Standort nennt der Chat die Adresse, echte Fußwege und was direkt neben dir liegt. Die KI erfährt Gegend, Adresse und Entfernungen; den genauen Punkt sehen nur Kartendienste (OpenStreetMap).",
   "chat.place_yes": "Einschalten",
+  "chat.prompt_button": "Eigene Eingaben zeigen",
+  "chat.prompt_empty":
+    "Noch keine eigenen Eingaben. Nach der ersten Frage kannst du sie hier wiederholen.",
+  "chat.prompt_label": "Eigene Eingaben dieser Unterhaltung",
   "chat.read": "Vorlesen",
   "chat.read_busy": "Sprachausgabe ist ausgelastet — gleich nochmal versuchen.",
   "chat.read_failed": "Vorlesen ging nicht — bitte noch einmal.",
@@ -396,6 +400,9 @@ const en: Record<keyof typeof de, string> = {
   "chat.place_where":
     "With your location the chat gives the address, real walking distances and what is right next to you. The AI learns the area, the address and distances; only map services (OpenStreetMap) see the exact point.",
   "chat.place_yes": "Turn on",
+  "chat.prompt_button": "Show your own inputs",
+  "chat.prompt_empty": "No inputs yet. After your first question you can repeat it here.",
+  "chat.prompt_label": "Your own inputs in this conversation",
   "chat.read": "Read aloud",
   "chat.read_busy": "Speech output is busy — please try again shortly.",
   "chat.read_failed": "Reading aloud failed — please try again.",

@@ -330,3 +330,25 @@ export interface ChatSpeechCountPort {
   reads(): number;
   bumps(): number;
 }
+
+/**
+ * Die eigenen Eingaben dieser Unterhaltung — der Ring und der Rückgängig-Stapel des Felds.
+ *
+ * Beides wohnt beim Composer-Feature (es war dort schon, inklusive Geräte-Ring je Unterhaltung).
+ * Der Chat kennt das Feature nicht: der App-Rahmen reicht die Funktionen durch, so bleibt die
+ * Fläche austauschbar und es entsteht kein zweites Gedächtnis.
+ */
+export interface ChatEingabePorts {
+  /** Den Ring dieser Unterhaltung vom Gerät lesen (leere Liste, wenn nichts da ist). */
+  lese(sitzung: string): string[];
+  /** Eine gesendete Frage einreihen und den Stand des Rings zurückgeben. */
+  reiheEin(sitzung: string, text: string): string[];
+  /** Darf der Pfeil blättern, oder gehört er dem Cursor? */
+  pfeilErlaubt(richtung: "zurück" | "vor", wert: string, cursor: number, index: number): boolean;
+  /** Den nächsten Eintrag des Rings holen. */
+  blättere(liste: readonly string[], index: number, richtung: "zurück" | "vor", entwurf: string): { index: number; text: string };
+  /** Kurzfassung eines Eintrags für die Liste. */
+  kurz(text: string): string;
+  /** Rückgängig/Wiederherstellen in Bewegungen an ein Textfeld hängen. */
+  rückgängig(opts: { value: string; onChange(text: string): void; feld: { current: HTMLTextAreaElement | null } }): void;
+}

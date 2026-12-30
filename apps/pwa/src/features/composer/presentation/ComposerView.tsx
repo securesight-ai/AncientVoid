@@ -11,6 +11,7 @@ import type {
   EnhancePreview,
 } from "../application/ports.ts";
 import { ComposerHistory } from "./ComposerHistory.tsx";
+import { useEntwurfRückgängig } from "../application/use-entwurf-rueckgaengig.ts";
 import { EnhancePreviewBlock } from "./EnhancePreview.tsx";
 import { ComposerActions } from "./ComposerActions.tsx";
 import { SkillRecommendCard } from "./SkillRecommendCard.tsx";
@@ -69,6 +70,8 @@ export type ComposerViewModel = {
 
 export function ComposerView(m: ComposerViewModel) {
   const composerFrame = useComposerFrame();
+  // Rückgängig in Bewegungen statt Zeichen — dieselbe Regel wie im Chat.
+  useEntwurfRückgängig({ value: m.value, onChange: m.onChange, inputRef: m.inputRef });
   const {
     value,
     onChange,

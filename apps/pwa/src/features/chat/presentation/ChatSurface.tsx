@@ -39,6 +39,7 @@ import { type EffortChoice, effortChoice } from "../domain/denkaufwand.ts";
 import { useChatSend } from "../application/use-chat-send.ts";
 import { useChatStick } from "../application/use-chat-stick.ts";
 import { useSchmal } from "./use-schmal.ts";
+import { useChatVerlauf } from "../application/use-chat-verlauf.ts";
 
 /** Keine Stufen anzubieten: der Abschaltfall, den beide Auswahlfelder schon kennen. */
 const OHNE_STUFEN: EffortChoice = { levels: [], current: null, standard: null };
@@ -60,7 +61,9 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   const [sheet, setSheet] = useState<"none" | "appearance" | "runtime" | "sources">("none");
   /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet, mit Vorschau. */
   const { attached, note, uploading, previews, pick, remove, clear, restore } = useChatAttachments(ports.attachments);
-  const submit = useChatSend({ conversation: ports.conversation, style, attached, clear, restore, draftRef, setDraft });
+  // Die eigenen Eingaben dieser Unterhaltung: Pfeiltasten und, am schmalen Bildschirm, eine Liste.
+  const verlauf = useChatVerlauf(sessionId, ports.eingabe);
+  const submit = useChatSend({ conversation: ports.conversation, style, attached, clear, restore, draftRef, setDraft, gemerkt: verlauf.merken });
   // Die gemessenen Verdichtungsläufe des Hub — die Grundlage, wenn eine Zahl genannt wird.
   const { grundlagen } = useChatCompactions(ports.compactions);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -86,6 +89,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   const ApprovalCard = ports.approvals.ApprovalCard;
   // Am schmalen Bildschirm steht die Denkstufe als Icon in der Kopfzeile (`use-schmal.ts`).
   const schmal = useSchmal();
+  // Die eigenen Eingaben dieser Unterhaltung: Pfeiltasten und, am schmalen Bildschirm, eine Liste.
   const stufen = effortChoice(currentHarness?.models ?? [], runtimeModel, state.session ? (state.session.effort ?? null) : state.startEffort);
   const waehleStufe = (effort: string | null): void => { void ports.conversation.configure({ effort }); };
 
@@ -198,6 +202,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
         effort={schmal ? OHNE_STUFEN : stufen}
         onEffort={waehleStufe}
         onAsk={ask}
+        verlauf={verlauf}
         attached={attached}
         previews={previews}
         attachNote={blind ? tChat("chat.attach_blind_model") : note === null ? "" : tChat(note)}
