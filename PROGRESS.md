@@ -10,6 +10,9 @@
 - App: die Vorschau wird **ersetzt** statt angehängt (Rahmen trägt `replace`); fehlt die Erkennung auf dem Rechner, fragt die
   Fläche beim ersten und jedem zehnten Diktat — mit Grund, Installier-Knopf und Fortschritt. Der Einrichtungsassistent fragt
   beim ersten Aufbau (`--voice` / `--no-voice`) und gar nicht, wenn der Rechner sie nicht kann.
+- Auf Kais Rechner eingeschaltet und nachgelaufen: Einrichten in 4,5 Minuten (2,29 GB), danach drei echte Sätze mit
+  **0 von 70 Wörtern falsch** und richtiger Punktung, Warten nach dem Loslassen 0,01 bis 1,0 s, Zwischenstände als ganzer Text,
+  Abbruch ohne Rest in der Eingabe. Die Erkennung belegt 2,3 GB Arbeitsspeicher und 2,2 GB Platte und startet nur bei Bedarf.
 - Belegt: 53 Hub-Prüfläufe (Einrichtung, Abbruch, Netz weg, Datei beschädigt, Speicher voll, Absturz, Leerlauf), 3 neue für den
   Stream der App, 8 neue für den Hinweis, 4 neue für den Assistenten; typecheck, lint und die Prüfungen i18n, max-lines, arch,
   architektur, di, names, feature-cycles grün.

@@ -82,6 +82,20 @@ kennt keine Namen des Menschen und läuft außerhalb des Hauses.
     zehnten Mal, nie ohne Hub-Auskunft; Fortschritt als Prozent, Ende bei „ready“
   - **Decision:** Zählen in der Fläche, Entscheiden im Anwendungs-Hook, Antworten in einer eigenen Datei der Infrastruktur
   - **Evidence:** `apps/pwa/test/features/chat/engine-offer.test.ts`, `scripts/setup.test.mjs`
+- V7 2026-12-30
+  - **Context:** Kais Rechner (cachyos-ai), laufender Hub, echte deutsche Sätze aus dem Sprachmaterial, derselbe Weg wie die
+    Fläche: Rahmen, Ton in Stücken, Abbruch nach 1,5 s
+  - **Change:** nichts am Programm; nur eingerichtet und benutzt
+  - **Why:** Behauptet ist die Erkennung nur, wenn sie auf dem echten Rechner läuft — inklusive Einrichten, Melden und Abbruch
+  - **Hypothesis:** Die Messwerte aus V1–V3 halten auf echter Hardware mit echtem Netz
+  - **Expected (before the test):** wie in V1–V3, höchstens etwas langsamer beim ersten Start
+  - **Result:** Einrichten in 4,5 Minuten (2,29 GB, Bereich-für-Bereich, Prüfumme stimmt), danach bereit. Drei Sätze, **0 von 70
+    Wörtern falsch**, Punktung und Großschreibung richtig („WLAN-Türklingel“, „Kohlenstoffwirtschaft“). Warten nach dem
+    Loslassen: 10 ms bis 1,0 s — am kürzesten, wenn die letzte Vorschau schon bis zum letzten Wort gereicht hat. Die
+    Zwischenstände kamen als ganzer Text (Rahmen mit `replace`), ein Abbruch nach 1,5 s ließ nichts in die Eingabe laufen.
+    Die Erkennung belegt 2,3 GB Arbeitsspeicher und 2,2 GB Platte
+  - **Decision:** auf diesem Rechner eingeschaltet; die Zwischenstände sind als Ganzes zu ersetzen, nicht anzuhängen
+  - **Evidence:** Nachlauf außerhalb des Repos, Meldung in der Sitzung vom 30.12.
 
 ## Open
 
