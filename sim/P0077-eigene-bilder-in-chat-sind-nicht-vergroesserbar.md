@@ -41,6 +41,18 @@ nicht benutzt. Bilder in **Antworten** öffnen bereits eine Großansicht mit Spe
     (`aria-label „… vergrößern“`) → Großansicht mit `<a download dateiname="eingefuegt.png">`.
     Nachweisbilder im Chat der Sitzung.
 
+- V3 2026-12-30 – Gegenprüfung (Abschluss-Review) und eine scharfe Kante
+  - **Aenderung:** nichts am Verhalten; die Durchreicher `onShow` (Baustein), `attachmentShow`
+    (Verlauf) und `onShowImage` (Eingabe) von optional auf Pflicht.
+  - **Erwartung (vor dem Test):** ohne Pflicht faellt ein spaeterer Umbau stumm in die alte, kaputte
+    Route zurueck — Typprufung und Waechter merken nichts.
+  - **Ergebnis:** mit Pflicht meldet die Typprufung den fehlenden Durchreicher sofort
+    (`ChatSurface.tsx:252 TS2322`, absichtlich entfernt und zurueckgenommen). Verhalten unveraendert:
+   Buildersicht 5203, echte Unterhaltung mit 20 Bild-Anhaengen — 20 Knopfe, 2 Dokument-Links bleiben
+    Links, Groessansicht mit Bild und `<a download dateiname="image.png">`, URL unveraendert.
+  - **Nebenbefund (offen, bewusst):** Nicht-Bild-Anhaenge springen weiter in die klassische Ansicht —
+    in der Chat-Flaeche ein Weg ins Leere. Eigene Entscheidung noetig.
+
 ## Entscheidung
 
 [ADR-0197](../docs/adr/0197-anhaenge-einer-frage-oeffnen-in-der-chat-flaeche.md): Anhänge, die jemand

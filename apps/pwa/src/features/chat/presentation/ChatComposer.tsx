@@ -81,8 +81,8 @@ export function ChatComposer({
   canVideo: boolean;
   onPick(files: File[]): void;
   onRemove(id: string): void;
-  /** Eine eingefügte Vorschau in der Großansicht zeigen (derselbe Weg wie bei Bildern in Antworten). */
-  onShowImage?(image: { url: string; name: string }): void;
+  /** Eine eingefügte Vorschau in der Großansicht zeigen — Pflicht, damit der Weg nicht verloren gehen kann. */
+  onShowImage(image: { url: string; name: string }): void;
   speechPhase: ChatSpeechPhase;
   speechIssue: ChatSpeechIssue | null;
   /** Satz für Text, der erst nach dem Absenden ankam — die Aufnahme endete, der Satz blieb. */
@@ -163,7 +163,7 @@ export function ChatComposer({
                   type="button"
                   aria-label={tChat("chat.image_open", { name: one.name })}
                   data-testid="chat-attach-open"
-                  onClick={() => onShowImage?.({ url: previews[one.id] as string, name: one.name })}
+                  onClick={() => onShowImage({ url: previews[one.id] as string, name: one.name })}
                 >
                   <img class="chat-attachment-thumb" src={previews[one.id]} alt="" />
                 </button>
