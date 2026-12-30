@@ -421,3 +421,46 @@ Als Nächstes P118 für den Zustand je lokalem Modell.
 Offen am Gerät: T000.82 bis T000.86, darunter K2 mit drei Bildschirmen und K6 beim Befehl.
 Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`. Formatieren im Editor: `sim/P0022`. Übersicht einklappen: `sim/P0026`.
 Notizen im gewählten Aufbau: `sim/P0028`.
+
+
+## Eigene Bilder in /chat: ansehen und speichern (2026-12-30, `sim/P0077`, ADR-0197)
+
+**Auftrag (Kai):** „Die Bilder die ich in /chat reinpaste kann ich nicht vergrößern, oder auch
+downbloaden wenn ich draufklicke.“
+
+**Gemessen (ausgelieferter Stand c39d94230, 390x840):**
+- Vorschau in der Eingabekarte ist ein nacktes `<img>` (`ChatComposer.tsx:158`) — kein Klickpunkt.
+- Anhang einer gesendeten Frage ist ein `<a href="#/sessions/<id>/anhang/<id>">` (`AttachmentChip.tsx`).
+  Der Klick ändert die URL; die Chat-Fläche bleibt unverändert stehen, es erscheint kein Bild und kein
+  Speichern-Knopf. Auch `#/anhang/<id>` direkt lässt die Chat-Fläche stehen (Hauptfenster entscheidet
+  nach `route.view`, die Chat-Ansicht gewinnt).
+
+**Vermutung:** Die Großansicht fehlt nicht im Ganzen — sie ist in /chat schon vorhanden
+(`useChatImage` + `ports.renderLightbox` mit Speichern-Link, genutzt für Bilder in Antworten,
+`ChatSurface.tsx:297`). Nur die eigenen Bild-Anhänge (Eingabe-Vorschau und Chips der Frage) nutzen sie
+nicht, sondern den Weg der klassischen Ansicht, der in der Chat-Ansicht ins Leere läuft.
+
+**Erwartung vor dem Test:** wenn die eigenen Bild-Anhänge dieselbe Großansicht bekommen, öffnet ein Tipp
+darauf ein Bild in der Unterhaltung mit Speichern-Knopf, ohne dass die URL sich ändert.
+
+**Plan (kein neues Konzept, alles vorhandene Bausteine):**
+1. `AttachmentChip.tsx`: bei Bild-Anhängen kein Sprung, sondern ein Knopf, der `onShow({url, name})`
+   aufruft — dieselde aufgelöste Quelle, die die Vorschau schon holt. Dokumente bleiben unverändert.
+2. `ChatThread.tsx` / `ChatSurface.tsx`: `onShow` = `image.show` (vorhandener Zustand + Lightbox-Port).
+3. `ChatComposer.tsx`: die Vorschau in der Eingabekarte wird ein Knopf auf dieselbe Großansicht
+   (Ortsadresse der Datei, Speichern heißt die Datei wie sie heißt).
+4. Prüfen: render-Test für den Chip (Bild ruft `onShow`, Dokument behält den Sprung), dann Buildersicht
+   390x844 und 1280x720 mit eingefügtem Bild: Tipp auf die Vorschau, Tipp auf den Chip, Speichern-Link.
+
+**Grenze:** Nicht Bilder bleiben wie sie sind (Sprung in die klassische Ansicht) — der Auftrag sind
+Bilder; die Datei-Ansicht in /chat ist eine eigene, offene Frage.
+
+**Ergebnis (Buildersicht Vite 5202, echter Hub, 390x844):** der Chip eines eigenen Bildes öffnet die
+Großansicht **in der Unterhaltung** — ein Bild und ein `<a download>` im Licht, `location.hash` bleibt
+`#/chat/…`; die Einfüge-Vorschau ist ein Knopf („… vergrößern“) und öffnet dasselbe mit dem echten
+Dateinamen als Ziel. Die Vorschau-Knöpfe sind 44 px erreichbar, Fokus sichtbar. Wächter grün
+(`check:max-lines` Required: ChatSurface/ChatComposer wieder unter 300 Zeilen). Nicht nachgewiesen: der
+echte Upload in der Automatisierung (agentischer Token 403 auf `POST /api/attachments`) — für die
+Einfüge-Vorschau war er eingesetzt, die Bild- und Speicherwege liefen gegen echte Anhänge einer echten
+Unterhaltung.
+
