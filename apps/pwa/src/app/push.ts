@@ -33,8 +33,14 @@ export function writePrefs(p: PushPrefs): void {
   localStorage.setItem(PREFS, JSON.stringify(p));
 }
 
+/**
+ * Das zuletzt am Hub gemeldete Abo dieses Geräts. Steht es hier, wollte der Mensch Push: Geht das Abo im Browser
+ * verloren (iOS löscht es nach stillen Nachrichten), legt `resyncPush` ein neues an und ersetzt dieses am Hub.
+ */
+const ENDPOINT = "ancientvoid.pushEndpoint";
+
 /** Subscribe (or re-register) this device with its current preferences. */
-export async function subscribeThisDevice(publicKey: string, oldEndpoint?: string): Promise<void> {
+export async function subscribeThisDevice(publicKey: string, oldEndpoint = localStorage.getItem(ENDPOINT)): Promise<void> {
   const reg = await navigator.serviceWorker.ready;
   const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
   if (permission !== "granted") throw new Error("Benachrichtigungen sind für diese Seite nicht erlaubt.");
@@ -50,22 +56,24 @@ export async function subscribeThisDevice(publicKey: string, oldEndpoint?: strin
     // EPIC-P61 / ADR-0101: der Hub rendert Push-Texte in der Sprache dieses Geräts.
     locale: resolveLanguage(),
   });
+  localStorage.setItem(ENDPOINT, json.endpoint);
 }
 
 export async function unsubscribeThisDevice(): Promise<void> {
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
-  if (!sub) return;
-  await hubApi.pushUnsubscribe(sub.endpoint).catch(() => undefined);
-  await sub.unsubscribe();
+  const endpoint = sub?.endpoint ?? localStorage.getItem(ENDPOINT);
+  localStorage.removeItem(ENDPOINT);
+  if (endpoint) await hubApi.pushUnsubscribe(endpoint).catch(() => undefined);
+  await sub?.unsubscribe();
 }
 
-/** App start: a rotated or re-created subscription is registered again. */
+/** App start and every return to the app: a rotated or re-created subscription is registered again, a lost one is replaced. */
 export async function resyncPush(): Promise<void> {
   if (pushSupport() !== "ok" || Notification.permission !== "granted") return;
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
-  if (!sub) return;
+  if (!sub && !localStorage.getItem(ENDPOINT)) return;
   const state = await hubApi.push().catch(() => null);
   if (state?.publicKey) await subscribeThisDevice(state.publicKey).catch(() => undefined);
 }
