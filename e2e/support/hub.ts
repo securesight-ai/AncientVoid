@@ -46,6 +46,8 @@ export interface HubOptions {
   dummyLiveFrames?: boolean;
   /** Der ACP-Stand-in nimmt Nachrichten im laufenden Zug an (`steerMethod`). */
   acpSteer?: boolean;
+  /** Der ACP-Ersatz bietet Denkstufen an (ADR-0158). */
+  acpEfforts?: boolean;
   dummyBlockLeadMs?: number;
   /** ADR-0083: Frames auch fuer thinking — fuer Tests an der Live-Darstellung des Denkens. */
   dummyLiveThinkingFrames?: boolean;
@@ -395,7 +397,10 @@ export class TestHub {
             label: "ACP-Agent",
             contextWindowTokens: 200,
             model: "lokal/klein",
-            modelsCommand: [process.execPath, "-e", "process.stdout.write('cloud/gross\\nlokal/klein\\n')"],
+            // `acpEfforts`: der Katalog kommt als JSON und nennt Denkstufen je Modell (ADR-0158); „cloud/gross“ hat keine.
+            ...(this.options.acpEfforts
+              ? { effortChoice: true, modelsCommand: [process.execPath, "-e", `process.stdout.write(${JSON.stringify(JSON.stringify([{ id: "cloud/gross" }, { id: "lokal/klein", efforts: ["none", "low", "high"], defaultEffort: "high" }]))})`] }
+              : { modelsCommand: [process.execPath, "-e", "process.stdout.write('cloud/gross\\nlokal/klein\\n')"] }),
             ...(this.options.acpSteer ? { steerMethod: "_test/steer" } : {}),
           },
         },
@@ -632,7 +637,7 @@ export class TestHub {
   }
 
   /** Session ids created through the API, newest first. */
-  async sessions(): Promise<{ id: string; adapter: string; status: string; nativeSessionId: string | null }[]> {
+  async sessions(): Promise<{ id: string; adapter: string; status: string; nativeSessionId: string | null; effort?: string | null }[]> {
     return (await this.api<{ id: string; adapter: string; status: string; nativeSessionId: string | null }[]>("/api/sessions")).body;
   }
 

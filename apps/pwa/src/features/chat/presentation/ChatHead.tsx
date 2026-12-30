@@ -50,7 +50,7 @@ export function ChatHead(props: {
     : busy && plan?.current ? plan.current
     : (head === "done" || head === "quiet") && left > 0 ? tChat("chat.head_left", { n: left })
     : (head === "done" || head === "quiet") && last !== null ? tChat("chat.head_done_at", { time: shownTime(last) })
-    : tChatDynamic(`chat.status_${status}`);
+    : tChat(`chat.status_${status}`);
   const showApproval = (): void => document.querySelector(".chat-approvals")?.scrollIntoView({ block: "center", behavior: "smooth" });
   return (
     <Bar

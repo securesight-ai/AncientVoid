@@ -73,5 +73,8 @@ export function useChatAttachments(port: ChatAttachmentPort) {
     setAttached([]);
   };
 
-  return { attached, note, uploading, previews, pick, remove, clear };
+  /** Nicht gesendet: die Anhänge gehören wieder zur Frage (ohne Vorschaubild, das ist schon freigegeben). */
+  const restore = (refs: readonly ChatAttachmentRef[]): void => setAttached((prev) => dedupeAttachments([...refs, ...prev]));
+
+  return { attached, note, uploading, previews, pick, remove, clear, restore };
 }

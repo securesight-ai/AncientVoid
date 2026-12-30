@@ -117,6 +117,33 @@ describe("chat: Unterhaltung (application)", () => {
     expect(state.entries.filter((entry) => entry.kind === "question").map((entry) => entry.text)).toEqual(["Start", "Und nachts?"]);
   });
 
+  it("eine vor der ersten Frage gewählte Denkstufe geht mit ihr mit und gilt nur für dieses Gespräch", async () => {
+    const h = harness({ session: session({ id: "neu" }) });
+    await h.conversation.openSession(null);
+    await h.conversation.configure({ effort: "low" });
+    expect(h.conversation.state().startEffort).toBe("low");
+    await h.conversation.send("Hallo", "standard");
+    expect(h.calls.create[0]).toMatchObject({ effort: "low" });
+    expect(h.conversation.state().startEffort).toBeNull();
+  });
+
+  it("sagt, ob gesendet wurde: „Nicht senden“ bei einem Geheimnis ist kein Fehler, ein Ausfall schon", async () => {
+    const eventsBySession = { s1: [ev(1, "user", { text: "Start" })] };
+    const gut = harness({ eventsBySession });
+    await gut.conversation.openSession("s1");
+    expect(await gut.conversation.send("Hallo", "standard")).toBe(true);
+
+    const angehalten = harness({ eventsBySession, steerAck: { ok: false, status: 428 } });
+    await angehalten.conversation.openSession("s1");
+    expect(await angehalten.conversation.send("Sudo pw ist geheim", "standard")).toBe(false);
+    expect(angehalten.conversation.state()).toMatchObject({ error: null, pending: [] });
+
+    const weg = harness({ eventsBySession, steerAck: { ok: false, detail: "Hub weg" } });
+    await weg.conversation.openSession("s1");
+    expect(await weg.conversation.send("Hallo", "standard")).toBe(false);
+    expect(weg.conversation.state().error).toEqual({ key: "chat.err_send", detail: "Hub weg" });
+  });
+
   it("reiht ein, während ein Zug läuft, und sendet sonst direkt", async () => {
     const busy = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Frage" }), ev(2, "thinking", { text: "…" })] } });
     await busy.conversation.openSession("s1");
@@ -229,7 +256,7 @@ describe("chat: Unterhaltung (application)", () => {
     expect(h.conversation.state().entries[0]).toMatchObject({ text: "Neuer Anfang und sein Ende." });
   });
 
-  it("rechnet Quellen und Folgefragen zur letzten Antwort", async () => {
+  it("rechnet Quellen zur letzten Antwort", async () => {
     const h = harness({
       eventsBySession: {
         s1: [
@@ -241,7 +268,6 @@ describe("chat: Unterhaltung (application)", () => {
     await h.conversation.openSession("s1");
     const ready = h.conversation.ready();
     expect(ready?.sources.map((source) => source.url)).toEqual(["https://example.org/tarif", "https://example.org/rechner"]);
-    expect(ready?.followUps).toEqual(["summarize_sources", "deeper"]);
   });
 
   it("ohne Chat auf diesem Hub bleibt die Fläche ablehnend statt zu senden", async () => {

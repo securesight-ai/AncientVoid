@@ -13,6 +13,8 @@ import type { ChatSpeechIssue } from "../domain/voice.ts";
 import { tChat } from "../i18n.ts";
 import type { ChatPlaceView } from "../application/use-chat-place.ts";
 import { ChatEngineNote } from "./ChatEngineNote.tsx";
+import type { EffortChoice } from "../domain/denkaufwand.ts";
+import { ChatEffort } from "./ChatEffort.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
 import { ChatPlaceLine, ChatPlacePin } from "./ChatPlace.tsx";
 
@@ -36,6 +38,8 @@ export function ChatComposer({
   style,
   onDraft,
   onStyle,
+  effort,
+  onEffort,
   onAsk,
   previews,
   attached,
@@ -59,6 +63,8 @@ export function ChatComposer({
   style: ChatStyle;
   onDraft(text: string): void;
   onStyle(next: ChatStyle): void;
+  effort: EffortChoice;
+  onEffort(effort: string | null): void;
   onAsk(): void;
   /** Kleine Vorschaubilder der gleich gesendeten Anhänge, je Anhang-Id (Bild-Einfügen). */
   previews?: Record<string, string>;
@@ -249,6 +255,7 @@ export function ChatComposer({
             </button>
           ))}
         </div>
+        <ChatEffort choice={effort} onEffort={onEffort} />
         <button
           class={`chat-mic${speechPhase === "listening" ? " is-on is-recording" : ""}`}
           type="button"

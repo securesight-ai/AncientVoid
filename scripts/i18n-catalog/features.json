@@ -3235,48 +3235,58 @@
     },
     {
       "key": "chat.effort",
-      "de": "Denkaufwand",
-      "en": "Thinking effort"
+      "de": "Denken",
+      "en": "Thinking"
     },
     {
       "key": "chat.effort_default",
-      "de": "Standard des Modells",
-      "en": "Model default"
+      "de": "Standard",
+      "en": "Default"
+    },
+    {
+      "key": "chat.effort_default_level",
+      "de": "Standard ({level})",
+      "en": "Default ({level})"
     },
     {
       "key": "chat.effort_high",
-      "de": "hoch",
-      "en": "high"
+      "de": "Hoch",
+      "en": "High"
     },
     {
       "key": "chat.effort_hint",
-      "de": "Gilt ab dem nächsten Antwortzug dieses Gesprächs.",
-      "en": "Applies from the next answer of this conversation."
+      "de": "Wie gründlich nachgedacht wird. Angeboten wird, was das laufende Modell annimmt; gilt ab der nächsten Antwort in diesem Gespräch.",
+      "en": "How thoroughly it thinks. Offers what the running model accepts; applies from the next answer of this conversation."
     },
     {
       "key": "chat.effort_low",
-      "de": "wenig",
-      "en": "low"
+      "de": "Wenig",
+      "en": "Low"
     },
     {
       "key": "chat.effort_max",
-      "de": "höchster",
-      "en": "maximum"
+      "de": "Höchste",
+      "en": "Maximum"
     },
     {
       "key": "chat.effort_medium",
-      "de": "mittel",
-      "en": "medium"
+      "de": "Mittel",
+      "en": "Medium"
+    },
+    {
+      "key": "chat.effort_minimal",
+      "de": "Minimal",
+      "en": "Minimal"
     },
     {
       "key": "chat.effort_none",
-      "de": "ohne",
-      "en": "off"
+      "de": "Aus",
+      "en": "Off"
     },
     {
       "key": "chat.effort_xhigh",
-      "de": "sehr hoch",
-      "en": "very high"
+      "de": "Sehr hoch",
+      "en": "Very high"
     },
     {
       "key": "chat.engine_dismiss",
@@ -3362,36 +3372,6 @@
       "key": "chat.followups_label",
       "de": "Weiterfragen",
       "en": "Ask next"
-    },
-    {
-      "key": "chat.fu_deeper",
-      "de": "Erklär es genauer",
-      "en": "Explain it in more detail"
-    },
-    {
-      "key": "chat.fu_example",
-      "de": "Gib mir ein kleines Beispiel dazu",
-      "en": "Give me a small example"
-    },
-    {
-      "key": "chat.fu_explain_code",
-      "de": "Erklär mir den Code Schritt für Schritt",
-      "en": "Explain the code step by step"
-    },
-    {
-      "key": "chat.fu_next_step",
-      "de": "Was ist der nächste Schritt?",
-      "en": "What is the next step?"
-    },
-    {
-      "key": "chat.fu_shorter",
-      "de": "Kürzer, bitte",
-      "en": "Shorter, please"
-    },
-    {
-      "key": "chat.fu_summarize_sources",
-      "de": "Fasse die Quellen zusammen",
-      "en": "Summarize the sources"
     },
     {
       "key": "chat.head_appearance",
@@ -4112,6 +4092,21 @@
       "key": "chat.status_paused",
       "de": "Ich halte kurz an.",
       "en": "I am pausing briefly."
+    },
+    {
+      "key": "chat.status_reading",
+      "de": "Ich lese nach …",
+      "en": "I am reading …"
+    },
+    {
+      "key": "chat.status_running",
+      "de": "Ich führe etwas aus …",
+      "en": "I am running something …"
+    },
+    {
+      "key": "chat.status_searching",
+      "de": "Ich suche im Netz …",
+      "en": "I am searching the web …"
     },
     {
       "key": "chat.status_seconds",

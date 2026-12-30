@@ -1,7 +1,7 @@
 /** Eine Unterhaltung mit nachgestelltem Hub, für die Tests in diesem Ordner. */
 import type { ChatSettingsStore, ChatProfileView, SharedPosition } from "@ancientvoid/contracts";
 import { createConversation } from "../../../src/features/chat/application/conversation.ts";
-import type { ChatApi, ChatCreateInput, ChatHandoverDraft, ChatHandoverInput, ChatSessionView, ChatSteerInput, ChatTailPort } from "../../../src/features/chat/application/ports.ts";
+import type { ChatAck, ChatApi, ChatCreateInput, ChatHandoverDraft, ChatHandoverInput, ChatSessionView, ChatSteerInput, ChatTailPort } from "../../../src/features/chat/application/ports.ts";
 import type { ChatEvent } from "../../../src/features/chat/domain/transcript.ts";
 import type { EmittedStreamFrame } from "@ancientvoid/contracts";
 
@@ -55,6 +55,8 @@ export function harness(input: {
   sessions?: ChatSessionView[];
   session?: ChatSessionView | null;
   eventsBySession?: Record<string, ChatEvent[]>;
+  /** Antwort des Hubs auf eine Nachricht; ohne Angabe angenommen. */
+  steerAck?: ChatAck;
   blobs?: Record<string, string | null>;
   interrupt?: boolean;
   /** Was das Löschen der Reihe nach zurückgibt — der Hub lehnt eine arbeitende Sitzung mit 409 ab. */
@@ -85,7 +87,7 @@ export function harness(input: {
     },
     steer: async (id, steerInput) => {
       calls.steer.push({ id, input: steerInput });
-      return { ok: true };
+      return input.steerAck ?? { ok: true };
     },
     configure: async (id, configureInput) => {
       calls.configure.push({ id, input: configureInput });

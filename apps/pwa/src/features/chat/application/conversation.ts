@@ -1,6 +1,7 @@
 import type { ApprovalRequest, ChatProfileView, SharedPosition } from "@ancientvoid/contracts";
 import type { ChatHistoryRow } from "../domain/history.ts";
 import { createHistoryStore } from "./history-store.ts";
+import { createRuntimeActions } from "./conversation-runtime.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
 import { compactingSince, isBusy, NO_WORK, statusFromSession, statusOf, workOf, type ChatStatusId, type ChatWork } from "../domain/status.ts";
 import { lastAnswerOf, transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
@@ -47,6 +48,8 @@ export interface ChatConversationState {
   lastSeq: number;
   /** Das Modell, das der Harness tatsächlich gemeldet hat. */
   effectiveModel: string | null;
+  /** Denkstufe für ein Gespräch, das noch keine Sitzung hat; sie geht mit der ersten Frage mit. */
+  startEffort: string | null;
   /** Ein ehrlicher Fehler als Katalogschlüssel, nie ein ausgedachter Assistententext. */
   error: { key: string; detail?: string } | null;
   /** Der Teiltext des Antwortblocks, der schon feststeht — die wachsende Antwort. */
@@ -61,7 +64,8 @@ export interface ChatConversation {
   openSession(sessionId: string | null): Promise<void>;
   /** Eine Nachricht vor dem geladenen Fenster nachholen, lückenlos bis dorthin (Sprung aus der Suche, ADR-0191). */
   reach(seq: number): Promise<void>;
-  send(text: string, style: ChatStyle, attachmentIds?: readonly string[]): Promise<void>;
+  /** false: nicht gesendet — der Text gehört zurück ins Eingabefeld. */
+  send(text: string, style: ChatStyle, attachmentIds?: readonly string[]): Promise<boolean>;
   configure(input: { model?: string | null; permissionMode?: string | null; effort?: string | null }): Promise<ChatAck>;
   handoverTo(adapter: string, model: string | null): Promise<ChatAck>;
   stop(): Promise<void>;
@@ -110,7 +114,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     sessionId: null,
     session: null,
     entries: [],
-    plan: null, reviewDue: null,
+    plan: null, reviewDue: null, startEffort: null,
     pending: [],
     status: "idle",
     work: NO_WORK,
@@ -228,7 +232,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       set({ sessionId: null, session: null, entries: [], plan: null, status: "idle", work: NO_WORK, loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
       return;
     }
-    set({ sessionId, loading: true, error: null });
+    set({ sessionId, loading: true, error: null, startEffort: null });
     const session = await api.session(sessionId);
     // Wer Treffer schnell durchklickt, ist schon weiter: Eine späte Antwort gehört nicht in das neue Gespräch.
     if (state.sessionId !== sessionId) return;
@@ -272,6 +276,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     return profile;
   };
 
+  const { configure, handoverTo } = createRuntimeActions({ api, settings, state: () => state, set, openSession: (id) => openSession(id), onSessionCreated });
   const history = createHistoryStore({ api, profile: () => state.profile, set, closeOpen: async (id) => { if (state.sessionId === id) await openSession(null); } });
 
   const start = async (sessionId: string | null): Promise<void> => {
@@ -281,13 +286,19 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     if (sessionId !== null) await openSession(sessionId);
   };
 
-  const send = async (text: string, style: ChatStyle, attachmentIds: readonly string[] = []): Promise<void> => {
+  /** 428: Der Hub hielt ein Geheimnis an und der Mensch hat „Nicht senden“ gewählt — das ist kein Fehler. */
+  const notSent = (key: string, ack: ChatAck): false => {
+    if (ack.status !== 428) set({ error: { key, detail: ack.detail } });
+    return false;
+  };
+
+  const send = async (text: string, style: ChatStyle, attachmentIds: readonly string[] = []): Promise<boolean> => {
     const body = text.trim();
-    if (body === "") return;
+    if (body === "") return true;
     const profile = await ensureProfile();
     if (!profile || !profile.enabled) {
       set({ error: { key: "chat.off" } });
-      return;
+      return false;
     }
     // Eine neue Frage schließt die wachsende Blase der vorigen Antwort ab.
     set({ error: null, live: NO_LIVE });
@@ -301,18 +312,18 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
         attachmentIds,
         model: chosen.model ?? profile.model,
         permissionMode: chosen.permissionMode,
+        effort: state.startEffort,
         ...(here ? { position: here } : {}),
       });
       const id = "id" in created ? created.id : null;
       if (id === null) {
-        set({ error: { key: "chat.err_create", detail: "detail" in created ? created.detail : undefined } });
-        return;
+        return notSent("chat.err_create", "ok" in created ? created : { ok: false });
       }
       onSessionCreated(id);
       // Die Liste zeigt das neue Gespräch sofort — sonst fehlt es dort bis zum nächsten Laden.
       await history.load();
       await openSession(id);
-      return;
+      return true;
     }
     const current = statusOf([...events.values()], statusFromSession(state.session, "idle"));
     const ack = await api.steer(state.sessionId, {
@@ -321,49 +332,10 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       ...(isBusy(current) ? { queue: true } : {}),
       ...(here === undefined ? {} : { position: here }),
     });
-    if (!ack.ok) {
-      set({ error: { key: "chat.err_send", detail: ack.detail } });
-      return;
-    }
+    if (!ack.ok) return notSent("chat.err_send", ack);
     state.pending = [...state.pending, { kind: "question", seq: Number.MAX_SAFE_INTEGER, ts: clock(), text: body, attachments: [] }];
     publish();
-  };
-
-  const configure = async (input: { model?: string | null; permissionMode?: string | null; effort?: string | null }): Promise<ChatAck> => {
-    settings.set({ model: input.model, permissionMode: input.permissionMode }); // effort bleibt gesprächsbezogen
-    if (state.sessionId === null) return { ok: true };
-    const apiInput: { model?: string; permissionMode?: string; effort?: string | null } = {};
-    if (typeof input.model === "string" && input.model !== "") apiInput.model = input.model;
-    if (typeof input.permissionMode === "string" && input.permissionMode !== "") apiInput.permissionMode = input.permissionMode;
-    if (input.effort !== undefined) apiInput.effort = input.effort === "" ? null : input.effort;
-    if (Object.keys(apiInput).length === 0) return { ok: true };
-    const ack = await api.configure(state.sessionId, apiInput);
-    if (!ack.ok) {
-      set({ error: { key: "chat.settings_failed", detail: ack.detail } });
-      return ack;
-    }
-    const session = await api.session(state.sessionId);
-    if (session) set({ session });
-    return ack;
-  };
-
-  const handoverTo = async (adapter: string, model: string | null): Promise<ChatAck> => {
-    if (state.sessionId === null) return { ok: false, detail: "no session" };
-    try {
-      const draft = await api.handoverDraft(state.sessionId);
-      const result = await api.handover(state.sessionId, { adapter, model, prompt: draft.prompt });
-      if (!("id" in result)) {
-        set({ error: { key: "chat.runtime_handover_failed", detail: result.detail } });
-        return result;
-      }
-      onSessionCreated(result.id);
-      await openSession(result.id);
-      return { ok: true };
-    } catch (err) {
-      const detail = err instanceof Error ? err.message : String(err);
-      set({ error: { key: "chat.runtime_handover_failed", detail } });
-      return { ok: false, detail };
-    }
+    return true;
   };
 
   const stop = async (): Promise<void> => {

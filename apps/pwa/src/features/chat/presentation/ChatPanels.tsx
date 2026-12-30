@@ -1,6 +1,5 @@
 import type { ChatSource } from "../domain/sources.ts";
 import type { ChatFrame } from "../application/frame.ts";
-import { angebot } from "../domain/denkaufwand.ts";
 import type { useChatConversation } from "./use-chat-conversation.ts";
 import type { useChatRuntime } from "../application/use-chat-runtime.ts";
 import type { useQuellen } from "../application/use-quellen.ts";
@@ -38,9 +37,6 @@ export function ChatPanel(props: {
         permissionModes={currentHarness?.permissionModes ?? []}
         loading={runtime.loading}
         onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
-        currentEffort={state.session?.effort ?? null}
-        efforts={angebot(currentHarness?.models ?? [], state.effectiveModel ?? state.session?.model ?? null, state.session?.effort ?? null)}
-        onEffort={(effort) => void ports.conversation.configure({ effort })}
         onModel={(model) => void ports.conversation.configure({ model })}
         onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
       />
