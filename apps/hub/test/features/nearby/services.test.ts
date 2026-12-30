@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { nominatimArea, photonAddress } from "../../../src/features/nearby/infrastructure/areas.ts";
+import { nominatimArea, nominatimReverse, photonAddress, photonStreet } from "../../../src/features/nearby/infrastructure/areas.ts";
 import { plainText, webAddress } from "../../../src/features/nearby/infrastructure/get-json.ts";
 import { nominatimSource, overpassSource } from "../../../src/features/nearby/infrastructure/osm-places.ts";
 import { osrmWalks, valhallaWalks } from "../../../src/features/nearby/infrastructure/walks.ts";
@@ -51,4 +51,15 @@ describe("Kartendienste", () => {
     expect(plainText("x".repeat(200))).toHaveLength(80);
     expect([webAddress("javascript:alert(1)"), webAddress("kein link"), webAddress("https://a.example/;https://b.example")]).toEqual([null, null, "https://a.example/"]);
   });
+  it("fragt rückwärts nach der Adresse des Punkts: Straße, Nummer, Postleitzahl, Ort", async () => {
+    const voll = dienst({ address: { road: "Rathausstraße", house_number: "7", postcode: "59555", city: "Lippstadt" } });
+    expect(await nominatimReverse(voll).addressAt(HIER, signal)).toBe("Rathausstraße 7, 59555 Lippstadt");
+    expect(Object.fromEntries(new URL(String(voll.mock.calls[0]![0])).searchParams)).toMatchObject({ lat: "51.9634", lon: "7.6257", zoom: "18", addressdetails: "1" });
+    await expect(nominatimReverse(dienst({ address: { suburb: "Altstadt", city: "Münster" } })).addressAt(HIER, signal)).rejects.toThrow("keine Adresse");
+    // Der Ersatz nennt mindestens die Straße — ohne Nummer, und das steht dann auch nur so da.
+    expect(await photonStreet(dienst({ features: [{ properties: { street: "Rathausstraße", postcode: "59555", city: "Lippstadt" } }] })).addressAt(HIER, signal)).toBe("Rathausstraße, 59555 Lippstadt");
+    await expect(photonStreet(dienst({ features: [] })).addressAt(HIER, signal)).rejects.toThrow("keine Straße");
+  });
+
 });
+

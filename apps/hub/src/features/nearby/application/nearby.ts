@@ -3,7 +3,7 @@ import { wantedOf } from "../domain/categories.ts";
 import { coarse, measuredWalk, straightMeters, type Point } from "../domain/geo.ts";
 import { localTime, openState } from "../domain/opening-hours.ts";
 import { firstAnswer, type FirstAnswerOptions } from "./first-answer.ts";
-import { foundText, hintText, noPositionText, nothingText, unavailableText } from "./nearby-text.ts";
+import { foundText, hintText, noPositionText, nothingText, unavailableText, type NearPlace } from "./nearby-text.ts";
 import type { FoundPlace, NearbyDeps } from "./ports.ts";
 import { Positions } from "./positions.ts";
 
@@ -19,11 +19,26 @@ const MAX_PLACES = 24;
 const SAME_PLACE_M = 60;
 /** Die Gegend steht in jeder Frage und darf sie nicht aufhalten. */
 const AREA_MS = 1500;
+/** Adresse und Nachbarschaft laufen neben der Gegend her — keiner von dreien darf eine Frage aufhalten. */
+const ADDRESS_MS = 1500;
+const NEAR_MS = 2200;
+/** So weit reicht „direkte Nachbarschaft“: zu Fuß zwei Minuten. */
+const NEAR_M = 300;
+/** Mehr nennt niemand in einem Atemzug. */
+const NEAR_MAX = 4;
+/** Getragene Namen in der Nähe: Läden, Treffpunkte, Unterkünfte. Nach Namen suchen die Quellen selbst nicht. */
+const NEAR_FILTERS = [
+  '["shop"]',
+  '["amenity"~"^(cafe|restaurant|bar|pub|bakery|fast_food|pharmacy|doctor|bank|post_office|library|place_of_worship)$"]',
+  '["tourism"~"^(hotel|guest_house|museum|attraction|artwork)$"]',
+] as const;
 
 export class Nearby {
   private readonly deps: NearbyDeps;
   private readonly positions: Positions;
   private readonly areas = new Map<string, string>();
+  /** Adresse und Nachbarschaft je Punkt, auf rund 10 m zusammengefasst. */
+  private readonly addressed = new Map<string, { address: string | null; near: readonly NearPlace[] }>();
 
   constructor(deps: NearbyDeps) {
     this.deps = deps;
@@ -34,10 +49,12 @@ export class Nearby {
     this.positions.share(sessionId, position);
   }
 
-  /** Was der Agent zu dieser Frage über den Standort erfährt: die Gegend und den Befehl, nie die Koordinaten. */
+  /** Was der Agent zu dieser Frage über den Standort erfährt: Gegend, Adresse und nächste Orte, nie die Koordinaten. */
   async hint(sessionId: string, command: string): Promise<string> {
     const position = this.positions.of(sessionId);
-    return hintText(position ? { area: await this.areaOf(position), accuracyM: position.accuracyM } : null, `${command} umkreis ${sessionId}`);
+    if (!position) return hintText(null, `${command} umkreis ${sessionId}`);
+    const { address, near } = await this.nearOf(position);
+    return hintText({ area: await this.areaOf(position), address, near, accuracyM: position.accuracyM }, `${command} umkreis ${sessionId}`);
   }
 
   async search(sessionId: string, request: NearbyRequest, command: string): Promise<NearbyResponse> {
@@ -86,6 +103,31 @@ export class Nearby {
         website: place.website,
       };
     }).sort((a, b) => a.meters - b.meters);
+  }
+
+  /**
+   * Adresse und benannte Orte um den Punkt. Die Adresse braucht den genauen Punkt — ein auf 100 m gerundeter
+   * Punkt führt zur falschen Hausnummer. (Ausnahme zu ADR-0193 §5, beschlossen 30.12.2026.)
+   */
+  private async nearOf(position: SharedPosition): Promise<{ address: string | null; near: readonly NearPlace[] }> {
+    const exact = { lat: Number(position.lat.toFixed(4)), lon: Number(position.lon.toFixed(4)) };
+    const key = `${exact.lat},${exact.lon}`;
+    const known = this.addressed.get(key);
+    if (known !== undefined) return known;
+    const at = coarse(position);
+    const tagSources = this.deps.places.filter((source) => source.byTags);
+    const [address, found] = await Promise.all([
+      firstAnswer(this.deps.reverses, (source, signal) => source.addressAt(exact, signal), this.tries("Adresse", 600, ADDRESS_MS)),
+      tagSources.length === 0
+        ? Promise.resolve(null)
+        : firstAnswer(tagSources, (source, signal) => source.find({ center: at, radiusM: NEAR_M, what: [], filters: NEAR_FILTERS }, signal), this.tries("Nachbarschaft", 900, NEAR_MS)),
+    ]);
+    // Distances are computed here, so they use the exact point; only the search asks with the rounded one.
+    const near = (found === null ? [] : distinct(position, found)).slice(0, NEAR_MAX).map((place): NearPlace => ({ name: place.name, meters: Math.round(straightMeters(position, place)) }));
+    const info = { address, near };
+    if (this.addressed.size >= 200) this.addressed.delete(this.addressed.keys().next().value!);
+    this.addressed.set(key, info);
+    return info;
   }
 
   private async areaOf(position: Point): Promise<string | null> {

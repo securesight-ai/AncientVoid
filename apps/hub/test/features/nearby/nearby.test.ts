@@ -1,20 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SharedPosition } from "@ancientvoid/contracts";
 import { Nearby } from "../../../src/features/nearby/application/nearby.ts";
-import type { FoundPlace, NearbyDeps, PlaceSource, WalkSource } from "../../../src/features/nearby/application/ports.ts";
+import type { FoundPlace, NearbyDeps, PlaceSource, ReverseSource, WalkSource } from "../../../src/features/nearby/application/ports.ts";
 
 const JETZT = new Date("2026-12-30T12:30:00Z");
 const HIER: SharedPosition = { lat: 51.963417, lon: 7.625698, accuracyM: 12, at: "2026-12-30T13:29:30+01:00" };
 const ort = (name: string, nord: number, more: Partial<FoundPlace> = {}): FoundPlace => ({ name, lat: 51.9634 + nord / 111_320, lon: 7.6257, address: null, openingHours: null, website: null, ...more });
 const viele = (n: number): FoundPlace[] => Array.from({ length: n }, (_, i) => ort(`Laden ${i + 1}`, 100 * (i + 1)));
-const quelle = (id: string, find: PlaceSource["find"]): PlaceSource => ({ id, find: vi.fn(find) });
+const quelle = (id: string, find: PlaceSource["find"], byTags = false): PlaceSource => ({ id, find: vi.fn(find), ...(byTags ? { byTags: true } : {}) });
+const rueckwaerts = (id: string, addressAt: ReverseSource["addressAt"]): ReverseSource => ({ id, addressAt: vi.fn(addressAt) });
 const wege = (id: string, walks: WalkSource["walks"]): WalkSource => ({ id, walks: vi.fn(walks) });
 const doppelt: WalkSource["walks"] = async (_from, to) => to.map((one) => ({ meters: Math.round((one.lat - 51.9634) * 111_320 * 2), seconds: 600 }));
 const kaputt = async (): Promise<never> => { throw new Error("HTTP 504"); };
 
 function nearby(more: Partial<NearbyDeps> = {}) {
   const warn = vi.fn();
-  const deps: NearbyDeps = { places: [quelle("karte", async () => viele(9))], addresses: [], walks: [wege("weg", doppelt)], areas: [{ id: "gegend", area: async () => "Altstadt, Münster" }], now: () => JETZT, warn, ...more };
+  const deps: NearbyDeps = { places: [quelle("karte", async () => viele(9))], addresses: [], walks: [wege("weg", doppelt)], areas: [{ id: "gegend", area: async () => "Altstadt, Münster" }], reverses: [], now: () => JETZT, warn, ...more };
   const one = new Nearby(deps);
   one.share("s1", HIER);
   return { one, deps, warn };
@@ -35,7 +36,7 @@ describe("Orte in der Nähe (ADR-0193)", () => {
     expect(text).toContain("hubctl umkreis s1");
   });
 
-  it("gibt den genauen Standort nur dem Wegedienst, der Ortssuche und der KI nur die Gegend", async () => {
+  it("gibt den genauen Standort dem Wegedienst und der Adresssuche, der Ortssuche und der KI nur die Gegend", async () => {
     const { one, deps } = nearby();
     const { text } = await one.search("s1", { what: ["Döner"] }, "hubctl");
     expect(vi.mocked(deps.places[0]!.find).mock.calls[0]![0].center).toEqual({ lat: 51.963, lon: 7.626 });
@@ -124,6 +125,46 @@ describe("Orte in der Nähe, wenn etwas ausfällt", () => {
     const zeile = one.hint("s1", "hubctl");
     await vi.advanceTimersByTimeAsync(1600);
     expect(await zeile).toContain("Gegend unbekannt");
+  });
+});
+
+describe("Was die erste Antwort über den Ort weiß", () => {
+  it("nennt Adresse und nächste genannte Orte, damit niemand nachfragen muss", async () => {
+    const karte = quelle("karte", async () => [ort("Kiosk", 30), ort("Apotheke", 120), ort("Café Knut", 200), ort("Friseur", 250), ort("Bank", 260)], true);
+    const adresse = rueckwaerts("adr", async () => "Rathausstraße 7, 59555 Lippstadt");
+    const { one } = nearby({ places: [karte], reverses: [adresse] });
+    const text = await one.hint("s1", "hubctl");
+    expect(text).toContain("In der Karte ist das: Rathausstraße 7, 59555 Lippstadt");
+    const nachbarschaft = /Direkte Nachbarschaft, Luftlinie: [^.]*\./.exec(text)![0];
+    expect(nachbarschaft).toContain("Kiosk");
+    expect(nachbarschaft.indexOf("Kiosk")).toBeLessThan(nachbarschaft.indexOf("Café Knut"));
+    expect(nachbarschaft).not.toContain("Bank");
+    expect(text).toContain("Auf „Wo bin ich?“");
+    // Enger Kreis um den gerundeten Punkt, Adresse am genauen Punkt — und beides nur einmal je Ort.
+    expect(vi.mocked(karte.find).mock.calls[0]![0]).toMatchObject({ radiusM: 300, center: { lat: 51.963, lon: 7.626 } });
+    expect(vi.mocked(adresse.addressAt).mock.calls[0]![0]).toEqual({ lat: 51.9634, lon: 7.6257 });
+    await one.hint("s1", "hubctl");
+    expect(vi.mocked(karte.find).mock.calls).toHaveLength(1);
+    expect(vi.mocked(adresse.addressAt).mock.calls).toHaveLength(1);
+  });
+
+  it("bleibt bei der Gegend, wenn Adressdienst und Kartendienst nicht antworten", async () => {
+    const { one } = nearby({ places: [quelle("karte", kaputt, true)], reverses: [rueckwaerts("adr", kaputt)] });
+    const text = await one.hint("s1", "hubctl");
+    expect(text).toContain("Der Mensch teilt seinen Standort: Altstadt, Münster");
+    expect(text).not.toContain("In der Karte ist das");
+    expect(text).not.toContain("Direkte Nachbarschaft");
+  });
+
+  it("lässt eine Frage nicht warten, wenn der Kartendienst trödelt", async () => {
+    vi.useFakeTimers();
+    const karte = quelle("karte", () => new Promise<FoundPlace[]>(() => undefined), true);
+    const { one } = nearby({ places: [karte] });
+    const zeile = one.hint("s1", "hubctl");
+    await vi.advanceTimersByTimeAsync(2300);
+    expect(await zeile).not.toContain("Direkte Nachbarschaft");
+    expect(await zeile).toContain("Altstadt, Münster");
+    vi.useRealTimers();
   });
 });
 

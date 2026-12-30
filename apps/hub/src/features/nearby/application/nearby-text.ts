@@ -6,10 +6,22 @@ const ROUGH_M = 250;
 const km = (meters: number): string => `${(meters / 1000).toFixed(meters < 10_000 ? 2 : 1).replace(".", ",")} km`;
 const accuracy = (meters: number): string => (meters < 1000 ? `auf ${Math.max(5, Math.round(meters / 5) * 5)} m genau` : `nur auf ${km(meters)} genau`);
 
+export interface NearPlace { name: string; meters: number }
+
+export interface HintPosition { area: string | null; address: string | null; accuracyM: number; near: readonly NearPlace[] }
+
+const meter = (meters: number): string => (meters < 1000 ? `${Math.max(1, Math.round(meters / 10) * 10)} m` : km(meters));
+
 /** Steht bei jeder Frage im Chat, deshalb kurz. Alles Weitere sagt der Befehl, wenn er gebraucht wird. */
-export function hintText(position: { area: string | null; accuracyM: number } | null, command: string): string {
+export function hintText(position: HintPosition | null, command: string): string {
   if (!position) return "Den Standort des Menschen kennst du nicht. Geht es um etwas in seiner Nähe, antworte nur mit der Bitte, neben der Eingabe die Stecknadel anzutippen oder einen Ort zu nennen. Nimm keinen Ort aus Notizen oder früheren Gesprächen an.";
-  return `Der Mensch teilt seinen Standort: ${position.area ?? "Gegend unbekannt"} (${accuracy(position.accuracyM)}). Geht es um etwas in seiner Nähe oder „der Stadt“ (Essen, Läden, Ärzte, Wege), rufe zuerst in der Shell \`${command} "Döner"\` mit dem passenden Wort auf: Orte mit echtem Fußweg, Öffnungszeiten und Link; die Ausgabe sagt, wie es weitergeht. Sonst lass den Standort unerwähnt. Zu so einer Frage entsteht keine Notiz, siehe die Ausgabe des Befehls.`;
+  const near = position.near.map((one) => `${one.name} (${meter(one.meters)})`).join(", ");
+  return [
+    `Der Mensch teilt seinen Standort: ${position.area ?? "Gegend unbekannt"} (${accuracy(position.accuracyM)}).${position.address ? ` In der Karte ist das: ${position.address}.` : ""}`,
+    ...(near === "" ? [] : [`Direkte Nachbarschaft, Luftlinie: ${near}.`]),
+    "Auf „Wo bin ich?“ oder „Was ist hier in der Nähe?“ antworte damit direkt: die Adresse als Anhalt, die nächsten Orte und wie genau der Standort gemessen ist — nenne die Luftlinie als solche.",
+    `Geht es um einen bestimmten Zweck (Essen, Läden, Ärzte, Wege), rufe zuerst in der Shell \`${command} "Döner"\` mit dem passenden Wort auf: Orte mit echtem Fußweg, Öffnungszeiten und Link; die Ausgabe sagt, wie es weitergeht. Sonst lass den Standort unerwähnt. Zu so einer Frage entsteht keine Notiz, siehe die Ausgabe des Befehls.`,
+  ].join(" ");
 }
 
 export function noPositionText(): string {

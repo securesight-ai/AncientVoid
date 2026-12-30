@@ -22,6 +22,8 @@ export interface PlaceQuery {
 export interface PlaceSource {
   id: string;
   find(query: PlaceQuery, signal: AbortSignal): Promise<FoundPlace[]>;
+  /** Sucht nach Merkmalen statt nach Worten; die Nahbarschaft braucht keine Wort-Suche. */
+  byTags?: boolean;
 }
 
 export interface AddressSource {
@@ -42,11 +44,18 @@ export interface AreaSource {
   area(at: Point, signal: AbortSignal): Promise<string | null>;
 }
 
+/** Die Adresse zu einem Punkt — Straße und, wo die Karte sie kennt, Hausnummer. */
+export interface ReverseSource {
+  id: string;
+  addressAt(at: Point, signal: AbortSignal): Promise<string | null>;
+}
+
 export interface NearbyDeps {
   places: readonly PlaceSource[];
   addresses: readonly AddressSource[];
   walks: readonly WalkSource[];
   areas: readonly AreaSource[];
+  reverses: readonly ReverseSource[];
   now: () => Date;
   warn: (message: string, fields: Record<string, unknown>) => void;
 }

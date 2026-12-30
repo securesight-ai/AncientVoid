@@ -22,6 +22,7 @@ interface OverpassAnswer {
 export function overpassSource(doFetch: Fetch, host: string): PlaceSource {
   return {
     id: host,
+    byTags: true,
     async find({ center, radiusM, filters }, signal) {
       const around = `(around:${radiusM},${center.lat},${center.lon})`;
       const query = `[out:json][timeout:8];(${filters.map((filter) => `nwr${around}${filter}[name];`).join("")});out center tags 600;`;
