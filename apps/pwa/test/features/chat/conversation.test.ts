@@ -229,7 +229,7 @@ describe("chat: Unterhaltung (application)", () => {
     expect(h.conversation.state().entries[0]).toMatchObject({ text: "Neuer Anfang und sein Ende." });
   });
 
-  it("rechnet Quellen und Folgefragen zur letzten Antwort", async () => {
+  it("rechnet Quellen zur letzten Antwort", async () => {
     const h = harness({
       eventsBySession: {
         s1: [
@@ -241,7 +241,6 @@ describe("chat: Unterhaltung (application)", () => {
     await h.conversation.openSession("s1");
     const ready = h.conversation.ready();
     expect(ready?.sources.map((source) => source.url)).toEqual(["https://example.org/tarif", "https://example.org/rechner"]);
-    expect(ready?.followUps).toEqual(["summarize_sources", "deeper"]);
   });
 
   it("ohne Chat auf diesem Hub bleibt die Fläche ablehnend statt zu senden", async () => {

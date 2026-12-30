@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { followUpsOf, MAX_FOLLOW_UPS } from "../../../src/features/chat/domain/followups.ts";
 import { archivRows, historyRows, titleOf } from "../../../src/features/chat/domain/history.ts";
 import { provenanceOf } from "../../../src/features/chat/domain/provenance.ts";
 import { sourcesOf } from "../../../src/features/chat/domain/sources.ts";
@@ -39,24 +38,6 @@ describe("chat: Quellen (domain)", () => {
 
   it("ein nackter Link in spitzen Klammern zählt, sein Label ist die Domain", () => {
     expect(sourcesOf("Siehe <https://example.org/preis>")).toEqual([{ url: "https://example.org/preis", label: "example.org", host: "example.org" }]);
-  });
-});
-
-describe("chat: Folgefragen (domain)", () => {
-  it("richten sich nach der Antwortform", () => {
-    expect(followUpsOf(answer("Hier der Code:\n```ts\nconst a = 1;\n```"), question("Mach Code"))).toEqual(["explain_code", "example"]);
-    expect(followUpsOf(answer("Text mit [Quelle](https://example.org/x)."), null, 1)).toEqual(["summarize_sources", "deeper"]);
-    expect(followUpsOf(answer("x".repeat(1500)), null)).toEqual(["shorter"]);
-    // Punkt 7: ohne Inhalt kein Knopf — „Erklär es genauer" nach einer Floskel war der Fehlgriff.
-    expect(followUpsOf(answer("Knapp."), null)).toEqual([]);
-    expect(followUpsOf(answer("Die Tomate braucht sechs Stunden direktes Licht am Tag."), null)).toEqual(["deeper"]);
-  });
-
-  it("ohne Antwort keine Vorschläge, und nie mehr als drei", () => {
-    expect(followUpsOf(null, question("Frage"))).toEqual([]);
-    const many = followUpsOf(answer("```js\ncode\n``` und [Quelle](https://example.org) kurz"), question("F"), 2);
-    expect(many.length).toBeLessThanOrEqual(MAX_FOLLOW_UPS);
-    expect(new Set(many).size).toBe(many.length);
   });
 });
 

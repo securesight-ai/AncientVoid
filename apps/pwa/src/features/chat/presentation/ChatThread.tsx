@@ -3,7 +3,6 @@ import { cardsOf, type ChatFile } from "../domain/files.ts";
 import type { ChatFilesView } from "../application/use-chat-files.ts";
 import { routesAsLinks } from "../domain/map-links.ts";
 import { tChat, tChatDynamic } from "../i18n.ts";
-import type { ChatFollowUpId } from "../domain/followups.ts";
 import { NO_PROVENANCE, type Provenance, type ProvenanceFact } from "../domain/provenance.ts";
 import type { ChatStatusId } from "../domain/status.ts";
 import type { ChatLive } from "../domain/live-text.ts";
@@ -46,9 +45,8 @@ export interface ChatThreadProps {
   busy: boolean;
   loading: boolean;
   sources: ChatSource[];
-  followUps: ChatFollowUpId[];
   /** Weiterfragen aus der Zusatzanfrage des Hubs (Plan Schritt 9) — nur bei Lücke gefüllt. */
-  zusatz?: readonly string[];
+  zusatz: readonly string[];
   canInterrupt: boolean;
   /** Die belegte Herkunft der letzten Antwort — leere Liste heißt: nichts zu belegen. */
   why: Provenance;
@@ -91,9 +89,9 @@ function Chip({ chip }: { chip: ChatQuestion["attachments"][number] }) {
 function Answer({
   answer,
   sources,
-  followUps,
   zusatz,
   reviewDue,
+  running,
   why,
   onFollowUp,
   onSources,
@@ -107,9 +105,10 @@ function Answer({
 }: {
   answer: ChatAnswer;
   sources: ChatSource[];
-  followUps: ChatFollowUpId[];
-  zusatz?: readonly string[];
+  zusatz: readonly string[];
   reviewDue: string | null;
+  /** Der Zug läuft noch: Weiterfragen kämen zu früh. */
+  running: boolean;
   why: Provenance;
   onFollowUp(prompt: string): void;
   onSources(): void;
@@ -209,9 +208,8 @@ function Answer({
         </details>
       ) : null}
       <ChatFollowUps
-        vorschlaege={answer.suggestions}
-        zusatz={zusatz ?? []}
-        feste={followUps}
+        vorschlaege={running ? [] : answer.suggestions}
+        zusatz={running ? [] : zusatz}
         reviewDue={reviewDue}
         onFollowUp={onFollowUp}
       />
@@ -220,7 +218,7 @@ function Answer({
 }
 
 export function ChatThread(props: ChatThreadProps) {
-  const { entries, pending, live, status, zusammenfassung, busy, loading, sources, followUps, zusatz, canInterrupt, why } = props;
+  const { entries, pending, live, status, zusammenfassung, busy, loading, sources, zusatz, canInterrupt, why } = props;
   let lastAnswer = -1;
   for (let i = 0; i < entries.length; i += 1) if (entries[i]?.kind === "answer") lastAnswer = i;
   return (
@@ -238,13 +236,17 @@ export function ChatThread(props: ChatThreadProps) {
               </div>
             )}
           </div>
+        ) : entry.interim && (busy || index !== lastAnswer) ? (
+          <div class="chat-entry chat-interim" key={`z${entry.seq}`} data-seq={entry.seq} data-testid="chat-interim">
+            <Markdown class="chat-interim-text" text={entry.text} fileLinks={props.links?.(entry.files)} />
+          </div>
         ) : (
           <Answer
             key={`a${entry.seq}`}
             answer={entry}
             sources={index === lastAnswer ? sources : []}
-            followUps={index === lastAnswer ? followUps : []}
-            zusatz={index === lastAnswer ? zusatz : undefined}
+            zusatz={index === lastAnswer ? zusatz : []}
+            running={busy && index === lastAnswer}
             reviewDue={index === lastAnswer ? (props.reviewDue ?? null) : null}
             why={index === lastAnswer ? why : NO_PROVENANCE}
             onFollowUp={props.onFollowUp}

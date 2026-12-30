@@ -3139,36 +3139,6 @@
       "en": "The answer is not fully loaded yet."
     },
     {
-      "key": "chat.fu_explain_code",
-      "de": "Erklär mir den Code Schritt für Schritt",
-      "en": "Explain the code step by step"
-    },
-    {
-      "key": "chat.fu_example",
-      "de": "Gib mir ein kleines Beispiel dazu",
-      "en": "Give me a small example"
-    },
-    {
-      "key": "chat.fu_summarize_sources",
-      "de": "Fasse die Quellen zusammen",
-      "en": "Summarize the sources"
-    },
-    {
-      "key": "chat.fu_shorter",
-      "de": "Kürzer, bitte",
-      "en": "Shorter, please"
-    },
-    {
-      "key": "chat.fu_deeper",
-      "de": "Erklär es genauer",
-      "en": "Explain it in more detail"
-    },
-    {
-      "key": "chat.fu_next_step",
-      "de": "Was ist der nächste Schritt?",
-      "en": "What is the next step?"
-    },
-    {
       "key": "chat.why",
       "de": "Woher diese Antwort?",
       "en": "Where does this answer come from?"
@@ -21714,6 +21684,21 @@
       "key": "chat.review_timer_hint",
       "de": "Ohne Eingabe schickt der Hub das Review nach Ablauf selbst ab; jede Eingabe hält es an.",
       "en": "Without input the hub sends the review itself when the time is up; any input stops it."
+    },
+    {
+      "key": "chat.status_reading",
+      "de": "Ich lese nach …",
+      "en": "I am reading …"
+    },
+    {
+      "key": "chat.status_running",
+      "de": "Ich führe etwas aus …",
+      "en": "I am running something …"
+    },
+    {
+      "key": "chat.status_searching",
+      "de": "Ich suche im Netz …",
+      "en": "I am searching the web …"
     }
   ]
 }

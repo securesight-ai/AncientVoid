@@ -62,6 +62,8 @@ export interface ChatAnswer {
   suggestions: string[];
   /** Dateien, die der Hub am Ende dieses Zugs gefunden hat. */
   files: ChatFile[];
+  /** Eine kurze Ansage mitten in der Arbeit, keine Antwort: Es folgt noch ein Werkzeug, oder der Zug läuft noch. */
+  interim: boolean;
 }
 
 export type ChatEntry = ChatQuestion | ChatAnswer;
@@ -112,6 +114,25 @@ function announcements(events: readonly ChatEvent[]): Set<number> {
   return hidden;
 }
 
+const TURN_ENDS: ReadonlySet<unknown> = new Set(["session.turn_end", "session.main_turn_end", "session.interrupted", "session.stopped"]);
+
+/** Kurze Texte, nach denen im selben Zug noch gearbeitet wird. Sie bleiben lesbar, bekommen aber keine Knöpfe. */
+function interims(events: readonly ChatEvent[]): Set<number> {
+  const found = new Set<number>();
+  let open: number | null = null;
+  for (const event of events) {
+    if (event.type === "assistant") {
+      if (open !== null) found.add(open);
+      open = (str(event.payload.text) ?? event.summary).trim().length < ANNOUNCEMENT_MAX ? event.seq : null;
+    } else if (event.type === "tool_use" && open !== null) {
+      found.add(open);
+      open = null;
+    } else if (event.type === "user" || (event.type === "system" && TURN_ENDS.has(event.payload.kind))) open = null;
+  }
+  if (open !== null) found.add(open);
+  return found;
+}
+
 /**
  * Der Strom als Gespräch. Fragen und Antworten in ihrer Reihenfolge; alles andere fehlt.
  *
@@ -124,6 +145,7 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
   const entries: ChatEntry[] = [];
   const messages = assistantMessages(ordered);
   const hidden = announcements(messages);
+  const interim = interims(messages);
   const answers: ChatAnswer[] = [];
   for (const event of messages) {
     if (event.type === "user") {
@@ -159,6 +181,7 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
       suggestions: written.suggestions,
       blobRef: whole === null ? event.blobRef : null,
       files: [],
+      interim: interim.has(event.seq),
     };
     answers.push(answer);
     entries.push(answer);

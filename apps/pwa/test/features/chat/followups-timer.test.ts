@@ -21,7 +21,7 @@ describe("Chat: Review-Knopf mit Restzeit (ADR-0194)", () => {
 
   it("zeigt die Restzeit nur am Angebot und nur, solange der Hub einen Timer meldet", async () => {
     const root = new MiniNode("div");
-    const props = { vorschlaege: [REVIEW_OFFER.de, "Noch ein Beispiel?"], zusatz: [], feste: [], onFollowUp: () => undefined };
+    const props = { vorschlaege: [REVIEW_OFFER.de, "Noch ein Beispiel?"], zusatz: [], onFollowUp: () => undefined };
     render(h(ChatFollowUps, { ...props, reviewDue: new Date(Date.now() + 61_000).toISOString() }), root as never);
     await settle();
     const timers = root.all((n: MiniNode) => n.attributes["data-testid"] === "review-countdown");
@@ -30,5 +30,15 @@ describe("Chat: Review-Knopf mit Restzeit (ADR-0194)", () => {
     render(h(ChatFollowUps, { ...props, reviewDue: null }), root as never);
     await settle();
     expect(root.all((n: MiniNode) => n.attributes["data-testid"] === "review-countdown")).toHaveLength(0);
+  });
+
+  it("ohne Vorschlag des Modells und des Hubs steht dort nichts — kein fester Ersatz", async () => {
+    const root = new MiniNode("div");
+    render(h(ChatFollowUps, { vorschlaege: [], zusatz: [], onFollowUp: () => undefined }), root as never);
+    await settle();
+    expect(root.textContent).toBe("");
+    render(h(ChatFollowUps, { vorschlaege: [], zusatz: ["Und am Wochenende?"], onFollowUp: () => undefined }), root as never);
+    await settle();
+    expect(root.textContent).toContain("Und am Wochenende?");
   });
 });

@@ -1,5 +1,4 @@
 import { splitFollowUpLine } from "@ancientvoid/contracts";
-import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import { stripStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
 import { lastAnswerOf, type ChatAnswer, type ChatEntry } from "../domain/transcript.ts";
@@ -26,15 +25,11 @@ export function finishEntries(entries: readonly ChatEntry[], wholeOf: (seq: numb
 export interface ChatReadyAnswer {
   answer: ChatAnswer;
   sources: ChatSource[];
-  followUps: ChatFollowUpId[];
 }
 
-/** Die letzte Antwort mit der Frage davor. */
+/** Die letzte Antwort und ihre Quellen. */
 export function readyAnswerOf(entries: readonly ChatEntry[]): ChatReadyAnswer | null {
   const answer = lastAnswerOf(entries);
   if (answer === null) return null;
-  const before = entries.slice(0, entries.indexOf(answer)).reverse();
-  const question = before.find((entry) => entry.kind === "question") ?? null;
-  const sources = sourcesOf(answer.text);
-  return { answer, sources, followUps: followUpsOf(answer, question, sources.length) };
+  return { answer, sources: sourcesOf(answer.text) };
 }

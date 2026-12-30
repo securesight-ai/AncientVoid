@@ -5,7 +5,6 @@ import { CHAT_STYLE_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
 import { NO_PROVENANCE, provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
-import { ohneWiederholung } from "../domain/followups.ts";
 import { speakableText, withTranscript } from "../domain/voice.ts";
 import { useChatAttachments } from "../application/use-chat-attachments.ts";
 import { useChatCompactions } from "../application/use-chat-compactions.ts";
@@ -123,8 +122,6 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   const ready = ports.conversation.ready();
   const quellstand = useQuellen(sheet === "sources", state.sessionId ?? null, state.entries, ports.quellen);
   const zusatzFolgefragen = useZusatzFolgefragen(state.sessionId ?? null, !isBusy(state.status), lueckeInAntwort(ready?.answer ?? null), String(state.entries.length), ports.folgefragen);
-  /** Die zuletzt gestellte Frage — „Erklär es genauer" direkt danach wäre kein Fortschritt. */
-  const letzteFrage = [...state.entries].reverse().find((entry) => entry.kind === "question")?.text ?? "";
   const openSession = state.sessionId;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
@@ -256,7 +253,6 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
             busy={isBusy(state.status)}
             loading={state.loading}
             sources={ready?.sources ?? []}
-            followUps={ready === null ? [] : ohneWiederholung(ready.followUps, letzteFrage, tChat("chat.fu_deeper"))}
             zusatz={zusatzFolgefragen}
             canInterrupt={
               state.profile?.enabled === true &&
