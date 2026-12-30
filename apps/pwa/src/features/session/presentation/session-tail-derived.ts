@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 
 import { projectName } from "../domain/project-name.ts";
 
-import { createPlanState, foldPlan, type PlanState } from "@ancientvoid/contracts";
+import { createPlanState, foldPlan, type PlanState, pendingReviewTimer } from "@ancientvoid/contracts";
 
 import { useMemo } from "preact/hooks";
 
@@ -29,6 +29,7 @@ import { isTurnEnd } from "../domain/turns.ts";
 import type { SessionEvent } from "../domain/session-event.ts";
 
 import { lastAssistantQuestion } from "./QuickConfirm.tsx";
+import { lastAssistantFollowUps } from "./FollowUpChips.tsx";
 
 import { workspaceKindOf } from "../application/workspace-kind.ts";
 
@@ -138,6 +139,9 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
         ? tSession("session.details_desktop_app")
         : "CLI";
   const agentQuestion = lastAssistantQuestion(shownEvents);
+  // ADR-0193: Folgefragen als Knöpfe; am Review-Angebot die Frist des Hubs.
+  const followUps = lastAssistantFollowUps(shownEvents);
+  const reviewDue = pendingReviewTimer(shownEvents);
   const changed = changeSummary(diff);
   const noChanges = changed?.files === 0;
   const turnRunning = status === "working" || status === "starting";
@@ -173,6 +177,8 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
     hostLabel,
     harnessLabel,
     agentQuestion,
+    followUps,
+    reviewDue,
     changed,
     noChanges,
     turnRunning,

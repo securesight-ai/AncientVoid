@@ -140,6 +140,9 @@ const de = {
     "Der Text war länger als die Sprachausgabe erlaubt — der Rest wird nicht vorgelesen.",
   "chat.read_unavailable":
     "Sprachausgabe ist nicht verfügbar — in den Einstellungen die TTS-URL prüfen.",
+  "chat.review_timer_hint":
+    "Ohne Eingabe schickt der Hub das Review nach Ablauf selbst ab; jede Eingabe hält es an.",
+  "chat.review_timer_left": "läuft in {time} von selbst",
   "chat.runtime": "Betrieb",
   "chat.runtime_apply_model": "Modell wechseln",
   "chat.runtime_busy": "{count} aktive Züge",
@@ -391,6 +394,9 @@ const en: Record<keyof typeof de, string> = {
   "chat.read_truncated":
     "The text exceeded the speech output limit — the rest is not read out.",
   "chat.read_unavailable": "Speech output is unavailable — check the TTS URL in settings.",
+  "chat.review_timer_hint":
+    "Without input the hub sends the review itself when the time is up; any input stops it.",
+  "chat.review_timer_left": "runs by itself in {time}",
   "chat.runtime": "Runtime",
   "chat.runtime_apply_model": "Switch model",
   "chat.runtime_busy": "{count} active turns",

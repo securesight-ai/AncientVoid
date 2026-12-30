@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REVIEW_AUTO_TEXT, REVIEW_OFFER, reviewOffered, sessionRulesText, SESSION_RULES_VERSION } from "../../src/index.ts";
+import { pendingReviewTimer, REVIEW_AUTO_TEXT, REVIEW_OFFER, reviewOffered, SESSION_REVIEW_TIMER, sessionRulesText, SESSION_RULES_VERSION } from "../../src/index.ts";
 
 describe("Review-Timer: Angebot erkennen, festen Text senden (ADR-0193)", () => {
   it("erkennt das Angebot nur als erste Folgefrage, in beiden Sprachen", () => {
@@ -21,5 +21,13 @@ describe("Review-Timer: Angebot erkennen, festen Text senden (ADR-0193)", () => 
     expect(text).toContain(`\`Folgefragen: ${REVIEW_OFFER.de}\``);
     expect(text).toContain("schickt es der Hub nach fünf Minuten Ruhe");
     expect(SESSION_RULES_VERSION).toBe(9);
+  });
+
+  it("die Oberfläche sieht die Frist, bis eine Nachricht, ein Abbruch oder das Senden sie beendet", () => {
+    const armed = { type: "system", payload: { kind: SESSION_REVIEW_TIMER, state: "armed", dueAt: "2026-12-30T10:05:00.000Z" } };
+    expect(pendingReviewTimer([armed])).toBe("2026-12-30T10:05:00.000Z");
+    expect(pendingReviewTimer([armed, { type: "user", payload: {} }])).toBeNull();
+    expect(pendingReviewTimer([armed, { type: "system", payload: { kind: SESSION_REVIEW_TIMER, state: "fired" } }])).toBeNull();
+    expect(pendingReviewTimer([])).toBeNull();
   });
 });

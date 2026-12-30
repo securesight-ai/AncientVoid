@@ -248,6 +248,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
         <>
           <ChatThread
             entries={state.entries}
+            reviewDue={state.reviewDue}
             pending={state.pending}
             live={state.live}
             status={state.status}

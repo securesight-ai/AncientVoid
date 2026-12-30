@@ -2260,6 +2260,8 @@ html:has(.chat-shell) body {
 .chat-followups .chat-followup:active { transform: translateY(0); box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 8%, transparent); }
 .chat-followups .chat-followup:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chat-followup-text { flex: 1 1 auto; }
+/* ADR-0193: Restzeit des Review-Timers am Knopf des Angebots. */
+.chat-followup-timer { flex: none; margin-right: 18px; font-size: var(--text-sm); color: var(--fg-dim); font-variant-numeric: tabular-nums; }
 .chat-followup-pfeil {
   position: absolute;
   right: 14px;

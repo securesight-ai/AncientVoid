@@ -742,13 +742,19 @@
       "en": "Move cut point"
     },
     {
-      "key": "apps.studio_inventar", "de": "Release prüfen", "en": "Verify release"
+      "key": "apps.studio_inventar",
+      "de": "Release prüfen",
+      "en": "Verify release"
     },
     {
-      "key": "apps.studio_engine", "de": "Evo · ComfyUI", "en": "Evo · ComfyUI"
+      "key": "apps.studio_engine",
+      "de": "Evo · ComfyUI",
+      "en": "Evo · ComfyUI"
     },
     {
-      "key": "apps.studio_rate", "de": "s · 24 fps", "en": "s · 24 fps"
+      "key": "apps.studio_rate",
+      "de": "s · 24 fps",
+      "en": "s · 24 fps"
     },
     {
       "key": "apps.studio_board",
@@ -21683,6 +21689,31 @@
       "key": "project-memory.decisions_one",
       "de": "1 Entscheidung",
       "en": "1 decision"
+    },
+    {
+      "key": "session.follow_ups",
+      "de": "Folgefragen",
+      "en": "Follow-ups"
+    },
+    {
+      "key": "session.review_timer_left",
+      "de": "läuft in {time} von selbst",
+      "en": "runs by itself in {time}"
+    },
+    {
+      "key": "session.review_timer_hint",
+      "de": "Ohne Eingabe schickt der Hub das Review nach Ablauf selbst ab; jede Eingabe hält es an.",
+      "en": "Without input the hub sends the review itself when the time is up; any input stops it."
+    },
+    {
+      "key": "chat.review_timer_left",
+      "de": "läuft in {time} von selbst",
+      "en": "runs by itself in {time}"
+    },
+    {
+      "key": "chat.review_timer_hint",
+      "de": "Ohne Eingabe schickt der Hub das Review nach Ablauf selbst ab; jede Eingabe hält es an.",
+      "en": "Without input the hub sends the review itself when the time is up; any input stops it."
     }
   ]
 }

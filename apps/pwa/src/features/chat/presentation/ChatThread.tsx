@@ -34,6 +34,8 @@ function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "c
  * hat sie aussortiert. Anhänge stehen als Chips, Quellen als Pills, Vorschläge als Knöpfe.
  */
 export interface ChatThreadProps {
+  /** ADR-0193: Frist des Review-Timers; der Knopf des Angebots zeigt die Restzeit. */
+  reviewDue?: string | null;
   entries: ChatEntry[];
   pending: ChatQuestion[];
   /** Der Teiltext, der gerade schon feststeht — die wachsende Antwort. */
@@ -91,6 +93,7 @@ function Answer({
   sources,
   followUps,
   zusatz,
+  reviewDue,
   why,
   onFollowUp,
   onSources,
@@ -106,6 +109,7 @@ function Answer({
   sources: ChatSource[];
   followUps: ChatFollowUpId[];
   zusatz?: readonly string[];
+  reviewDue: string | null;
   why: Provenance;
   onFollowUp(prompt: string): void;
   onSources(): void;
@@ -208,6 +212,7 @@ function Answer({
         vorschlaege={answer.suggestions}
         zusatz={zusatz ?? []}
         feste={followUps}
+        reviewDue={reviewDue}
         onFollowUp={onFollowUp}
       />
     </div>
@@ -240,6 +245,7 @@ export function ChatThread(props: ChatThreadProps) {
             sources={index === lastAnswer ? sources : []}
             followUps={index === lastAnswer ? followUps : []}
             zusatz={index === lastAnswer ? zusatz : undefined}
+            reviewDue={index === lastAnswer ? (props.reviewDue ?? null) : null}
             why={index === lastAnswer ? why : NO_PROVENANCE}
             onFollowUp={props.onFollowUp}
             onSources={props.onSources}

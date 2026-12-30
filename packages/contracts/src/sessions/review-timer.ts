@@ -29,12 +29,27 @@ export type ReviewTimerEvent =
 
 const plain = (text: string): string => text.trim().replace(/^["„“'»«]+|["„“'»«.!?]+$/g, "").replace(/\s+/g, " ").toLowerCase();
 
-/** Steht das Review-Angebot als erste Folgefrage am Ende der Antwort? Dann die Sprache, sonst null. */
-export function reviewOffered(answer: string): ReviewLanguage | null {
-  const first = splitFollowUpLine(answer).suggestions[0];
-  if (first === undefined) return null;
-  const seen = plain(first);
+/** Ist dieser Vorschlag das Review-Angebot? Dann seine Sprache, sonst null. */
+export function reviewOfferLanguage(suggestion: string): ReviewLanguage | null {
+  const seen = plain(suggestion);
   if (seen === plain(REVIEW_OFFER.de)) return "de";
   if (seen === plain(REVIEW_OFFER.en)) return "en";
   return null;
+}
+
+/** Steht das Review-Angebot als erste Folgefrage am Ende der Antwort? Dann die Sprache, sonst null. */
+export function reviewOffered(answer: string): ReviewLanguage | null {
+  const first = splitFollowUpLine(answer).suggestions[0];
+  return first === undefined ? null : reviewOfferLanguage(first);
+}
+
+/** Für die Oberfläche: läuft gerade ein Timer, wann läuft er ab? Jede Nachricht nach dem Stellen beendet ihn. */
+export function pendingReviewTimer(events: Iterable<{ type: string; payload?: unknown }>): string | null {
+  let due: string | null = null;
+  for (const event of events) {
+    const payload = (event.payload ?? {}) as Record<string, unknown>;
+    if (event.type === "user") due = null;
+    else if (event.type === "system" && payload.kind === SESSION_REVIEW_TIMER) due = payload.state === "armed" && typeof payload.dueAt === "string" ? payload.dueAt : null;
+  }
+  return due;
 }

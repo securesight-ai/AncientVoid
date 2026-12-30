@@ -8,7 +8,7 @@ import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain
 import { chatPlanOf, type ChatPlan } from "../domain/plan.ts";
 import { createOffloadedTexts, offloadedOf } from "./offloaded-texts.ts";
 import { finishEntries, readyAnswerOf, type ChatReadyAnswer } from "./surface-entries.ts";
-import { splitFollowUpLine } from "@ancientvoid/contracts";
+import { pendingReviewTimer, splitFollowUpLine } from "@ancientvoid/contracts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import type { ChatStyle } from "../domain/start.ts";
 import type { ChatAck, ChatApi, ChatHandoverDraft, ChatHandoverInput, ChatProfileClient, ChatSessionView, ChatSettingsStore, ChatTailPort } from "./ports.ts";
@@ -30,6 +30,7 @@ export interface ChatConversationState {
   entries: ChatEntry[];
   /** ADR-0180: die To-do-Liste zur laufenden Aufgabe; null, wenn es nichts zu zeigen gibt. */
   plan: ChatPlan | null;
+  /** ADR-0193: Frist des Review-Timers im Hub; null, wenn keiner läuft. */ reviewDue: string | null;
   /** Eigene Fragen, die der Hub noch nicht bestätigt hat — sie stehen sofort in der Fläche. */
   pending: ChatQuestion[];
   status: ChatStatusId;
@@ -109,7 +110,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     sessionId: null,
     session: null,
     entries: [],
-    plan: null,
+    plan: null, reviewDue: null,
     pending: [],
     status: "idle",
     work: NO_WORK,
@@ -145,7 +146,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     const effectiveModel = effectiveModelFromEvents(ordered);
     set({
       entries,
-      plan: chatPlanOf(ordered),
+      plan: chatPlanOf(ordered), reviewDue: pendingReviewTimer(ordered),
       effectiveModel, compactingSince: fromEvents === "compacting" ? compactingSince(ordered) : null,
       work: workOf(ordered),
       pending,
