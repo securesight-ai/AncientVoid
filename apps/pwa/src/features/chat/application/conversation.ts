@@ -137,6 +137,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
 
   /** Die Ereignisform der Fläche: Fragen und Antworten, Denk- und Werkzeugzeilen nie. */
   const rebuild = (): void => {
+    const vorher = state.status;
     const ordered = [...events.values()].sort((a, b) => a.seq - b.seq);
     const entries = finishEntries(transcriptOf(ordered), (seq) => offloaded.text(seq));
     // Eine eigene Frage gilt als bestätigt, sobald der Hub dieselbe Frage meldet.
@@ -168,6 +169,8 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
     // Eine lange Antwort, deren Volltext nicht zu holen ist, gibt ebenfalls ab: sonst stünde
     // dieselbe Antwort zweimal in der Fläche, einmal abgeschnitten und einmal als gewachsener Text.
+    // Fertige Antwort: der Verlauf holt die neue Zeit, das Gespräch steht dort oben (P0079).
+    if (isBusy(vorher) && !isBusy(state.status)) void history.load().catch(() => undefined);
     const lastAnswer = lastAnswerOf(entries);
     const stuckAnswer = lastAnswer !== null && lastAnswer.blobRef !== null && offloaded.failed(lastAnswer.seq);
     if (liveIsSettled(state.live, entries) || stuckAnswer) set({ live: NO_LIVE });
@@ -335,6 +338,8 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     if (!ack.ok) return notSent("chat.err_send", ack);
     state.pending = [...state.pending, { kind: "question", seq: Number.MAX_SAFE_INTEGER, ts: clock(), text: body, attachments: [] }];
     publish();
+    // Eine Frage ist eine Änderung: das Gespräch rückt im Verlauf nach oben, auch bei offener Leiste.
+    void history.load().catch(() => undefined);
     return true;
   };
 
