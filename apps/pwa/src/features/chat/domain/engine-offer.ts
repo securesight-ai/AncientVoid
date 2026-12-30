@@ -8,10 +8,10 @@
 import type { SttEngineState } from "@ancientvoid/contracts";
 
 /** Der Rhythmus des Hinweises: jedes zehnte gesprochene Stück. */
-export const OFFER_EVERY = 10;
+const OFFER_EVERY = 10;
 
 /** Nur wenn sie fehlt und der Rechner sie darf, lohnt die Frage. */
-export function mayOffer(state: SttEngineState | null | undefined): boolean {
+function mayOffer(state: SttEngineState | null | undefined): boolean {
   return state === "missing";
 }
 

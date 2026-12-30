@@ -10,7 +10,7 @@ export interface EngineFile {
   sha256: string;
 }
 
-export interface EngineModel {
+interface EngineModel {
   label: string;
   model: EngineFile;
   projector: EngineFile;

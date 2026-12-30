@@ -24,6 +24,8 @@
                     VoidWarden ausstellen (Kaskade, s. README)
 --no-pwa             PWA nicht bauen
 --no-start           Hub nicht starten
+--voice              eigene Spracherkennung vormerken (ADR-0195)
+--no-voice           sie ausdrücklich nicht vormerken
 ```
 
 ## Exit-Codes
