@@ -23,8 +23,8 @@ export function AttachmentChip({
   chip: { id: string; name: string; mimeType: string; bytes: number };
   href: string | null;
   src?: ((attachmentId: string) => Promise<string | null>) | undefined;
-  /** Bild in der Großansicht dieser Unterhaltung zeigen; fehlt sie, bleibt der Sprung. */
-  onShow?: ZeigeBild | undefined;
+  /** Bild in der Großansicht dieser Unterhaltung zeigen — Pflicht, sonst fiele der Klick stumm in die klassische Ansicht zurück. */
+  onShow: ZeigeBild;
 }) {
   const [vorschau, setVorschau] = useState<string | null>(null);
   const istBild = chip.mimeType.startsWith("image/");
@@ -40,7 +40,7 @@ export function AttachmentChip({
     };
   }, [istBild, chip.id, src]);
   const text = attachmentLabel({ name: chip.name, mimeType: chip.mimeType, bytes: chip.bytes });
-  if (istBild && vorschau !== null && onShow !== undefined) {
+  if (istBild && vorschau !== null) {
     return (
       <button
         class="chat-chip chat-attach chat-attach-mit-vorschau"

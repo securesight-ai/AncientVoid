@@ -57,7 +57,7 @@ export interface ChatThreadProps {
   attachmentHref: (attachmentId: string) => string;
   attachmentSrc?: (attachmentId: string) => Promise<string | null>;
   /** Ein eigenes Bild: Großansicht in dieser Unterhaltung, ohne die Fläche zu verlassen. */
-  attachmentShow?: ((image: { url: string; name: string }) => void) | undefined;
+  attachmentShow: (image: { url: string; name: string }) => void;
   /** Dateien und Bilder der eigenen Unterhaltung — Pfade in der Antwort werden lebendig. */
   links: ((files: readonly ChatFile[]) => FileLinkContext) | null;
   saving: ChatFilesView;
