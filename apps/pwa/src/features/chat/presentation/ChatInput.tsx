@@ -40,7 +40,7 @@ export function ChatInput(props: {
   return (
     <>
       {verlauf.offen ? (
-        <div class="chat-history-list" role="listbox" aria-label={tChat("chat.prompt_label")} data-testid="chat-history-list">
+        <div class="chat-prompt-list" role="listbox" aria-label={tChat("chat.prompt_label")} data-testid="chat-history-list">
           {verlauf.einträge.length === 0 ? (
             <div class="dim" data-testid="chat-history-empty">{tChat("chat.prompt_empty")}</div>
           ) : (
@@ -50,7 +50,7 @@ export function ChatInput(props: {
                 type="button"
                 role="option"
                 aria-selected={i === verlauf.index}
-                class={`chat-history-item${i === verlauf.index ? " is-active" : ""}`}
+                class={`chat-prompt-item${i === verlauf.index ? " is-active" : ""}`}
                 onClick={() => {
                   if (einsetzen(verlauf.nehmen(eintrag))) verlauf.öffnen(false);
                 }}
@@ -82,7 +82,7 @@ export function ChatInput(props: {
         />
         {schmal ? (
           <button
-            class={`chat-history-toggle${verlauf.offen ? " is-open" : ""}`}
+            class={`chat-prompt-toggle${verlauf.offen ? " is-open" : ""}`}
             type="button"
             aria-haspopup="listbox"
             aria-expanded={verlauf.offen}
