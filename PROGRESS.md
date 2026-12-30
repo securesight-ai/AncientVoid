@@ -1,5 +1,21 @@
 # Stand
 
+## Eigene Spracherkennung für das Diktat (30.12.2026, `sim/P0073`, ADR-0195)
+
+- Der Hub lädt, prüft, startet und überwacht Cohere Transcribe 2 selbst: Wunsch liegt auf der Platte, der Download setzt fort,
+  Prüfumme wird geprüft, nach einem Absturz startet er selbst, nach drei Fehlschlägen fünf Minuten Ruhe und Rückfall auf die
+  bisherige Quelle, im Leerlauf gibt er den Speicher frei.
+- Diktat durchgehend: Schnitt an Sprechpausen (höchstens 14 s), Vorschau alle 2,5 s oder an Pausen, danach der ganze Abschnitt
+  noch einmal. Gemessen: 3 von 100 Wörtern falsch, höchstens 0,6 s Warten nach dem Loslassen (auch nach zwei Minuten Sprechen).
+- App: die Vorschau wird **ersetzt** statt angehängt (Rahmen trägt `replace`); fehlt die Erkennung auf dem Rechner, fragt die
+  Fläche beim ersten und jedem zehnten Diktat — mit Grund, Installier-Knopf und Fortschritt. Der Einrichtungsassistent fragt
+  beim ersten Aufbau (`--voice` / `--no-voice`) und gar nicht, wenn der Rechner sie nicht kann.
+- Belegt: 53 Hub-Prüfläufe (Einrichtung, Abbruch, Netz weg, Datei beschädigt, Speicher voll, Absturz, Leerlauf), 3 neue für den
+  Stream der App, 8 neue für den Hinweis, 4 neue für den Assistenten; typecheck, lint und die Prüfungen i18n, max-lines, arch,
+  architektur, di, names, feature-cycles grün.
+- Offen: Messung mit der Stimme des Menschen (ruhig und unterwegs); Einschalten auf Kais Rechner (Wunsch setzen, Rollout);
+  breite Läufe bleiben in der Pipeline der PR.
+
 ## Halogen über AncientVoid wieder nutzbar (30.12.2026, `sim/P0071`)
 
 - Ursache: Halogens Antworten liefen als einzige über den Vermittlerzugang `evo-qwen`, dessen Ziel nicht antwortet.

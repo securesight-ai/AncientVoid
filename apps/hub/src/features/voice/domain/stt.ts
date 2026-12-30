@@ -31,6 +31,9 @@ export function streamLanguage(language: string): string {
   return language === "de" ? "de-DE" : language;
 }
 
+/** Die Sprache der Oberfläche, in der jemand spricht; alles andere entscheidet die Einrichtung. */
+export const spokenLanguage = (value: unknown): "de" | "en" | undefined => (value === "de" || value === "en" ? value : undefined);
+
 const MAX_KIOSK_AUDIO_BYTES = 1024 * 1024;
 const KIOSK_AUDIO_TYPES: Record<string, true> = { "audio/wav": true, "audio/webm": true, "audio/ogg": true, "audio/mp4": true };
 

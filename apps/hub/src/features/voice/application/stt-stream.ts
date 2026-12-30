@@ -68,6 +68,7 @@ class Dictation implements SttStreamSession {
     this.upstream = deps.client.open(config, {
       ready: () => this.onReady(),
       delta: (text) => this.onDelta(text),
+      preview: (text) => this.onPreview(text),
       final: (text) => this.onFinal(text),
       failure: (message) => this.fail(message),
       closed: () => this.cleanup(),
@@ -126,6 +127,11 @@ class Dictation implements SttStreamSession {
       return this.fail("Das Teiltranskript überschritt die Textgrenze.");
     }
     if (text) this.browser.send({ type: "partial", text });
+  }
+
+  private onPreview(text: string): void {
+    if (Buffer.byteLength(text) > STT_STREAM_MAX_TEXT_BYTES) return this.fail("Das Teiltranskript überschritt die Textgrenze.");
+    this.browser.send({ type: "partial", text, replace: true });
   }
 
   private onFinal(text: string): void {

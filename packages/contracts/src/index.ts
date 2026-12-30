@@ -63,6 +63,7 @@ export * from "./commands/commands.ts";
 export * from "./commands/kiosk-grammar.ts";
 export * from "./media/media.ts";
 export * from "./player/player.ts";
+export * from "./voice/engine.ts";
 export * from "./voice/stt.ts";
 export * from "./voice/kiosk-capture.ts";
 export * from "./voice/tts.ts";

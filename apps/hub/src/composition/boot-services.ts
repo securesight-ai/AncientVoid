@@ -4,6 +4,7 @@
 import { wireTeam } from "./team.ts";
 import { wireTranscriptSearch } from "./search.ts";
 import { wireMedia } from "./media.ts";
+import { wireSttEngine } from "./voice.ts";
 import { wireAccessWatch } from "./access.ts";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
@@ -29,6 +30,9 @@ export async function bootServices(rt: Runtime, p: Platform, s: SessionStack) {
   // only for jobs that allow the cloud.
   const mc = config.media;
   const media = await wireMedia({ db, mc, stt: config.stt, dataDir, attachments, assistantModel, settings, tessdataDir, log: (message, meta) => logger.warn(message, meta ?? {}) });
+
+  // ADR-0195: die eigene Spracherkennung lädt auf Wunsch im Hintergrund und startet beim ersten Diktat.
+  const sttEngine = wireSttEngine(dataDir, logger);
 
   // EPIC-P97 T97.4: new env files, SSH hosts, keys and tool logins get one notification each.
   const accessWatch = wireAccessWatch({ config: config.accessWatch, projectRoots: config.projectRoots, db, file: accessFile, notify: (draft) => void sessions.pushHubNotification(draft), logWarn: (line) => logger.warn(line) });
@@ -59,5 +63,5 @@ export async function bootServices(rt: Runtime, p: Platform, s: SessionStack) {
   const transcriptSearch = wireTranscriptSearch({ db, dataDir, logger, helperModel: assistantModel ?? null });
   const { index: transcript, conversations } = transcriptSearch;
   const mainSyncScheduler = wireMainSyncScheduler({ sessions, service: mainSyncService, logger });
-  return { mc, media, accessWatch, player, browser, devices, team, swarm, automations, automationActions, darkTriggers, automationStart, automationStop, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, integrationStart, integrationStop, netzSammler, transcriptSearch, transcript, conversations, mainSyncScheduler };
+  return { mc, media, sttEngine, accessWatch, player, browser, devices, team, swarm, automations, automationActions, darkTriggers, automationStart, automationStop, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, integrationStart, integrationStop, netzSammler, transcriptSearch, transcript, conversations, mainSyncScheduler };
 }

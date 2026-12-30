@@ -170,7 +170,7 @@ describe("local speech-to-text route (T10.2)", () => {
     const [code] = await once(replay, "close");
     expect(code).toBe(4401);
 
-    streamDelta = "x".repeat(5_000);
+    streamDelta = "x".repeat(50_000);
     const nextTicket = await app.inject({ method: "POST", url: "/api/stt/stream-ticket", headers: { authorization: `Bearer ${human}` } });
     const oversized = new WebSocket(`ws://127.0.0.1:${address.port}/api/stt/stream?ticket=${(nextTicket.json() as { ticket: string }).ticket}`);
     await once(oversized, "open");

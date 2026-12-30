@@ -3,6 +3,7 @@ import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { EmittedStreamFrame } from "@ancientvoid/contracts";
 import type { ChatStyle } from "../domain/start.ts";
+import type { SttEngineStatus } from "@ancientvoid/contracts";
 
 /**
  * Chat-Fassade WP2 — Ports der Chat-Fläche.
@@ -310,4 +311,20 @@ export interface ChatClipboardPort {
 export interface ChatSearchPort {
   words(asked: { project: string; q: string; from: Date | null; to: Date | null }, signal: AbortSignal): Promise<ConversationSearchResponse>;
   meaning(asked: { project: string; q: string }, signal: AbortSignal): Promise<ConversationMeaningResponse>;
+}
+
+/**
+ * ADR-0195 — die eigene Spracherkennung des Hubs. Die Fläche weiß weder HTTP noch Pfade:
+ * sie fragt den Stand ab und darf das Einrichten auftragen. `null` heißt: dieser Hub hat
+ * dafür nichts anzubieten (kein Datenordner, alte Fassung).
+ */
+export interface ChatEnginePort {
+  status(): Promise<SttEngineStatus | null>;
+  install(): Promise<SttEngineStatus | null>;
+}
+
+/** Wie oft hier schon gesprochen wurde — davon hängt der Rhythmus des Hinweises ab. */
+export interface ChatSpeechCountPort {
+  reads(): number;
+  bumps(): number;
 }

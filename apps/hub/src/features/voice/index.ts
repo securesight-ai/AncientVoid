@@ -7,6 +7,8 @@ import type { Clock, Timers, VoiceHttp, VoiceIo } from "./application/ports.ts";
 import type { VoiceFeature } from "./application/api.ts";
 import { createSttUseCases } from "./application/stt.ts";
 import { createTtsUseCases } from "./application/tts.ts";
+import type { SttEngine } from "./application/engine.ts";
+import { createLocalSttEngine } from "./infrastructure/local-engine.ts";
 import { createNodeTimers, createNodeVoiceHttp, createNodeVoiceIo, createSystemClock } from "./infrastructure/node-io.ts";
 import { createSttStreamClient } from "./infrastructure/stt-stream-client.ts";
 import { createTtsClient } from "./infrastructure/tts-client.ts";
@@ -40,6 +42,8 @@ export interface VoiceFeatureDeps {
   http: VoiceHttp;
   clock: Clock;
   timers: Timers;
+  /** Die eigene Spracherkennung des Hubs (ADR-0195); ohne sie übergibt der caller `null`. */
+  engine: SttEngine | null;
 }
 
 /** D4: genau ein Parameter — die Fabrik bindet die Ports an Clients und Use Cases. */
@@ -49,14 +53,15 @@ export function createVoiceFeature(deps: VoiceFeatureDeps): VoiceFeature {
   const stream = createSttStreamClient({ io: deps.io, timers: deps.timers });
   const shared = { http: deps.http, clock: deps.clock, timers: deps.timers };
   return {
-    stt: (cfg, projects) => createSttUseCases({ ...shared, whisper, stream, projects }, cfg),
+    stt: (cfg, projects) => createSttUseCases({ ...shared, whisper, stream, projects, engine: deps.engine }, cfg),
     tts: (settings) => createTtsUseCases({ ...shared, tts, settings }),
   };
 }
 
+export type { SttEngine } from "./application/engine.ts";
 export type { VoiceHttp, VoiceIo } from "./application/ports.ts";
 export type { SttConfig, VoiceFeature } from "./application/api.ts";
 export { projectVocabulary } from "./domain/vocabulary.ts";
 export { sttHealthUrl } from "./domain/stt.ts";
 export { makeSttProbe, makeTtsProbe } from "./application/probe.ts";
-export { registerSttRoutes, registerTtsRoutes, sttModuleConfig };
+export { createLocalSttEngine, registerSttRoutes, registerTtsRoutes, sttModuleConfig };

@@ -302,3 +302,45 @@ describe("setup: NetBird-Zugangsweg (ADR-0150)", () => {
     },
   );
 });
+
+describe("setup: eigene Spracherkennung nur vormerken (ADR-0195)", () => {
+  const wish = (root) => join(root, "data", "voice-engine", "install.json");
+
+  it("--voice merkt den Wunsch vor, lädt aber nichts, und ein zweiter Lauf ändert nichts mehr", () => {
+    const root = fixture();
+    run(root, ["--voice"]);
+    expect(JSON.parse(readFileSync(wish(root), "utf8"))).toEqual({ wanted: true });
+    expect(existsSync(join(root, "data", "voice-engine", "engine.json"))).toBe(false);
+    const einmal = readFileSync(wish(root), "utf8");
+    run(root, ["--voice"]);
+    expect(readFileSync(wish(root), "utf8")).toBe(einmal);
+  });
+
+  it("--no-voice lässt sie aus und sagt, wie sie nachzuholen ist", () => {
+    const root = fixture();
+    const result = launch(root, ["--no-voice"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(wish(root))).toBe(false);
+    expect(result.stdout).toMatch(/setup\.sh --voice/);
+  });
+
+  it("ohne Rückfragen wird sie nicht vorgemerkt, aber der Hinweis auf --voice steht im Ablauf", () => {
+    const root = fixture();
+    const result = launch(root);
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(wish(root))).toBe(false);
+    expect(result.stdout).toMatch(/ohne Rückfrage/);
+  });
+
+  it("ein Rechner ohne Platz dafür wird gar nicht erst gefragt", () => {
+    const root = fixture();
+    // Nur die Antwort des Prüfschrittes ersetzen: dieselbe Maschine, aber wenig Arbeitsspeicher.
+    writeFileSync(join(root, "apps/hub/src/features/voice/domain/engine-catalog.ts"),
+      readFileSync(join(root, "apps/hub/src/features/voice/domain/engine-catalog.ts"), "utf8")
+        .replace("const SMALL_FROM = 4 * GIB;", "const SMALL_FROM = 4_000 * GIB;"));
+    const result = launch(root, ["--voice"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/fehlt Arbeitsspeicher/);
+    expect(existsSync(wish(root))).toBe(false);
+  });
+});

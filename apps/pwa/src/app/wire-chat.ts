@@ -19,6 +19,7 @@ import {
   createChatHarnessPort,
   createChatRuntimePort,
   createChatPlace,
+  createChatEnginePort,
   createChatSearchPort,
   createLocator,
   createPlaceStore,
@@ -30,6 +31,7 @@ import {
   createChatApi,
   createChatTail,
   type ChatFeature,
+  createSpeechCountPort,
 } from "../features/chat/index.ts";
 import type { ChatApprovalRenderPort, ChatHeadPort, ChatLightboxPort } from "../features/chat/application/frame.ts";
 import type { ChatDictationPort } from "../features/chat/application/ports.ts";
@@ -112,6 +114,8 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
       appHttp.api<ChatQuellen>(`/api/sessions/${encodeURIComponent(sitzungsId)}/sources?von=${von}&bis=${bis}`),
     compactions: createChatCompactionPort({ http: appHttp }),
     speech: voice.speech,
+    engine: createChatEnginePort(appHttp),
+    speechCount: createSpeechCountPort(),
     read: voice.read,
     clipboard: voice.clipboard,
     approvals,

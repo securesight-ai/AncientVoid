@@ -42,7 +42,7 @@ export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   const { config, dataDir, logger } = rt;
   const { accessFile, access, db, runner, fabric } = p;
   const fabricTicker = wireFabricTicker({ fabric, log: (line) => logger.info(line) });
-  const { media, accessWatch, player, browser, team, automationStart, automationStop, integrationStart, integrationStop, transcriptSearch, mainSyncScheduler } = v;
+  const { media, sttEngine, accessWatch, player, browser, team, automationStart, automationStop, integrationStart, integrationStop, transcriptSearch, mainSyncScheduler } = v;
   const listen = config.server.host === "127.0.0.1" && process.env.ANCIENTVOID_EXPOSE === "1"
     ? "0.0.0.0"
     : config.server.host;
@@ -79,6 +79,7 @@ export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Serv
       },
     },
     ...player.startup,
+    { name: "sttEngine", start: () => { sttEngine.start(); } },
   ];
 
   const shutdown: Stoppable[] = [
@@ -100,6 +101,7 @@ export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Serv
       },
     },
     { name: "mainSyncScheduler", stop: () => { mainSyncScheduler.stop(); } },
+    closeBounded("sttEngine", () => sttEngine.stop(), logger.warn, 4_000),
     ...integrationStop,
     ...automationStop,
     { name: "fabricTicker", stop: () => { fabricTicker.stop(); } },

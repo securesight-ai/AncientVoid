@@ -84,6 +84,8 @@ export interface SttStreamTarget {
 export interface SttStreamSink {
   ready(): void;
   delta(text: string): void;
+  /** Der ganze bisherige Text; er ersetzt die vorige Vorschau. */
+  preview(text: string): void;
   final(text: string): void;
   failure(message: string): void;
   closed(): void;

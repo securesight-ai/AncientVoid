@@ -143,7 +143,10 @@ export class LocalSttStream {
       this.readyResolve?.();
       this.flush(false);
     } else if (event.type === "partial") {
-      this.partial += event.text;
+      // Der Streaming-Dienst schickt Stücke, die angehängt werden. Die eigene Erkennung schickt
+      // bei jedem Versuch den ganzen Text bisher (ADR-0195) – würde man ihn anhängen, stünde
+      // jeder Satz mehrfach in der Eingabe.
+      this.partial = event.replace ? event.text : `${this.partial}${event.text}`;
       this.onPartial(this.partial.trimStart());
     } else if (event.type === "final") {
       this.closed = true;

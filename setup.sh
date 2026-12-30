@@ -22,6 +22,8 @@
 #                             VoidWarden ausstellen (Kaskade, s. README)
 #         --no-pwa             PWA nicht bauen
 #         --no-start           Hub nicht starten
+#         --voice              eigene Spracherkennung vormerken (ADR-0195)
+#         --no-voice           sie ausdrücklich nicht vormerken
 # Exit:   0 ok · 2 Voraussetzung fehlt oder ungültige Eingabe (Option,
 #         Adapter, baseUrl/Modell) · 3 Config/Daten kaputt ·
 #         4 Token/Hub-Start fehlgeschlagen · 5 npm install fehlgeschlagen ·
@@ -29,7 +31,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-ADAPTER=""; LABEL="$(hostname)"; YES=0; PWA=1; START=1; VOIDWARDEN=0; BASE_URL=""; MODEL=""; PORT=""; PROJECTS_ARG=""; NETBIRD_URL=""
+ADAPTER=""; LABEL="$(hostname)"; YES=0; PWA=1; START=1; VOIDWARDEN=0; BASE_URL=""; MODEL=""; PORT=""; PROJECTS_ARG=""; NETBIRD_URL=""; VOICE=""
 for arg in "$@"; do
   case "$arg" in
     --yes) YES=1 ;;
@@ -40,6 +42,8 @@ for arg in "$@"; do
     --voidwarden) VOIDWARDEN=1 ;;
     --no-pwa) PWA=0 ;;
     --no-start) START=0 ;;
+    --voice) VOICE=j ;;
+    --no-voice) VOICE=n ;;
     --base-url=*) BASE_URL="${arg#*=}" ;;
     --netbird-url=*) NETBIRD_URL="${arg#*=}" ;;
     --model=*) MODEL="${arg#*=}" ;;
@@ -297,6 +301,56 @@ if [ "$VOIDWARDEN" = 1 ]; then
   echo "  Optionsfragen am Display beantworten (ADR-0066) nur bewusst:"
   echo "  token issue web-1 --display --answer-questions (nach revoke display:web-1)."
 fi
+
+# ------------------------------------------------- 4d · eigene Spracherkennung (ADR-0195)
+# Vorgemerkt wird nur der Wunsch, nichts geladen: Der Hub richtet sie nach dem Start im
+# Hintergrund ein und übernimmt ab dann das Diktat. Ob der Rechner sie schafft, entscheidet
+# dieselbe Liste wie im Hub — der Wizard rät nicht.
+say "4d/5 Eigene Spracherkennung fürs Diktat"
+VOICE_FIT="$(node --input-type=module -e '
+const { totalmem } = await import("node:os");
+const { ENGINE_CATALOG, engineFor } = await import(process.cwd() + "/apps/hub/src/features/voice/domain/engine-catalog.ts");
+const fit = engineFor(ENGINE_CATALOG, { platform: process.platform, arch: process.arch, memoryBytes: totalmem() });
+if (!fit.ok) { console.log(`nein|${fit.problem}`); process.exit(0); }
+const gib = (fit.plan.totalBytes / 1024 ** 3).toFixed(1);
+console.log(`ja|${fit.plan.label}|${gib}`);
+' 2>/dev/null || echo 'nein|other')"
+WISH="$DATA_DIR/voice-engine/install.json"
+GIB=""; LABEL_VOICE=""
+case "$VOICE_FIT" in
+  ja\|*)
+    LABEL_VOICE="$(printf '%s' "$VOICE_FIT" | cut -d'|' -f2)"; GIB="$(printf '%s' "$VOICE_FIT" | cut -d'|' -f3)"
+    echo "  Diese Erkennung passt: $LABEL_VOICE — $GIB GB Download, danach läuft sie hier im"
+    echo "  Arbeitsspeicher. Deine Aufnahmen bleiben auf diesem Rechner; bei der eingebauten"
+    echo "  Erkennung des Browsers laufen sie meist über Google oder Apple."
+    ;;
+  nein\|platform) echo "  Dieser Rechner (Betriebssystem oder Bauart) kann sie nicht — die Erkennung des Browsers bleibt die Quelle." ;;
+  nein\|memory)   echo "  Diesem Rechner fehlt Arbeitsspeicher dafür — die Erkennung des Browsers bleibt die Quelle." ;;
+  *)              echo "  Diese Erkennung lässt sich hier nicht prüfen — die Erkennung des Browsers bleibt die Quelle." ;;
+esac
+FIT_OK=0
+case "$VOICE_FIT" in ja\|*) FIT_OK=1 ;; esac
+if [ "$FIT_OK" = 1 ]; then
+  if [ -z "$VOICE" ] && { [ "$YES" = 1 ] || [ ! -t 0 ]; }; then
+    VOICE=n; echo "  ohne Rückfrage bleibt sie aus; nachholen jederzeit: ./setup.sh --voice"
+  fi
+  [ -n "$VOICE" ] || ask VOICE "Eigene Spracherkennung einrichten?" "j"
+else
+  VOICE=n   # der Rechner kann sie nicht — eine Frage wäre eine Zumutung
+fi
+case "$VOICE" in
+  j|J|ja|y|Y|yes)
+    if [ -f "$WISH" ]; then
+      echo "  der Wunsch steht schon — nichts geändert ($WISH)"
+    else
+      mkdir -p "$DATA_DIR/voice-engine" && chmod 700 "$DATA_DIR/voice-engine"
+      printf '{\n  "wanted": true\n}\n' > "$WISH"
+      echo "  vorgemerkt: der Hub lädt und richtet sie nach dem Start im Hintergrund ein"
+      echo "  abbestellbar: in der App unter Mikrofon → Quelle, oder ./setup.sh --no-voice"
+    fi
+    ;;
+  *) echo "  nicht vorgemerkt — nachholen jederzeit: ./setup.sh --voice oder in der App unter Mikrofon → Quelle" ;;
+esac
 
 # ------------------------------------------------------------------ 5 · starten
 if [ "$START" = 1 ]; then

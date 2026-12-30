@@ -7,6 +7,7 @@ import { NO_PROVENANCE, provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
 import { speakableText, withTranscript } from "../domain/voice.ts";
 import { useChatAttachments } from "../application/use-chat-attachments.ts";
+import { useChatEngine } from "../application/use-chat-engine.ts";
 import { useChatCompactions } from "../application/use-chat-compactions.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import { useQuellen } from "../application/use-quellen.ts";
@@ -16,19 +17,17 @@ import { useBildfaehigkeit } from "../application/use-bildfaehigkeit.ts";
 import { bildAnerlaubt, blindenHinweisZeigen } from "../domain/bildfaehigkeit.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
-import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
 import { ChatHead } from "./ChatHead.tsx";
 import { ChatHistoryRail } from "./ChatHistoryRail.tsx";
 import { ChatFrame } from "./ChatFrame.tsx";
 export { ChatNotice } from "./ChatFrame.tsx";
-import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatEmpty } from "./ChatEmpty.tsx";
+import { ChatPanel } from "./ChatPanels.tsx";
 import { chatFileLinks, ChatZoomImage } from "./ChatFiles.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 import { useChatRuntime } from "../application/use-chat-runtime.ts";
-import { ChatRuntimeSheet } from "./ChatRuntimeSheet.tsx";
 import { useChatVoice } from "../application/use-chat-voice.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
@@ -65,8 +64,10 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   /** Eine frisch gestellte Frage rollt die Fläche nach — auch nach späterem Mitlesen. */
   const justAsked = useRef(false);
   const gateCount = useRef(0);
+  /** ADR-0195: die eigene Spracherkennung anbieten, wenn jemand spricht und sie fehlt. */
+  const engine = useChatEngine(ports.engine, ports.speechCount);
   /** Mikrofon: Zuhören, Hinweis auf zu spät Gekommenes, Ende bei Chatwechsel. */
-  const { speech, voiceNote, absenden } = useChatVoice(ports.speech, sessionId, draftRef, setDraft);
+  const { speech, voiceNote, absenden } = useChatVoice(ports.speech, sessionId, draftRef, setDraft, () => engine.spoken());
   const read = useChatRead(ports.read);
   const place = useChatPlace(ports.place, draft);
   const copy = useChatCopy(ports.clipboard);
@@ -148,27 +149,20 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
     setRailOpen((open) => !open);
   };
 
-  /** Der Inhalt des Seitenteils: genau ein Dialog, immer an derselben Stelle. */
-  const panelBody =
-    sheet === "appearance" ? <ChatAppearanceSheet appearance={ports.appearance} />
-      : sheet === "runtime" ? (
-        <ChatRuntimeSheet
-          display={runtime.display}
-          currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode}
-          permissionModes={currentHarness?.permissionModes ?? []}
-          loading={runtime.loading}
-          onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
-          onModel={(model) => void ports.conversation.configure({ model })}
-          onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
-        />
-      ) : sheet === "sources" ? (
-        <ChatSourcesSheet
-          sources={ready?.sources ?? []}
-          belege={quellstand}
-          dateiHref={openSession ? (pfad) => ports.files.hrefFor(openSession, pfad) : undefined}
-          onClose={() => setSheet("none")}
-        />
-      ) : null;
+  /** Der Inhalt des Seitenteils: genau ein Dialog — die Auswahl liegt bei ChatPanel. */
+  const panelBody = (
+    <ChatPanel
+      kind={sheet}
+      ports={ports}
+      state={state}
+      runtime={runtime}
+      adapterId={adapterId}
+      sources={ready?.sources ?? []}
+      belege={quellstand}
+      sessionId={state.sessionId}
+      onClose={() => setSheet("none")}
+    />
+  );
 
   return (
     <ChatFrame
@@ -207,6 +201,8 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
         speechPhase={speech.phase}
         speechIssue={speech.issue}
         speechNote={voiceNote}
+        engineNote={engine.note}
+        onEngineDismiss={engine.dismiss}
         onListen={() => speech.toggle()}
         place={place}
       />}

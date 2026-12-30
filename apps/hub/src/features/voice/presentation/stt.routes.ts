@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import type { SttUseCases } from "../application/api.ts";
-import { kioskRecording } from "../domain/stt.ts";
+import { kioskRecording, spokenLanguage } from "../domain/stt.ts";
 import { registerSttStreamRoutes } from "./stt-stream.ts";
+import { registerSttEngineRoutes } from "./stt-engine.routes.ts";
 
 /**
  * T10.2 (ADR-0028): local speech-to-text. The phone records (push to talk),
@@ -22,17 +23,18 @@ const KIOSK_ERRORS = {
 export function registerSttRoutes(app: FastifyInstance, stt: SttUseCases): void {
   app.get("/api/stt", async () => stt.status());
 
-  registerSttStreamRoutes(app, stt.dictation?.streams);
+  registerSttStreamRoutes(app, (language) => stt.dictation()?.streams(language));
+  registerSttEngineRoutes(app, stt);
 
   app.register(async (scope) => {
     scope.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: MAX_AUDIO_BYTES }, (_req, body, done) => done(null, body));
     scope.post("/api/stt", { bodyLimit: MAX_AUDIO_BYTES }, async (req, reply) => {
-      const dictation = stt.dictation;
-      if (!dictation) return reply.code(501).send({ error: "Keine lokale Spracherkennung konfiguriert (stt in hub.config.json)." });
+      const dictation = stt.dictation();
+      if (!dictation) return reply.code(501).send({ error: "Keine eigene Spracherkennung eingerichtet." });
       const body = req.body as Buffer | undefined;
       if (!body || !Buffer.isBuffer(body) || body.length < 100) return reply.code(400).send({ error: "Keine Aufnahme." });
       const mime = String(req.headers["content-type"] ?? "");
-      let language: "de" | "en" | undefined;
+      let language = spokenLanguage(req.headers["x-av-language"]);
       if (req.kioskCompanion) {
         const kiosk = kioskRecording(req.headers["x-av-kiosk-language"], body.length, mime);
         if (!kiosk.ok) {
