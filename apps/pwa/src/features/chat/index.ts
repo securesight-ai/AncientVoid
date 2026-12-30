@@ -25,7 +25,7 @@ import type {
   ChatReadAloudPort,
   ChatSettingsStore,
   ChatSpeechPort,
-  ChatStyleStore,
+  ChatStyleStore,  ChatEingabePorts,
 } from "./application/ports.ts";
 import { ChatNotice, ChatSurface } from "./presentation/ChatSurface.tsx";
 import type { InferenceFaehigkeiten } from "@ancientvoid/contracts";
@@ -70,6 +70,8 @@ export interface ChatFeatureDeps {
   renderLightbox: ChatFrame["renderLightbox"];
   /** Der gemeinsame Kopf aus dem Session-Feature. */
   head: ChatFrame["head"];
+  /** Ring und Rückgängig-Stapel, vom App-Rahmen aus dem Composer-Feature gereicht. */
+  eingabe: ChatEingabePorts;
 }
 
 export interface ChatFeature {
@@ -102,6 +104,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     speech: deps.speech,
     engine: deps.engine,
     speechCount: deps.speechCount,
+    eingabe: deps.eingabe,
     read: deps.read,
     clipboard: deps.clipboard,
     approvals: deps.approvals,

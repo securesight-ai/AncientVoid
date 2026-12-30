@@ -36,6 +36,16 @@ import {
 import type { ChatApprovalRenderPort, ChatHeadPort, ChatLightboxPort } from "../features/chat/application/frame.ts";
 import type { ChatDictationPort } from "../features/chat/application/ports.ts";
 import { appHttp } from "../shared/session/http.ts";
+// Die eigenen Eingaben wohnen beim Composer-Feature (Ring je Unterhaltung, Rückgängig in Bewegungen).
+// Die App reicht sie dem Chat durch — kein Feature importiert das andere, es bleibt ein Ring.
+import {
+  leseVerlauf,
+  pfeilErlaubt,
+  useEntwurfRückgängig,
+  verlaufBlättern,
+  verlaufErweitern,
+  verlaufKurz,
+} from "../features/composer/index.ts";
 import { createConversationFiles } from "../features/session/infrastructure/conversation-files.ts";
 import { chatHash, fileHash } from "./route.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
@@ -75,6 +85,14 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
   const voice = wireChatVoice(appHttp, dictation);
   const place = createChatPlace({ locator: createLocator(), store: createPlaceStore(), now: () => Date.now() });
   return createChatFeature({
+    eingabe: {
+      lese: leseVerlauf,
+      reiheEin: verlaufErweitern,
+      pfeilErlaubt,
+      blättere: verlaufBlättern,
+      kurz: verlaufKurz,
+      rückgängig: (opts) => useEntwurfRückgängig({ value: opts.value, onChange: opts.onChange, inputRef: opts.feld }),
+    },
     profile,
     // Dateien und Bilder der Unterhaltung: derselbe Weg, den die klassische Fläche nutzt.
     files: createConversationFiles(appHttp, fileHash),

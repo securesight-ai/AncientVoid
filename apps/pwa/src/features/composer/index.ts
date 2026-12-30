@@ -19,6 +19,12 @@ import {
 import { Composer } from "./presentation/Composer.tsx";
 import { SkillPicker } from "./presentation/SkillOverlay.tsx";
 
+// Die eigenen Eingaben: was der App-Rahmen in andere Flächen reicht (Ring je Unterhaltung,
+// Blättern darin, Rückgängig in Bewegungen). Ein Feature holt sie sich nicht selbst.
+export { leseVerlauf, verlaufErweitern } from "./infrastructure/prompt-history-store.ts";
+export { pfeilErlaubt, verlaufBlättern, verlaufKurz } from "./domain/prompt-history.ts";
+export { useEntwurfRückgängig } from "./application/use-entwurf-rueckgaengig.ts";
+
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface ComposerFeatureDeps {
   shell: ComposerShell;

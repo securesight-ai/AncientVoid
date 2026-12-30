@@ -20,7 +20,7 @@ import type {
   ChatSpeechPort,
   ChatStyleStore,
   ChatRuntimePort,
-  ChatSearchPort,
+  ChatSearchPort,  ChatEingabePorts,
 } from "./ports.ts";
 
 /**
@@ -68,6 +68,8 @@ export interface ChatHeadPort {
 }
 
 export interface ChatFrame {
+  /** Ring und Rückgängig-Stapel, vom App-Rahmen aus dem Composer-Feature gereicht. */
+  eingabe: ChatEingabePorts;
   profile: ChatProfileClient;
   draft: ChatDraftStore;
   style: ChatStyleStore;

@@ -12,11 +12,13 @@ import type { ChatEngineNote as ChatEngineNoteView } from "../application/use-ch
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import { tChat } from "../i18n.ts";
 import type { ChatPlaceView } from "../application/use-chat-place.ts";
+import type { ChatVerlauf } from "../application/use-chat-verlauf.ts";
 import { ChatEngineNote } from "./ChatEngineNote.tsx";
 import type { EffortChoice } from "../domain/denkaufwand.ts";
 import { ChatEffort } from "./ChatEffort.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
-import { ChatPlaceLine, ChatPlacePin } from "./ChatPlace.tsx";
+import { ChatPlaceLine } from "./ChatPlace.tsx";
+import { ChatInput } from "./ChatInput.tsx";
 
 function speechLabel(phase: ChatSpeechPhase): "chat.listen" | "chat.listen_stop" | "chat.listen_checking" | "chat.listen_transcribing" {
   if (phase === "listening") return "chat.listen_stop";
@@ -35,6 +37,7 @@ function speechIssueText(issue: ChatSpeechIssue): "chat.listen_unsupported" | "c
 /** Die Eingabe als Fuß der Fläche: sie bleibt stehen, während der Verlauf darüber scrollt. */
 export function ChatComposer({
   draft,
+  verlauf,
   style,
   onDraft,
   onStyle,
@@ -86,6 +89,7 @@ export function ChatComposer({
   onEngineDismiss(): void;
   onListen(): void;
   place: ChatPlaceView;
+  verlauf: ChatVerlauf;
 }) {
   const [dragging, setDragging] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
@@ -177,23 +181,7 @@ export function ChatComposer({
       )}
       <ChatEngineNote note={engineNote} onDismiss={onEngineDismiss} />
       <ChatPlaceLine place={place} />
-      <div class="chat-input-wrap">
-      <textarea
-        class="chat-input"
-        rows={3}
-        value={draft}
-        placeholder={tChat("chat.input_placeholder")}
-        onInput={(e) => onDraft((e.target as HTMLTextAreaElement).value)}
-        onKeyDown={(e) => {
-          const event = e as KeyboardEvent;
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onAsk();
-          }
-        }}
-      />
-      <ChatPlacePin place={place} />
-      </div>
+      <ChatInput draft={draft} onDraft={onDraft} onAsk={onAsk} place={place} verlauf={verlauf} />
       <div class="chat-composer-row">
         {canAttach && (
           <div class="chat-attach-wrap" ref={attachRef}>

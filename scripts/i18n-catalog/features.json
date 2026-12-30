@@ -3529,6 +3529,21 @@
       "en": "Zoom in"
     },
     {
+      "key": "chat.prompt_button",
+      "de": "Eigene Eingaben zeigen",
+      "en": "Show your own inputs"
+    },
+    {
+      "key": "chat.prompt_label",
+      "de": "Eigene Eingaben dieser Unterhaltung",
+      "en": "Your own inputs in this conversation"
+    },
+    {
+      "key": "chat.prompt_empty",
+      "de": "Noch keine eigenen Eingaben. Nach der ersten Frage kannst du sie hier wiederholen.",
+      "en": "No inputs yet. After your first question you can repeat it here."
+    },
+    {
       "key": "chat.input_placeholder",
       "de": "Fragen Sie etwas …",
       "en": "Ask something …"
