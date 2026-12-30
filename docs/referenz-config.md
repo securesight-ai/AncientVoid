@@ -100,7 +100,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `player.enabled` | boolean | true |
 | `player.command` | string | "cliamp" |
 | `player.startDaemon` | boolean | true |
-| `push.subject` | string | "mailto:ancientvoid@localhost" |
+| `push.subject` | string | "https://github.com/securesight-ai/AncientVoid" |
 | `gatekeeper.enabled` | boolean | true |
 | `gatekeeper.model.url` | string | — |
 | `gatekeeper.model.model` | string | "qwen3-coder" |

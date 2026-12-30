@@ -3,8 +3,9 @@
  * `composition/config.ts` setzt sie zu `HubConfig` zusammen, in unveränderter Feldreihenfolge.
  */
 import { z } from "zod";
+import { DEFAULT_PUSH_SUBJECT } from "../application/api.ts";
 
 export const pushConfig = {
   /** T8.3 (ADR-0026): VAPID contact the push services see. */
-  push: z.object({ subject: z.string().regex(/^(mailto:|https:)/).default("mailto:ancientvoid@localhost") }).prefault({}),
+  push: z.object({ subject: z.string().regex(/^(mailto:|https:)/).default(DEFAULT_PUSH_SUBJECT) }).prefault({}),
 };

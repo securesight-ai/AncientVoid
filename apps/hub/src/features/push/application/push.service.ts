@@ -2,7 +2,7 @@ import { generateVAPIDKeys } from "web-push";
 import {
   DEFAULT_PUSH_HOSTS, PUSH_KIND_CATEGORY, inQuietHours, pushHostAllowed, type HubNotification, type PushCategory, type PushPayload, type PushSubscribeInput, type PushSubscriptionView
 } from "@ancientvoid/contracts";
-import type { PushFacade, PushOptions } from "./api.ts";
+import { DEFAULT_PUSH_SUBJECT, type PushFacade, type PushOptions } from "./api.ts";
 import type { PushSender, PushSubscriptionRecord, PushSubscriptionRepository, ServerMessageRenderer, SettingsStore } from "./ports.ts";
 
 /** What actually sends — web-push in production, a fake in tests. */
@@ -142,7 +142,7 @@ export class PushService implements PushFacade {
   }
 
   private async deliver(r: PushSubscriptionRecord, payload: string, notificationId: number | null): Promise<Delivery> {
-    const vapid = { subject: this.opts.subject ?? "mailto:ancientvoid@localhost", publicKey: this.settings.get("push.vapidPublic") ?? "", privateKey: this.settings.get("push.vapidPrivate") ?? "" };
+    const vapid = { subject: this.opts.subject ?? DEFAULT_PUSH_SUBJECT, publicKey: this.settings.get("push.vapidPublic") ?? "", privateKey: this.settings.get("push.vapidPrivate") ?? "" };
     const now = this.now().toISOString();
     // Claimed before sending: a second notify() for the same id sends nothing.
     if (notificationId !== null) this.subscriptions.claim(r.id, notificationId);
@@ -156,7 +156,7 @@ export class PushService implements PushFacade {
       return transient(res.statusCode) ? "transient" : "failed";
     } catch (err) {
       const status = (err as { statusCode?: number }).statusCode;
-      this.fail(r.id, status, status ? `Push-Dienst antwortete ${status}` : err instanceof Error ? err.message.slice(0, 160) : "Senden fehlgeschlagen", now);
+      this.fail(r.id, status, status ? `Push-Dienst antwortete ${status}${refusalReason(err)}` : err instanceof Error ? err.message.slice(0, 160) : "Senden fehlgeschlagen", now);
       return status === undefined || transient(status) ? "transient" : "failed";
     }
   }
@@ -168,6 +168,16 @@ export class PushService implements PushFacade {
 
   private now(): Date {
     return this.opts.now?.() ?? new Date();
+  }
+}
+
+/** Der Grund, den Apple nennt (`{"reason":"BadJwtToken"}`), als „ (BadJwtToken)“; alles andere bleibt draußen. */
+function refusalReason(err: unknown): string {
+  try {
+    const reason = (JSON.parse(String((err as { body?: unknown }).body)) as { reason?: unknown } | null)?.reason;
+    return typeof reason === "string" && /^[A-Za-z]{1,40}$/.test(reason) ? ` (${reason})` : "";
+  } catch {
+    return "";
   }
 }
 
