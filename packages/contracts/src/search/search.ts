@@ -193,3 +193,47 @@ export const UnifiedSearchResponse = z.object({
   docTruncated: z.boolean().optional(),
 });
 export type UnifiedSearchResponse = z.infer<typeof UnifiedSearchResponse>;
+
+/**
+ * Gesprächssuche des Chats (ADR-0191): ein Treffer ist ein Gespräch, nicht eine Zeile. `title` und `snippet` tragen die
+ * Fundstellen-Marker von oben.
+ */
+export const ConversationSpot = z.object({
+  /** Nummer der Nachricht, dorthin springt die Oberfläche. */
+  seq: z.number().int().nonnegative(),
+  ts: z.string(),
+  role: z.enum(["question", "answer"]),
+  snippet: z.string(),
+});
+export type ConversationSpot = z.infer<typeof ConversationSpot>;
+
+export const ConversationHit = z.object({
+  sessionId: z.string().min(1),
+  title: z.string(),
+  archived: z.boolean(),
+  updatedAt: z.string(),
+  /** false = trägt nur einen Teil der Anfrage („könnte passen“). */
+  sure: z.boolean(),
+  /** Nachrichten mit einem Fundwort; bei einem reinen Zeitraum die Nachrichten darin. */
+  count: z.number().int().nonnegative(),
+  /** Die besten Stellen, höchstens zwei. Leer, wenn nur der Titel passt. */
+  spots: z.array(ConversationSpot),
+});
+export type ConversationHit = z.infer<typeof ConversationHit>;
+
+export const ConversationSearchResponse = z.object({
+  query: z.string(),
+  /** Wörter aus den Gesprächen, nach denen statt der vertippten gesucht wurde. */
+  corrected: z.array(z.string()),
+  results: z.array(ConversationHit),
+  /** Der Hub hat ein Hilfsmodell und kann auch nach dem Sinn suchen. */
+  meaning: z.boolean(),
+});
+export type ConversationSearchResponse = z.infer<typeof ConversationSearchResponse>;
+
+export const ConversationMeaningResponse = z.object({
+  /** `unavailable` = kein Hilfsmodell, `silent` = es hat nicht rechtzeitig geantwortet. Beides ist kein leeres Ergebnis. */
+  status: z.enum(["ready", "unavailable", "silent"]),
+  results: z.array(ConversationHit),
+});
+export type ConversationMeaningResponse = z.infer<typeof ConversationMeaningResponse>;

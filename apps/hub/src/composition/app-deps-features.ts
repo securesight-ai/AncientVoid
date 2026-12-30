@@ -8,6 +8,7 @@ import type { AccountQuotaReader } from "../features/harness/index.ts";
 import type { ApprovalsApi, OperationsApi } from "../features/approvals/application/api.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import type { SessionTextIndex } from "../features/search/application/session-text-index.ts";
+import type { Conversations } from "../features/search/index.ts";
 import type { LoopRegistry } from "../features/loops/application/registry.ts";
 import type { ForgeServiceApi } from "../features/forge/application/ports.ts";
 import type { DiagnosticsApi, ProjectTrustPort } from "../features/diagnostics/application/api.ts";
@@ -116,7 +117,7 @@ export interface AppDepsFeatures {
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
    * Ohne Angabe antwortet die Session-Suche 501 statt so zu tun, als gäbe es
    * nichts zu finden. */
-  search: { transcript: SessionTextIndex };
+  search: { transcript: SessionTextIndex; /** Gesprächssuche des Chats (ADR-0191). */ conversations?: Conversations };
   /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
   hostMetrics: HostMetricsService;
   /** Peer-Reports mergen (Default true). T112.134: Pflicht, `true` statt fehlend. */

@@ -153,6 +153,8 @@ GET /api/release-notes
 GET /api/release-notes/detail
 GET /api/search
 GET /api/search/all
+GET /api/search/conversations
+GET /api/search/conversations/meaning
 GET /api/search/docs
 GET /api/search/file
 GET /api/search/status
@@ -354,6 +356,8 @@ HEAD /api/release-notes
 HEAD /api/release-notes/detail
 HEAD /api/search
 HEAD /api/search/all
+HEAD /api/search/conversations
+HEAD /api/search/conversations/meaning
 HEAD /api/search/docs
 HEAD /api/search/file
 HEAD /api/search/status

@@ -1,6 +1,6 @@
 import { SNIPPET_MARK_CLOSE, SNIPPET_MARK_OPEN, TranscriptQueryLimits, type TranscriptRole } from "@ancientvoid/contracts";
 import { likeEscape, type FtsRow } from "../application/fts-query.ts";
-import type { ScanRow, SearchDb, TranscriptStore } from "../application/ports.ts";
+import type { ConversationLine, ConversationStore, ScanRow, SearchDb, TranscriptStore } from "../application/ports.ts";
 import { ROLES, type SessionTextSearchOptions } from "../application/session-text-types.ts";
 import { ROLE_BOOST } from "../application/transcript-text.ts";
 
@@ -166,6 +166,28 @@ export function createSqliteTranscriptStore(db: SearchDb): TranscriptStore {
          GROUP BY l.role`,
       ).all(...likeParams, ...scope.params) as { role: TranscriptRole; c: number }[];
       return { rows, total, facets: facetRows.map((r) => ({ role: r.role, count: r.c })) };
+    },
+  };
+}
+
+/** Gesprächssuche (ADR-0191): je Gespräch über den Index `(session_id, seq)`, nie über die Zeilen aller Sessions. */
+export function createSqliteConversationStore(db: SearchDb): ConversationStore {
+  return {
+    conversationsOf(project) {
+      const rows = db.prepare(
+        `SELECT s.id, COALESCE(s.title, '') AS title, s.archived, s.updated_at,
+                (SELECT l.id FROM transcript_lines l WHERE l.session_id = s.id ORDER BY l.seq LIMIT 1) AS first_line
+         FROM sessions s WHERE s.project = ?`,
+      ).all(project) as { id: string; title: string; archived: number; updated_at: string; first_line: number | null }[];
+      return rows.map((row) => ({ id: row.id, title: row.title, archived: row.archived === 1, updatedAt: row.updated_at, firstLineId: row.first_line }));
+    },
+    conversationLines(sessionId, afterSeq) {
+      return db.prepare("SELECT seq, ts, role, text FROM transcript_lines WHERE session_id = ? AND seq > ? AND role IN ('user', 'assistant') ORDER BY seq")
+        .all(sessionId, afterSeq) as ConversationLine[];
+    },
+    conversationText(sessionId, seq) {
+      const row = db.prepare("SELECT text FROM transcript_lines WHERE session_id = ? AND seq = ? AND role IN ('user', 'assistant')").get(sessionId, seq) as { text: string } | undefined;
+      return row?.text ?? null;
     },
   };
 }

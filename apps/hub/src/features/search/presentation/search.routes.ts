@@ -13,6 +13,7 @@ import {
 } from "@ancientvoid/contracts";
 import { relativeDataDir } from "../application/relative-data-dir.ts";
 import { searchPeers } from "../application/hub-fanout.ts";
+import { registerConversationRoutes } from "./conversation.routes.ts";
 import type { SearchRouteDeps } from "./route-deps.ts";
 
 const ALL_ROLES: readonly TranscriptRole[] = ["user", "assistant", "thinking", "tool", "system"];
@@ -45,6 +46,7 @@ function clampInt(raw: string | undefined, fallback: number, max: number): numbe
  * search (Nachschärfe 2026-11-22). */
 export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps): void {
   const { deps, projectRoots, indexingInFlight, io, projectSearch } = ctx;
+  registerConversationRoutes(app, ctx);
 
   // T3.8 (EPIC-P3 §3 "Sprachsuche"): read-class, no approval needed — a
   // search never changes anything. All three routes validate `project`

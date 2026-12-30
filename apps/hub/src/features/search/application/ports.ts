@@ -151,3 +151,41 @@ export interface TranscriptStore {
     facets: { role: TranscriptRole; count: number }[];
   };
 }
+
+/** Eine Frage oder Antwort, wie der Sessiontext-Index sie führt. */
+export interface ConversationLine {
+  seq: number;
+  ts: string;
+  role: TranscriptRole;
+  text: string;
+}
+
+/** Lesezugriff der Gesprächssuche auf den vorhandenen Bestand (ADR-0191); sie schreibt nichts. */
+export interface ConversationStore {
+  /** `firstLineId` ändert sich, wenn der Bestand eines Gesprächs neu aufgebaut wurde; null = noch keine Zeile. */
+  conversationsOf(project: string): { id: string; title: string; archived: boolean; updatedAt: string; firstLineId: number | null }[];
+  /** Fragen und Antworten nach `afterSeq`, in Reihenfolge. */
+  conversationLines(sessionId: string, afterSeq: number): ConversationLine[];
+  conversationText(sessionId: string, seq: number): string | null;
+}
+
+/** Die Modell-Pforte aus Sicht der Suche; gebunden in der Composition (Regel 7: Form kopiert statt importiert). */
+interface SearchPforte {
+  schluessel(endpoint: string): string | null;
+  durchlassen<T>(antrag: { endpoint: string; inhaber: string; priorität: "hintergrund"; warum: string; promptToken: null; maxToken: null }, fn: () => Promise<T>): Promise<T>;
+}
+
+/** Das Hilfsmodell des Hubs (`assistant.model`), dasselbe wie für Titel und Weiterfragen. */
+export interface HelperModel {
+  url: string;
+  model: string;
+  apiKey?: string | undefined;
+  fetch: typeof fetch;
+  pforte?: SearchPforte | undefined;
+}
+
+/** Doppelgang aus inference/pforte (ADR-0146): Ein Zug des Menschen geht vor. */
+export function hintergrundAnfrage<T>(pforte: SearchPforte | undefined, model: string, url: string, inhaber: string, warum: string, fn: () => Promise<T>): Promise<T> {
+  if (!pforte) return fn();
+  return pforte.durchlassen({ endpoint: pforte.schluessel(model) != null ? model : url, inhaber, priorität: "hintergrund", warum, promptToken: null, maxToken: null }, fn);
+}
