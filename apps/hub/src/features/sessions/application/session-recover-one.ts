@@ -123,6 +123,7 @@ async function recoverLive(
       session.technical = onceSession(events);
       deps.live.set(record.id, session);
       session.plan = foldPlan(createPlanState(record.id), events); // ADR-0174: der Plan übersteht den Neustart (K7)
+      deps.reviewTimer?.recover(session, events); // ADR-0194: ein laufender Review-Timer übersteht den Neustart (K7)
       session.lead = foldLeadStand(createLeadStand(), events); // EPIC-P117 T117.14: Führung aus dem Journal (K7) — das Journal ist hier schon gelesen
       for (const event of events) {
         const id = event.payload.queueId;

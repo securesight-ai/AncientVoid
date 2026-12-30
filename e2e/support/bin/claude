@@ -26,6 +26,9 @@
 //   ZUEGIG    keep the turn open for 3 s, then answer normally (EPIC-P15: queue)
 //   JANEIN    the answer is a yes/no question — for the PWA's QuickConfirm
 //             buttons (answer without typing)
+//   REVIEWANGEBOT
+//             the answer ends with the review offer as a follow-up line — for the
+//             hub's review timer and the follow-up chips (ADR-0194)
 //   BEFEHLSBLOCK
 //             the answer carries a bash code block with a command — for the
 //             PWA's „Übernehmen“ at code blocks (EPIC-P126)
@@ -256,6 +259,8 @@ async function answer(prompt) {
   if (prompt.includes("PRUEFE_EINSTELLUNGEN")) tail = ` · Modus ${permissionMode}${effort ? ` · Effort ${effort}` : ""}`;
   const text = prompt.includes("JANEIN")
     ? "Soll ich die Änderung committen?"
+    : prompt.includes("REVIEWANGEBOT")
+      ? "Fertig, die Tests sind grün.\n\nFolgefragen: Prüf die Änderung noch einmal kritisch | Soll ich den PR öffnen?"
     : prompt.includes("BEFEHLSBLOCK")
       ? "Der Weg dorthin steht im Block, ein Programmcode daneben:\n\n```bash\necho aus-der-antwort\n```\n\n```python\nprint(\"kein Befehl\")\n```"
       : `Antwort auf: ${human(prompt).split("\n").pop()} · Claude ${model}${tail}`;

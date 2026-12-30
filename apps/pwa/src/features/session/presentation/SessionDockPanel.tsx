@@ -11,6 +11,7 @@ import { SessionConfigure } from "./SessionConfigure.tsx";
 import { QueueList } from "./QueueList.tsx";
 
 import { QuickConfirm } from "./QuickConfirm.tsx";
+import { FollowUpChips } from "./FollowUpChips.tsx";
 
 import { SessionApprovals } from "./SessionApprovals.tsx";
 
@@ -41,7 +42,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     showReply, reply, setReply, replyBusy, replyError, replyAttachments, setReplyAttachments,
     midTurnInput, delivery, chooseDelivery, leaseHeld, online, adapterEnhance,
     adapterCommands, draft, sendText, sendReply, stop, promptVerlaufTick, queueRefresh, approvalsSeq, tailLive,
-    turnRunning, running, agentQuestion, filter, setFilter, activeTab,
+    turnRunning, running, agentQuestion, followUps, reviewDue, filter, setFilter, activeTab,
     chatLevel, setChatLevel, keepPlace,
     turnModel, setTurnModel,
   } = v;
@@ -69,7 +70,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
       : status === "stopped" || status === "parked" ? tSession("session.next") : t("session.send");
 
   return !tile?.only ? (
-    <div class="dock-stack" data-retract={showReply && !controlsFolded && !providerFailure && !agentQuestion && !reply && !replyAttachments.length ? "" : undefined} ref={dockRef}>
+    <div class="dock-stack" data-retract={showReply && !controlsFolded && !providerFailure && !agentQuestion && followUps.length === 0 && !reply && !replyAttachments.length ? "" : undefined} ref={dockRef}>
       <div class="chat-dock-head">
         {(activeTab === "chat" || activeTab === "verlauf") && (
           <ChatLevelSwitch
@@ -158,7 +159,10 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           {showReply && (
             <QueueList sessionId={session.id} api={api} refresh={queueRefresh} working={turnRunning} steerable={midTurnInput} />
           )}
-          {showReply && !draft.conflict && !reply.trim() && agentQuestion && (
+          {showReply && !draft.conflict && !reply.trim() && followUps.length > 0 && (
+            <FollowUpChips suggestions={followUps} reviewDue={reviewDue} disabled={replyBusy || !online} onPick={(text: string) => void sendText(text)} />
+          )}
+          {showReply && !draft.conflict && !reply.trim() && agentQuestion && followUps.length === 0 && (
             <QuickConfirm disabled={replyBusy || !online} onAnswer={(text: string) => void sendText(text)} />
           )}
           {showReply && (

@@ -67,7 +67,7 @@ const MAX_LINE_CHARS = 640;
 const normalize = (value: string): string =>
   value
     .toLocaleLowerCase()
-    .replace(/[?.!,:;„""'"()\-]/g, " ")
+    .replace(/[?.!,:;„""'"()-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 

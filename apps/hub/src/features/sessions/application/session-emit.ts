@@ -28,6 +28,7 @@ import type { SessionArtifacts } from "./session-artifacts.ts";
 import type { SessionTitles } from "./session-titles.ts";
 import type { SessionNotifications } from "./session-notifications.ts";
 import type { PlanGuard } from "./plan-guard.ts";
+import type { ReviewTimer } from "./review-timer.ts";
 import type { SessionPlans } from "./session-plans.ts";
 import type { SessionRules } from "./session-rules.ts";
 
@@ -40,6 +41,8 @@ export interface SessionEmitDeps {
   rules: SessionRules;
   plans: SessionPlans;
   planGuard: PlanGuard;
+  /** ADR-0194: liest mit, um nach einem unbeantworteten Review-Angebot den Timer zu stellen. */
+  reviewTimer?: Pick<ReviewTimer, "observe">;
   accessNotices: AccessHinweise | undefined;
   usageByAdapter: Map<string, AdapterUsageSnapshot>;
   usageSnapshots: UsageSnapshotStore | undefined;
@@ -139,6 +142,7 @@ export class SessionEmit {
     // ADR-0174: der neue Planstand kommt in denselben Append wie seine Quelle — vor K5, das große Aufrufe auslagert.
     events.push(...this.deps.plans.follow(session, events, stamp));
     this.deps.planGuard.observe(session, events);
+    this.deps.reviewTimer?.observe(session, events);
     // ADR-0003: costUsd is per-event, not cumulative — the hub sums it.
     let sawCost = false;
     for (const e of events) {

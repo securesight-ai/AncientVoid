@@ -1,6 +1,6 @@
 import { assistantMessages } from "@ancientvoid/contracts";
 import { stripStyleMarker } from "./prompt-marker.ts";
-import { splitFollowUpLine } from "./followup-line.ts";
+import { splitFollowUpLine } from "@ancientvoid/contracts";
 import { filesOf, markSaved, type ChatFile } from "./files.ts";
 
 /**

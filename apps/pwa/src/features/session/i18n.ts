@@ -193,6 +193,7 @@ const de = {
   "session.finding": "Befund",
   "session.findings": "Befunde",
   "session.findings_close": "Befunde)",
+  "session.follow_ups": "Folgefragen",
   "session.formulating": "formuliert…",
   "session.full_output_blob": "Vollständige Ausgabe als Blob",
   "session.full_profile": "Full Power",
@@ -437,6 +438,9 @@ const de = {
   "session.requeue_failed": "Umhängen fehlgeschlagen — die Reihe bleibt, wie sie war.",
   "session.resume_failed": "Fortsetzen fehlgeschlagen.",
   "session.review_notes": "Review-Notizen",
+  "session.review_timer_hint":
+    "Ohne Eingabe schickt der Hub das Review nach Ablauf selbst ab; jede Eingabe hält es an.",
+  "session.review_timer_left": "läuft in {time} von selbst",
   "session.running_short": "seit {elapsed}",
   "session.runs_in_own_window": "läuft in einem eigenen Fenster.",
   "session.same_provider_session":
@@ -819,6 +823,7 @@ const en: Record<keyof typeof de, string> = {
   "session.finding": "finding",
   "session.findings": "findings",
   "session.findings_close": "findings)",
+  "session.follow_ups": "Follow-ups",
   "session.formulating": "formulating…",
   "session.full_output_blob": "Full output as blob ",
   "session.full_profile": "Full Power",
@@ -1059,6 +1064,9 @@ const en: Record<keyof typeof de, string> = {
   "session.requeue_failed": "Requeue failed — the queue stays as it was.",
   "session.resume_failed": "Resuming failed.",
   "session.review_notes": "Review notes",
+  "session.review_timer_hint":
+    "Without input the hub sends the review itself when the time is up; any input stops it.",
+  "session.review_timer_left": "runs by itself in {time}",
   "session.running_short": "running {elapsed}",
   "session.runs_in_own_window": "runs in its own window.",
   "session.same_provider_session":

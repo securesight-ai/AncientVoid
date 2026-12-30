@@ -34,7 +34,7 @@ export function wireSessionDelivery({ rt, k, calls, control, lead, projection, s
     live: k.state.live, queue: k.queue, uncertainQueue: k.state.uncertainQueue, store: k.store,
     registry: k.registry, worktrees: k.worktrees, workspaceServices: k.workspaceServices,
     collaborators: k.collaborators, workspaces: k.workspaces, interruption: control.interruption,
-    recovery: control.recovery, autoResumeInterrupted: k.autoResumeInterrupted,
+    recovery: control.recovery, reviewTimer: control.reviewTimer, autoResumeInterrupted: k.autoResumeInterrupted,
     metrics: k.metrics, logger: k.logger, recoveryBudgetMs: k.recoveryBudgetMs, recoveryWaitMs: k.recoveryWaitMs,
     runner: k.runner, flow: control.flow, makeContext: calls.makeContext,
     setStatus: calls.setStatus,

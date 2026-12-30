@@ -1,4 +1,4 @@
-import { splitFollowUpLine } from "../domain/followup-line.ts";
+import { splitFollowUpLine } from "@ancientvoid/contracts";
 import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import { stripStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";

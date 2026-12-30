@@ -41,3 +41,9 @@ Ort, und in fremden Projekten liegt keiner davon.
 - Gemessen mit pi und FreeHand am lokalen Modell: Angebot 0 von 4 vorher, 22 von 22 nachher, bei reinen Fragen 0 von 8.
   Einen Einfluss auf die Güte der Aufgabe selbst zeigt die Probe nicht, dafür ist sie zu klein. Für Claude, Codex und OpenCode ist die
   Quote über den Hub nicht gemessen.
+
+## Nachtrag 30.12.2026: geändert durch ADR-0194
+
+Bleibt das Angebot fünf Minuten ohne Reaktion, schickt der Hub den festen Review-Auftrag selbst ab, höchstens einmal je
+Nachricht des Menschen ([ADR-0194](0194-review-laeuft-nach-fuenf-minuten-ruhe-von-selbst.md)). §3 und der Verworfen-Punkt
+„Review nach jeder Aufgabe von selbst“ gelten damit nicht mehr.

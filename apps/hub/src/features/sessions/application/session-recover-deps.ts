@@ -7,6 +7,7 @@ import type {
   SessionRecord,
   AdapterContext,
   SessionStatus,
+  NormalizedEvent,
 } from "@ancientvoid/contracts";
 import type {
   AdapterPort,
@@ -27,6 +28,8 @@ import type {
 
 export interface SessionRecoverDeps {
   live: Map<string, LiveSession>;
+  /** ADR-0194: stellt einen laufenden Review-Timer aus dem Journal wieder her. */
+  reviewTimer?: { recover(session: LiveSession, events: readonly NormalizedEvent[]): void };
   queue: SessionQueue;
   uncertainQueue: Set<string>;
   store: EventLog;

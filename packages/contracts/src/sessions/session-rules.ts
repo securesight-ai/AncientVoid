@@ -1,3 +1,4 @@
+import { REVIEW_OFFER } from "./review-timer.ts";
 import { z } from "zod";
 import type { NormalizedEvent } from "./event.ts";
 
@@ -11,8 +12,9 @@ import type { NormalizedEvent } from "./event.ts";
  * Fassung 6 (ADR-0187): die Learning-Loop nennt, wo Stand, Versuche und Entscheidungen dieses Projekts liegen.
  * Fassung 7 (ADR-0190): nach einer Programmieraufgabe bietet der Agent ein Review an und kennt den Pfad der Anleitung.
  * Fassung 8 (ADR-0192): vor dem ersten Code-Edit steht ein Plan; der Agent kennt den Pfad der Anleitung und ihrer zwei Prüfungen.
+ * Fassung 9 (ADR-0194): das Review-Angebot steht als Zeile `Folgefragen:`; nach fünf Minuten Ruhe schickt es der Hub einmal ab.
  */
-export const SESSION_RULES_VERSION = 8;
+export const SESSION_RULES_VERSION = 9;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";
 export const LEARNING_LOOP_PROJECT_DEFAULT = "docs/learning-loop.md";
 export const SESSION_RULES = [
@@ -27,7 +29,7 @@ export const PLAN_RULE =
   "Hat die Arbeit mehrere Schritte, lege vor dem ersten Schritt eine To-do-Liste in deinem Aufgaben-Werkzeug an. Genau ein Punkt läuft. Ist er fertig, hake ihn sofort ab, bevor du den nächsten beginnst, nie mehrere gesammelt am Ende. Für eine Frage oder einen einzelnen Schritt brauchst du keine.";
 /** ADR-0190: gilt wie `PLAN_RULE` immer. `skill`: die Anleitung auf dem Rechner des Hubs, so findet sie jedes Harness in jedem Projekt. */
 const reviewRule = (skill: string): string =>
-  `[AncientVoid] Review: Hast du Programmcode geändert und deine Arbeit geprüft, endet deine Abschlussnachricht mit einem Satz in der Sprache des Menschen, der eine kritische Gegenprüfung anbietet, etwa „Soll ich die Änderung noch einmal kritisch gegenprüfen?“. Einmal je Aufgabe. Kein Angebot bei Fragen, Plänen, reinen Texten oder offener Arbeit, und keines, wenn der Auftrag von einer Automatik oder einem anderen Agenten kommt. Sagt der Mensch Ja oder verlangt er selbst ein Review, lies zuerst \`${skill}\` und folge der Anleitung. Ungefragt startest du es nicht.`;
+  `[AncientVoid] Review: Hast du Programmcode geändert und deine Arbeit geprüft, endet deine Abschlussnachricht mit der Zeile \`Folgefragen: ${REVIEW_OFFER.de}\` (auf Englisch \`Follow-ups: ${REVIEW_OFFER.en}\`). Dahinter darfst du, mit „ | “ getrennt, höchstens zwei eigene naheliegende Folgefragen anhängen. Einmal je Aufgabe. Kein Angebot bei Fragen, Plänen, reinen Texten oder offener Arbeit, und keines, wenn der Auftrag von einer Automatik oder einem anderen Agenten kommt. Wählt der Mensch das Angebot, verlangt er selbst ein Review oder schickt es der Hub nach fünf Minuten Ruhe, lies zuerst \`${skill}\` und folge der Anleitung. Ungefragt startest du es nicht.`;
 
 /**
  * ADR-0192: gilt wie `PLAN_RULE` immer. `skill`: `plan-vor-code/SKILL.md` auf dem Rechner des Hubs; die beiden Prüfungen liegen im
