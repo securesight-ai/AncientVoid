@@ -35,6 +35,15 @@ Das Gespräch blieb deshalb unten stehen.
 
 - Wer die Gruppen gewohnt ist, sieht nach dem Update zuerst die Liste. „Nach Stand“ ist einen Tipp im Kopf der
   Übersicht entfernt und bleibt dann gesetzt.
-- In der Liste steht „Braucht dich“ nicht mehr eigens oben. Eine wartende Freigabe zeigt ihre Karte samt Knöpfen
-  und die Glocke weiterhin. Bei Klagen ist das die Stelle zum Wiederansehen.
+- ~~In der Liste steht „Braucht dich“ nicht mehr eigens oben.~~ Überholt durch den Nachtrag unten.
 - E2E-Specs laufen mit der Vorgabe „Nach Stand“ (`e2e/support/fixtures.ts`), weil sie die Gruppen prüfen.
+
+## Nachtrag (30.12.2026, Abschluss-Review): Was wartet und was angeheftet ist, steht immer oben
+
+Die erste Fassung zeigte unter „Zuletzt geändert“ nur die 15 zuletzt geänderten Sitzungen. Eine ältere Sitzung, die auf
+eine Freigabe wartete, und eine angeheftete fielen dahinter, und der Hinweis auf offene Freigaben fehlte (nachgestellt:
+15 von 17 Karten, beide fehlten). Seitdem gilt: Die Gruppen **„Braucht dich“** und **„Angeheftet“** stehen auch unter
+„Zuletzt geändert“ zuerst und werden nicht gekürzt, in der Reihenfolge, die der Mensch unter „Nach Stand“ gewählt hat.
+Darunter folgt der Rest als eine Liste nach letzter Änderung. Die Pfeile zum Verschieben der Gruppen gibt es nur unter
+„Nach Stand“. Weitere Gruppen kommen nicht nach oben: Laufende Sitzungen ändern sich ohnehin ständig.
+
