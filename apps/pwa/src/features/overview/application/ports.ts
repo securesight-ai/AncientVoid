@@ -114,6 +114,9 @@ export interface OverviewPrefs {
   setQuietChoice: (open: boolean) => void;
   headOpen: () => boolean;
   setHeadOpen: (open: boolean) => void;
+  /** Die gewählte Reihenfolge („geaendert“ | „stand“); `null` = noch keine Wahl (P0079). */
+  sortierung?: () => string | null;
+  setSortierung?: (wahl: string) => void;
 }
 
 interface OverviewSeen {

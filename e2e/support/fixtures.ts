@@ -99,6 +99,9 @@ export async function signIn(page: Page, hub: TestHub): Promise<void> {
         for (const [key, value] of [["ancientvoid.tileBarFolded", "0"], ["ancientvoid.overview.headOpen", "1"]] as const)
           if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
       }
+      // P0079: Ab Werk zeigt die Übersicht eine Liste nach letzter Änderung; die bestehenden Specs prüfen die Gruppen
+      // nach Stand. Set-default: ein Spec, das die Liste prüft, schreibt den Wert vorher selbst.
+      if (localStorage.getItem("ancientvoid.overview.sort") === null) localStorage.setItem("ancientvoid.overview.sort", "stand");
       // EPIC-P94 T94.1 / P86: Produkt-Default ist 3D an. Für Layout-, Klick- und
       // Geometrie-Specs bleibt die Tiefe aus — sonst sind Ziele „not stable“ und
       // Transform-Messungen (transform: none) greifen daneben. Specs, die die

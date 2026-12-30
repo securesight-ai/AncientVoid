@@ -339,6 +339,20 @@
   margin: 4px 0 8px;
 }
 
+/* P0079: die Reihenfolge der Liste — Zuletzt geändert (Standard) oder Nach Stand. */
+.overview-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 6px;
+  font-size: var(--text-sm);
+}
+.overview-sort select {
+  min-height: var(--target);
+  padding: 4px 30px 4px 10px; /* rechts Platz für den Pfeil aus 01-base.css */
+  font: inherit;
+}
+
 
 /* T47.2/T47.3: Projekt- und Host-Karten teilen das Session-Kartenlayout. */
 .project-card .pill,
