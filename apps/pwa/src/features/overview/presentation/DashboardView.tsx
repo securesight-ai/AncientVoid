@@ -9,6 +9,8 @@ import { OverviewCard } from "./OverviewCard.tsx";
 import { OverviewHead } from "./OverviewHead.tsx";
 import { OverviewDialogs } from "./OverviewDialogs.tsx";
 import type { OverviewModel } from "../application/useOverview.ts";
+import { useOverviewSort } from "../application/use-overview-sort.ts";
+import { tOverview } from "../i18n.ts";
 import { deviceSession } from "../../../shared/session/device.ts";
 
 export function DashboardView(m: OverviewModel) {
@@ -51,12 +53,16 @@ export function DashboardView(m: OverviewModel) {
     sessionKey,
     remoteHost,
   } = m;
+  const sort = useOverviewSort(overviewFrame.prefs);
+  // P0079: „Zuletzt geändert“ zeigt eine Liste, neueste Änderung oben; das Archiv bleibt, wie es ist.
+  const flach = sort.sortierung === "geaendert" && !showArchived;
+  const flachListe = allRecent || query.trim() ? sorted : sorted.slice(0, RECENT_LIMIT);
 
   return (
     <div class="dashboard">
       {actionError && <div class="reply-error" role="alert">{actionError}</div>}
-      <OverviewHead model={m} />
-      {view === "projects" && <ProjectsView projects={projects} warning={projectsWarning} sessions={withOverride} />}
+      <OverviewHead model={m} sort={sort} />
+      {view === "projects" && <ProjectsView projects={projects} warning={projectsWarning} sessions={withOverride} sortierung={sort.sortierung} />}
       {view === "discovery" && overviewFrame.shell.renderDiscovery({ onOpen })}
       {view === "hosts" && (
         <HostsView
@@ -107,6 +113,20 @@ export function DashboardView(m: OverviewModel) {
             ) : (
               <div class="ui-empty">{emptyText({ query, hostFiltered: Boolean(hostFilter), showArchived })}</div>
             )
+          ) : flach ? (
+            <section class="session-section" aria-label={tOverview("overview.sort_changed")}>
+              <h2 class="section-title">
+                {tOverview("overview.sort_changed")} <span class="dim num">{sorted.length}</span>
+              </h2>
+              {flachListe.map((s) => (
+                <OverviewCard key={sessionKey(s)} model={m} session={s} />
+              ))}
+              {flachListe.length < sorted.length && (
+                <Button onClick={() => setAllRecent(true)} class="more-sessions">
+                  {t("common.all")} {sorted.length} {t("common.show")}
+                </Button>
+              )}
+            </section>
           ) : (
             sectionOrder.filter((key) => sections[key].length > 0).map((key) => {
                 const folded = foldedSection(key);

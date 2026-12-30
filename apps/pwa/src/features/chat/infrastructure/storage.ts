@@ -1,16 +1,18 @@
 import { DEFAULT_CHAT_STYLE, isChatStyle, type ChatStyle } from "../domain/start.ts";
-import type { ChatDraftStore, ChatSettingsStore, ChatSettingsView, ChatStyleStore } from "../application/ports.ts";
+import { isChatSortierung, type ChatSortierung } from "../domain/history.ts";
+import type { ChatDraftStore, ChatSettingsStore, ChatSettingsView, ChatSortStore, ChatStyleStore } from "../application/ports.ts";
 
 /**
  * Chat-Fassade WP2 — lokale Ablage für Entwurf und Antwortstil.
  *
  * Bewusst **nur** das: kein Sitzungsverlauf, keine Tokens, keine Antworten. Der Verlauf lebt
- * im Hub; dieses Gerät merkt sich nur, was ein Mensch gerade getippt und wie er geantwortet
- * haben möchte.
+ * im Hub; dieses Gerät merkt sich nur, was ein Mensch gerade getippt, wie er geantwortet
+ * haben möchte und in welcher Reihenfolge er den Verlauf sieht.
  */
 const CHAT_DRAFT_KEY = "ancientvoid.chat.draft";
 const CHAT_STYLE_KEY = "ancientvoid.chat.style";
 const CHAT_SETTINGS_KEY = "ancientvoid.chat.settings";
+const CHAT_SORT_KEY = "ancientvoid.chat.historySort";
 
 function store(): Storage | null {
   return typeof localStorage === "object" ? localStorage : null;
@@ -64,6 +66,22 @@ export function createChatStyleStore(): ChatStyleStore {
     },
     set(style: ChatStyle): void {
       store()?.setItem(CHAT_STYLE_KEY, style);
+    },
+  };
+}
+
+/** Die Reihenfolge des Verlaufs; ohne Wahl „Zuletzt geändert“, und nur der abweichende Wert wird gespeichert. */
+export function createChatSortStore(): ChatSortStore {
+  return {
+    get(): ChatSortierung {
+      const raw = store()?.getItem(CHAT_SORT_KEY);
+      return isChatSortierung(raw) ? raw : "geaendert";
+    },
+    set(sortierung: ChatSortierung): void {
+      const s = store();
+      if (!s) return;
+      if (sortierung === "geaendert") s.removeItem(CHAT_SORT_KEY);
+      else s.setItem(CHAT_SORT_KEY, sortierung);
     },
   };
 }

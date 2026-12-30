@@ -25,6 +25,7 @@ import type {
   ChatReadAloudPort,
   ChatSettingsStore,
   ChatSpeechPort,
+  ChatSortStore,
   ChatStyleStore,  ChatEingabePorts,
 } from "./application/ports.ts";
 import { ChatNotice, ChatSurface } from "./presentation/ChatSurface.tsx";
@@ -35,6 +36,7 @@ export interface ChatFeatureDeps {
   profile: ChatProfileClient;
   draft: ChatDraftStore;
   style: ChatStyleStore;
+  historySort: ChatSortStore;
   settings: ChatSettingsStore;
   harness: ChatHarnessPort;
   runtime: ChatRuntimePort;
@@ -86,6 +88,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     profile: deps.profile,
     draft: deps.draft,
     style: deps.style,
+    historySort: deps.historySort,
     settings: deps.settings,
     harness: deps.harness,
     runtime: deps.runtime,
@@ -135,4 +138,4 @@ export { createChatSearchPort } from "./infrastructure/search-api.ts";
 export { createChatPlace } from "./application/chat-place.ts";
 export { createLocator, createPlaceStore } from "./infrastructure/locator.ts";
 export { createChatTail } from "./infrastructure/tail.ts";
-export { createChatSettingsStore, createChatStyleStore, createDraftStore } from "./infrastructure/storage.ts";
+export { createChatSettingsStore, createChatSortStore, createChatStyleStore, createDraftStore } from "./infrastructure/storage.ts";

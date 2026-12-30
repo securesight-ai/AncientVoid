@@ -45,6 +45,8 @@ interface Harness {
   pushFrames: (frames: EmittedStreamFrame[]) => void;
   /** Ereignisse je Anfrage bestimmen statt fest je Gespräch. */
   onEvents: (answer: (afterSeq: number, id: string) => ChatEvent[] | Promise<ChatEvent[]>) => void;
+  /** Die Sitzungsliste des Hubs — ein Test ändert sie, wie der Hub `updatedAt` weiterschreibt. */
+  sessions: ChatSessionView[];
   conversation: ReturnType<typeof createConversation>;
 }
 
@@ -146,6 +148,7 @@ export function harness(input: {
     push: (events) => tailHandlers?.onEvents(events) ?? undefined,
     pushFrames: (frames) => tailHandlers?.onFrames?.(frames) ?? undefined,
     onEvents: (answer) => { eventsOf = answer; },
+    sessions,
     conversation,
   };
 }

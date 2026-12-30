@@ -4,13 +4,14 @@ import { Chip } from "../../../shared/ui/index.ts";
 import { useOverviewFrame } from "../application/frame-context.ts";
 import { OVERVIEW_VIEWS, OVERVIEW_VIEW_TITLE, type OverviewModel } from "../application/useOverview.ts";
 import { topHit } from "../domain/content-hits.ts";
+import { isOverviewSortierung, type OverviewSortierung } from "../domain/sortierung.ts";
 import { tOverview } from "../i18n.ts";
 
 /**
- * EPIC-P128 T128.23: Kopf der Übersicht in einer Zeile. Sie nennt, was gerade gezeigt wird; Ansichten, Archiv, Gefunden
- * und Filter klappen beim Überfahren auf, per Schalter dauerhaft (70-fold.css). Ein Filtertext hält sie offen.
+ * EPIC-P128 T128.23: Kopf der Übersicht in einer Zeile. Sie nennt, was gerade gezeigt wird; Ansichten, Archiv, Gefunden,
+ * Reihenfolge (P0079) und Filter klappen beim Überfahren auf, per Schalter dauerhaft (70-fold.css). Ein Filtertext hält sie offen.
  */
-export function OverviewHead({ model: m }: { model: OverviewModel }) {
+export function OverviewHead({ model: m, sort }: { model: OverviewModel; sort: { sortierung: OverviewSortierung; setSortierung(wahl: OverviewSortierung): void } }) {
   const overviewFrame = useOverviewFrame();
   const { view, setOverviewView, showArchived, query, setQuery, contentHits, contentTotal, archivedCount } = m;
   const [pinned, setPinned] = useState(() => overviewFrame.prefs.headOpen());
@@ -55,6 +56,22 @@ export function OverviewHead({ model: m }: { model: OverviewModel }) {
               {t("common.found")}
             </Chip>
           </div>
+        )}
+        {((view === "sessions" && !showArchived) || view === "projects") && (
+          <label class="overview-sort dim">
+            {tOverview("overview.sort")}
+            <select
+              value={sort.sortierung}
+              data-testid="overview-sort"
+              onChange={(e) => {
+                const wahl = (e.target as HTMLSelectElement).value;
+                if (isOverviewSortierung(wahl)) sort.setSortierung(wahl);
+              }}
+            >
+              <option value="geaendert">{tOverview("overview.sort_changed")}</option>
+              <option value="stand">{tOverview("overview.sort_stand")}</option>
+            </select>
+          </label>
         )}
         {view === "sessions" && (m.sessions.length > 4 || query !== "") && (
           <input

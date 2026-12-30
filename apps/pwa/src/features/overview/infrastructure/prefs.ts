@@ -4,8 +4,9 @@ const FILTER_KEY = "ancientvoid.overviewFilter";
 const VIEW_KEY = "ancientvoid.overviewView";
 const QUIET_KEY = "ancientvoid.overview.quietOpen";
 const HEAD_KEY = "ancientvoid.overview.headOpen";
+const SORT_KEY = "ancientvoid.overview.sort";
 
-/** Gerätezustand der Übersicht (Sitzungsfilter, Ansicht, „Ruhige" auf/zu) — Browser-Storage hinter dem Port. */
+/** Gerätezustand der Übersicht (Sitzungsfilter, Ansicht, „Ruhige" auf/zu, Reihenfolge) — Browser-Storage hinter dem Port. */
 export function createOverviewPrefs(): OverviewPrefs {
   return {
     statusFilter: () => sessionStorage.getItem(FILTER_KEY) ?? "all",
@@ -40,5 +41,7 @@ export function createOverviewPrefs(): OverviewPrefs {
     setQuietChoice: (open) => localStorage.setItem(QUIET_KEY, open ? "1" : "0"),
     headOpen: () => localStorage.getItem(HEAD_KEY) === "1",
     setHeadOpen: (open) => localStorage.setItem(HEAD_KEY, open ? "1" : "0"),
+    sortierung: () => localStorage.getItem(SORT_KEY),
+    setSortierung: (wahl) => localStorage.setItem(SORT_KEY, wahl),
   };
 }

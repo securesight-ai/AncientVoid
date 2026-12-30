@@ -5,6 +5,7 @@ import type { OverviewProject, OverviewSession } from "../application/ports.ts";
 import { useOverviewFrame } from "../application/frame-context.ts";
 import { mergeSide } from "../domain/side-runs.ts";
 import { blockedTitles, projectRank, standCounts, type StandCounts } from "../domain/stand.ts";
+import { rankProjects, type OverviewSortierung } from "../domain/sortierung.ts";
 import { tOverview, type OverviewI18nKey } from "../i18n.ts";
 import { SideMarks } from "./SideMarks.tsx";
 
@@ -20,20 +21,21 @@ export function ProjectsView({
   projects,
   warning,
   sessions,
+  sortierung,
 }: {
   projects: OverviewProject[] | null;
   warning: string;
   sessions: OverviewSession[];
+  sortierung: OverviewSortierung;
 }) {
   const overviewFrame = useOverviewFrame();
-  // Entscheidung 2 (Nutzer, 23.12.2026): Projektkarten nach der höchsten Gruppe ihrer Sessions — Blockiert, Läuft,
-  // Unfertig, Fertig, Still —, innerhalb einer Gruppe nach letzter Aktivität.
+  // Entscheidung 2 (Nutzer, 23.12.2026) gilt unter „Nach Stand“: erst die höchste Gruppe ihrer Sessions — Blockiert, Läuft,
+  // Unfertig, Fertig, Still —, darin nach letzter Aktivität. Standard seit P0079 (30.12.): allein die letzte Aktivität.
   const ranked = useMemo(() => {
     const lastActivity = (own: readonly OverviewSession[]) => Math.max(0, ...own.map((s) => Date.parse(s.updatedAt)));
-    return (projects ?? [])
-      .map((project) => ({ project, own: sessions.filter((s) => s.archived !== true && s.project === project.path) }))
-      .sort((a, b) => projectRank(a.own) - projectRank(b.own) || lastActivity(b.own) - lastActivity(a.own));
-  }, [projects, sessions]);
+    const items = (projects ?? []).map((project) => ({ project, own: sessions.filter((s) => s.archived !== true && s.project === project.path) }));
+    return rankProjects(items, sortierung, (item) => projectRank(item.own), (item) => lastActivity(item.own));
+  }, [projects, sessions, sortierung]);
   if (warning) {
     return (
       <div class="reply-error" role="alert">

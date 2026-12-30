@@ -24,6 +24,22 @@ export interface ChatHistoryRow {
   title: string;
   status: string;
   updatedAt: string;
+  createdAt: string;
+}
+
+/**
+ * Wie der Verlauf steht (P0079): „geaendert“ = zuletzt geändert oben (Standard) — ein Gespräch, in das
+ * jemand fragt, rückt nach oben; „angelegt“ = neuestes Gespräch oben, die Reihenfolge springt nicht.
+ */
+export type ChatSortierung = "geaendert" | "angelegt";
+export function isChatSortierung(value: unknown): value is ChatSortierung {
+  return value === "geaendert" || value === "angelegt";
+}
+
+/** Die Zeilen in der gewählten Reihenfolge, neueste zuerst; gleiche Zeit behält die Ausgangsfolge. */
+export function sortiereVerlauf(rows: readonly ChatHistoryRow[], sortierung: ChatSortierung): ChatHistoryRow[] {
+  const zeit = (row: ChatHistoryRow): string => (sortierung === "angelegt" ? row.createdAt : row.updatedAt);
+  return [...rows].sort((a, b) => (zeit(a) < zeit(b) ? 1 : zeit(a) > zeit(b) ? -1 : 0));
 }
 
 /** Der Filter, der eine Sitzung zum Chat dieses Arbeitsplatzes macht: das Projekt, nicht das Harness (ADR-0180). */
@@ -69,5 +85,6 @@ function Auswahl(sessions: readonly ChatSessionLike[], scope: ChatScope | null, 
       title: titleOf(session),
       status: session.status,
       updatedAt: session.updatedAt,
+      createdAt: session.createdAt ?? session.updatedAt,
     }));
 }

@@ -1,7 +1,7 @@
 import { useRef, useState } from "preact/hooks";
 import { useChatFrame } from "../application/frame-context.ts";
 import { useChatRemove } from "../application/use-chat-remove.ts";
-import type { ChatHistoryRow } from "../domain/history.ts";
+import { isChatSortierung, sortiereVerlauf, type ChatHistoryRow } from "../domain/history.ts";
 import { tChat } from "../i18n.ts";
 import { shownAgo } from "./moment.ts";
 import { ChatIcon } from "./ChatIcon.tsx";
@@ -16,12 +16,13 @@ import type { ChatSearchView } from "../application/use-chat-search.ts";
  * Gezeigt werden die Sitzungen **dieses Chat-Arbeitsplatzes** (Adapter + Projekt aus dem
  * Hub-Profil), neueste zuerst. Öffnen führt nach `#/chat/<id>`.
  *
- * Am ✕ einer Zeile verschwindet das Gespräch samt Verlauf. Ein Tipfen fragt nach
+ * Das ✕ sitzt in der Karte der Zeile. Daran verschwindet das Gespräch samt Verlauf. Ein Tipfen fragt nach
  * („Wirklich löschen?“), erst das zweite Tipfen löscht — kein verrutschtes Tipfen hebt ein
  * Gespräch auf. Die Nachfrage sitzt in der Zeile statt als Dialog über der Fläche, weil auf dem
  * Handy jeder Dialog die Eingabe verdeckt. Gelöscht wird nur, was der Mensch angetippt hat.
  *
  * Das Suchfeld steht immer oben (ADR-0191). Sobald es eine Antwort gibt, stehen die Treffer an der Stelle der Liste.
+ * Die Reihenfolge wählt der Kopf: zuletzt geändert (Standard) oder zuletzt angelegt; das Gerät merkt sie sich (P0079).
  */
 export interface ChatHistoryRailProps {
   rows: ChatHistoryRow[];
@@ -41,6 +42,7 @@ export function ChatHistoryRail({ rows, archiv, openSessionId, search, onOpen, o
   const [askId, setAskId] = useState<string | null>(null);
   /** Ob die abgelegten Gespräche aufgeklappt sind. */
   const [archivOffen, setArchivOffen] = useState(false);
+  const [sortierung, setSortierung] = useState(() => ports.historySort.get());
   /** Das Gespräch, das gerade gelöscht wird, und der Weg dorthin (gewartet wird außerhalb). */
   const { removingId, remove } = useChatRemove(ports.conversation, (sessionId, ok) => {
     // War das gelöschte Gespräch offen, steht danach ein leeres bereit.
@@ -50,8 +52,8 @@ export function ChatHistoryRail({ rows, archiv, openSessionId, search, onOpen, o
   /** Eine Liste von Gesprächszeilen — dieselbe Zeile für laufende und abgelegte Gespräche. */
   const Zeilen = (list: ChatHistoryRow[]) => (
     <ul class="chat-history">
-      {list.map((row) => (
-        <li key={row.id} class="chat-history-item">
+      {sortiereVerlauf(list, sortierung).map((row) => (
+        <li key={row.id} class={`chat-history-item${row.id === openSessionId ? " is-on" : ""}`}>
           <button
             class={`chat-history-row${row.id === openSessionId ? " is-on" : ""}`}
             type="button"
@@ -117,6 +119,21 @@ export function ChatHistoryRail({ rows, archiv, openSessionId, search, onOpen, o
     >
       <div class="chat-rail-head">
         <span class="chat-rail-label">{tChat("chat.history")}</span>
+        <select
+          class="chat-rail-sort"
+          aria-label={tChat("chat.history_sort")}
+          title={tChat("chat.history_sort")}
+          value={sortierung}
+          onChange={(event) => {
+            const wahl = (event.target as HTMLSelectElement).value;
+            if (!isChatSortierung(wahl)) return;
+            ports.historySort.set(wahl);
+            setSortierung(wahl);
+          }}
+        >
+          <option value="geaendert">{tChat("chat.history_sort_changed")}</option>
+          <option value="angelegt">{tChat("chat.history_sort_created")}</option>
+        </select>
         <button
           class="chat-rail-collapse"
           type="button"

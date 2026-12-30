@@ -26,7 +26,8 @@ beforeEach(() => {
   vi.stubGlobal("document", miniDocument());
   vi.stubGlobal("window", win);
   vi.stubGlobal("location", { hash: "" });
-  const store = new Map<string, string>();
+  // Geprüft wird der Wechsel zwischen Gruppen — die gibt es unter „Nach Stand“ (P0079: Standard ist eine Liste).
+  const store = new Map<string, string>([["ancientvoid.overview.sort", "stand"]]);
   const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("sessionStorage", storage);
