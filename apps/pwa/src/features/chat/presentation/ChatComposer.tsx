@@ -10,7 +10,9 @@ import type { ChatAttachmentRef } from "../application/ports.ts";
 import type { ChatSpeechPhase } from "../application/use-chat-speech.ts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import { tChat } from "../i18n.ts";
+import type { ChatPlaceView } from "../application/use-chat-place.ts";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { ChatPlaceLine, ChatPlacePin } from "./ChatPlace.tsx";
 
 function speechLabel(phase: ChatSpeechPhase): "chat.listen" | "chat.listen_stop" | "chat.listen_checking" | "chat.listen_transcribing" {
   if (phase === "listening") return "chat.listen_stop";
@@ -47,6 +49,7 @@ export function ChatComposer({
   speechIssue,
   speechNote,
   onListen,
+  place,
 }: {
   draft: string;
   style: ChatStyle;
@@ -69,6 +72,7 @@ export function ChatComposer({
   /** Satz für Text, der erst nach dem Absenden ankam — die Aufnahme endete, der Satz blieb. */
   speechNote: string;
   onListen(): void;
+  place: ChatPlaceView;
 }) {
   const [dragging, setDragging] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
@@ -158,6 +162,8 @@ export function ChatComposer({
       {speechNote !== "" && (
         <p class="chat-attach-note">{speechNote}</p>
       )}
+      <ChatPlaceLine place={place} />
+      <div class="chat-input-wrap">
       <textarea
         class="chat-input"
         rows={3}
@@ -172,6 +178,8 @@ export function ChatComposer({
           }
         }}
       />
+      <ChatPlacePin place={place} />
+      </div>
       <div class="chat-composer-row">
         {canAttach && (
           <div class="chat-attach-wrap" ref={attachRef}>

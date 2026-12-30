@@ -33,11 +33,11 @@ import { ChatRuntimeSheet } from "./ChatRuntimeSheet.tsx";
 import { useChatVoice } from "../application/use-chat-voice.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
+import { useChatPlace } from "../application/use-chat-place.ts";
 import { useChatFinder } from "./use-chat-finder.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
 import { angebot } from "../domain/denkaufwand.ts";
-
 
 /**
  * Chat-Fassade — die Fläche: große Eingabe, drei Vorschläge, Antwortlänge, Marken-Kopf und
@@ -66,6 +66,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   /** Mikrofon: Zuhören, Hinweis auf zu spät Gekommenes, Ende bei Chatwechsel. */
   const { speech, voiceNote, absenden } = useChatVoice(ports.speech, sessionId, draftRef, setDraft);
   const read = useChatRead(ports.read);
+  const place = useChatPlace(ports.place, draft);
   const copy = useChatCopy(ports.clipboard);
   const saving = useChatFiles(ports.files, state.sessionId);
   const image = useChatImage();
@@ -93,10 +94,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
     if (nearBottom || arrived || asked) el.scrollTop = el.scrollHeight;
   }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
 
-  const chooseStyle = (next: ChatStyle): void => {
-    setStyle(next);
-    ports.style.set(next);
-  };
+  const chooseStyle = (next: ChatStyle): void => { setStyle(next); ports.style.set(next); };
 
   const ask = (): void => {
     // Die Aufnahme endet immer mit; was sie noch liefert, gehört in dieselbe Frage.
@@ -219,6 +217,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
         speechIssue={speech.issue}
         speechNote={voiceNote}
         onListen={() => speech.toggle()}
+        place={place}
       />}
       rail={railOpen && (
         <ChatHistoryRail

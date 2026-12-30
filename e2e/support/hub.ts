@@ -105,6 +105,8 @@ export interface HubOptions {
   /** Chat-Fassade (WP1): Config-Feld `chat`; `project` wählt das Git-Projekt aus dem Fixture-Lager. */
   /** EPIC-P110: Traumzyklus samt angelegter Beobachtung; ab Werk im Test-Hub aus. */
   netzTraum?: boolean;
+  /** ADR-0193: Der Hub erreicht nur diesen Rechner; Anfragen nach draußen scheitern sofort. */
+  offline?: boolean;
   chat?: { enabled?: boolean; adapter?: string; model?: string | null; project?: "alpha" | "beta" };
 }
 
@@ -468,6 +470,7 @@ export class TestHub {
       ...process.env,
       ANCIENTVOID_CONFIG: this.configPath,
       ANCIENTVOID_LOG: "warn",
+      ...(this.options.offline ? { NODE_USE_ENV_PROXY: "1", HTTPS_PROXY: "http://127.0.0.1:9", HTTP_PROXY: "http://127.0.0.1:9", NO_PROXY: "127.0.0.1,localhost" } : {}),
       // Die Attrappen über den PATH: der Ordner liegt im PATH, gestartet wird über
       // spawnArgv (Windows: Node vor den Skriptpfad, keine Shell-Schicht).
       PATH: [binDir, process.env.PATH ?? ""].join(delimiter),

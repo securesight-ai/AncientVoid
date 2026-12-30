@@ -150,14 +150,14 @@ export function registerSessionsRoutes(
     }
     try {
       await catalogRootFor(body.project);
-      const { attachmentIds, ...spec } = body;
+      const { attachmentIds, position, ...spec } = body;
       // Bildfähigkeit je Modell: die Engine meldet sie (PR #2047). Ein blindes Modell bekommt kein Bild.
       if (attachmentIds?.length) {
         const blind = await blindAblehnung(ctx.deps.faehigkeiten, spec.model);
         if (blind) return reply.code(422).send({ error: blind });
       }
       const attachments = attachmentIds?.length ? await resolveAttachments(attachmentIds) : undefined;
-      const record = await api.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req) });
+      const record = await api.create({ ...spec, ...(attachments ? { attachments } : {}) }, callerLabel(req) ?? undefined, { allowSecrets: allowsSecrets(req), ...(position ? { created: (id: string) => ctx.deps.sharePosition?.(id, position) } : {}) });
       if (attachmentIds?.length) await bindAttachments(attachmentIds, record.id);
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {

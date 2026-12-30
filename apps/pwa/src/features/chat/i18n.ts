@@ -112,6 +112,25 @@ const de = {
   "chat.off": "Dieser Hub bietet keinen Chat an.",
   "chat.off_classic": "Zur bisherigen Oberfläche",
   "chat.pending": "wartet",
+  "chat.place_denied":
+    "Dein Gerät gibt der App den Standort nicht. Erlaube ihn in den Einstellungen des Geräts bei dieser App oder deinem Browser unter „Berechtigungen“.",
+  "chat.place_insecure": "Der Standort geht nur über die sichere Adresse der App (mit https).",
+  "chat.place_locating": "Suche deinen Standort …",
+  "chat.place_no": "Nein danke",
+  "chat.place_off": "Standort ausschalten",
+  "chat.place_offer": "Suchst du etwas in deiner Nähe?",
+  "chat.place_on_km": "Standort an, aber nur auf rund {n} km genau",
+  "chat.place_on_m": "Standort an, auf {n} m genau",
+  "chat.place_retry": "Nochmal versuchen",
+  "chat.place_route": "Fußweg in der Karten-App öffnen",
+  "chat.place_share": "Standort mitschicken",
+  "chat.place_timeout":
+    "Der Standort braucht gerade zu lange. Am Fenster oder draußen geht es schneller.",
+  "chat.place_unavailable":
+    "Dein Gerät findet gerade keinen Standort. Ist die Standortbestimmung eingeschaltet?",
+  "chat.place_where":
+    "Mit deinem Standort nennt der Chat echte Fußwege. Die KI erfährt nur deine Gegend und Entfernungen; den genauen Punkt bekommen nur Kartendienste (OpenStreetMap).",
+  "chat.place_yes": "Einschalten",
   "chat.read": "Vorlesen",
   "chat.read_busy": "Sprachausgabe ist ausgelastet — gleich nochmal versuchen.",
   "chat.read_failed": "Vorlesen ging nicht — bitte noch einmal.",
@@ -345,6 +364,25 @@ const en: Record<keyof typeof de, string> = {
   "chat.off": "This hub does not offer a chat.",
   "chat.off_classic": "To the previous interface",
   "chat.pending": "waiting",
+  "chat.place_denied":
+    "Your device doesn’t give this app the location. Allow it in the device settings for this app or your browser, under “Permissions”.",
+  "chat.place_insecure": "Location only works on the app’s secure address (https).",
+  "chat.place_locating": "Finding your location …",
+  "chat.place_no": "No thanks",
+  "chat.place_off": "Turn location off",
+  "chat.place_offer": "Looking for something nearby?",
+  "chat.place_on_km": "Location on, but only within about {n} km",
+  "chat.place_on_m": "Location on, within {n} m",
+  "chat.place_retry": "Try again",
+  "chat.place_route": "Open walking route in maps",
+  "chat.place_share": "Share location",
+  "chat.place_timeout":
+    "Finding your location is taking too long. It’s faster near a window or outside.",
+  "chat.place_unavailable":
+    "Your device can’t find a location right now. Is location turned on?",
+  "chat.place_where":
+    "With your location the chat gives real walking distances. The AI only learns your area and distances; only map services (OpenStreetMap) get the exact point.",
+  "chat.place_yes": "Turn on",
   "chat.read": "Read aloud",
   "chat.read_busy": "Speech output is busy — please try again shortly.",
   "chat.read_failed": "Reading aloud failed — please try again.",

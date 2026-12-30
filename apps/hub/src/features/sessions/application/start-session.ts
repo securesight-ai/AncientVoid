@@ -163,6 +163,7 @@ export class SessionStart {
     };
     await this.deps.store.initSession(record.id);
     this.deps.persist(record);
+    options.created?.(record.id);
 
     const session: LiveSession = {
       record,

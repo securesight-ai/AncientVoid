@@ -168,6 +168,8 @@ export interface SessionCreateOptions {
    * (`startIsolatedTarget`); von außen ist es kein Start.
    */
   technical?: { kind: SessionTechnical; requestId: string };
+  /** Die Session hat ihre Kennung, aber noch keinen Prompt: für das, was der erste Prompt schon braucht (ADR-0193). */
+  created?: (sessionId: string) => void;
 }
 
 export function originFromPrompt(text: string): string | null {

@@ -42,6 +42,7 @@ import { registerFleetProxy } from "../features/fleet/infrastructure/fleet-proxy
 import { createTailHandler } from "../features/sessions/presentation/ws.ts";
 import type { AppWiring } from "./app-wiring.ts";
 import type { RouteDepsVon } from "./route-deps.ts";
+import { wireNearbyRoutes } from "./nearby.ts";
 import { SessionSampler, type SessionsFeature } from "../features/sessions/index.ts";
 
 export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
@@ -51,7 +52,8 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
   // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
   const beobachter = deps.inference, engineFaehigkeiten = beobachter ? () => beobachter.faehigkeiten() : undefined, hilfsModell = deps.assistantModel, zusatzAnfrage = new FolgefragenVorrat(hilfsModell ? (f: string, a: string) => askFolgefragenModell(hilfsModell, f, a) : undefined);
-  const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(engineFaehigkeiten ? { faehigkeiten: engineFaehigkeiten } : {}), ...(hilfsModell ? { folgefragen: (id: string, e: readonly { type: string; seq: number; payload: unknown }[]) => zusatzAnfrage.hole(id, e) } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
+  const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(engineFaehigkeiten ? { faehigkeiten: engineFaehigkeiten } : {}), ...(hilfsModell ? { folgefragen: (id: string, e: readonly { type: string; seq: number; payload: unknown }[]) => zusatzAnfrage.hole(id, e) } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}), ...(deps.nearby ? { sharePosition: deps.nearby.share.bind(deps.nearby) } : {}) };
+  wireNearbyRoutes(app, deps.nearby, sessions);
   sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, { ...(deps.claudeLive ? { pcLive: deps.claudeLive } : {}), sideAutomations: sideAutomationsFor(() => deps.automations?.list() ?? []), workStates: w.workStates, pullRequests: w.pullRequests });
   // EPIC-P123 T123.2: Der eigene Takt misst auch, wenn niemand die Liste liest; ein vorgegebener Leser (Tests) hat keinen.
   const { workStates, pullRequests } = w;
@@ -125,9 +127,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   registerChatRoutes(app, {
     chat: wireChat({
       config: deps.chat,
-      projectRoots,
-      registry: deps.registry,
-      db: deps.db,
+      projectRoots, registry: deps.registry, db: deps.db,
       verdichtungsQuellen: { sessions: () => deps.session.list(), events: (id) => deps.session.tail(id, 0, Number.MAX_SAFE_INTEGER) },
     }),
   });

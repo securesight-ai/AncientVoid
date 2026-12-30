@@ -1,6 +1,7 @@
 import { Markdown, type FileLinkContext } from "../../../shared/ui/Markdown.tsx";
 import { cardsOf, type ChatFile } from "../domain/files.ts";
 import type { ChatFilesView } from "../application/use-chat-files.ts";
+import { routesAsLinks } from "../domain/map-links.ts";
 import { tChat, tChatDynamic } from "../i18n.ts";
 import type { ChatFollowUpId } from "../domain/followups.ts";
 import { NO_PROVENANCE, type Provenance, type ProvenanceFact } from "../domain/provenance.ts";
@@ -121,7 +122,7 @@ function Answer({
   return (
     <div class="chat-entry chat-answer" data-seq={answer.seq}>
       <time class="chat-when" datetime={answer.ts}>{shownTime(answer.ts)}</time>
-      <Markdown class="chat-answer-text" text={answer.text} fileLinks={links?.(answer.files)} />
+      <Markdown class="chat-answer-text" text={routesAsLinks(answer.text, tChat("chat.place_route"))} fileLinks={links?.(answer.files)} />
       <ChatFileCards files={cardsOf(answer.text, answer.files)} view={saving} />
       <div class="chat-answer-tools">
         <button class="chat-answer-tool" type="button" onClick={() => onCopy(answer.seq, answer.text)}>

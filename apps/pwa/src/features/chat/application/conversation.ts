@@ -1,4 +1,4 @@
-import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
+import type { ApprovalRequest, ChatProfileView, SharedPosition } from "@ancientvoid/contracts";
 import type { ChatHistoryRow } from "../domain/history.ts";
 import { createHistoryStore } from "./history-store.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
@@ -81,6 +81,8 @@ export interface ChatConversationDeps {
   api: ChatApi;
   tail: ChatTailPort;
   clock: () => string;
+  /** Standort zu dieser Frage (ADR-0193): `null` = Freigabe aus, `undefined` = gerade keiner zu bekommen. */
+  position: () => Promise<SharedPosition | null | undefined>;
   /** Die App zieht ihre Adresse nach (`#/chat/<id>`); die Domäne weiß nichts über Routen. */
   onSessionCreated: (sessionId: string) => void;
 }
@@ -93,7 +95,7 @@ const REACH_LEAD = 200;
 type Listener = (state: ChatConversationState) => void;
 
 export function createConversation(deps: ChatConversationDeps): ChatConversation {
-  const { profile: profileClient, settings, api, tail, clock, onSessionCreated } = deps;
+  const { profile: profileClient, settings, api, tail, clock, position, onSessionCreated } = deps;
 
   const listeners = new Set<Listener>();
   const events = new Map<number, ChatEvent>();
@@ -122,9 +124,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     live: NO_LIVE,
   };
 
-  const publish = (): void => {
-    for (const listener of listeners) listener(state);
-  };
+  const publish = (): void => { for (const listener of listeners) listener(state); };
   const set = (patch: Partial<ChatConversationState>): void => {
     state = { ...state, ...patch };
     publish();
@@ -290,6 +290,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     }
     // Eine neue Frage schließt die wachsende Blase der vorigen Antwort ab.
     set({ error: null, live: NO_LIVE });
+    const here = await position();
     if (state.sessionId === null) {
       const chosen = settings.get();
       const created = await api.create({
@@ -299,6 +300,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
         attachmentIds,
         model: chosen.model ?? profile.model,
         permissionMode: chosen.permissionMode,
+        ...(here ? { position: here } : {}),
       });
       const id = "id" in created ? created.id : null;
       if (id === null) {
@@ -316,6 +318,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       text: withStyleMarker(body, style),
       attachmentIds,
       ...(isBusy(current) ? { queue: true } : {}),
+      ...(here === undefined ? {} : { position: here }),
     });
     if (!ack.ok) {
       set({ error: { key: "chat.err_send", detail: ack.detail } });

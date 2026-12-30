@@ -1,5 +1,5 @@
 /** Eine Unterhaltung mit nachgestelltem Hub, für die Tests in diesem Ordner. */
-import type { ChatSettingsStore, ChatProfileView } from "@ancientvoid/contracts";
+import type { ChatSettingsStore, ChatProfileView, SharedPosition } from "@ancientvoid/contracts";
 import { createConversation } from "../../../src/features/chat/application/conversation.ts";
 import type { ChatApi, ChatCreateInput, ChatHandoverDraft, ChatHandoverInput, ChatSessionView, ChatSteerInput, ChatTailPort } from "../../../src/features/chat/application/ports.ts";
 import type { ChatEvent } from "../../../src/features/chat/domain/transcript.ts";
@@ -49,6 +49,8 @@ interface Harness {
 }
 
 export function harness(input: {
+  /** Standort, den das Gerät zu jeder Frage liefert; ohne Angabe ist die Freigabe aus. */
+  position?: SharedPosition | null;
   profile?: ChatProfileView | null;
   sessions?: ChatSessionView[];
   session?: ChatSessionView | null;
@@ -126,12 +128,14 @@ export function harness(input: {
     set: () => undefined,
   };
 
+  const position = input.position ?? null;
   const conversation = createConversation({
     profile: { profile: async () => profiles },
     settings,
     api,
     tail,
     clock: () => "2026-12-27T10:00:05Z",
+    position: async () => position,
     onSessionCreated: (id) => calls.created.push(id),
   });
 

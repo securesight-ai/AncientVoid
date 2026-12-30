@@ -3,6 +3,7 @@
  */
 import { createLearningLoop } from "./learning-loop.ts";
 import { chatFaceFor } from "./chat-face.ts";
+import { wireNearby } from "./nearby.ts";
 import { planGuidePath, reviewSkillPath } from "./review-skill.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { compactionSettingsKey } from "@ancientvoid/contracts";
@@ -26,6 +27,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
   if (!reviewSkill) logger.warn("review skill missing, sessions get no review offer");
   const planGuide = planGuidePath();
   if (!planGuide) logger.warn("plan guide missing, sessions get no plan rule");
+  const nearby = wireNearby(logger);
   const { api: sessions } = wireSessions({
     operations,
     db,
@@ -51,6 +53,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     // Die Chat-Fassade: Gespräche im Projekt der Config antworten in Alltagssprache, mit jedem Harness.
     // Die übrigen Vorgaben bekommen sie im Hintergrund (ADR-0180).
     chatFace: chatFaceFor(config.chat),
+    chatPlace: (sessionId) => nearby.hint(sessionId, hubctlCommand()),
     sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand(), ...(reviewSkill ? { reviewSkill } : {}), ...(planGuide ? { planGuide } : {}) },
     learningLoop: createLearningLoop((msg, fields) => logger.warn(msg, fields)),
     pforte: config.inference?.gate ? inferenzPforte : null,
@@ -91,5 +94,5 @@ export async function bootSessions(rt: Runtime, p: Platform) {
   });
   // EPIC-P19: Loops / Dark Factories — verdrahtet in composition/loops.ts (ADR-0146); ADR-0140: dieselbe Agentenquelle für Katalog und Start.
   const loops = await wireLoops({ harness: registry, sessions: { create: (spec, actor) => sessions.create(spec, actor) }, darkFactory, registrations: config.loops, configPath, stateDir: resolve(dataDir, "loops"), log: (msg, fields) => logger.warn(msg, fields) });
-  return { sessions, darkFactory, loops };
+  return { sessions, darkFactory, loops, nearby };
 }
