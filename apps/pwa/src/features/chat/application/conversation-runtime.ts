@@ -4,7 +4,7 @@ interface RuntimeDeps {
   api: ChatApi;
   settings: ChatSettingsStore;
   state: () => { sessionId: string | null };
-  set(next: { error?: { key: string; detail?: string }; session?: ChatSessionView }): void;
+  set(next: { error?: { key: string; detail?: string }; session?: ChatSessionView; startEffort?: string | null }): void;
   openSession(id: string): Promise<void>;
   onSessionCreated(id: string): void;
 }
@@ -16,7 +16,10 @@ export function createRuntimeActions({ api, settings, state, set, openSession, o
   const configure = async (input: { model?: string | null; permissionMode?: string | null; effort?: string | null }): Promise<ChatAck> => {
     settings.set({ model: input.model, permissionMode: input.permissionMode }); // effort bleibt gesprächsbezogen
     const { sessionId } = state();
-    if (sessionId === null) return { ok: true };
+    if (sessionId === null) {
+      if (input.effort !== undefined) set({ startEffort: input.effort || null });
+      return { ok: true };
+    }
     const apiInput: { model?: string; permissionMode?: string; effort?: string | null } = {};
     if (typeof input.model === "string" && input.model !== "") apiInput.model = input.model;
     if (typeof input.permissionMode === "string" && input.permissionMode !== "") apiInput.permissionMode = input.permissionMode;

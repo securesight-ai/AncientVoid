@@ -21292,48 +21292,48 @@
     },
     {
       "key": "chat.effort",
-      "de": "Denkaufwand",
-      "en": "Thinking effort"
+      "de": "Denken",
+      "en": "Thinking"
     },
     {
       "key": "chat.effort_default",
-      "de": "Standard des Modells",
-      "en": "Model default"
+      "de": "Standard",
+      "en": "Default"
     },
     {
       "key": "chat.effort_none",
-      "de": "ohne",
-      "en": "off"
+      "de": "Aus",
+      "en": "Off"
     },
     {
       "key": "chat.effort_low",
-      "de": "wenig",
-      "en": "low"
+      "de": "Wenig",
+      "en": "Low"
     },
     {
       "key": "chat.effort_medium",
-      "de": "mittel",
-      "en": "medium"
+      "de": "Mittel",
+      "en": "Medium"
     },
     {
       "key": "chat.effort_high",
-      "de": "hoch",
-      "en": "high"
+      "de": "Hoch",
+      "en": "High"
     },
     {
       "key": "chat.effort_xhigh",
-      "de": "sehr hoch",
-      "en": "very high"
+      "de": "Sehr hoch",
+      "en": "Very high"
     },
     {
       "key": "chat.effort_max",
-      "de": "höchster",
-      "en": "maximum"
+      "de": "Höchste",
+      "en": "Maximum"
     },
     {
       "key": "chat.effort_hint",
-      "de": "Gilt ab dem nächsten Antwortzug dieses Gesprächs.",
-      "en": "Applies from the next answer of this conversation."
+      "de": "Wie gründlich nachgedacht wird. Angeboten wird, was das laufende Modell annimmt; gilt ab der nächsten Antwort in diesem Gespräch.",
+      "en": "How thoroughly it thinks. Offers what the running model accepts; applies from the next answer of this conversation."
     },
     {
       "key": "chat.search",
@@ -21699,6 +21699,16 @@
       "key": "chat.status_searching",
       "de": "Ich suche im Netz …",
       "en": "I am searching the web …"
+    },
+    {
+      "key": "chat.effort_minimal",
+      "de": "Minimal",
+      "en": "Minimal"
+    },
+    {
+      "key": "chat.effort_default_level",
+      "de": "Standard ({level})",
+      "en": "Default ({level})"
     }
   ]
 }

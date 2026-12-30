@@ -61,6 +61,8 @@ export interface ChatCreateInput {
   attachmentIds: readonly string[];
   model: string | null;
   permissionMode?: string | null;
+  /** ADR-0158: Denkstufe ab der ersten Frage; null = Standard des Modells. */
+  effort?: string | null;
   position?: SharedPosition;
 }
 

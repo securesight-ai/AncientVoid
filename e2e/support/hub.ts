@@ -637,7 +637,7 @@ export class TestHub {
   }
 
   /** Session ids created through the API, newest first. */
-  async sessions(): Promise<{ id: string; adapter: string; status: string; nativeSessionId: string | null }[]> {
+  async sessions(): Promise<{ id: string; adapter: string; status: string; nativeSessionId: string | null; effort?: string | null }[]> {
     return (await this.api<{ id: string; adapter: string; status: string; nativeSessionId: string | null }[]>("/api/sessions")).body;
   }
 

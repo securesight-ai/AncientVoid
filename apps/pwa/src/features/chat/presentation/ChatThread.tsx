@@ -91,7 +91,7 @@ function Answer({
   sources,
   zusatz,
   reviewDue,
-  running,
+  asks,
   why,
   onFollowUp,
   onSources,
@@ -107,8 +107,8 @@ function Answer({
   sources: ChatSource[];
   zusatz: readonly string[];
   reviewDue: string | null;
-  /** Der Zug läuft noch: Weiterfragen kämen zu früh. */
-  running: boolean;
+  /** Weiterfragen gehören unter die letzte Antwort, und erst, wenn der Zug fertig ist. */
+  asks: boolean;
   why: Provenance;
   onFollowUp(prompt: string): void;
   onSources(): void;
@@ -208,8 +208,8 @@ function Answer({
         </details>
       ) : null}
       <ChatFollowUps
-        vorschlaege={running ? [] : answer.suggestions}
-        zusatz={running ? [] : zusatz}
+        vorschlaege={asks ? answer.suggestions : []}
+        zusatz={asks ? zusatz : []}
         reviewDue={reviewDue}
         onFollowUp={onFollowUp}
       />
@@ -245,8 +245,8 @@ export function ChatThread(props: ChatThreadProps) {
             key={`a${entry.seq}`}
             answer={entry}
             sources={index === lastAnswer ? sources : []}
-            zusatz={index === lastAnswer ? zusatz : []}
-            running={busy && index === lastAnswer}
+            zusatz={zusatz}
+            asks={!busy && index === lastAnswer && pending.length === 0}
             reviewDue={index === lastAnswer ? (props.reviewDue ?? null) : null}
             why={index === lastAnswer ? why : NO_PROVENANCE}
             onFollowUp={props.onFollowUp}

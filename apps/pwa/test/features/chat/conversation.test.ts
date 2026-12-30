@@ -117,6 +117,16 @@ describe("chat: Unterhaltung (application)", () => {
     expect(state.entries.filter((entry) => entry.kind === "question").map((entry) => entry.text)).toEqual(["Start", "Und nachts?"]);
   });
 
+  it("eine vor der ersten Frage gewählte Denkstufe geht mit ihr mit und gilt nur für dieses Gespräch", async () => {
+    const h = harness({ session: session({ id: "neu" }) });
+    await h.conversation.openSession(null);
+    await h.conversation.configure({ effort: "low" });
+    expect(h.conversation.state().startEffort).toBe("low");
+    await h.conversation.send("Hallo", "standard");
+    expect(h.calls.create[0]).toMatchObject({ effort: "low" });
+    expect(h.conversation.state().startEffort).toBeNull();
+  });
+
   it("sagt, ob gesendet wurde: „Nicht senden“ bei einem Geheimnis ist kein Fehler, ein Ausfall schon", async () => {
     const eventsBySession = { s1: [ev(1, "user", { text: "Start" })] };
     const gut = harness({ eventsBySession });

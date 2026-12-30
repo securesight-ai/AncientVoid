@@ -26,6 +26,8 @@
 //   ZUEGIG    keep the turn open for 3 s, then answer normally (EPIC-P15: queue)
 //   JANEIN    the answer is a yes/no question — for the PWA's QuickConfirm
 //             buttons (answer without typing)
+//   ZWISCHENANSAGE
+//             a short remark, then a read that takes 3 s, then the answer
 //   REVIEWANGEBOT
 //             the answer ends with the review offer as a follow-up line — for the
 //             hub's review timer and the follow-up chips (ADR-0194)
@@ -237,6 +239,14 @@ async function answer(prompt) {
     }
   }
 
+  if (prompt.includes("ZWISCHENANSAGE")) {
+    const id = toolId();
+    assistant([{ type: "text", text: "Ich lese den Preis jetzt ab." }]);
+    assistant([{ type: "tool_use", id, name: "Read", input: { file_path: "preis.txt" } }]);
+    await sleep(3000);
+    emit({ type: "user", message: { role: "user", content: [{ tool_use_id: id, type: "tool_result", content: "412" }] }, session_id: sessionId });
+  }
+
   if (prompt.includes("FRAGE")) {
     if (prompt.includes("MITPLAN")) {
       assistant([{ type: "tool_use", id: toolId(), name: "TodoWrite", input: { todos: [{ content: "Farben vorbereiten", status: "completed" }, { content: "Logo gestalten", status: "pending" }] } }]);
@@ -259,6 +269,8 @@ async function answer(prompt) {
   if (prompt.includes("PRUEFE_EINSTELLUNGEN")) tail = ` · Modus ${permissionMode}${effort ? ` · Effort ${effort}` : ""}`;
   const text = prompt.includes("JANEIN")
     ? "Soll ich die Änderung committen?"
+    : prompt.includes("ZWISCHENANSAGE")
+      ? "Der Preis liegt bei 412 Euro im Jahr, gerechnet mit 12.000 Kilometern."
     : prompt.includes("REVIEWANGEBOT")
       ? "Fertig, die Tests sind grün.\n\nFolgefragen: Prüf die Änderung noch einmal kritisch | Soll ich den PR öffnen?"
     : prompt.includes("BEFEHLSBLOCK")

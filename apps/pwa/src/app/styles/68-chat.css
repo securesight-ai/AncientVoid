@@ -455,6 +455,40 @@ html:has(.chat-shell) body {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 6%, transparent);
 }
 
+/* ADR-0158: die Denkstufe — ein ruhiges Auswahlfeld in derselben Form wie die Antwortlänge. */
+.chat-effort-wrap { flex: none; }
+.chat-effort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--chat-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  cursor: pointer;
+}
+.chat-effort:hover, .chat-effort:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, var(--chat-line)); }
+.chat-effort-label { padding-left: 12px; font-size: var(--text-xs); color: var(--fg-dim); white-space: nowrap; pointer-events: none; }
+.chat-effort-select {
+  appearance: none;
+  field-sizing: content; /* so breit wie die Wahl, nicht wie der längste Eintrag */
+  min-height: 34px;
+  max-width: 190px;
+  padding: 6px 28px 6px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.chat-effort-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chat-effort-select option { background: var(--bg-elev); color: var(--fg); }
+.chat-effort.is-set .chat-effort-select { color: var(--accent); font-weight: 600; }
+/* Mit der Denkstufe daneben ist kein Platz für die Beschriftung der Antwortlänge; sie bleibt für Vorlesehilfen (aria-label). */
+.chat-composer-row:has(.chat-effort) .chat-styles-label { display: none; }
+
 .chat-styles-label {
   margin: 0 4px 0 6px;
   font-size: var(--text-xs);
@@ -2522,4 +2556,10 @@ html:has(.chat-shell) body {
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-pin.is-locating .chat-icon { animation: none; }
+}
+
+/* Am Handy trägt die Eingabezeile schon vier Bedienelemente: die Denkstufe steht darüber, statt sie zu quetschen. */
+@media (max-width: 639px) {
+  .chat-composer-row:has(.chat-effort) { flex-wrap: wrap; }
+  .chat-effort-wrap { order: -1; flex: 0 0 100%; }
 }

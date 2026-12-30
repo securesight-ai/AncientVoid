@@ -36,8 +36,9 @@ import { useChatPlace } from "../application/use-chat-place.ts";
 import { useChatFinder } from "./use-chat-finder.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
-import { angebot } from "../domain/denkaufwand.ts";
+import { effortChoice } from "../domain/denkaufwand.ts";
 import { useChatSend } from "../application/use-chat-send.ts";
+import { useChatStick } from "../application/use-chat-stick.ts";
 
 /**
  * Chat-Fassade — die Fläche: große Eingabe, drei Vorschläge, Antwortlänge, Marken-Kopf und
@@ -83,18 +84,6 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
     ports.draft.write(draft);
   }, [draft]);
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const arrived = gate.items.length > gateCount.current;
-    gateCount.current = gate.items.length;
-    // Eine eigene Frage holt die Antwort hervor, egal wie weit jemand vorher gelesen hat.
-    const asked = justAsked.current;
-    justAsked.current = false;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    if (nearBottom || arrived || asked) el.scrollTop = el.scrollHeight;
-  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
-
   const chooseStyle = (next: ChatStyle): void => { setStyle(next); ports.style.set(next); };
 
   const ask = (): void => {
@@ -121,6 +110,13 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   const ready = ports.conversation.ready();
   const quellstand = useQuellen(sheet === "sources", state.sessionId ?? null, state.entries, ports.quellen);
   const zusatzFolgefragen = useZusatzFolgefragen(state.sessionId ?? null, !isBusy(state.status), lueckeInAntwort(ready?.answer ?? null), String(state.entries.length), ports.folgefragen);
+  // Eine eigene Frage oder eine neue Freigabe holt das Ende hervor, egal wie weit jemand vorher gelesen hat.
+  useChatStick(scrollRef, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length, zusatzFolgefragen.length], () => {
+    const wanted = justAsked.current || gate.items.length > gateCount.current;
+    justAsked.current = false;
+    gateCount.current = gate.items.length;
+    return wanted;
+  });
   const openSession = state.sessionId;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
@@ -162,9 +158,6 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
           permissionModes={currentHarness?.permissionModes ?? []}
           loading={runtime.loading}
           onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
-          currentEffort={state.session?.effort ?? null}
-          efforts={angebot(currentHarness?.models ?? [], state.effectiveModel ?? state.session?.model ?? null, state.session?.effort ?? null)}
-          onEffort={(effort) => void ports.conversation.configure({ effort })}
           onModel={(model) => void ports.conversation.configure({ model })}
           onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
         />
@@ -198,6 +191,8 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
         style={style}
         onDraft={setDraft}
         onStyle={chooseStyle}
+        effort={effortChoice(currentHarness?.models ?? [], runtimeModel, state.session ? (state.session.effort ?? null) : state.startEffort)}
+        onEffort={(effort) => void ports.conversation.configure({ effort })}
         onAsk={ask}
         attached={attached}
         previews={previews}

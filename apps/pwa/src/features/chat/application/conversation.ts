@@ -48,6 +48,8 @@ export interface ChatConversationState {
   lastSeq: number;
   /** Das Modell, das der Harness tatsächlich gemeldet hat. */
   effectiveModel: string | null;
+  /** Denkstufe für ein Gespräch, das noch keine Sitzung hat; sie geht mit der ersten Frage mit. */
+  startEffort: string | null;
   /** Ein ehrlicher Fehler als Katalogschlüssel, nie ein ausgedachter Assistententext. */
   error: { key: string; detail?: string } | null;
   /** Der Teiltext des Antwortblocks, der schon feststeht — die wachsende Antwort. */
@@ -112,7 +114,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     sessionId: null,
     session: null,
     entries: [],
-    plan: null, reviewDue: null,
+    plan: null, reviewDue: null, startEffort: null,
     pending: [],
     status: "idle",
     work: NO_WORK,
@@ -230,7 +232,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       set({ sessionId: null, session: null, entries: [], plan: null, status: "idle", work: NO_WORK, loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
       return;
     }
-    set({ sessionId, loading: true, error: null });
+    set({ sessionId, loading: true, error: null, startEffort: null });
     const session = await api.session(sessionId);
     // Wer Treffer schnell durchklickt, ist schon weiter: Eine späte Antwort gehört nicht in das neue Gespräch.
     if (state.sessionId !== sessionId) return;
@@ -310,6 +312,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
         attachmentIds,
         model: chosen.model ?? profile.model,
         permissionMode: chosen.permissionMode,
+        effort: state.startEffort,
         ...(here ? { position: here } : {}),
       });
       const id = "id" in created ? created.id : null;

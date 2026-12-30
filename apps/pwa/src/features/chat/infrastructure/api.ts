@@ -133,7 +133,7 @@ export function createChatApi(deps: ChatApiDeps): ChatApi {
             // Der Chat arbeitet immer im eigenen Arbeitsort — nie im Checkout einer anderen Sitzung.
             workspaceMode: "worktree",
             ...(input.model ? { model: input.model } : {}),
-            ...(input.permissionMode ? { args: { permissionMode: input.permissionMode } } : {}),
+            ...(input.permissionMode || input.effort ? { args: { ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}), ...(input.effort ? { effort: input.effort } : {}) } } : {}),
             ...(input.attachmentIds.length > 0 ? { attachmentIds: [...input.attachmentIds] } : {}),
             ...(input.position ? { position: input.position } : {}),
           }),
