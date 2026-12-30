@@ -35,3 +35,9 @@ erfuhren dadurch, wie die Antwort gebaut ist, nicht was man aus dem Gesagten wei
   eine Änderung erst nach einem Hub-Neustart.
 - Modelle, die sich nicht an die Zeile halten, kosten nichts: die Fläche fällt auf die festen
   Aktionen zurück.
+
+## Nachtrag 30.12.2026: keine festen Schnellaktionen mehr
+
+Punkt 4 gilt nicht mehr. Die festen Aktionen („Erklär es genauer“, „Mach es kürzer“ …) richteten sich nach Länge und Aufbau der
+Antwort und passten deshalb zufällig oder gar nicht, auch unter Zwischenansagen im laufenden Zug. Es stehen die Fragen des Modells
+da oder die der Zusatzanfrage des Hubs, sonst nichts; nur unter der letzten Antwort und erst nach dem Zug.

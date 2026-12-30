@@ -370,7 +370,8 @@ Aufgabe sie belegt; „kein Nachweis“ zählt nie als Pass.
 | Main-Sync auf wartenden Sessions mit fortbestehendem Worker und mit unberührten ungesicherten Dateien (BUG-0479, BUG-0480) | nur `main-sync-session-manager.test.ts` und `main-sync-engine.test.ts`, kein E2E | noch keine |
 | Übergabe an Obsidian (EPIC-P115): das Betriebssystem öffnet die App | die Specs zeichnen das Ziel am Öffnungsaufruf auf; Obsidian ist im Test nicht installiert | T000.71 in P000 |
 | Chat-Sprache (Sprechen/Vorlesen), Kopieren und gemeinsame Anpassung (Aussehen/Theme) | live im Browser geprüft (WP4), kein E2E | noch keine |
-| Chat-Verlauf, Quellen, Folgefragen und „Warum diese Antwort?“ | live im Browser geprüft (WP3/4), kein E2E | noch keine |
+| Chat-Verlauf, Quellen und „Warum diese Antwort?“ | live im Browser geprüft (WP3/4), kein E2E | noch keine |
+| Chat: Weiterfragen des Modells, Zwischenansagen, Denkstufe am Eingabefeld, Rückfrage bei einem Passwort | `chat-weiterfragen`, `chat-denkstufe`, `chat-passwort` | noch keine |
 | Chat-Anhänge Foto/Audio und Entfernen vor dem Senden | live im Browser geprüft (WP4), E2E belegt Drag/Drop | noch keine |
 | Chat-Freigabe-Ablauf nach Frist (10 min) | live im Browser geprüft (WP5), kein E2E | noch keine |
 
