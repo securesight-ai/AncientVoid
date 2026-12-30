@@ -21460,6 +21460,81 @@
       "en": "Search by meaning didn’t respond just now."
     },
     {
+      "key": "chat.place_share",
+      "de": "Standort mitschicken",
+      "en": "Share location"
+    },
+    {
+      "key": "chat.place_off",
+      "de": "Standort ausschalten",
+      "en": "Turn location off"
+    },
+    {
+      "key": "chat.place_offer",
+      "de": "Suchst du etwas in deiner Nähe?",
+      "en": "Looking for something nearby?"
+    },
+    {
+      "key": "chat.place_where",
+      "de": "Mit deinem Standort nennt der Chat echte Fußwege. Die KI erfährt nur deine Gegend und Entfernungen; den genauen Punkt bekommen nur Kartendienste (OpenStreetMap).",
+      "en": "With your location the chat gives real walking distances. The AI only learns your area and distances; only map services (OpenStreetMap) get the exact point."
+    },
+    {
+      "key": "chat.place_yes",
+      "de": "Einschalten",
+      "en": "Turn on"
+    },
+    {
+      "key": "chat.place_no",
+      "de": "Nein danke",
+      "en": "No thanks"
+    },
+    {
+      "key": "chat.place_locating",
+      "de": "Suche deinen Standort …",
+      "en": "Finding your location …"
+    },
+    {
+      "key": "chat.place_on_m",
+      "de": "Standort an, auf {n} m genau",
+      "en": "Location on, within {n} m"
+    },
+    {
+      "key": "chat.place_on_km",
+      "de": "Standort an, aber nur auf rund {n} km genau",
+      "en": "Location on, but only within about {n} km"
+    },
+    {
+      "key": "chat.place_denied",
+      "de": "Dein Gerät gibt der App den Standort nicht. Erlaube ihn in den Einstellungen des Geräts bei dieser App oder deinem Browser unter „Berechtigungen“.",
+      "en": "Your device doesn’t give this app the location. Allow it in the device settings for this app or your browser, under “Permissions”."
+    },
+    {
+      "key": "chat.place_unavailable",
+      "de": "Dein Gerät findet gerade keinen Standort. Ist die Standortbestimmung eingeschaltet?",
+      "en": "Your device can’t find a location right now. Is location turned on?"
+    },
+    {
+      "key": "chat.place_timeout",
+      "de": "Der Standort braucht gerade zu lange. Am Fenster oder draußen geht es schneller.",
+      "en": "Finding your location is taking too long. It’s faster near a window or outside."
+    },
+    {
+      "key": "chat.place_insecure",
+      "de": "Der Standort geht nur über die sichere Adresse der App (mit https).",
+      "en": "Location only works on the app’s secure address (https)."
+    },
+    {
+      "key": "chat.place_route",
+      "de": "Fußweg in der Karten-App öffnen",
+      "en": "Open walking route in maps"
+    },
+    {
+      "key": "chat.place_retry",
+      "de": "Nochmal versuchen",
+      "en": "Try again"
+    },
+    {
       "key": "project-memory.title",
       "de": "Projektgedächtnis",
       "en": "Project memory"

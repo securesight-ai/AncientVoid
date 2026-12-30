@@ -86,6 +86,23 @@ describe("chat: Unterhaltung (application)", () => {
     expect(running.calls.steer[0]?.input.attachmentIds).toEqual(["sha256-3"]);
   });
 
+  it("schickt den Standort neben der Frage, nie in ihrem Text, und nimmt ihn nach dem Ausschalten zurück (ADR-0193)", async () => {
+    const position = { lat: 51.9634, lon: 7.6257, accuracyM: 14, at: "2026-12-30T13:29:30+01:00" };
+    const an = harness({ position });
+    await an.conversation.start(null);
+    await an.conversation.send("Döner?", "standard");
+    await an.conversation.send("Und Pizza?", "standard");
+    expect(an.calls.create[0]).toMatchObject({ position });
+    expect(an.calls.steer[0]!.input).toMatchObject({ position });
+    expect(an.calls.create[0]!.prompt + an.calls.steer[0]!.input.text).not.toContain("51.9");
+    const aus = harness();
+    await aus.conversation.start(null);
+    await aus.conversation.send("Döner?", "standard");
+    await aus.conversation.send("Und Pizza?", "standard");
+    expect(aus.calls.create[0]).not.toHaveProperty("position");
+    expect(aus.calls.steer[0]!.input).toMatchObject({ position: null });
+  });
+
   it("folgt in einer laufenden Sitzung mit Warteschlange und eigener Zeile bis der Hub sie meldet", async () => {
     const h = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Start" }), ev(2, "system", { kind: "session.turn_end" })] } });
     await h.conversation.openSession("s1");

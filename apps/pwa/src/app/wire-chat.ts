@@ -18,7 +18,10 @@ import {
   createChatFeature,
   createChatHarnessPort,
   createChatRuntimePort,
+  createChatPlace,
   createChatSearchPort,
+  createLocator,
+  createPlaceStore,
   createChatProfileClient,
   createChatSettingsStore,
   createChatStyleStore,
@@ -68,6 +71,7 @@ function showSession(sessionId: string, seq?: number): void {
 export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: ChatDictationPort, renderLightbox: ChatLightboxPort, head: ChatHeadPort): ChatFeature {
   const profile = createChatProfileClient(appHttp);
   const voice = wireChatVoice(appHttp, dictation);
+  const place = createChatPlace({ locator: createLocator(), store: createPlaceStore(), now: () => Date.now() });
   return createChatFeature({
     profile,
     // Dateien und Bilder der Unterhaltung: derselbe Weg, den die klassische Fläche nutzt.
@@ -91,12 +95,14 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
         token: () => appHttp.token(),
       }),
       clock: () => new Date().toISOString(),
+      position: () => place.forQuestion(),
       onSessionCreated: (sessionId) => showSession(sessionId),
     }),
     openClassic,
     newChat,
     showSession,
     search: createChatSearchPort({ http: appHttp }),
+    place,
     appearance: createChatAppearancePort(),
     attachments: createChatAttachmentPort({ http: appHttp }),
     faehigkeiten: () => appHttp.api<InferenceFaehigkeiten>("/api/inference/faehigkeiten"),

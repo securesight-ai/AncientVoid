@@ -43,6 +43,7 @@ export interface ChatFeatureDeps {
   newChat(): void;
   showSession(sessionId: string, seq?: number): void;
   search: ChatSearchPort;
+  place: ChatFrame["place"];
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
@@ -88,6 +89,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     newChat: deps.newChat,
     showSession: deps.showSession,
     search: deps.search,
+    place: deps.place,
     appearance: deps.appearance,
     attachments: deps.attachments,
     quellen: deps.quellen,
@@ -121,5 +123,7 @@ export type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "./
 export { createConversation } from "./application/conversation.ts";
 export { createChatApi } from "./infrastructure/api.ts";
 export { createChatSearchPort } from "./infrastructure/search-api.ts";
+export { createChatPlace } from "./application/chat-place.ts";
+export { createLocator, createPlaceStore } from "./infrastructure/locator.ts";
 export { createChatTail } from "./infrastructure/tail.ts";
 export { createChatSettingsStore, createChatStyleStore, createDraftStore } from "./infrastructure/storage.ts";

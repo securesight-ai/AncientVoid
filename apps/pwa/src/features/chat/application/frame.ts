@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import type { ApprovalRequest } from "@ancientvoid/contracts";
 import type { ChatHeadState } from "../domain/head.ts";
 import type { ChatConversation } from "./conversation.ts";
+import type { ChatPlace } from "./chat-place.ts";
 import type { InferenceFaehigkeiten } from "@ancientvoid/contracts";
 import type {
   ChatAppearancePort,
@@ -79,6 +80,8 @@ export interface ChatFrame {
   newChat(): void;
   /** Ein Gespräch zeigen (`#/chat/<id>`), mit `seq` an dieser Nachricht (`…/seq/<n>`). */
   showSession(sessionId: string, seq?: number): void;
+  /** Der Standort des Menschen, wenn er ihn teilt (ADR-0193). */
+  place: ChatPlace;
   /** Gesprächssuche im Verlauf (ADR-0191). */
   search: ChatSearchPort;
   /** WP4: Aussehen (Akzent, Schrift, Größe, Hell/Dunkel) — gemeinsam mit der klassischen Fläche. */

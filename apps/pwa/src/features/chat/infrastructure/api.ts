@@ -135,6 +135,7 @@ export function createChatApi(deps: ChatApiDeps): ChatApi {
             ...(input.model ? { model: input.model } : {}),
             ...(input.permissionMode ? { args: { permissionMode: input.permissionMode } } : {}),
             ...(input.attachmentIds.length > 0 ? { attachmentIds: [...input.attachmentIds] } : {}),
+            ...(input.position ? { position: input.position } : {}),
           }),
         });
         return viewOf(row);
@@ -152,6 +153,7 @@ export function createChatApi(deps: ChatApiDeps): ChatApi {
             ...(input.text !== undefined ? { text: input.text } : {}),
             ...(input.attachmentIds && input.attachmentIds.length > 0 ? { attachmentIds: [...input.attachmentIds] } : {}),
             ...(input.queue !== undefined ? { queue: input.queue } : {}),
+            ...(input.position !== undefined ? { position: input.position } : {}),
             clientId: clientId(),
           }),
         });

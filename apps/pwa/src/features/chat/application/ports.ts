@@ -1,4 +1,4 @@
-import type { ApprovalRequest, ChatProfileView, ConversationMeaningResponse, ConversationSearchResponse, VerdichtungsMitte } from "@ancientvoid/contracts";
+import type { ApprovalRequest, ChatProfileView, ConversationMeaningResponse, ConversationSearchResponse, SharedPosition, VerdichtungsMitte } from "@ancientvoid/contracts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { EmittedStreamFrame } from "@ancientvoid/contracts";
@@ -61,6 +61,7 @@ export interface ChatCreateInput {
   attachmentIds: readonly string[];
   model: string | null;
   permissionMode?: string | null;
+  position?: SharedPosition;
 }
 
 export interface ChatSteerInput {
@@ -68,6 +69,8 @@ export interface ChatSteerInput {
   attachmentIds?: readonly string[];
   /** `true` = einreihen, weil noch ein Zug läuft. */
   queue?: boolean;
+  /** `null` nimmt einen früher geteilten Standort zurück. */
+  position?: SharedPosition | null;
 }
 export interface ChatHandoverDraft {
   prompt: string;
