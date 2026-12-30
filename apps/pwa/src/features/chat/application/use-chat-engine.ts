@@ -41,8 +41,14 @@ export function useChatEngine(engine: ChatEnginePort, counter: ChatSpeechCountPo
     poll.current = null;
   }
 
+  /** Kein Rückmeldeweg oder ein Fehler beim Einrichten: ehrlich sagen, wie es steht, statt still zu verschwinden. */
+  function fehlgeschlagen(): void {
+    halt();
+    setNote({ text: tChat("chat.engine_failed"), action: tChat("chat.engine_install"), run: install });
+  }
+
   function install(): void {
-    void engine.install().then(show, () => { halt(); setNote(null); });
+    void engine.install().then((status) => { if (status) show(status); else fehlgeschlagen(); }, fehlgeschlagen);
   }
 
   /** Aus dem Stand der Text über der Eingabe; der Fortschritt bleibt, bis sie fertig ist. */
@@ -57,12 +63,10 @@ export function useChatEngine(engine: ChatEnginePort, counter: ChatSpeechCountPo
     }
     halt();
     if (status.state === "ready") { setNote(null); return; }
-    if (status.state === "missing" || status.state === "failed") {
-      const size = sizeInGb(status.totalBytes);
+    if (status.state === "failed") { fehlgeschlagen(); return; }
+    if (status.state === "missing") {
       setNote({
-        text: status.state === "missing"
-          ? tChat("chat.engine_offer", { engine: status.engine, size })
-          : tChat("chat.engine_failed"),
+        text: tChat("chat.engine_offer", { engine: status.engine, size: sizeInGb(status.totalBytes) }),
         action: tChat("chat.engine_install"),
         run: install,
       });
@@ -78,6 +82,8 @@ export function useChatEngine(engine: ChatEnginePort, counter: ChatSpeechCountPo
     install,
     dismiss(): void {
       refused.current = counter.reads();
+      // Ein abgelehntes Einrichten soll nicht weiterladen: sonst steht es später trotzdem auf dem Rechner.
+      void engine.cancel().catch(() => undefined);
       halt();
       setNote(null);
     },

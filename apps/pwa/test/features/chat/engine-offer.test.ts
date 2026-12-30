@@ -6,6 +6,7 @@ vi.mock("preact/hooks", async () => (await import("../../support/hook-runtime.ts
 const { renderHook, settle } = await import("../../support/hook-runtime.ts");
 const { offerWanted, percentOf, sizeInGb } = await import("../../../src/features/chat/domain/engine-offer.ts");
 const { useChatEngine, OFFER_POLL_MS } = await import("../../../src/features/chat/application/use-chat-engine.ts");
+const { tChat } = await import("../../../src/features/chat/i18n.ts");
 
 function status(over: Partial<SttEngineStatus> = {}): SttEngineStatus {
   return {
@@ -54,7 +55,7 @@ describe("Hinweis auf die eigene Spracherkennung (ADR-0195)", () => {
   }
 
   it("zeigt nichts, bevor jemand gesprochen hat, und danach den Grund mit Knopf", async () => {
-    const engine = { status: vi.fn(async () => status()), install: vi.fn(async () => status({ state: "installing", doneBytes: 100 })) };
+    const engine = { status: vi.fn(async () => status()), install: vi.fn(async () => status({ state: "installing", doneBytes: 100 })), cancel: vi.fn(async () => undefined) };
     const count = counter();
     const view = open(engine, count);
     await settle();
@@ -69,7 +70,7 @@ describe("Hinweis auf die eigene Spracherkennung (ADR-0195)", () => {
   });
 
   it("fragt beim zweiten Sprechen nicht noch einmal", async () => {
-    const engine = { status: vi.fn(async () => status()), install: vi.fn(async () => status({ state: "installing", doneBytes: 1 })) };
+    const engine = { status: vi.fn(async () => status()), install: vi.fn(async () => status({ state: "installing", doneBytes: 1 })), cancel: vi.fn(async () => undefined) };
     const count = counter();
     const view = open(engine, count);
     view.result.spoken();
@@ -86,6 +87,7 @@ describe("Hinweis auf die eigene Spracherkennung (ADR-0195)", () => {
     const engine = {
       status: vi.fn(async () => status()),
       install: vi.fn(async () => status({ state: "installing", doneBytes: 600_000_000 })),
+      cancel: vi.fn(async () => undefined),
     };
     const view = open(engine, count);
     view.result.spoken();
@@ -103,7 +105,7 @@ describe("Hinweis auf die eigene Spracherkennung (ADR-0195)", () => {
 
   it("Nach „Nicht jetzt“ kommt der nächste Hinweis erst beim zehnten Mal", async () => {
     const count = counter();
-    const engine = { status: vi.fn(async () => status()), install: vi.fn(async () => status({ state: "installing", doneBytes: 1 })) };
+    const engine = { status: vi.fn(async () => status()), install: vi.fn(async () => status({ state: "installing", doneBytes: 1 })), cancel: vi.fn(async () => undefined) };
     const view = open(engine, count);
     view.result.spoken();
     await settle();
@@ -124,9 +126,44 @@ describe("Hinweis auf die eigene Spracherkennung (ADR-0195)", () => {
     expect(view.result.note?.action).toBeTruthy();
   });
 
+
+  it("Nach „Nicht jetzt“ während des Einrichtens hört das Einrichten auf", async () => {
+    const count = counter();
+    const engine = {
+      status: vi.fn(async () => status()),
+      install: vi.fn(async () => status({ state: "installing", doneBytes: 600_000_000 })),
+      cancel: vi.fn(async () => undefined),
+    };
+    const view = open(engine, count);
+    view.result.spoken();
+    await settle();
+    view.result.install();
+    await settle();
+    view.rerender();
+    expect(view.result.note?.text).toContain("25%");
+    view.result.dismiss();
+    await settle();
+    view.rerender();
+    expect(engine.cancel).toHaveBeenCalledTimes(1);
+    expect(view.result.note).toBe(null);
+  });
+
+  it("sagt ehrlich, wenn das Einrichten nicht durchkommt, statt still zu verschwinden", async () => {
+    const count = counter();
+    const engine = { status: vi.fn(async () => status()), install: vi.fn(async () => null), cancel: vi.fn(async () => undefined) };
+    const view = open(engine, count);
+    view.result.spoken();
+    await settle();
+    view.result.install();
+    await settle();
+    view.rerender();
+    expect(view.result.note?.text).toBe(tChat("chat.engine_failed"));
+    expect(view.result.note?.action).toBeTruthy();
+  });
+
   it("ein Hub ohne eigene Erkennung fragt nie", async () => {
     const count = counter();
-    const engine = { status: vi.fn(async () => null), install: vi.fn(async () => null) };
+    const engine = { status: vi.fn(async () => null), install: vi.fn(async () => null), cancel: vi.fn(async () => undefined) };
     const view = open(engine, count);
     view.result.spoken();
     await settle();

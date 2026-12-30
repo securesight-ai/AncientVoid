@@ -321,6 +321,8 @@ export interface ChatSearchPort {
 export interface ChatEnginePort {
   status(): Promise<SttEngineStatus | null>;
   install(): Promise<SttEngineStatus | null>;
+  /** „Nicht jetzt" soll auch aufhören: der Wunsch wird zurückgenommen, ein laufendes Einrichten endet. */
+  cancel(): Promise<void>;
 }
 
 /** Wie oft hier schon gesprochen wurde — davon hängt der Rhythmus des Hinweises ab. */
