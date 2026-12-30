@@ -12,7 +12,7 @@ import type { SessionsApi } from "../application/api.ts";
 import { CreateSessionBody } from "./route-bodies.ts";
 import { internalArgsRefusal } from "../domain/technical-target.ts";
 import { quellenAusSchritten } from "../domain/quellen.ts";
-import { sitzungRuht } from "../domain/folgefragen-zeilen.ts";
+import { fensterAnsatz, sitzungRuht } from "../domain/folgefragen-zeilen.ts";
 
 /** So viele Werkzeugschritte höchstens liest die Quellen-Abfrage pro Antwort. */
 const QUELLEN_SCHRITTE = 500;
@@ -238,7 +238,8 @@ export function registerSessionsRoutes(
     if (!sitzung) return reply.code(404).send({ error: "unknown session" });
     if (!sitzungRuht(sitzung.status)) return { folgefragen: [], grund: "sitzung-beschaeftigt" };
     const holen = ctx.deps.folgefragen;
-    return holen ? await holen(id, await api.tail(id, 0, QUELLEN_SCHRITTE)) : { folgefragen: [], grund: "kein-hilfsmodell" };
+    const anfang = fensterAnsatz(sitzung.lastSeq ?? 0, QUELLEN_SCHRITTE);
+    return holen ? await holen(id, await api.tail(id, anfang, QUELLEN_SCHRITTE)) : { folgefragen: [], grund: "kein-hilfsmodell" };
   });
 
   app.get("/api/sessions/:id/diff", async (req, reply) => {

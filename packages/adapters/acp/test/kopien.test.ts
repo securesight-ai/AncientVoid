@@ -36,12 +36,28 @@ describe("Gesprächskopien des Harness (ACP, Schritt 9)", () => {
   });
 
   it("ruft den Remove-Befehl mit genau einem Kenner und meldet den Fehlschlag", async () => {
+    const ordner = await mkdtemp(join(tmpdir(), "acp-remove-"));
+    await mkdir(join(ordner, "20261229-144655-c79187"), { recursive: true });
     const gerufen: string[][] = [];
-    const befehl = { ordner: "/tmp/kopien", removeArgv: ["freehand", "sessions", "rm", "-y"] };
+    const befehl = { ordner, removeArgv: ["freehand", "sessions", "rm", "-y"] };
     expect(await vergissGespraech(befehl, "20261229-144655-c79187", async (b, a) => { gerufen.push([b, ...a]); })).toBe(true);
     expect(gerufen).toEqual([["freehand", "sessions", "rm", "-y", "20261229-144655-c79187"]]);
     expect(await vergissGespraech(befehl, "--all", async () => { gerufen.push(["unerwuenscht"]); })).toBe(false);
     expect(gerufen).toHaveLength(1);
     expect(await vergissGespraech(befehl, "20261229-144655-c79187", async () => { throw new Error("unbekannte Sitzung"); })).toBe(false);
+    await rm(ordner, { recursive: true, force: true });
+  });
+
+  it("löscht nichts, was nicht als voller Eintrag im Ordner liegt — FreeHand nimmt auch Teilkenner", async () => {
+    const ordner = await mkdtemp(join(tmpdir(), "acp-teilkenner-"));
+    await mkdir(join(ordner, "20261229-144655-c79187"), { recursive: true });
+    const gerufen: string[] = [];
+    const befehl = { ordner, removeArgv: ["freehand", "sessions", "rm", "-y"] };
+    expect(await vergissGespraech(befehl, "20261229", async (b, a) => { gerufen.push(a.at(-1) ?? ""); })).toBe(false);
+    expect(await vergissGespraech(befehl, "c79187", async (b, a) => { gerufen.push(a.at(-1) ?? ""); })).toBe(false);
+    expect(gerufen).toEqual([]);
+    expect(await vergissGespraech(befehl, "20261229-144655-c79187", async (b, a) => { gerufen.push(a.at(-1) ?? ""); })).toBe(true);
+    expect(gerufen).toEqual(["20261229-144655-c79187"]);
+    await rm(ordner, { recursive: true, force: true });
   });
 });

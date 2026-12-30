@@ -34,6 +34,10 @@ export async function vergissGespraech(
   ausfuehren: (befehl: string, argumente: readonly string[]) => Promise<unknown>,
 ): Promise<boolean> {
   if (!gespraechsKenner(kenner)) return false;
+  // FreeHand genügt ein eindeutiger Anfang („a unique prefix is enough“) — mit -y ohne Rückfrage.
+  // Gelöscht wird deshalb nur, was in diesem Ordner als voller Eintrag existiert.
+  const eintraege = await readdir(befehl.ordner).catch(() => [] as string[]);
+  if (!eintraege.includes(kenner)) return false;
   try {
     await ausfuehren(befehl.removeArgv[0]!, [...befehl.removeArgv.slice(1), kenner]);
     return true;

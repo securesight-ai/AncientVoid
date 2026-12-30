@@ -12,6 +12,7 @@ import { useChatCompactions } from "../application/use-chat-compactions.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import { useQuellen } from "../application/use-quellen.ts";
 import { useZusatzFolgefragen } from "../application/use-folgefragen.ts";
+import { lueckeInAntwort } from "../domain/folgefragen-luecke.ts";
 import { useBildfaehigkeit } from "../application/use-bildfaehigkeit.ts";
 import { bildAnerlaubt, blindenHinweisZeigen } from "../domain/bildfaehigkeit.ts";
 import { shownAt } from "./moment.ts";
@@ -122,9 +123,8 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   const canVideo = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
-
   const quellstand = useQuellen(sheet === "sources", state.sessionId ?? null, state.entries, ports.quellen);
-  const zusatzFolgefragen = useZusatzFolgefragen(state.sessionId ?? null, !isBusy(state.status), ready !== null && ready.followUps.length === 0, String(state.entries.length), ports.folgefragen);
+  const zusatzFolgefragen = useZusatzFolgefragen(state.sessionId ?? null, !isBusy(state.status), lueckeInAntwort(ready?.answer ?? null), String(state.entries.length), ports.folgefragen);
   /** Die zuletzt gestellte Frage — „Erklär es genauer" direkt danach wäre kein Fortschritt. */
   const letzteFrage = [...state.entries].reverse().find((entry) => entry.kind === "question")?.text ?? "";
   const openSession = state.sessionId;

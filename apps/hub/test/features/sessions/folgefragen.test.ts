@@ -13,7 +13,7 @@ import { createSessionManager } from "../../support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
 import { askFolgefragenModell } from "../../../src/features/sessions/application/ask-folgefragen-model.ts";
-import { folgefragenAusText, letzteFrageUndAntwort, sitzungRuht } from "../../../src/features/sessions/domain/folgefragen-zeilen.ts";
+import { fensterAnsatz, folgefragenAusText, letzteFrageUndAntwort, sitzungRuht } from "../../../src/features/sessions/domain/folgefragen-zeilen.ts";
 import type { TitleModelConfig } from "../../../src/features/sessions/application/ports.ts";
 
 /**
@@ -186,5 +186,15 @@ describe("hub route — eine Zusatzanfrage je Antwort (Schritt 9)", () => {
     const antwort = await app.inject({ method: "POST", url: `/api/sessions/${id}/followups`, headers: { authorization: `Bearer ${token}` } });
     expect(["sitzung-beschaeftigt", "keine-abgeschlossene-antwort"]).toContain(antwort.json().grund);
     expect(antwort.json().folgefragen).toEqual([]);
+  });
+});
+
+describe("Prüffenster der Zusatzanfrage (Review-Fund 1)", () => {
+  it("setzt das Fenster am Ende der Unterhaltung an, nicht am Anfang", () => {
+    // 7453 Folgen (dieses Gespräch) und ein Fenster von 500: gesucht wird die letzte Antwort.
+    expect(fensterAnsatz(7453, 500)).toBe(6953);
+    expect(fensterAnsatz(120, 500)).toBe(0);
+    expect(fensterAnsatz(0, 500)).toBe(0);
+    expect(fensterAnsatz(Number.NaN, 500)).toBe(0);
   });
 });
