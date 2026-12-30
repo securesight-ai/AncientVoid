@@ -213,6 +213,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
         canVideo={canVideo}
         onPick={(files) => pick(files)}
         onRemove={remove}
+        onShowImage={image.show}
         speechPhase={speech.phase}
         speechIssue={speech.issue}
         speechNote={voiceNote}
@@ -271,11 +272,10 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
             onSources={() => setSheet("sources")}
             links={openSession === null ? null : (files) => chatFileLinks(openSession, ports.files, files, saving, image.show)}
             attachmentHref={(id) => `#/sessions/${openSession ?? ""}/anhang/${id}`}
-            attachmentSrc={openSession === null ? undefined : (id) => ports.files.attachmentUrl(id)}
+            attachmentSrc={openSession === null ? undefined : (id) => ports.files.attachmentUrl(id)} attachmentShow={image.show}
             saving={saving}
             onStop={() => void ports.conversation.stop()}
-            copiedSeq={copy.copiedSeq}
-            copyFailedSeq={copy.failedSeq}
+            copiedSeq={copy.copiedSeq} copyFailedSeq={copy.failedSeq}
             onCopy={(seq, text) => copy.copy(seq, text)}
             read={read}
             onSpeak={(seq, text) => read.toggle(seq, speakableText(text))}
@@ -293,8 +293,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
       {state.error !== null && (
         <p class="chat-error">{tChat(state.error.key as "chat.off")}</p>
       )}
-      {image.shown !== null &&
-        ports.renderLightbox({ title: image.shown.name, onClose: image.close, download: { href: image.shown.url, name: image.shown.name }, children: <ChatZoomImage image={image.shown} /> })}
+      {image.shown !== null && ports.renderLightbox({ title: image.shown.name, onClose: image.close, download: { href: image.shown.url, name: image.shown.name }, children: <ChatZoomImage image={image.shown} /> })}
     </ChatFrame>
   );
 }

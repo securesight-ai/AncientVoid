@@ -838,6 +838,26 @@ html:has(.chat-shell) body {
   color: var(--fg-dim);
 }
 
+/* Derselbe Chip als Knopf: ein Tippen vergrößert das Bild in der Unterhaltung. */
+/* Ein Chip mit Bild: Bild und Kennzeichnung nebeneinander — für den Link wie für den Knopf. */
+.chat-attach-mit-vorschau {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+}
+
+button.chat-chip {
+  font: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: zoom-in;
+}
+button.chat-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .chat-status {
   display: flex;
   align-items: center;
@@ -2380,6 +2400,19 @@ html:has(.chat-shell) body {
 }
 
 /* Vorschau eines eingefügten Bildes in der Eingabe — klein, eckig wie die Chips daneben. */
+.chat-attachment-thumb-open {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  line-height: 0;
+}
+.chat-attachment-thumb-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .chat-attachment-thumb {
   width: 26px;
   height: 26px;

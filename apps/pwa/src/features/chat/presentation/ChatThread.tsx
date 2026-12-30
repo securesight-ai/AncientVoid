@@ -56,6 +56,8 @@ export interface ChatThreadProps {
   /** Ein Anhang der Frage: Adresse zum Öffnen und Bild für die Vorschau. */
   attachmentHref: (attachmentId: string) => string;
   attachmentSrc?: (attachmentId: string) => Promise<string | null>;
+  /** Ein eigenes Bild: Großansicht in dieser Unterhaltung, ohne die Fläche zu verlassen. */
+  attachmentShow?: ((image: { url: string; name: string }) => void) | undefined;
   /** Dateien und Bilder der eigenen Unterhaltung — Pfade in der Antwort werden lebendig. */
   links: ((files: readonly ChatFile[]) => FileLinkContext) | null;
   saving: ChatFilesView;
@@ -231,7 +233,7 @@ export function ChatThread(props: ChatThreadProps) {
             {entry.attachments.length > 0 && (
               <div class="chat-chips">
                 {entry.attachments.map((chip) => (
-                  <AttachmentChip key={chip.id} chip={chip} href={props.attachmentHref(chip.id)} src={props.attachmentSrc} />
+                  <AttachmentChip key={chip.id} chip={chip} href={props.attachmentHref(chip.id)} src={props.attachmentSrc} onShow={props.attachmentShow} />
                 ))}
               </div>
             )}
