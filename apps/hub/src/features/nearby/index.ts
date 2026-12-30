@@ -1,6 +1,6 @@
 /** Orte in der Nähe (ADR-0193): Standort je Gespräch, Orte mit echtem Fußweg, Text für den Agenten. */
 import { Nearby } from "./application/nearby.ts";
-import { nominatimArea, photonAddress, photonArea } from "./infrastructure/areas.ts";
+import { nominatimArea, nominatimReverse, photonAddress, photonArea, photonStreet } from "./infrastructure/areas.ts";
 import { nominatimSource, overpassSource } from "./infrastructure/osm-places.ts";
 import { osrmWalks, valhallaWalks } from "./infrastructure/walks.ts";
 
@@ -16,6 +16,7 @@ export function createNearbyFeature({ fetch: doFetch, now, warn }: NearbyFeature
     addresses: [photonAddress(doFetch)],
     walks: [osrmWalks(doFetch), valhallaWalks(doFetch)],
     areas: [photonArea(doFetch), nominatimArea(doFetch)],
+    reverses: [nominatimReverse(doFetch), photonStreet(doFetch)],
     now,
     warn,
   });

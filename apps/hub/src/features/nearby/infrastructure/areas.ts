@@ -1,4 +1,4 @@
-import type { AddressSource, AreaSource } from "../application/ports.ts";
+import type { AddressSource, AreaSource, ReverseSource } from "../application/ports.ts";
 import { getJson, plainText, type Fetch } from "./get-json.ts";
 
 const label = (part: string | undefined, city: string | undefined): string | null => {
@@ -49,6 +49,40 @@ export function photonAddress(doFetch: Fetch): AddressSource {
       const line = plainText([street ?? name, housenumber].filter(Boolean).join(" "));
       // Gezeigt wird, was gefunden wurde: Findet der Dienst nur die Straße, steht auch nur sie da.
       return line === null ? null : { name: plainText(street ? name : null) ?? line, lat: high, lon: far, address: [line, plainText(city)].filter(Boolean).join(", "), openingHours: null, website: null };
+    },
+  };
+}
+
+interface NominatimAddress {
+  address?: { road?: string; house_number?: string; postcode?: string; city?: string; town?: string; village?: string; municipality?: string };
+}
+
+/** Die Adresse des Punkts: Straße, Hausnummer wo die Karte eine kennt, Postleitzahl und Ort. */
+export function nominatimReverse(doFetch: Fetch): ReverseSource {
+  return {
+    id: "nominatim.openstreetmap.org/rueckwaerts",
+    async addressAt({ lat, lon }, signal) {
+      const answer = await getJson<NominatimAddress>(doFetch, `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=jsonv2&zoom=18&addressdetails=1`, signal);
+      const { road, house_number: number, postcode, city, town, village, municipality } = answer.address ?? {};
+      const street = plainText([plainText(road), plainText(number, 12)].filter(Boolean).join(" "));
+      // Ohne Straße ist es keine Adresse, sondern höchstens der Ort — den nennt schon die Gegend.
+      if (street === null) throw new Error("keine Adresse zu diesem Punkt");
+      const place = plainText([postcode, plainText(city ?? town ?? village ?? municipality)].filter(Boolean).join(" "));
+      return plainText([street, place].filter(Boolean).join(", "))!;
+    },
+  };
+}
+
+/** Ersatz bei einem anderen Betreiber: nennt mindestens die Straße, ohne Hausnummer. */
+export function photonStreet(doFetch: Fetch): ReverseSource {
+  return {
+    id: "photon.komoot.io/rueckwaerts",
+    async addressAt({ lat, lon }, signal) {
+      const answer = await getJson<{ features?: { properties?: { street?: string; postcode?: string; city?: string; district?: string } }[] }>(doFetch, `https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=de`, signal);
+      const found = answer.features?.[0]?.properties;
+      const line = plainText([plainText(found?.street), plainText([plainText(found?.postcode), plainText(found?.city ?? found?.district)].filter(Boolean).join(" "))].filter(Boolean).join(", "));
+      if (line === null) throw new Error("keine Straße zu diesem Punkt");
+      return line;
     },
   };
 }
