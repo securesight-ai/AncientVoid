@@ -48,6 +48,8 @@ export interface ChatSessionView {
   /** Die gewählte Denkaufwand-Stufe dieser Sitzung; fehlt sie, gilt der Standard des Modells. */
   effort?: string | null;
   updatedAt: string;
+  /** Die letzte Aktivität (`lastActivity.at`); übersteht anders als `updatedAt` einen Hub-Neustart (P0080). */
+  activityAt?: string;
   /** Wann das Gespräch angelegt wurde; für die Sortierung „Zuletzt angelegt“. */
   createdAt?: string;
   lastSeq: number;

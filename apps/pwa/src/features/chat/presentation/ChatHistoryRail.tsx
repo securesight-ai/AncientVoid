@@ -62,7 +62,7 @@ export function ChatHistoryRail({ rows, archiv, openSessionId, search, onOpen, o
           >
             <span class="chat-history-title">{row.title}</span>
             <span class="chat-history-meta">
-              {removingId === row.id ? tChat("chat.history_delete_busy") : shownAgo(row.updatedAt)}
+              {removingId === row.id ? tChat("chat.history_delete_busy") : shownAgo(row.activityAt)}
             </span>
           </button>
           {askId === row.id ? (

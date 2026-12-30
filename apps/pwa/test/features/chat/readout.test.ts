@@ -120,6 +120,24 @@ describe("chat: Verlauf (domain)", () => {
     expect([isChatSortierung("angelegt"), isChatSortierung("name"), isChatSortierung(null)]).toEqual([true, false, false]);
   });
 
+  it("ordnet und datiert nach der letzten Aktivität — ein Hub-Neustart setzt nur updatedAt neu (P0080)", () => {
+    const neustart = "2026-12-30T22:42:57Z";
+    const rows = historyRows(
+      [
+        { ...sessions[0]!, updatedAt: neustart, activityAt: "2026-12-29T12:18:00Z" },
+        { ...sessions[1]!, updatedAt: neustart, activityAt: "2026-12-30T16:50:55Z" },
+        { ...sessions[4]!, updatedAt: neustart },
+      ],
+      scope,
+    );
+    expect(rows.map((row) => [row.id, row.activityAt])).toEqual([
+      ["s5", neustart],
+      ["s1", "2026-12-30T16:50:55Z"],
+      ["s3", "2026-12-29T12:18:00Z"],
+    ]);
+    expect(sortiereVerlauf([...rows].reverse(), "geaendert").map((row) => row.id)).toEqual(["s5", "s1", "s3"]);
+  });
+
   it("abgelegte Gespräche stehen eigens da — sichtbar, also auch löschbar", () => {
     const scope = { project: "/srv/hub/chat" };
     expect(archivRows(sessions, scope).map((row) => row.id)).toEqual(["s4"]);

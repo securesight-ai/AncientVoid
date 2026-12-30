@@ -14,6 +14,8 @@ export interface ChatSessionLike {
   adapter?: string | null;
   status: string;
   updatedAt: string;
+  /** Die letzte Aktivität, die ein Mensch so nennen würde (`lastActivity.at` des Hubs, EPIC-P15 T15.6). */
+  activityAt?: string;
   createdAt?: string;
   archived?: boolean;
   done?: boolean;
@@ -23,7 +25,11 @@ export interface ChatHistoryRow {
   id: string;
   title: string;
   status: string;
-  updatedAt: string;
+  /**
+   * Wann zuletzt etwas geschah: `lastActivity.at`, sonst `updatedAt`. Nicht `updatedAt` allein — das setzt der Hub bei
+   * jedem Systemereignis neu, auch beim Wiederanlauf; nach einem Neustart stünden sonst alle Gespräche gleich (P0080).
+   */
+  activityAt: string;
   createdAt: string;
 }
 
@@ -38,7 +44,7 @@ export function isChatSortierung(value: unknown): value is ChatSortierung {
 
 /** Die Zeilen in der gewählten Reihenfolge, neueste zuerst; gleiche Zeit behält die Ausgangsfolge. */
 export function sortiereVerlauf(rows: readonly ChatHistoryRow[], sortierung: ChatSortierung): ChatHistoryRow[] {
-  const zeit = (row: ChatHistoryRow): string => (sortierung === "angelegt" ? row.createdAt : row.updatedAt);
+  const zeit = (row: ChatHistoryRow): string => (sortierung === "angelegt" ? row.createdAt : row.activityAt);
   return [...rows].sort((a, b) => (zeit(a) < zeit(b) ? 1 : zeit(a) > zeit(b) ? -1 : 0));
 }
 
@@ -79,12 +85,12 @@ function Auswahl(sessions: readonly ChatSessionLike[], scope: ChatScope | null, 
   return sessions
     .filter((session) => (session.archived === true) === abgelegt)
     .filter((session) => session.project === scope.project)
-    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
     .map((session) => ({
       id: session.id,
       title: titleOf(session),
       status: session.status,
-      updatedAt: session.updatedAt,
+      activityAt: session.activityAt ?? session.updatedAt,
       createdAt: session.createdAt ?? session.updatedAt,
-    }));
+    }))
+    .sort((a, b) => (a.activityAt < b.activityAt ? 1 : a.activityAt > b.activityAt ? -1 : 0));
 }
