@@ -36,7 +36,7 @@ export interface ChatPlace {
   warm(): void;
   /**
    * Der Standort zu einer Frage: `null`, wenn die Freigabe aus ist (der Hub vergisst dann auch den alten), `undefined`, wenn
-   * gerade keiner zu bekommen ist. Hält das Absenden höchstens {@link SEND_WAIT_MS} auf und wirft nie.
+   * gerade keiner zu bekommen ist. Hält das Absenden höchstens {@link SEND_WAIT_MS} auf, beim ersten Mal {@link FIRST_WAIT_MS}, und wirft nie.
    */
   forQuestion(): Promise<SharedPosition | null | undefined>;
 }
@@ -46,6 +46,8 @@ const FRESH_MS = 30_000;
 /** Drinnen kommt manchmal minutenlang nichts Neues; ein so alter Standort ist zu Fuß noch brauchbar. */
 const STALE_MS = 10 * 60_000;
 export const SEND_WAIT_MS = 3500;
+/** Gerade erst eingeschaltet: Dann ist die Frage meist die nach der Nähe und wartet eher etwas, als ohne Standort zu gehen. */
+export const FIRST_WAIT_MS = 8000;
 const PRECISE_MS = 12_000;
 const COARSE_MS = 8000;
 
@@ -128,7 +130,7 @@ export function createChatPlace({ locator, store, now }: { locator: ChatLocatorP
     forQuestion: async () => {
       if (!sharing()) return null;
       if (state.problem === "denied" || state.problem === "insecure") return undefined;
-      if (!recent(FRESH_MS)) await Promise.race([refresh(), new Promise<void>((done) => setTimeout(done, SEND_WAIT_MS))]);
+      if (!recent(FRESH_MS)) await Promise.race([refresh(), new Promise<void>((done) => setTimeout(done, state.phase === "locating" ? FIRST_WAIT_MS : SEND_WAIT_MS))]);
       // Während des Wartens ausgeschaltet heißt aus.
       return sharing() ? recent(STALE_MS) : null;
     },

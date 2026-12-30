@@ -62,7 +62,7 @@ export class Nearby {
     if (missing.length > 0) found = distinct(position, [...found, ...(await this.byAddress(position, missing.map((one) => one.text), Math.max(...radii)))]);
     if (found.length === 0) return { status: "ready", places: [], text: nothingText(what, radiusM) };
     const places = await this.withWalks(position, found.slice(0, MAX_PLACES));
-    const text = foundText({ area: await this.areaOf(position), accuracyM: position.accuracyM, ageMs: this.positions.ageMs(position), what, radiusM, places, more: found.length - places.length, command: `${command} umkreis ${sessionId}` });
+    const text = foundText({ area: await this.areaOf(position), accuracyM: position.accuracyM, ageMs: this.positions.ageMs(sessionId), what, radiusM, places, more: found.length - places.length, command: `${command} umkreis ${sessionId}` });
     return { status: "ready", places, text };
   }
 

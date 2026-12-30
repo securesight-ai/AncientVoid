@@ -26,9 +26,9 @@ export function createLocator(): ChatLocatorPort {
         // Manche Geräte melden sich trotz `timeout` nie.
         const giveUp = setTimeout(() => reject("timeout" satisfies ChatPlaceProblem), patience);
         geo()!.getCurrentPosition(
-          ({ coords, timestamp }) => {
+          ({ coords }) => {
             clearTimeout(giveUp);
-            resolve({ lat: coords.latitude, lon: coords.longitude, accuracyM: Math.min(1_000_000, Math.max(0, coords.accuracy)), at: localIso(new Date(timestamp)) });
+            resolve({ lat: coords.latitude, lon: coords.longitude, accuracyM: Math.min(1_000_000, Math.max(0, coords.accuracy)), at: localIso(new Date()) });
           },
           (error) => {
             clearTimeout(giveUp);

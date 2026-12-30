@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SharedPosition } from "@ancientvoid/contracts";
-import { createChatPlace, SEND_WAIT_MS, type ChatLocatorPort, type ChatPlaceProblem } from "../../../src/features/chat/application/chat-place.ts";
+import { createChatPlace, FIRST_WAIT_MS, SEND_WAIT_MS, type ChatLocatorPort, type ChatPlaceProblem } from "../../../src/features/chat/application/chat-place.ts";
 import { createLocator, localIso } from "../../../src/features/chat/infrastructure/locator.ts";
 
 const hier = (accuracyM = 14): SharedPosition => ({ lat: 51.9634, lon: 7.6257, accuracyM, at: "2026-12-30T13:29:30+01:00" });
@@ -79,6 +79,21 @@ describe("Standort am Gerät (ADR-0193)", () => {
     expect(await spaeter).toBeUndefined();
   });
 
+  it("wartet auf die allererste Messung länger, denn um sie geht es gerade", async () => {
+    const messung = Promise.withResolvers<SharedPosition>();
+    const { place } = aufbau(() => messung.promise);
+    place.accept();
+    const frage = place.forQuestion();
+    await vi.advanceTimersByTimeAsync(SEND_WAIT_MS + 1000);
+    messung.resolve(hier());
+    expect(await frage).toEqual(hier());
+    const nie = aufbau(() => new Promise(() => undefined)).place;
+    nie.accept();
+    const ohne = nie.forQuestion();
+    await vi.advanceTimersByTimeAsync(FIRST_WAIT_MS);
+    expect(await ohne).toBeUndefined();
+  });
+
   it("fragt ohne Satellit nach dem ungefähren Standort", async () => {
     const { place, messen } = aufbau(async ({ precise }) => { if (precise) throw "timeout"; return hier(900); });
     place.accept();
@@ -143,8 +158,8 @@ describe("Messung über den Browser", () => {
   const wie = { precise: true, maxAgeMs: 0, timeoutMs: 1000 };
 
   it("übersetzt Ergebnis und Fehler", async () => {
-    geraet((ok) => ok({ coords: { latitude: 51.5, longitude: 7.5, accuracy: 23.4 }, timestamp: Date.UTC(2026, 11, 30, 12) } as GeolocationPosition));
-    expect(await createLocator().locate(wie)).toMatchObject({ lat: 51.5, lon: 7.5, accuracyM: 23.4, at: expect.stringMatching(/^2026-12-3\dT\d\d:00:00[+-]\d\d:\d\d$/) });
+    geraet((ok) => ok({ coords: { latitude: 51.5, longitude: 7.5, accuracy: 23.4 } } as GeolocationPosition));
+    expect(await createLocator().locate(wie)).toMatchObject({ lat: 51.5, lon: 7.5, accuracyM: 23.4, at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/) });
     geraet((_ok, nein) => nein({ code: 1 } as GeolocationPositionError));
     await expect(createLocator().locate(wie)).rejects.toBe("denied");
   });

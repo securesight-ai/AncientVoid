@@ -133,11 +133,13 @@ describe("Freigegebener Standort", () => {
     expect((await one.search("s2", { what: ["Döner"] }, "hubctl")).status).toBe("no_position");
     expect(await one.hint("s2", "hubctl")).toContain("Nimm keinen Ort aus Notizen");
     jetzt = new Date("2026-12-30T14:00:00Z");
-    expect((await one.search("s1", { what: ["Döner"] }, "hubctl")).text).toContain("91 Minuten alt");
+    expect((await one.search("s1", { what: ["Döner"] }, "hubctl")).text).toContain("90 Minuten alt");
     jetzt = new Date("2026-12-30T14:31:00Z");
     expect((await one.search("s1", { what: ["Döner"] }, "hubctl")).status).toBe("no_position");
     jetzt = JETZT;
-    one.share("s1", HIER);
+    one.share("s1", { ...HIER, at: "2026-12-29T01:00:00+01:00" });
+    // Eine falsch gehende Uhr am Handy macht den Standort nicht alt.
+    expect((await one.search("s1", { what: ["Döner"] }, "hubctl")).status).toBe("ready");
     one.share("s1", null);
     expect((await one.search("s1", { what: ["Döner"] }, "hubctl")).status).toBe("no_position");
   });
