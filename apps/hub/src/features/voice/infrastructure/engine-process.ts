@@ -85,7 +85,7 @@ export function createEngineProcess(deps: EngineProcessDeps): EngineProcess {
 
   /** Nach einem harten Ende des Hubs lebt der alte Dienst weiter und hält 2,5 GB fest. Nur unser eigener wird beendet. */
   async function sweep(): Promise<void> {
-    let pid = 0;
+    let pid: number;
     try {
       pid = Number(readFileSync(pidFile, "utf8"));
     } catch {

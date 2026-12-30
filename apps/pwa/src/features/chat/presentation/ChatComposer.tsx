@@ -8,9 +8,11 @@ import { attachmentLabel } from "../domain/attachments.ts";
 import { pasteFiles } from "../domain/paste-files.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import type { ChatSpeechPhase } from "../application/use-chat-speech.ts";
+import type { ChatEngineNote as ChatEngineNoteView } from "../application/use-chat-engine.ts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import { tChat } from "../i18n.ts";
 import type { ChatPlaceView } from "../application/use-chat-place.ts";
+import { ChatEngineNote } from "./ChatEngineNote.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
 import { ChatPlaceLine, ChatPlacePin } from "./ChatPlace.tsx";
 
@@ -48,6 +50,8 @@ export function ChatComposer({
   speechPhase,
   speechIssue,
   speechNote,
+  engineNote,
+  onEngineDismiss,
   onListen,
   place,
 }: {
@@ -71,6 +75,9 @@ export function ChatComposer({
   speechIssue: ChatSpeechIssue | null;
   /** Satz für Text, der erst nach dem Absenden ankam — die Aufnahme endete, der Satz blieb. */
   speechNote: string;
+  /** ADR-0195: Angebot, die eigene Erkennung einzurichten — mit Grund, Knopf, Fortschritt. */
+  engineNote: ChatEngineNoteView | null;
+  onEngineDismiss(): void;
   onListen(): void;
   place: ChatPlaceView;
 }) {
@@ -162,6 +169,7 @@ export function ChatComposer({
       {speechNote !== "" && (
         <p class="chat-attach-note">{speechNote}</p>
       )}
+      <ChatEngineNote note={engineNote} onDismiss={onEngineDismiss} />
       <ChatPlaceLine place={place} />
       <div class="chat-input-wrap">
       <textarea

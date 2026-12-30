@@ -35,6 +35,6 @@ export function wireVoice(input: WireVoiceInput = {}): VoiceFeature {
     http: input.http ?? defaultVoiceHttp(),
     clock: defaultClock(),
     timers: defaultTimers(),
-    engine: input.engine,
+    engine: input.engine ?? null,
   });
 }

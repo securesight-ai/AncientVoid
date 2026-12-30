@@ -19,8 +19,8 @@ export interface SttUseCasesDeps {
   clock: Clock;
   timers: Timers;
   projects: () => Promise<string[]>;
-  /** Die eigene Erkennung (ADR-0195); ist sie eingerichtet, geht sie vor. */
-  engine: SttEngine | undefined;
+  /** Die eigene Erkennung (ADR-0195); ist sie eingerichtet, geht sie vor — sonst `null`. */
+  engine: SttEngine | null;
 }
 
 const DEFAULT_STREAM_ENGINE = "Nemotron 3.5 ASR Streaming";

@@ -11,10 +11,12 @@ import type {
   ChatCompactionPort,
   ChatClipboardPort,
   ChatDraftStore,
+  ChatEnginePort,
   ChatHarnessPort,
   ChatProfileClient,
   ChatReadAloudPort,
   ChatSettingsStore,
+  ChatSpeechCountPort,
   ChatSpeechPort,
   ChatStyleStore,
   ChatRuntimePort,
@@ -94,6 +96,10 @@ export interface ChatFrame {
   compactions: ChatCompactionPort;
   /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
   speech: ChatSpeechPort;
+  /** ADR-0195: Stand und Auftrag der eigenen Spracherkennung auf diesem Rechner. */
+  engine: ChatEnginePort;
+  /** Wie oft hier schon gesprochen wurde — davon hängt der Rhythmus des Hinweises ab. */
+  speechCount: ChatSpeechCountPort;
   read: ChatReadAloudPort;
   clipboard: ChatClipboardPort;
   /** WP4: Freigabekarte (Render-Port) — Chat baut keine eigene Freigabe-/Passkey-Logik. */

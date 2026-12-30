@@ -47,6 +47,13 @@ const de = {
   "chat.effort_medium": "mittel",
   "chat.effort_none": "ohne",
   "chat.effort_xhigh": "sehr hoch",
+  "chat.engine_dismiss": "Nicht jetzt",
+  "chat.engine_failed":
+    "Das Einrichten hat nicht geklappt. Ich höre solange weiter wie bisher.",
+  "chat.engine_install": "Jetzt einrichten",
+  "chat.engine_installing": "{engine} wird eingerichtet — {percent}%",
+  "chat.engine_offer":
+    "Dein Rechner kann besser zuhören: {engine} läuft hier und deine Aufnahme bleibt im Haus ({size} GB). Richte ich sie ein?",
   "chat.err_create": "Die Sitzung konnte nicht angelegt werden.",
   "chat.err_delete": "Löschen hat nicht geklappt.",
   "chat.err_delete_running":
@@ -302,6 +309,12 @@ const en: Record<keyof typeof de, string> = {
   "chat.effort_medium": "medium",
   "chat.effort_none": "off",
   "chat.effort_xhigh": "very high",
+  "chat.engine_dismiss": "Not now",
+  "chat.engine_failed": "Setting it up failed. I keep listening the usual way for now.",
+  "chat.engine_install": "Set it up now",
+  "chat.engine_installing": "Setting up {engine} — {percent}%",
+  "chat.engine_offer":
+    "Your computer can listen better: {engine} runs here and your recording stays home ({size} GB). Shall I set it up?",
   "chat.err_create": "The session could not be created.",
   "chat.err_delete": "Deleting did not work.",
   "chat.err_delete_running":

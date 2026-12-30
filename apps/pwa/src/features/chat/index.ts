@@ -57,6 +57,9 @@ export interface ChatFeatureDeps {
   compactions: ChatCompactionPort;
   /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
   speech: ChatSpeechPort;
+  /** ADR-0195: Stand und Auftrag der eigenen Spracherkennung, dazu der Zähler der Diktate. */
+  engine: ChatFrame["engine"];
+  speechCount: ChatFrame["speechCount"];
   read: ChatReadAloudPort;
   clipboard: ChatClipboardPort;
   /** WP4: injizierte Freigabe-Karte aus dem Approvals-Feature. */
@@ -97,6 +100,8 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     faehigkeiten: deps.faehigkeiten,
     compactions: deps.compactions,
     speech: deps.speech,
+    engine: deps.engine,
+    speechCount: deps.speechCount,
     read: deps.read,
     clipboard: deps.clipboard,
     approvals: deps.approvals,
@@ -118,6 +123,7 @@ export { createChatCompactionPort } from "./infrastructure/compactions.ts";
 export { createChatSpeechPort } from "./infrastructure/speech.ts";
 export { createChatReadAloudPort, withDeviceVoice } from "./infrastructure/read-aloud.ts";
 export { createBrowserVoicePort } from "./infrastructure/read-aloud-browser.ts";
+export { createChatEnginePort, createSpeechCountPort } from "./infrastructure/engine-offer.ts";
 export type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "./application/ports.ts";
 
 export { createConversation } from "./application/conversation.ts";

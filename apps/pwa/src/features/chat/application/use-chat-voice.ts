@@ -16,6 +16,8 @@ export function useChatVoice(
   sessionId: string | null,
   draftRef: { current: string },
   setDraft: SetDraft,
+  /** ADR-0195: jedes fertige gesprochene Stück zählt für den Hinweis zur eigenen Erkennung. */
+  spoken: () => void,
 ) {
   /** Ehrlicher Hinweis, wenn Sprache erst nach dem Absenden eintraf — nichts geht verloren. */
   const [voiceNote, setVoiceNote] = useState("");
@@ -27,6 +29,7 @@ export function useChatVoice(
       setDraft((prev) => withTranscript(prev, text));
       setVoiceNote(tChat("chat.voice_late"));
     },
+    onSpoken: () => spoken(),
   });
   useEffect(() => {
     speech.stopListening();

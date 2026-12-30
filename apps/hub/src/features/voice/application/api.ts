@@ -54,7 +54,7 @@ export interface SttUseCases {
   /** Die eigene Erkennung, sonst die eingetragene. Ohne beides nicht vorhanden — die Route antwortet dann 501, bevor sie prüft. */
   dictation(): SttDictation | undefined;
   /** Die eigene Erkennung (ADR-0195); ohne Datenordner gibt es sie nicht. */
-  engine: SttEngine | undefined;
+  engine: SttEngine | null;
   /** Name der eingetragenen Erkennung. */
   other: string | null;
 }

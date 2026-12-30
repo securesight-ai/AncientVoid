@@ -42,8 +42,8 @@ export interface VoiceFeatureDeps {
   http: VoiceHttp;
   clock: Clock;
   timers: Timers;
-  /** Die eigene Spracherkennung des Hubs (ADR-0195); Tests ohne sie übergeben `undefined`. */
-  engine: SttEngine | undefined;
+  /** Die eigene Spracherkennung des Hubs (ADR-0195); ohne sie übergibt der caller `null`. */
+  engine: SttEngine | null;
 }
 
 /** D4: genau ein Parameter — die Fabrik bindet die Ports an Clients und Use Cases. */

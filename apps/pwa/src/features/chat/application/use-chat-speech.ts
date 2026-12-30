@@ -31,6 +31,8 @@ export interface ChatSpeechSinks {
   base(): string;
   /** Text, der erst nach dem Absenden eintraf — zurück in die Eingabe, nie automatisch gesendet. */
   onLate(text: string): void;
+  /** Ein gesprochenes Stück ist fertig (ADR-0195: davon hängt der Hinweis zur Erkennung ab). */
+  onSpoken?(): void;
 }
 
 export interface ChatSpeechControl extends ChatSpeechView {
@@ -79,6 +81,7 @@ export function useChatSpeech(speech: ChatSpeechPort, sinks: ChatSpeechSinks): C
 
   /** Wohin ein verstandener Text gehört: an die Absendung, in die Eingabe oder als Späteres. */
   const finish = (text: string, base: string, previewed: boolean): void => {
+    if (text.trim() !== "") sinkRef.current.onSpoken?.();
     const offen = handoff.current;
     if (offen !== null) {
       handoff.current = null;

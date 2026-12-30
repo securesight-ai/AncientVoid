@@ -1832,6 +1832,44 @@ html:has(.chat-shell) body {
   line-height: 1.45;
 }
 
+/* ADR-0195: die eigene Spracherkennung anbieten — ein Grund, ein Knopf, ein Fortschritt.
+ * Absichtlich keine Fehlerfarbe: die Frage ist ein Angebot, keine Störung. */
+.chat-engine-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 8px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--call) 35%, transparent);
+  border-radius: 10px;
+  background: var(--chat-amber-soft);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.chat-engine-note-text {
+  flex: 1 1 220px;
+}
+
+.chat-engine-note-action {
+  border: 1px solid color-mix(in srgb, var(--call) 55%, transparent);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: color-mix(in srgb, var(--call) 18%, var(--bg-elev));
+  color: var(--call);
+  font-size: var(--text-sm);
+}
+
+.chat-engine-note-dismiss {
+  border: 0;
+  background: none;
+  color: var(--fg-dim);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+}
+
 /* ── WP4: Mikrofon und Antwort-Werkzeuge ───────────────────────────────────
  * Der Mikrofonknopf nimmt einmal auf (Klick → Klick), der Hub erkennt; kein
  * Gesprächsmodus, kein Auto-Send. Kopieren und Vorlesen stehen als kleine
