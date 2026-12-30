@@ -2,7 +2,7 @@ import { generateVAPIDKeys } from "web-push";
 import {
   DEFAULT_PUSH_HOSTS, PUSH_KIND_CATEGORY, inQuietHours, pushHostAllowed, type HubNotification, type PushCategory, type PushPayload, type PushSubscribeInput, type PushSubscriptionView
 } from "@ancientvoid/contracts";
-import type { PushFacade, PushOptions } from "./api.ts";
+import { DEFAULT_PUSH_SUBJECT, type PushFacade, type PushOptions } from "./api.ts";
 import type { PushSender, PushSubscriptionRecord, PushSubscriptionRepository, ServerMessageRenderer, SettingsStore } from "./ports.ts";
 
 /** What actually sends — web-push in production, a fake in tests. */
@@ -92,23 +92,23 @@ export class PushService implements PushFacade {
   async notify(n: HubNotification): Promise<number> {
     const category = PUSH_KIND_CATEGORY[n.kind];
     if (!category || !this.enabled()) return 0;
-    const rows = this.subscriptions.pendingFor(n.id);
-    let sent = 0;
-    for (const r of rows) {
-      if (category === "done" && !r.done) continue;
-      if (inQuietHours(r.quiet ? JSON.parse(r.quiet) : null, this.now())) continue;
-      // EPIC-P61 / ADR-0101: der Hub rendert die Push-Texte selbst — pro Abo in dessen Sprache.
-      const body = JSON.stringify(this.payloadFor(n, r, category!));
-      let result = await this.deliver(r, body, n.id);
-      // A flaky mobile push service must not swallow an approval request: retry transient failures.
-      for (const wait of this.opts.retryDelaysMs ?? [2_000, 10_000, 30_000]) {
-        if (result !== "transient") break;
-        await new Promise((resolve) => setTimeout(resolve, wait));
-        result = await this.deliver(r, body, null);
-      }
-      if (result === "ok") sent++;
+    const rows = this.subscriptions.pendingFor(n.id).filter((r) => (category !== "done" || r.done) && !inQuietHours(r.quiet ? JSON.parse(r.quiet) : null, this.now()));
+    // Jedes Gerät für sich: hängt ein Push-Dienst, warten die anderen nicht auf seine Wiederholungen.
+    const results = await Promise.all(rows.map((r) => this.deliverWithRetry(r, n, category)));
+    return results.filter((result) => result === "ok").length;
+  }
+
+  private async deliverWithRetry(r: PushSubscriptionRecord, n: HubNotification, category: PushCategory): Promise<Delivery> {
+    // EPIC-P61 / ADR-0101: der Hub rendert die Push-Texte selbst — pro Abo in dessen Sprache.
+    const body = JSON.stringify(this.payloadFor(n, r, category));
+    let result = await this.deliver(r, body, n.id);
+    // A flaky mobile push service must not swallow an approval request: retry transient failures.
+    for (const wait of this.opts.retryDelaysMs ?? [2_000, 10_000, 30_000]) {
+      if (result !== "transient") break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      result = await this.deliver(r, body, null);
     }
-    return sent;
+    return result;
   }
 
   /** A test push to one device's own subscriptions. */
@@ -142,7 +142,7 @@ export class PushService implements PushFacade {
   }
 
   private async deliver(r: PushSubscriptionRecord, payload: string, notificationId: number | null): Promise<Delivery> {
-    const vapid = { subject: this.opts.subject ?? "mailto:ancientvoid@localhost", publicKey: this.settings.get("push.vapidPublic") ?? "", privateKey: this.settings.get("push.vapidPrivate") ?? "" };
+    const vapid = { subject: this.opts.subject ?? DEFAULT_PUSH_SUBJECT, publicKey: this.settings.get("push.vapidPublic") ?? "", privateKey: this.settings.get("push.vapidPrivate") ?? "" };
     const now = this.now().toISOString();
     // Claimed before sending: a second notify() for the same id sends nothing.
     if (notificationId !== null) this.subscriptions.claim(r.id, notificationId);
@@ -156,7 +156,7 @@ export class PushService implements PushFacade {
       return transient(res.statusCode) ? "transient" : "failed";
     } catch (err) {
       const status = (err as { statusCode?: number }).statusCode;
-      this.fail(r.id, status, status ? `Push-Dienst antwortete ${status}` : err instanceof Error ? err.message.slice(0, 160) : "Senden fehlgeschlagen", now);
+      this.fail(r.id, status, status ? `Push-Dienst antwortete ${status}${refusalReason(err)}` : err instanceof Error ? err.message.slice(0, 160) : "Senden fehlgeschlagen", now);
       return status === undefined || transient(status) ? "transient" : "failed";
     }
   }
@@ -168,6 +168,16 @@ export class PushService implements PushFacade {
 
   private now(): Date {
     return this.opts.now?.() ?? new Date();
+  }
+}
+
+/** Der Grund, den Apple nennt (`{"reason":"BadJwtToken"}`), als „ (BadJwtToken)“; alles andere bleibt draußen. */
+function refusalReason(err: unknown): string {
+  try {
+    const reason = (JSON.parse(String((err as { body?: unknown }).body)) as { reason?: unknown } | null)?.reason;
+    return typeof reason === "string" && /^[A-Za-z]{1,40}$/.test(reason) ? ` (${reason})` : "";
+  } catch {
+    return "";
   }
 }
 

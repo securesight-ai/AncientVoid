@@ -50,3 +50,18 @@ Microsoft. Das ist Egress aus dem Tailnet.
   eingeschaltet. Der Heim-Hub leitet sie nicht weiter (später, T12.4).
 - Hintergrund- und Sperrbildschirm-Zustellung ist nur auf echten Geräten
   prüfbar (T12.4). Headless-Browser haben keinen Push-Dienst.
+
+## Nachtrag 30.12.2026 — iPhone: Apple ist strenger als FCM (`sim/P0078`)
+
+1. **Absender ist eine echte Adresse.** Ohne `push.subject` meldet sich der Hub mit `DEFAULT_PUSH_SUBJECT` (https-Adresse des
+   öffentlichen Repos). Apple weist jede localhost-Angabe mit 403 `BadJwtToken` ab. Den Grund einer Ablehnung zeigt der
+   Zustellstatus (Punkt 6), sofern es ein einzelnes Kennwort ist.
+2. **Auf Apple bleibt keine Nachricht still.** WebKit löscht nach drei Nachrichten ohne Meldung das Abo. BUG-0223 (offene App
+   zeigt nur den Toast) gilt deshalb für Apple-Endpunkte nicht; dort erscheinen Toast und Meldung. Lässt sich die Lage nicht
+   feststellen, zeigt der Service Worker die Meldung: lieber doppelt als verloren.
+3. **Ein verlorenes Abo erneuert sich.** Das Gerät merkt sich sein zuletzt gemeldetes Abo. Fehlt es beim Öffnen der App und ist
+   die Erlaubnis noch da, legt die App ein neues an und ersetzt das alte über `oldEndpoint` (Punkt 7). „Aus“ löscht den Merker.
+4. **Geräte werden unabhängig beliefert.** Ein hängender Push-Dienst verzögert die anderen nicht.
+
+Bewusst nicht: Declarative Web Push (Safari 18.4). Es nähme den Service Worker ganz aus dem Weg, verlangt aber eine Zieladresse
+je Abo und ist ohne iPhone nicht prüfbar. Wieder aufnehmen, wenn auf einem iPhone trotz Punkt 2 Abos verloren gehen.

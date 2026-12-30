@@ -5,6 +5,7 @@ import { SettingsStore } from "../../../src/features/sessions/infrastructure/set
 import { renderServerMessage } from "../../../src/features/notifications/application/api.ts";
 import { createPushFeature, type PushSender } from "../../../src/features/push/index.ts";
 import { webPushSender } from "../../../src/features/push/infrastructure/web-push.sender.ts";
+import { pushConfig } from "../../../src/features/push/infrastructure/config.ts";
 
 const sub = (endpoint = "https://fcm.googleapis.com/fcm/send/abc") => ({ endpoint, keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } });
 const note = (id: number, kind: string): HubNotification => ({ id, sessionId: "s1", level: "warning", title: "Freigabe nötig", detail: "rm -rf dist", kind, createdAt: "x" });
@@ -75,6 +76,55 @@ describe("Web Push (T8.3, ADR-0026)", () => {
     rejected.push.subscribe(sub(), "pixel");
     expect(await rejected.push.notify(note(1, "tool.permission_requested"))).toBe(0);
     expect(rejected.sent).toHaveLength(1);
+  });
+
+  it("der Absender ist ohne Einstellung eine echte https-Adresse — Apple weist localhost mit 403 BadJwtToken ab", async () => {
+    const subjects: string[] = [];
+    const db = new HubDatabase(":memory:");
+    const push = createPushFeature({ db, settings: new SettingsStore(db), renderMessage: renderServerMessage, options: {},
+      sender: async (_s, _p, vapid) => { subjects.push(vapid.subject); return { statusCode: 201 }; } });
+    push.setEnabled(true);
+    push.subscribe(sub("https://web.push.apple.com/abc"), "iphone");
+    await push.notify(note(1, "tool.permission_requested"));
+    const configured = pushConfig.push.parse(undefined).subject;
+    expect(subjects).toEqual([configured]);
+    expect(new URL(configured).protocol).toBe("https:");
+    expect(new URL(configured).hostname).toContain(".");
+  });
+
+  it("der Grund einer Ablehnung steht im Zustellstatus — nur ein Kennwort, nie eine fremde Fehlerseite", async () => {
+    const refusedWith = async (body: unknown) => {
+      const db = new HubDatabase(":memory:");
+      const push = createPushFeature({ db, settings: new SettingsStore(db), renderMessage: renderServerMessage, options: { retryDelaysMs: [] },
+        sender: async () => { throw Object.assign(new Error("Received unexpected response code"), { statusCode: 403, body }); } });
+      push.setEnabled(true);
+      push.subscribe(sub("https://web.push.apple.com/abc"), "iphone");
+      await push.notify(note(1, "tool.permission_requested"));
+      return push.list("iphone")[0]!.lastError;
+    };
+    expect(await refusedWith('{"reason":"BadJwtToken"}')).toBe("Push-Dienst antwortete 403 (BadJwtToken)");
+    for (const body of ["<html>Forbidden</html>", '{"reason":"<b>x</b>"}', '{"reason":7}', "null", undefined]) expect(await refusedWith(body), String(body)).toBe("Push-Dienst antwortete 403");
+  });
+
+  it("ein hängender Push-Dienst hält die Meldung an andere Geräte nicht auf", async () => {
+    const db = new HubDatabase(":memory:");
+    const arrived: string[] = [];
+    let release!: () => void;
+    const stuck = new Promise<void>((resolve) => (release = resolve));
+    const push = createPushFeature({ db, settings: new SettingsStore(db), renderMessage: renderServerMessage, options: { retryDelaysMs: [] },
+      sender: async (s) => {
+        if (s.endpoint.includes("apple")) await stuck;
+        arrived.push(new URL(s.endpoint).hostname);
+        return { statusCode: 201 };
+      } });
+    push.setEnabled(true);
+    push.subscribe(sub("https://web.push.apple.com/abc"), "iphone");
+    push.subscribe(sub(), "pixel");
+    const sent = push.notify(note(1, "tool.permission_requested"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(arrived).toEqual(["fcm.googleapis.com"]);
+    release();
+    expect(await sent).toBe(2);
   });
 
   it("quiet hours hold pushes; the inbox keeps them", async () => {

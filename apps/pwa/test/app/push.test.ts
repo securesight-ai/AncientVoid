@@ -182,6 +182,41 @@ describe("unsubscribeThisDevice und resyncPush", () => {
     expect(report).toHaveBeenCalledWith({ endpoint: "https://push/alt", keys: { p256dh: "p", auth: "a" }, quiet: null, done: false, locale: "de" });
   });
 
+  it("resync: ein verlorenes Abo wird von selbst neu angelegt und ersetzt das alte am Hub", async () => {
+    browser({ permission: "granted", existing: { endpoint: "https://push/alt", toJSON: () => ({ endpoint: "https://push/alt", keys: { p256dh: "p", auth: "a" } }), unsubscribe: async () => true } });
+    vi.spyOn(hubApi, "push").mockResolvedValue({ enabled: true, publicKey: PUBLIC_KEY, subscriptions: [] } as never);
+    const report = vi.spyOn(hubApi, "pushSubscribe").mockResolvedValue({ ok: true });
+    await subscribeThisDevice(PUBLIC_KEY);
+    const { subscribe } = browser({ permission: "granted", existing: null });
+    await resyncPush();
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ endpoint: "https://push/neu", oldEndpoint: "https://push/alt" }));
+    await resyncPush();
+    expect(report.mock.lastCall![0]).not.toHaveProperty("oldEndpoint");
+  });
+
+  it("resync: scheitert der Hub beim Ersetzen, nennt der nächste Versuch das alte Abo noch", async () => {
+    fakeStorage({ "ancientvoid.token": "test-token", "ancientvoid.pushEndpoint": "https://push/alt" });
+    browser({ permission: "granted" });
+    vi.spyOn(hubApi, "push").mockResolvedValue({ enabled: true, publicKey: PUBLIC_KEY, subscriptions: [] } as never);
+    const report = vi.spyOn(hubApi, "pushSubscribe").mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ ok: true });
+    await resyncPush();
+    await resyncPush();
+    expect(report).toHaveBeenCalledTimes(2);
+    expect(report.mock.lastCall![0]).toMatchObject({ endpoint: "https://push/neu", oldEndpoint: "https://push/alt" });
+  });
+
+  it("wer Push ausschaltet, bekommt es nicht zurück — auch wenn das Abo schon verloren war", async () => {
+    fakeStorage({ "ancientvoid.token": "test-token", "ancientvoid.pushEndpoint": "https://push/alt" });
+    const { subscribe } = browser({ permission: "granted" });
+    vi.spyOn(hubApi, "push").mockResolvedValue({ enabled: true, publicKey: PUBLIC_KEY, subscriptions: [] } as never);
+    const off = vi.spyOn(hubApi, "pushUnsubscribe").mockResolvedValue({ ok: true });
+    await unsubscribeThisDevice();
+    expect(off).toHaveBeenCalledWith("https://push/alt");
+    await resyncPush();
+    expect(subscribe).not.toHaveBeenCalled();
+  });
+
   it("resync: ein nicht erreichbarer Hub bleibt ohne Folge", async () => {
     const existing: Sub = { endpoint: "https://push/alt", toJSON: () => ({ endpoint: "https://push/alt", keys: { p256dh: "p", auth: "a" } }), unsubscribe: async () => true };
     browser({ permission: "granted", existing });

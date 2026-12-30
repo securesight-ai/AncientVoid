@@ -95,17 +95,63 @@ describe("Service Worker: Stand der Zweitmeinung ohne Verbindung (BUG-0446, K10)
   });
 });
 
-describe("Service Worker: Push nicht doppelt zur offenen App (BUG-0223)", () => {
-  it("der push-Handler prüft sichtbare Fenster, bevor er eine OS-Meldung zeigt", () => {
-    // Ist ein App-Fenster sichtbar, übernimmt der In-App-Toast — die OS-Meldung
-    // käme sonst auf demselben Gerät doppelt.
-    expect(sw).toMatch(/addEventListener\("push"[\s\S]*?visibilityState[\s\S]*?showNotification/);
+describe("Service Worker: Push zur offenen App (BUG-0223, ADR-0026 Nachtrag)", () => {
+  const FCM = "https://fcm.googleapis.com/fcm/send/a";
+  const APPLE = "https://web.push.apple.com/a";
+
+  /** Schickt dem echten Worker eine Push-Nachricht und liefert die Titel der gezeigten Betriebssystem-Meldungen. */
+  async function push(o: { visible: boolean; endpoint?: string | null; data?: object; windowsFail?: boolean; subscriptionFails?: boolean }) {
+    const handlers = new Map<string, (event: unknown) => void>();
+    const shown: string[] = [];
+    const self = {
+      addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn),
+      location: { origin: "http://hub" },
+      clients: {
+        matchAll: async () => {
+          if (o.windowsFail) throw new Error("clients");
+          return [{ visibilityState: o.visible ? "visible" : "hidden" }];
+        },
+      },
+      registration: {
+        showNotification: async (title: string) => void shown.push(title),
+        pushManager: {
+          getSubscription: async () => {
+            if (o.subscriptionFails) throw new Error("push");
+            return o.endpoint === null ? null : { endpoint: o.endpoint ?? FCM };
+          },
+        },
+      },
+    };
+    new Function("self", sw)(self);
+    let done!: Promise<unknown>;
+    handlers.get("push")!({ data: { json: () => o.data ?? { id: 1, category: "approval", title: "Freigabe" } }, waitUntil: (p: Promise<unknown>) => (done = p) });
+    await done;
+    return shown;
+  }
+
+  it("offene App auf Android und Desktop: der In-App-Toast genügt, keine zweite Meldung", async () => {
+    expect(await push({ visible: true })).toEqual([]);
   });
 
-  it("der Test-Push bleibt von der Sichtbarkeitsprüfung ausgenommen", () => {
-    // Der Testknopf in den Einstellungen soll die OS-Auslieferung gerade dann
-    // zeigen, wenn die App offen ist.
-    expect(sw).toMatch(/data\.test[\s\S]*?visibilityState/);
+  it("verdeckte App: die Meldung kommt, auf jedem Push-Dienst", async () => {
+    expect(await push({ visible: false })).toEqual(["Freigabe"]);
+    expect(await push({ visible: false, endpoint: APPLE })).toEqual(["Freigabe"]);
+  });
+
+  it("Apple: auch bei offener App — nach drei stillen Nachrichten löscht WebKit das Abo", async () => {
+    expect(await push({ visible: true, endpoint: APPLE })).toEqual(["Freigabe"]);
+    expect(await push({ visible: true, endpoint: "https://api.push.apple.com/a" })).toEqual(["Freigabe"]);
+    expect(await push({ visible: true, endpoint: "https://push.apple.com.evil.example/a" })).toEqual([]);
+  });
+
+  it("lässt sich die Lage nicht feststellen, wird gezeigt: lieber doppelt als verloren", async () => {
+    expect(await push({ visible: true, windowsFail: true })).toEqual(["Freigabe"]);
+    expect(await push({ visible: true, subscriptionFails: true })).toEqual(["Freigabe"]);
+    expect(await push({ visible: true, endpoint: null })).toEqual(["Freigabe"]);
+  });
+
+  it("der Testknopf zeigt die Zustellung gerade bei offener App", async () => {
+    expect(await push({ visible: true, data: { test: true } })).toEqual(["AncientVoid — Test"]);
   });
 });
 

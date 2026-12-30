@@ -5,6 +5,12 @@
 import type { HubNotification, PushSubscribeInput, PushSubscriptionView } from "@ancientvoid/contracts";
 import type { PushSender } from "./ports.ts";
 
+/**
+ * ADR-0026 Nachtrag: Kontakt des Absenders (VAPID `sub`), wenn die Config keinen nennt. Apple weist jede
+ * localhost-Angabe mit 403 `BadJwtToken` ab — dann kommt auf keinem iPhone eine Meldung an.
+ */
+export const DEFAULT_PUSH_SUBJECT = "https://github.com/securesight-ai/AncientVoid";
+
 export interface PushOptions {
   sender?: PushSender;
   hosts?: readonly string[];

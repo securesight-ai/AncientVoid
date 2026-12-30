@@ -188,6 +188,23 @@ const PUSH_TEXT = {
   done: { title: "AncientVoid — Zug fertig", body: "Eine Session wartet auf deinen nächsten Schritt." },
 };
 
+/**
+ * BUG-0223: ist ein App-Fenster sichtbar, übernimmt der In-App-Toast — die OS-Meldung käme auf demselben
+ * Gerät sonst doppelt. Verdeckte oder geschlossene Fenster bekommen weiterhin Push (dort sieht niemand den Toast).
+ * Apple verlangt zu jeder Nachricht eine Meldung: nach drei stillen löscht WebKit das Abo (ADR-0026 Nachtrag).
+ * Dort und bei jedem Zweifel wird gezeigt: lieber doppelt als verloren.
+ */
+async function toastIsEnough() {
+  try {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (!wins.some((w) => w.visibilityState === "visible")) return false;
+    const sub = await self.registration.pushManager.getSubscription();
+    return !!sub && !new URL(sub.endpoint).hostname.endsWith(".push.apple.com");
+  } catch {
+    return false;
+  }
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -201,17 +218,10 @@ self.addEventListener("push", (event) => {
     ?? (data.test ? { title: "AncientVoid — Test", body: "Push kommt auf diesem Gerät an." } : PUSH_TEXT[data.category] ?? PUSH_TEXT.error);
   const host = data.hostId && data.hostId !== "local" ? `/hosts/${encodeURIComponent(data.hostId)}` : "";
   const url = data.sessionId ? `/#${host}/sessions/${encodeURIComponent(data.sessionId)}` : data.view === "access" ? "/#/einstellungen/zugaenge" : data.view === "netz" ? "/#/netz" : "/#/";
-  // BUG-0223: ist ein App-Fenster sichtbar, übernimmt der In-App-Toast —
-  // die OS-Meldung käme auf demselben Gerät sonst doppelt. Verdeckte oder
-  // geschlossene Fenster bekommen weiterhin Push (dort sieht niemand den
-  // Toast). Der Test-Push bleibt ausgenommen: der Testknopf in den
-  // Einstellungen soll die OS-Auslieferung gerade mit offener App prüfen.
-  const sichtbar = data.test
-    ? Promise.resolve(false)
-    : self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => wins.some((w) => w.visibilityState === "visible"));
+  // Der Test-Push zeigt immer: der Testknopf in den Einstellungen soll die OS-Auslieferung gerade mit offener App prüfen.
   event.waitUntil(
-    sichtbar.then((offen) => {
-      if (offen) return;
+    (data.test ? Promise.resolve(false) : toastIsEnough()).then((enough) => {
+      if (enough) return;
       return self.registration.showNotification(text.title, {
         body: text.body,
         // One notification per hub notification, even if it arrives twice.
