@@ -3,7 +3,7 @@ import { useChatFrame } from "../application/frame-context.ts";
 import { useChatRemove } from "../application/use-chat-remove.ts";
 import { isChatSortierung, sortiereVerlauf, type ChatHistoryRow } from "../domain/history.ts";
 import { tChat } from "../i18n.ts";
-import { shownAgo } from "./moment.ts";
+import { shownAgo, shownAt } from "./moment.ts";
 import { ChatIcon } from "./ChatIcon.tsx";
 import { ChatSearchField, ChatSearchResults, type ChatSearchTarget } from "./ChatSearch.tsx";
 import type { ChatSearchView } from "../application/use-chat-search.ts";
@@ -23,6 +23,7 @@ import type { ChatSearchView } from "../application/use-chat-search.ts";
  *
  * Das Suchfeld steht immer oben (ADR-0191). Sobald es eine Antwort gibt, stehen die Treffer an der Stelle der Liste.
  * Die Reihenfolge wählt der Kopf: zuletzt geändert (Standard) oder zuletzt angelegt; das Gerät merkt sie sich (P0079).
+ * Die Zeile nennt die Zeit, nach der sie steht; der Tooltip den Titel und beide Zeiten (P0080).
  */
 export interface ChatHistoryRailProps {
   rows: ChatHistoryRow[];
@@ -58,11 +59,14 @@ export function ChatHistoryRail({ rows, archiv, openSessionId, search, onOpen, o
             class={`chat-history-row${row.id === openSessionId ? " is-on" : ""}`}
             type="button"
             data-nav
+            title={tChat("chat.history_tip", { title: row.title, active: shownAt(row.activityAt), created: shownAt(row.createdAt) })}
             onClick={() => onOpen(row.id)}
           >
             <span class="chat-history-title">{row.title}</span>
             <span class="chat-history-meta">
-              {removingId === row.id ? tChat("chat.history_delete_busy") : shownAgo(row.activityAt)}
+              {removingId === row.id
+                ? tChat("chat.history_delete_busy")
+                : shownAgo(sortierung === "angelegt" ? row.createdAt : row.activityAt)}
             </span>
           </button>
           {askId === row.id ? (

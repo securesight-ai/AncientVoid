@@ -3524,6 +3524,11 @@
       "en": "Last created"
     },
     {
+      "key": "chat.history_tip",
+      "de": "{title}\nZuletzt aktiv: {active} · Angelegt: {created}",
+      "en": "{title}\nLast active: {active} · Created: {created}"
+    },
+    {
       "key": "chat.image",
       "de": "Bild",
       "en": "Image"

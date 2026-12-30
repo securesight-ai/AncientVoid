@@ -1510,12 +1510,13 @@ button.chat-chip:focus-visible {
   gap: 6px;
 }
 
-/* Die Zeile zum Öffnen: Titel und Zeit. Die Karte (Rand, Fläche) trägt der Eintrag, damit das ✕ darin sitzt. */
+/* Die Zeile zum Öffnen: Titel (bis zwei Zeilen) und darunter die Zeit. Die Karte (Rand, Fläche) trägt der Eintrag, damit
+ * das ✕ darin sitzt. Eine Zeile mit Zeit daneben ließ in der 272-px-Leiste rund 18 Zeichen Titel übrig (P0080). */
 .chat-history-row {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
   text-align: left;
   border: 0;
   background: transparent;
@@ -1533,15 +1534,20 @@ button.chat-chip:focus-visible {
 }
 
 .chat-history-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
 .chat-history-meta {
   flex: none;
   color: var(--fg-dim);
   font-size: var(--text-xs);
+  line-height: 1.3;
 }
 
 /* Ein Eintrag im Verlauf: eine Karte mit der Zeile zum Öffnen und dem ✕ zum Löschen darin. */

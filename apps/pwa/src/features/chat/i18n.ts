@@ -100,6 +100,8 @@ const de = {
   "chat.history_sort": "Sortierung",
   "chat.history_sort_changed": "Zuletzt geändert",
   "chat.history_sort_created": "Zuletzt angelegt",
+  "chat.history_tip":
+    "{title}\nZuletzt aktiv: {active} · Angelegt: {created}",
   "chat.image": "Bild",
   "chat.image_fit": "Ganzes Bild zeigen",
   "chat.image_open": "{name} vergrößern",
@@ -368,6 +370,8 @@ const en: Record<keyof typeof de, string> = {
   "chat.history_sort": "Sort order",
   "chat.history_sort_changed": "Last changed",
   "chat.history_sort_created": "Last created",
+  "chat.history_tip":
+    "{title}\nLast active: {active} · Created: {created}",
   "chat.image": "Image",
   "chat.image_fit": "Show the whole image",
   "chat.image_open": "Enlarge {name}",
