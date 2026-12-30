@@ -16,7 +16,8 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 const [kind, name, ...rest] = process.argv.slice(2);
 const env = process.env;
-if (kind === "url") { process.stdout.write(env.FAKE_HALOGEN); process.exit(0); }
+// Kein HTTP-Zugang für Halogens Antworten: Sie gehen denselben SSH-Weg wie alles andere (P0071).
+if (kind === "url") process.exit(1);
 // $FAKE_WEG: Der Vermittler kommt nicht ans Ziel und sagt auf der Fehlerausgabe, warum.
 if (env.FAKE_WEG) { process.stderr.write(env.FAKE_WEG + "\\n"); process.exit(255); }
 if (name === "evo-securesight") {
@@ -30,23 +31,25 @@ if (name === "evo-securesight") {
   writeFileSync(env.FAKE_UNIT, action === "start" ? env.FAKE_START : "inactive");
   process.exit(0);
 }
+const chat = rest.join(" ").includes("18099/v1/chat/completions");
 // Die Brücke fragt Halogen ohne Schlüssel an seinem Anschluss: läuft die Unit, antwortet er 401.
-if (rest.join(" ").includes("18099")) {
+if (!chat && rest.join(" ").includes("18099")) {
   process.stdout.write(readFileSync(env.FAKE_UNIT, "utf8") === "active" ? "401" : "000");
   process.exit(0);
 }
-const path = new URL(rest.join(" ").match(/http:\\/\\/localhost\\/\\S*/)[0]).pathname;
+const path = chat ? "" : new URL(rest.join(" ").match(/http:\\/\\/localhost\\/\\S*/)[0]).pathname;
 let body = "";
 for await (const part of process.stdin) body += part;
-appendFileSync(env.FAKE_LOG, "pool " + path + "\\n");
+if (!chat) appendFileSync(env.FAKE_LOG, "pool " + path + "\\n");
 const up = request(
-  env.FAKE_POOL + path,
+  chat ? env.FAKE_HALOGEN : env.FAKE_POOL + path,
   { method: "POST", headers: { "content-type": "application/json" } },
   (answer) => {
     process.stdout.write(
       "HTTP/1.1 " + answer.statusCode + " X\\r\\ncontent-type: " +
         answer.headers["content-type"] + "\\r\\n\\r\\n",
     );
+    answer.on("aborted", () => process.exit(18));
     answer.pipe(process.stdout);
   },
 );
@@ -107,6 +110,7 @@ const engine = createServer(async (req, res) => {
   }
   res.writeHead(200, { "content-type": "text/event-stream" });
   res.write("data: " + JSON.stringify(j.messages[0].content) + "\n\n");
+  if (j.messages[0].content === "Abbruch") return void setTimeout(() => res.destroy(), 50);
   res.end("data: [DONE]\n\n");
 });
 
@@ -153,6 +157,8 @@ async function start(state = "active", startResult = "active", weg = "", extraEn
       FAKE_POOL: poolUrl,
       FAKE_HALOGEN: address(engine),
       FAKE_WEG: weg,
+      // Die Schonfrist prüfen eigene Fälle; alle anderen sehen den Wechsel sofort.
+      BRIDGE_HALOGEN_GRACE_MS: "0",
       ...extraEnv,
     },
     stdio: ["ignore", "ignore", "pipe"],
@@ -350,13 +356,18 @@ test("Kommt der Vermittler nicht ans Evo, steht seine Zeile im Journal und im Sa
   await start("active", "active", weg);
   const satz =
     "Evo: über den Vermittler nicht erreichbar — " + weg +
-    " (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).";
+    " (Zugänge evo und evo-securesight sowie den Pool-Dienst auf dem Evo prüfen).";
   const answer = await chat("qwen4-35b");
   expect(answer.status).toBe(502);
   expect(message(answer)).toBe(satz);
   expect(lines(await warm(halogen.id)).at(-1)).toEqual({ error: satz });
   // Das Journal des Hub-Rechners nennt den Grund in der Zeile der Brücke, nicht nur davor.
   expect(journal).toContain("evo-bridge fehler " + weg);
+});
+
+test("Reißt der Weg mitten in Halogens Antwort ab, gilt sie nicht als fertig", async () => {
+  await start();
+  await expect(chat(halogen.id, "Abbruch")).rejects.toThrow("Antwort vorzeitig beendet");
 });
 
 test("Hält jemand anderes Halogen an, startet die Brücke es für die nächste Anfrage neu", async () => {
@@ -397,6 +408,62 @@ test("Vorwärmen wartet auf Halogen und leitet Belegung des Pools ohne Stopp wei
   const busy = { error: "Evo: Eine Antwort läuft.", busy: true };
   scenario = { "/warm": () => ({ status: 200, type: ndjson, text: event(busy) }) };
   expect(lines(await warm("qwen4-35b")).at(-1)).toEqual(busy);
+});
+
+// P0071: Schonfrist für Halogen und „laufend“ (wer geladen ist, antwortet).
+const GNADE = { BRIDGE_HALOGEN_GRACE_MS: "60000" };
+const pooltafel = (modelle) => () => ok(tafelVon(modelle));
+
+test("Kurz nach einer Antwort verdrängt eine Chat-Anfrage an den Pool Halogen nicht", async () => {
+  await start("active", "active", "", GNADE);
+  scenario = { "/": () => qwen4 };
+  expect((await chat(halogen.id)).status).toBe(200);
+  const answer = await chat("qwen4-35b");
+  expect(answer.status).toBe(507);
+  expect(message(answer)).toContain("bleibt noch 1 min geladen");
+  expect(stopped()).toBe(false);
+  expect(calls()).not.toContain("pool /");
+});
+
+test("Wer in der Oberfläche wählt (Vorwärmen), wechselt trotz Schonfrist sofort", async () => {
+  await start("active", "active", "", GNADE);
+  scenario = { "/warm": () => ({ status: 200, type: ndjson, text: check + event({ ready: true }) }) };
+  expect((await chat(halogen.id)).status).toBe(200);
+  expect(lines(await warm("qwen4-35b")).at(-1)).toEqual({ ready: true });
+  expect(stopped()).toBe(true);
+});
+
+test("Ist Halogen von außen gestoppt, hält die Schonfrist den Pool nicht auf", async () => {
+  await start("active", "active", "", GNADE);
+  scenario = { "/": () => qwen4 };
+  expect((await chat(halogen.id)).status).toBe(200);
+  writeFileSync(unit, "inactive");
+  expect((await chat("qwen4-35b")).status).toBe(200);
+});
+
+test("„laufend“ antwortet mit Halogen, wenn Halogen läuft, ohne etwas umzuschalten", async () => {
+  await start();
+  const answer = await chat("laufend");
+  expect(answer.status).toBe(200);
+  expect(answer.text).toContain("Hallo");
+  expect(calls().filter((c) => c.startsWith("pool") || c === "unit stop")).toEqual([]);
+});
+
+test("„laufend“ antwortet mit dem geladenen Modell des Pools und lässt Halogen aus", async () => {
+  await start("inactive");
+  let gefragt;
+  scenario = { "/status": pooltafel([GEMMA, MUSE]), "/": (body) => ((gefragt = body.model), qwen4) };
+  expect((await chat("laufend")).status).toBe(200);
+  expect(gefragt).toBe(MUSE.id);
+  expect(calls()).not.toContain("unit start");
+});
+
+test("Ist nichts geladen, nimmt „laufend“ Qwen4", async () => {
+  await start("inactive");
+  let gefragt;
+  scenario = { "/status": pooltafel([GEMMA]), "/": (body) => ((gefragt = body.model), qwen4) };
+  expect((await chat("laufend")).status).toBe(200);
+  expect(gefragt).toBe("qwen4-35b");
 });
 
 // EPIC-P131 T131.6 (ADR-0184 §8, AC-P131-6/-9/-11): die Tafel über die Brücke.

@@ -3,9 +3,8 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { json } from "node:stream/consumers";
-import { pipeline } from "node:stream/promises";
 import { setTimeout as delay } from "node:timers/promises";
-import { apiKey, entry, halogen, ids } from "./catalog.mjs";
+import { apiKey, entry, halogen, ids, laufend, ohneGeladenes } from "./catalog.mjs";
 
 // Die Brücke ist der Schlichter um den Grafikspeicher des Evo (Beschluss
 // 25.12.2026): Halogen und die Modelle des Pools laufen nie nebeneinander, denn
@@ -17,15 +16,21 @@ import { apiKey, entry, halogen, ids } from "./catalog.mjs";
 
 const zugang = process.env.AV_ZUGANG ?? "/usr/local/bin/av-zugang";
 const port = Number(process.env.BRIDGE_PORT ?? 18340);
-const remote =
-  "curl -q -sSNi --max-time 1100 --unix-socket $XDG_RUNTIME_DIR/ancientvoid-models/api.sock --data-binary @- http://localhost/";
+// „Expect:“ leer, sonst stünde bei großen Anfragen „100 Continue“ vor dem Status.
+const curl = (seconds) => `curl -q -sSNi --max-time ${seconds} -H 'Expect:' --data-binary @-`;
+const pool = (path) =>
+  `${curl(1100)} --unix-socket $XDG_RUNTIME_DIR/ancientvoid-models/api.sock http://localhost/${path}`;
+// Halogen nimmt am Anschluss des Evo selbst Anfragen ohne Schlüssel an. Derselbe SSH-Weg wie für
+// den Pool: kein eigener Zugang, der für sich ausfallen kann (sim/P0071). Lange Frist, weil eine
+// Antwort mit viel Nachdenken länger dauert und in Halogens Warteschlange stehen kann.
+const halogenChat = `${curl(3600)} -H 'Content-Type: application/json' http://127.0.0.1:${halogen.port}/v1/chat/completions`;
 const jsonType = { "Content-Type": "application/json" };
 const event = (value) => JSON.stringify(value) + "\n";
 // Was der Pool ablehnt, beginnt ebenfalls mit „Evo: “; im eigenen Satz steht es ohne.
 const bare = (sentence) => sentence.replace(/^Evo: /, "");
 /** Der Satz, wenn der Weg zum Evo steht: Sagt der Vermittler die Zeile (ssh, curl), steht sie dabei. */
 const unreachable = (ursache) =>
-  `Evo: über den Vermittler nicht erreichbar${ursache ? ` — ${ursache}` : ""} (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).`;
+  `Evo: über den Vermittler nicht erreichbar${ursache ? ` — ${ursache}` : ""} (Zugänge evo und evo-securesight sowie den Pool-Dienst auf dem Evo prüfen).`;
 
 class Refusal extends Error {
   constructor(text) {
@@ -54,11 +59,11 @@ function broker(args) {
   });
 }
 
-// Eine Anfrage an den Pool. curl -i schreibt zuerst die Kopfzeilen: `head()`
+// Eine Anfrage an das Evo. curl -i schreibt zuerst die Kopfzeilen: `head()`
 // liefert Status und Medientyp, `body()` danach den Strom. Endet die Antwort
 // `res` vorzeitig, endet der Aufruf mit ihr.
-function stream(path, body, res) {
-  const child = spawn(zugang, ["ssh", "evo", remote + path], {
+function stream(command, body, res) {
+  const child = spawn(zugang, ["ssh", "evo", command], {
     stdio: ["pipe", "pipe", "pipe"],
   });
   // Scheitert schon der Start (Vermittler fehlt), sagt das Journal die Ursache.
@@ -112,7 +117,7 @@ function stream(path, body, res) {
 
 // Eine kurze Anfrage an den Pool, deren Antwort vollständig gelesen wird.
 async function ask(path, body) {
-  const call = stream(path, body);
+  const call = stream(pool(path), body);
   const { status } = await call.head();
   let text = "";
   for await (const chunk of call.body()) text += chunk;
@@ -127,18 +132,22 @@ const lifeline = (res) => {
   return controller.signal;
 };
 
+// Reicht eine Antwort an den Aufrufer weiter. Reißt der Weg mitten darin ab, endet die
+// Verbindung sichtbar unvollständig statt wie eine fertige Antwort.
+async function relay(res, { status, type }, call) {
+  const signal = lifeline(res);
+  res.writeHead(status, { "Content-Type": type });
+  for await (const chunk of call.body())
+    if (!res.write(chunk)) await once(res, "drain", { signal });
+  if ((await call.done)[0] !== 0) return res.destroy();
+  res.end();
+}
+
 // Leitet eine Chat-Antwort des Pools weiter. Eine Ablehnung (507) hält die Brücke
 // zurück: Es kann an Halogen liegen, das dann weicht — der Satz kommt zurück.
 async function forwardChat(res, call) {
-  const { status, type } = await call.head();
-  if (status !== 507) {
-    const signal = lifeline(res);
-    res.writeHead(status, { "Content-Type": type });
-    for await (const chunk of call.body())
-      if (!res.write(chunk)) await once(res, "drain", { signal });
-    res.end();
-    return;
-  }
+  const head = await call.head();
+  if (head.status !== 507) return relay(res, head, call);
   let text = "";
   for await (const chunk of call.body()) text += chunk;
   try {
@@ -192,7 +201,7 @@ async function forwardPool(res, body, warm) {
   // sagt der Pool mit seiner Ablehnung, wer den Platz hält.
   if (state.up) await yieldHalogen(res, warm);
   for (let round = 0; ; round++) {
-    const call = stream(warm ? "warm" : "", body, res);
+    const call = stream(pool(warm ? "warm" : ""), body, res);
     const held = warm ? await forwardWarm(res, call) : await forwardChat(res, call);
     if (held === undefined) return warm ? res.end() : undefined;
     const holders = round ? [] : JSON.parse((await ask("holders", {})).text).holders;
@@ -208,7 +217,7 @@ async function forwardPool(res, body, warm) {
 
 // Halogen weicht: Die Brücke hält es an, im Vorwärmstrom steht die Zeile davor.
 async function yieldHalogen(res, warm) {
-  await exclusive(stopHalogen);
+  await exclusive(() => stopHalogen(warm));
   if (warm) res.write(event({ line: "Halogen wird angehalten" }));
 }
 
@@ -309,7 +318,11 @@ const runde = (v) => Math.round(v * 10) / 10;
 // Halogen: Die Units gehören securesight. Die Brücke merkt sich, dass es läuft,
 // und zählt die Antworten, die über sie laufen. Der Lebenszyklus und der Beginn
 // einer Antwort laufen nacheinander: Was zwischen Prüfung und Stopp beginnt, weicht nicht.
-const state = { up: false, active: 0, poolRequests: 0 };
+const state = { up: false, active: 0, poolRequests: 0, used: 0 };
+// Schonfrist (sim/P0071): So lange nach seiner letzten Antwort weicht Halogen keiner Chat-Anfrage an
+// den Pool, sonst lädt die nächste Nachricht minutenlang neu. Eine Wahl in der Oberfläche
+// (Vorwärmen) wechselt sofort.
+const schonfristMs = Number(process.env.BRIDGE_HALOGEN_GRACE_MS ?? 15 * 60000);
 let settled = Promise.resolve();
 function exclusive(fn) {
   const result = settled.then(fn);
@@ -342,6 +355,7 @@ async function answers() {
 
 const ready = () => {
   state.up = true;
+  state.used = Date.now();
   log("halogen ready");
 };
 
@@ -384,15 +398,19 @@ async function ensureHalogen(report) {
   }
 }
 
-// Die Antworten von Halogen laufen über den Vermittler; sein Anschluss steht
-// erst mit der ersten Anfrage fest.
-let route;
-
-async function stopHalogen() {
+async function stopHalogen(gewaehlt) {
   if (state.active)
     throw new Busy(
       `${halogen.label} antwortet noch in einer anderen Session. Warten, bis es fertig ist, dann erneut senden.`,
     );
+  const rest = state.used + schonfristMs - Date.now();
+  if (!gewaehlt && rest > 0) {
+    // Von außen gestoppt, gibt es nichts zu schonen.
+    if ((await running()) !== "active") return void (state.up = false);
+    throw new Busy(
+      `${halogen.label} wurde gerade benutzt und bleibt noch ${Math.ceil(rest / 60000)} min geladen. Ein Modell in der Oberfläche zu wählen, wechselt sofort.`,
+    );
+  }
   const stopped = await unit("stop", halogen.units);
   if (stopped.code !== 0)
     throw new Refusal(`${halogen.label} lässt sich nicht anhalten: ${stopped.detail}`);
@@ -400,7 +418,7 @@ async function stopHalogen() {
   log("halogen stop");
 }
 
-async function serveHalogen(req, res, raw, warm) {
+async function serveHalogen(res, body, warm) {
   if (warm) {
     res.writeHead(200, { "Content-Type": "application/x-ndjson" });
     res.write(event({ line: "Warte auf die Speicherprüfung" }));
@@ -414,42 +432,40 @@ async function serveHalogen(req, res, raw, warm) {
     }
     return res.end();
   }
-  // Der Schlüssel bleibt beim Vermittler (Zugang „evo-qwen“).
-  route ??= (await broker(["url", "evo-qwen"])).out.trim();
-  const controller = new globalThis.AbortController();
-  res.on("close", () => {
-    if (!res.writableFinished) controller.abort();
-  });
   for (let round = 0; ; round++) {
     await exclusive(async () => {
-      if (controller.signal.aborted) throw Error("Abgebrochen");
+      if (res.destroyed) throw Error("Abgebrochen");
       await ensureHalogen(() => {});
       state.active++;
     });
     try {
-      const upstream = await globalThis.fetch(route + "/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": req.headers["content-type"] ?? "application/json" },
-        body: raw,
-        redirect: "error",
-        signal: controller.signal,
-      }).catch(() => null);
-      // Meldet der Vermittler keinen Anschluss, stimmt der gemerkte Stand nicht
-      // mehr (Unit von außen gestoppt, Absturz): Die nächste Prüfung zählt; einmal neu.
-      if (!upstream || upstream.status >= 502) state.up = false;
-      if (upstream && upstream.status < 502) {
-        res.writeHead(upstream.status, {
-          "Content-Type": upstream.headers.get("content-type"),
-        });
-        await pipeline(upstream.body, res);
-        return;
-      }
-      // Einmal neu; bleibt es aus, sagt es der Satz für den Vermittler.
-      if (round || controller.signal.aborted) throw Error();
+      if (res.destroyed) return;
+      const call = stream(halogenChat, body, res);
+      let ursache;
+      const head = await call.head().catch((e) => void (ursache = e.ursache));
+      if (head && head.status < 502) return await relay(res, head, call);
+      // Antwortet Halogen nicht, stimmt der gemerkte Stand nicht mehr (Unit von außen
+      // gestoppt, Absturz): Die nächste Prüfung zählt; einmal neu.
+      state.up = false;
+      if (round || res.destroyed) throw Object.assign(Error(ursache), { ursache });
     } finally {
       state.active--;
+      state.used = Date.now();
     }
   }
+}
+
+// Wer gerade geladen ist, antwortet: erst Halogen, dann das zuletzt benutzte Modell des Pools. Läuft
+// die Prüfung in der Reihe hinter einem Halogen-Start, gilt schon dessen Ergebnis.
+function geladen() {
+  return exclusive(async () => {
+    if ((await running()) === "active") return halogen.id;
+    state.up = false;
+    const { status, text } = await ask("status", {});
+    const da = status === 200 ? JSON.parse(text).modelle.filter((m) => m.zustand === "aktiv" || m.zustand === "lädt") : [];
+    da.sort((a, b) => String(b.letzt).localeCompare(String(a.letzt)));
+    return da[0]?.id ?? ohneGeladenes;
+  });
 }
 
 createServer(async (req, res) => {
@@ -463,7 +479,7 @@ createServer(async (req, res) => {
     return res.writeHead(200, jsonType).end(
       JSON.stringify({
         object: "list",
-        data: ids.map((id) => ({ id, object: "model" })),
+        data: [...ids, laufend].map((id) => ({ id, object: "model" })),
       }),
     );
   if (req.method === "GET" && (req.url === "/v1/status" || req.url.startsWith("/v1/status/")))
@@ -473,9 +489,13 @@ createServer(async (req, res) => {
     return res.writeHead(404).end();
   try {
     const body = await json(req);
+    if (body.model === laufend && !warm) {
+      body.model = await geladen();
+      log("laufend", body.model);
+    }
     if (!ids.includes(body.model)) return res.writeHead(400).end();
     if (body.model === halogen.id)
-      return await serveHalogen(req, res, JSON.stringify(body), warm);
+      return await serveHalogen(res, body, warm);
     await servePool(res, body, warm);
   } catch (e) {
     log(e instanceof Refusal ? "refuse" : "fehler", e.message);

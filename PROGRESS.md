@@ -1,5 +1,15 @@
 # Stand
 
+## Halogen über AncientVoid wieder nutzbar (30.12.2026, `sim/P0071`)
+
+- Ursache: Halogens Antworten liefen als einzige über den Vermittlerzugang `evo-qwen`, dessen Ziel nicht antwortet.
+  Die Brücke nutzt jetzt den SSH-Weg `evo` wie die Pool-Modelle. Live in `~/.local/lib/ancientvoid-evo/bridge.mjs`
+  (Sicherung `bridge.mjs.vor-p0069`); vor dem Merge des PR setzt `install.sh` aus `main` das zurück.
+- Nach einem Halogen-Start können die ersten Antworten Minuten brauchen (`SVM mapping failed` auf dem Evo, neu seit 30.12.).
+- Schonfrist 15 min für Halogen und Modellname `laufend` live; Zeratul fällt auf `laufend` und alle lokalen Modelle zurück.
+- Offen: echter Fallback unter Z.ai-Limit; Langsamkeit beobachten (Vermutung: parallele Bild-/Videomodelle). `evo-qwen` selbst ist weiter kaputt
+  (andere Nutzer: Modell-Pool-Zugriff der Agents, AncientFX-Wächter).
+
 ## Review-Angebot nach Programmieraufgaben (30.12.2026, `sim/P0069`, ADR-0190)
 
 Der Hub nennt jeder Session den Skill `abschluss-review` und bittet um ein Angebot nach geändertem Code; im Chat ist es der erste

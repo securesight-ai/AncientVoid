@@ -705,7 +705,9 @@ test("prove() ohne usage: lehnt die Engine stream_options ab, bleibt der Strom o
 });
 
 test("Metrik-Leser: Zähler, Live-Werte, Verteilungen und KV-Pool der echten Exposition stehen im Detail; die Rate ist das Delta", async () => {
-  await start("usage", TAKT);
+  // Jede Lesung im Abstand von 400 ms: Unter 0,3 s gibt es keine Rate, und eine Lesung nach 200 ms
+  // verbrauchte den neuen Zählerstand, ohne dass er je als Rate erschien (rund jeder zweite Lauf rot).
+  await start("usage", { EVO_METRIK_MS: "400", EVO_METRIK_LEERLAUF_MS: "400" });
   exponieren(FIXTURE);
   await ask("gemma-4-12b", "/warm");
   const d = await bis(async () => {
