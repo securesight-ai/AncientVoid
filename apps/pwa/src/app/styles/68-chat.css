@@ -2322,7 +2322,7 @@ html:has(.chat-shell) body {
 .chat-find {
   position: sticky;
   top: calc(-1 * var(--space-4));
-  z-index: 1;
+  z-index: var(--z-base);
   margin: 0 calc(-1 * var(--space-3)) var(--space-3);
   padding: var(--space-1) var(--space-3);
   background: var(--bg-elev);
@@ -2388,6 +2388,9 @@ html:has(.chat-shell) body {
 .chat-find-period .chat-icon { width: 12px; height: 12px; color: var(--fg-dim); }
 .chat-find-count,
 .chat-find-hint { margin: 0 4px 10px; color: var(--fg-dim); font-size: var(--text-xs); line-height: 1.45; }
+/* Alte Treffer treten erst zurück, wenn die neuen spürbar auf sich warten lassen. */
+.chat-find-results { transition: opacity 0.2s ease; }
+.chat-find-results[aria-busy="true"] { opacity: 0.6; transition-delay: 0.35s; }
 .chat-find-list { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .chat-find-hit {
   overflow: hidden;
