@@ -43,4 +43,4 @@ wird nie gelöscht) noch nebenbei an einen Modellanbieter gehen.
 - Was der Agent antwortet, steht wie jede Antwort im Verlauf: Aus Entfernungen zu genannten Läden lässt sich die Gegend ablesen.
 - Die Weisung verbietet dem Agenten, den Standort in Notizen festzuhalten. Erzwingen kann der Hub das nicht.
 - Fehlt ein Laden in OpenStreetMap, findet ihn erst seine Adresse. Öffnungszeiten an Feiertagen kennt der Hub nicht.
-- Eine Frage wartet höchstens 3,5 s auf den Standort und geht dann ohne ihn hinaus.
+- Eine Frage wartet höchstens 3,5 s auf den Standort, direkt nach dem Einschalten 8 s, und geht dann ohne ihn hinaus.

@@ -38,3 +38,14 @@ superseded_by:
     aus seinen Notizen des vorigen Gesprächs
   - **Decision:** behalten; Weisung ergänzt: Standort nie in Notizen, ohne Freigabe nur um den Standort bitten. Adressen als Ersatz für fehlende Läden
   - **Evidence:** ADR-0193, `apps/hub/test/features/nearby/`, `e2e/specs/chat-standort.spec.ts`
+- V3 2026-12-30
+  - **Context:** wie V2, mit ergänzter Weisung
+  - **Change:** Weisung zu Notizen und fehlender Freigabe, Adressen als Ziel
+  - **Why:** Befund aus V2
+  - **Hypothesis:** Das Modell hält sich daran, wenn beides ausdrücklich dasteht
+  - **Expected (before the test):** ohne Freigabe nur die Bitte um den Standort; in den Notizen kein Ort
+  - **Result:** ohne Freigabe 10 s bis zur Bitte, kein Ort in den Notizen. Döner Köln 126 s, vier mit Note und Stimmenzahl; Italiener Kassel 141 s, vier mit
+    Quelle, einer davon über seine Adresse gemessen. Der erste Wegedienst sperrte einmal (HTTP 429), der zweite sprang unbemerkt ein. Einzelne
+    Beschreibungen schmückt das Modell weiter aus
+  - **Decision:** behalten
+  - **Evidence:** wie V2
