@@ -106,6 +106,27 @@ describe("Web Push (T8.3, ADR-0026)", () => {
     for (const body of ["<html>Forbidden</html>", '{"reason":"<b>x</b>"}', '{"reason":7}', "null", undefined]) expect(await refusedWith(body), String(body)).toBe("Push-Dienst antwortete 403");
   });
 
+  it("ein hängender Push-Dienst hält die Meldung an andere Geräte nicht auf", async () => {
+    const db = new HubDatabase(":memory:");
+    const arrived: string[] = [];
+    let release!: () => void;
+    const stuck = new Promise<void>((resolve) => (release = resolve));
+    const push = createPushFeature({ db, settings: new SettingsStore(db), renderMessage: renderServerMessage, options: { retryDelaysMs: [] },
+      sender: async (s) => {
+        if (s.endpoint.includes("apple")) await stuck;
+        arrived.push(new URL(s.endpoint).hostname);
+        return { statusCode: 201 };
+      } });
+    push.setEnabled(true);
+    push.subscribe(sub("https://web.push.apple.com/abc"), "iphone");
+    push.subscribe(sub(), "pixel");
+    const sent = push.notify(note(1, "tool.permission_requested"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(arrived).toEqual(["fcm.googleapis.com"]);
+    release();
+    expect(await sent).toBe(2);
+  });
+
   it("quiet hours hold pushes; the inbox keeps them", async () => {
     const at = new Date("2026-09-24T21:30:00Z"); // 23:30 in CEST
     const { push, sent } = setup({ now: at });

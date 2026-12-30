@@ -92,23 +92,23 @@ export class PushService implements PushFacade {
   async notify(n: HubNotification): Promise<number> {
     const category = PUSH_KIND_CATEGORY[n.kind];
     if (!category || !this.enabled()) return 0;
-    const rows = this.subscriptions.pendingFor(n.id);
-    let sent = 0;
-    for (const r of rows) {
-      if (category === "done" && !r.done) continue;
-      if (inQuietHours(r.quiet ? JSON.parse(r.quiet) : null, this.now())) continue;
-      // EPIC-P61 / ADR-0101: der Hub rendert die Push-Texte selbst — pro Abo in dessen Sprache.
-      const body = JSON.stringify(this.payloadFor(n, r, category!));
-      let result = await this.deliver(r, body, n.id);
-      // A flaky mobile push service must not swallow an approval request: retry transient failures.
-      for (const wait of this.opts.retryDelaysMs ?? [2_000, 10_000, 30_000]) {
-        if (result !== "transient") break;
-        await new Promise((resolve) => setTimeout(resolve, wait));
-        result = await this.deliver(r, body, null);
-      }
-      if (result === "ok") sent++;
+    const rows = this.subscriptions.pendingFor(n.id).filter((r) => (category !== "done" || r.done) && !inQuietHours(r.quiet ? JSON.parse(r.quiet) : null, this.now()));
+    // Jedes Gerät für sich: hängt ein Push-Dienst, warten die anderen nicht auf seine Wiederholungen.
+    const results = await Promise.all(rows.map((r) => this.deliverWithRetry(r, n, category)));
+    return results.filter((result) => result === "ok").length;
+  }
+
+  private async deliverWithRetry(r: PushSubscriptionRecord, n: HubNotification, category: PushCategory): Promise<Delivery> {
+    // EPIC-P61 / ADR-0101: der Hub rendert die Push-Texte selbst — pro Abo in dessen Sprache.
+    const body = JSON.stringify(this.payloadFor(n, r, category));
+    let result = await this.deliver(r, body, n.id);
+    // A flaky mobile push service must not swallow an approval request: retry transient failures.
+    for (const wait of this.opts.retryDelaysMs ?? [2_000, 10_000, 30_000]) {
+      if (result !== "transient") break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      result = await this.deliver(r, body, null);
     }
-    return sent;
+    return result;
   }
 
   /** A test push to one device's own subscriptions. */
