@@ -54,3 +54,16 @@ Stufen (Opus 4.6 und Sonnet 4.6 ohne `xhigh`, Haiku 4.5 ohne Stufen). `ModelOpti
   dieses Gespräch. Kennt das Modell keine Stufen, fehlt die Auswahl.
 - Beleg: [P0073](../../sim/P0073-denkstufe-im-chat-fehlt-weil.md). Der Modellkatalog ist im Hub zehn Minuten gemerkt; nach einem
   Wechsel der Engine stimmen die Stufen spätestens dann.
+
+## Nachtrag 30.12.2026 (2): die Auswahl am schmalen Bildschirm
+
+- **Ort nach Breite:** bis 639 px (dieselbe Grenze wie `68-chat.css`) steht die Auswahl als Icon in der
+  Kopfzeile der Chat-Fläche, darüber bleibt sie am Eingabefeld. Grund ist eine Messung, kein Geschmack:
+  die Eingabezeile hat auf 390 px deutsch **3 px** frei (vier Bedienelemente, Reihenbreite 329 px) — ein
+  Icon dort verdrängt die Antwortlänge-Knöpfe; eine eigene Zeile kostet 46 px Höhe und 30 px Verlauf.
+- **Dasselbe Auswahlfeld:** das `<select>` liegt deckgleich über dem Icon, ein Tipp öffnet die Liste des
+  Geräts. Kein neuer Dialog, keine zweite Auswahl.
+- **Sichtbarer Wert:** am Handy gibt es keinen Tooltip. Ist eine Stufe gesetzt, steht sie als Wort am Icon
+  (Akzentfarbe); ist nichts gewählt, bleibt das Icon allein — die Standardstufe des Modells steht in der
+  Auswahl selbst.
+- Beleg: [P0074](../../sim/P0074-die-denkstufen-auswahl-braucht-am-handy.md).
