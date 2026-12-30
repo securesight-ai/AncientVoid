@@ -7,7 +7,7 @@ import type { AcpTurns } from "./turns.ts";
 
 export function createSessions(k: AcpCore, t: AcpTurns) {
   const { cfg, label, command, env, sessions, dormant } = k;
-  const { emitAll, armStuckWatch, armTrailingFlush, decidePermission, announce, newSession, selectModel, drainQueue, answerElicitation } = t;
+  const { emitAll, armStuckWatch, armTrailingFlush, decidePermission, announce, newSession, selectEffort, selectModel, drainQueue, answerElicitation } = t;
 
   function connect(sessionId: string, proc: WorkerProcess, ctx: AdapterContext): AgentSession {
     const live = ctx.stream ? createLivePump((f) => ctx.stream?.(f)) : undefined;
@@ -213,6 +213,7 @@ export function createSessions(k: AcpCore, t: AcpTurns) {
         }
         await newSession(state, ctx, model);
       }
+      if (ctx.effort) await selectEffort(state, ctx, ctx.effort);
     } catch (err) {
       await proc.kill("SIGTERM");
       sessions.delete(sessionId);

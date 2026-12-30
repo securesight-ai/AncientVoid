@@ -53,6 +53,15 @@ const MODEL_OPTION = (current) => ({
     { group: "lokal", name: "Lokal", options: [{ value: JSON.stringify(["lokal", "klein"]), name: "Klein" }, { value: JSON.stringify(["lokal", "glm-5.3"]), name: "GLM 5.3" }] },
   ],
 });
+const efforts = new Map(); // sessionId → thought level, set through the standard ACP option (ADR-0158); a set level shows in the reply
+const EFFORT_OPTION = (current) => ({
+  id: "reasoning_effort",
+  name: "Reasoning",
+  category: "thought_level",
+  type: "select",
+  currentValue: current ?? "high",
+  options: ["none", "low", "high"].map((value) => ({ value, name: value })),
+});
 const send = (msg) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...msg })}\n`);
 const update = (sessionId, u) => send({ method: "session/update", params: { sessionId, update: u } });
 const ask = (method, params) =>
@@ -180,7 +189,7 @@ async function prompt(id, { sessionId, prompt: blocks }) {
     });
   }
   const model = models.get(sessionId);
-  const reply = `Antwort auf: ${human(text).split("\n").pop()} · ACP${tail}${model ? ` · Modell ${model}` : ""}`;
+  const reply = `Antwort auf: ${human(text).split("\n").pop()} · ACP${tail}${model ? ` · Modell ${model}` : ""}${efforts.has(sessionId) ? ` · Stufe ${efforts.get(sessionId)}` : ""}`;
   if (text.includes("STREAM")) {
     update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply.slice(0, 10) } });
     await sleep(5_000);
@@ -216,8 +225,8 @@ function handle(msg) {
       // the configured (local) ones follow in a config_option_update.
       const sessionId = `acp_${randomUUID().slice(0, 12)}`;
       const full = MODEL_OPTION(JSON.stringify(["cloud", "gross"]));
-      send({ id, result: { sessionId, configOptions: [{ ...full, options: full.options.slice(0, 1) }] } });
-      setTimeout(() => update(sessionId, { sessionUpdate: "config_option_update", configOptions: [full] }), 100);
+      send({ id, result: { sessionId, configOptions: [{ ...full, options: full.options.slice(0, 1) }, EFFORT_OPTION()] } });
+      setTimeout(() => update(sessionId, { sessionUpdate: "config_option_update", configOptions: [full, EFFORT_OPTION(efforts.get(sessionId))] }), 100);
       return;
     }
     case "_test/steer": {
@@ -227,6 +236,11 @@ function handle(msg) {
       return send({ id, result: {} });
     }
     case "session/set_config_option":
+      if (params.configId === "reasoning_effort") {
+        if (!EFFORT_OPTION().options.some((o) => o.value === params.value)) return send({ id, error: { code: -32602, message: "unknown level" } });
+        efforts.set(params.sessionId, params.value);
+        return send({ id, result: { configOptions: [EFFORT_OPTION(params.value)] } });
+      }
       if (params.configId !== "model" || !MODEL_OPTION().options.some((g) => g.options.some((o) => o.value === params.value))) return send({ id, error: { code: -32602, message: "unknown option" } });
       models.set(params.sessionId, params.value);
       return send({ id, result: { configOptions: [MODEL_OPTION(params.value)] } });
@@ -248,7 +262,7 @@ function handle(msg) {
         update(loaded, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Notiert — Replay der alten Antwort." } });
       }
       // Like maki/omp: the answer to session/load lists the models, the loaded session sits on its last-used one.
-      return send({ id, result: loaded ? { configOptions: [MODEL_OPTION(JSON.stringify(["cloud", "gross"]))] } : null });
+      return send({ id, result: loaded ? { configOptions: [MODEL_OPTION(JSON.stringify(["cloud", "gross"])), EFFORT_OPTION()] } : null });
     }
     case "session/prompt":
       return void prompt(id, params);

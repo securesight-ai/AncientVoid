@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compactingSince, dauerSeit, isBusy, statusOf } from "../../../src/features/chat/domain/status.ts";
 import type { ChatEvent } from "../../../src/features/chat/domain/transcript.ts";
+import { tChat } from "../../../src/features/chat/i18n.ts";
 
 const event = (seq: number, type: string, payload: Record<string, unknown> = {}): ChatEvent => ({
   seq,
@@ -59,5 +60,9 @@ describe("Zusammenfassung im Chat", () => {
     expect(seit(89)).toEqual({ key: "chat.status_seconds", n: 90 });
     expect(seit(100)).toEqual({ key: "chat.status_minutes", n: 2 });
     expect(seit(1200)).toEqual({ key: "chat.status_minutes", n: 20 });
+  });
+
+  it("zeigt für Lesen, Suchen und Ausführen einen Satz, nie den Schlüssel", () => {
+    for (const id of ["reading", "searching", "running"] as const) expect(tChat(`chat.status_${id}`)).not.toContain("chat.");
   });
 });

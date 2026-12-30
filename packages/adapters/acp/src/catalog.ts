@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { spawnArgv } from "@ancientvoid/contracts";
 import { tmpdir } from "node:os";
+import { z } from "zod";
 import type { ModelOption } from "@ancientvoid/contracts";
 
 type Option = { value: string; name?: string };
@@ -9,6 +10,21 @@ export interface ModelConfigOption {
   id: string;
   category?: string | null;
   options?: (Option | Group)[];
+}
+
+const JsonCatalog = z.array(z.object({ id: z.string().min(1), label: z.string().min(1).optional(), efforts: z.array(z.string().min(1)).optional(), defaultEffort: z.string().min(1).optional() }));
+
+/** Ausgabe von `modelsCommand`: eine JSON-Liste (mit Denkstufen, ADR-0158) oder eine `provider/model`-Zeile je Modell. */
+export function catalogFromOutput(stdout: string): ModelOption[] {
+  if (stdout.trimStart().startsWith("[")) {
+    return JsonCatalog.parse(JSON.parse(stdout)).map(({ id, label, efforts, defaultEffort }) => ({
+      id,
+      ...(label ? { label } : {}),
+      ...(efforts?.length ? { efforts } : {}),
+      ...(defaultEffort ? { defaultEffort } : {}),
+    }));
+  }
+  return stdout.split("\n").filter((line) => /^[\w.-]+\/\S+$/.test(line)).map((id) => ({ id }));
 }
 
 /** One `provider/model` per entry. dsh offers values as a JSON pair

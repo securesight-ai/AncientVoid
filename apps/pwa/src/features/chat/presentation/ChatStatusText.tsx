@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { dauerSeit, type ChatStatusId } from "../domain/status.ts";
 import { grundlage, schaetzung, type Zusammenfassung } from "../domain/schaetzung.ts";
-import { tChat, tChatDynamic } from "../i18n.ts";
+import { tChat } from "../i18n.ts";
 
 /**
  * Die Statuszeile — und die tatsächlich vergangene Zeit, wenn das Gespräch gerade
@@ -25,7 +25,7 @@ export function ChatStatusText({ status, zusammenfassung }: { status: ChatStatus
       : null;
   return (
     <>
-      <span>{tChatDynamic(`chat.status_${status}`)}</span>
+      <span>{tChat(`chat.status_${status}`)}</span>
       {dauer !== null && <span class="chat-status-since">{tChat(dauer.key, { n: dauer.n })}</span>}
       {schatz !== null && (
         <span class="chat-status-estimate">{schatz.n === null ? tChat(schatz.key) : tChat(schatz.key, { n: schatz.n })}</span>

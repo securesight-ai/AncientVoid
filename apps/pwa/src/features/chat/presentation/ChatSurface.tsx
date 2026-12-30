@@ -5,7 +5,6 @@ import { CHAT_STYLE_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
 import { NO_PROVENANCE, provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
-import { ohneWiederholung } from "../domain/followups.ts";
 import { speakableText, withTranscript } from "../domain/voice.ts";
 import { useChatAttachments } from "../application/use-chat-attachments.ts";
 import { useChatCompactions } from "../application/use-chat-compactions.ts";
@@ -37,7 +36,9 @@ import { useChatPlace } from "../application/use-chat-place.ts";
 import { useChatFinder } from "./use-chat-finder.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
-import { angebot } from "../domain/denkaufwand.ts";
+import { effortChoice } from "../domain/denkaufwand.ts";
+import { useChatSend } from "../application/use-chat-send.ts";
+import { useChatStick } from "../application/use-chat-stick.ts";
 
 /**
  * Chat-Fassade — die Fläche: große Eingabe, drei Vorschläge, Antwortlänge, Marken-Kopf und
@@ -55,7 +56,8 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   /** Ein Dialog auf einmal: Aussehen, Laufzeit oder Quellen. Der Verlauf ist die Leiste daneben. */
   const [sheet, setSheet] = useState<"none" | "appearance" | "runtime" | "sources">("none");
   /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet, mit Vorschau. */
-  const { attached, note, uploading, previews, pick, remove, clear } = useChatAttachments(ports.attachments);
+  const { attached, note, uploading, previews, pick, remove, clear, restore } = useChatAttachments(ports.attachments);
+  const submit = useChatSend({ conversation: ports.conversation, style, attached, clear, restore, draftRef, setDraft });
   // Die gemessenen Verdichtungsläufe des Hub — die Grundlage, wenn eine Zahl genannt wird.
   const { grundlagen } = useChatCompactions(ports.compactions);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -82,28 +84,13 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
     ports.draft.write(draft);
   }, [draft]);
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const arrived = gate.items.length > gateCount.current;
-    gateCount.current = gate.items.length;
-    // Eine eigene Frage holt die Antwort hervor, egal wie weit jemand vorher gelesen hat.
-    const asked = justAsked.current;
-    justAsked.current = false;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    if (nearBottom || arrived || asked) el.scrollTop = el.scrollHeight;
-  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
-
   const chooseStyle = (next: ChatStyle): void => { setStyle(next); ports.style.set(next); };
 
   const ask = (): void => {
     // Die Aufnahme endet immer mit; was sie noch liefert, gehört in dieselbe Frage.
     absenden((text) => {
       justAsked.current = true;
-      const ids = attached.map((one) => one.id);
-      void ports.conversation.send(text, style, ids);
-      setDraft("");
-      clear();
+      submit(text, true);
     });
   };
 
@@ -123,8 +110,13 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   const ready = ports.conversation.ready();
   const quellstand = useQuellen(sheet === "sources", state.sessionId ?? null, state.entries, ports.quellen);
   const zusatzFolgefragen = useZusatzFolgefragen(state.sessionId ?? null, !isBusy(state.status), lueckeInAntwort(ready?.answer ?? null), String(state.entries.length), ports.folgefragen);
-  /** Die zuletzt gestellte Frage — „Erklär es genauer" direkt danach wäre kein Fortschritt. */
-  const letzteFrage = [...state.entries].reverse().find((entry) => entry.kind === "question")?.text ?? "";
+  // Eine eigene Frage oder eine neue Freigabe holt das Ende hervor, egal wie weit jemand vorher gelesen hat.
+  useChatStick(scrollRef, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length, zusatzFolgefragen.length], () => {
+    const wanted = justAsked.current || gate.items.length > gateCount.current;
+    justAsked.current = false;
+    gateCount.current = gate.items.length;
+    return wanted;
+  });
   const openSession = state.sessionId;
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
@@ -166,9 +158,6 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
           permissionModes={currentHarness?.permissionModes ?? []}
           loading={runtime.loading}
           onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
-          currentEffort={state.session?.effort ?? null}
-          efforts={angebot(currentHarness?.models ?? [], state.effectiveModel ?? state.session?.model ?? null, state.session?.effort ?? null)}
-          onEffort={(effort) => void ports.conversation.configure({ effort })}
           onModel={(model) => void ports.conversation.configure({ model })}
           onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
         />
@@ -202,6 +191,8 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
         style={style}
         onDraft={setDraft}
         onStyle={chooseStyle}
+        effort={effortChoice(currentHarness?.models ?? [], runtimeModel, state.session ? (state.session.effort ?? null) : state.startEffort)}
+        onEffort={(effort) => void ports.conversation.configure({ effort })}
         onAsk={ask}
         attached={attached}
         previews={previews}
@@ -256,7 +247,6 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
             busy={isBusy(state.status)}
             loading={state.loading}
             sources={ready?.sources ?? []}
-            followUps={ready === null ? [] : ohneWiederholung(ready.followUps, letzteFrage, tChat("chat.fu_deeper"))}
             zusatz={zusatzFolgefragen}
             canInterrupt={
               state.profile?.enabled === true &&
@@ -265,8 +255,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
             why={why}
             onFollowUp={(prompt) => {
               speech.stopListening();
-              setDraft("");
-              void ports.conversation.send(prompt, style);
+              submit(prompt);
             }}
             onSources={() => setSheet("sources")}
             links={openSession === null ? null : (files) => chatFileLinks(openSession, ports.files, files, saving, image.show)}

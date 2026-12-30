@@ -42,3 +42,15 @@ Stufen (Opus 4.6 und Sonnet 4.6 ohne `xhigh`, Haiku 4.5 ohne Stufen). `ModelOpti
 - Eine feste Tabelle veraltet; Test und Retro-Punkt: Katalog bei jedem neuen Modell nachziehen.
 - Verworfen: Effort als Suffix der Modell-ID (`opus-5-6:high`) — vermischt zwei Wahlen, bricht
   `--resume` und die Anzeige der gelaufenen Modelle.
+
+## Nachtrag 30.12.2026: ACP-Agenten und die Auswahl im Chat
+
+- **ACP:** Die Stufe läuft über die Standard-Option `category: "thought_level"` (`session/set_config_option`). Der Adapter sagt
+  `effortChoice` erst zu, wenn die Config es nennt; `modelsCommand` darf dafür JSON mit Stufen je Modell liefern. So geht es
+  mit FreeHand (`freehand acp katalog`, Stufen-Karte aus `~/.pi/agent/models.json` für das geladene Modell).
+- **Nur was ankommt:** `llm-meter` hebt bei DeepSeek, Mistral 5 Nano und Qwen4 jede Stufe auf die höchste (Regel vom 24.12.2026).
+  FreeHand nennt dort deshalb nur „aus“ und die höchste.
+- **Ort im Chat:** am Eingabefeld statt im Betriebs-Blatt, wo sie niemand fand; schon vor der ersten Frage wählbar, sie gilt für
+  dieses Gespräch. Kennt das Modell keine Stufen, fehlt die Auswahl.
+- Beleg: [P0073](../../sim/P0073-denkstufe-im-chat-fehlt-weil.md). Der Modellkatalog ist im Hub zehn Minuten gemerkt; nach einem
+  Wechsel der Engine stimmen die Stufen spätestens dann.

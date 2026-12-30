@@ -455,6 +455,40 @@ html:has(.chat-shell) body {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 6%, transparent);
 }
 
+/* ADR-0158: die Denkstufe — ein ruhiges Auswahlfeld in derselben Form wie die Antwortlänge. */
+.chat-effort-wrap { flex: none; }
+.chat-effort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--chat-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  cursor: pointer;
+}
+.chat-effort:hover, .chat-effort:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, var(--chat-line)); }
+.chat-effort-label { padding-left: 12px; font-size: var(--text-xs); color: var(--fg-dim); white-space: nowrap; pointer-events: none; }
+.chat-effort-select {
+  appearance: none;
+  field-sizing: content; /* so breit wie die Wahl, nicht wie der längste Eintrag */
+  min-height: 34px;
+  max-width: 190px;
+  padding: 6px 28px 6px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.chat-effort-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chat-effort-select option { background: var(--bg-elev); color: var(--fg); }
+.chat-effort.is-set .chat-effort-select { color: var(--accent); font-weight: 600; }
+/* Mit der Denkstufe daneben ist kein Platz für die Beschriftung der Antwortlänge; sie bleibt für Vorlesehilfen (aria-label). */
+.chat-composer-row:has(.chat-effort) .chat-styles-label { display: none; }
+
 .chat-styles-label {
   margin: 0 4px 0 6px;
   font-size: var(--text-xs);
@@ -600,11 +634,6 @@ html:has(.chat-shell) body {
   }
 
   .chat-sources,
-  .chat-followups {
-    gap: 6px;
-    margin-top: 10px;
-  }
-
   .chat-why-list {
     padding: 9px 10px;
     gap: 7px;
@@ -989,8 +1018,7 @@ html:has(.chat-shell) body {
   background: color-mix(in srgb, var(--call) 22%, var(--bg-elev));
 }
 
-.chat-sources,
-.chat-followups {
+.chat-sources {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1008,8 +1036,7 @@ html:has(.chat-shell) body {
   margin-right: 2px;
 }
 
-.chat-source,
-.chat-followup {
+.chat-source {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1034,17 +1061,7 @@ html:has(.chat-shell) body {
   color: var(--call);
 }
 
-.chat-followup {
-  min-height: 34px;
-  background: transparent;
-  padding: 7px 12px;
-  font-size: var(--text-sm);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.chat-source:hover,
-.chat-followup:hover {
+.chat-source:hover {
   border-color: var(--accent);
   color: var(--fg);
   background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
@@ -2224,60 +2241,54 @@ html:has(.chat-shell) body {
 .chat-attach { display: inline-flex; align-items: center; gap: 8px; }
 .chat-attach-vorschau { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bg-chip); }
 
-/* Vorschläge unter einer Antwort: eigene Karten, gut zu treffen, klarer Zielzustand. */
-.chat-followups { display: block; margin-top: 14px; }
-.chat-followups-label {
-  display: block;
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-dim);
-  margin-bottom: 8px;
-}
-.chat-followups-zeile { display: flex; flex-wrap: wrap; gap: 10px; }
-.chat-followups .chat-followup {
-  position: relative;
-  display: inline-flex;
+/* Weiterfragen: eine ruhige Liste auf Textbreite, eine Zeile je Frage — keine Kästen verschiedener Größe. */
+.chat-followups { display: flex; flex-direction: column; width: 100%; max-width: 72ch; margin-top: 22px; }
+.chat-followups-label { padding-bottom: 8px; font-size: var(--text-sm); font-weight: 600; color: var(--fg-dim); }
+.chat-followup {
+  display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
-  padding: 10px 40px 10px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--chat-line);
-  background: var(--bg-elev);
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 6px;
+  border: 0;
+  border-top: 1px solid var(--chat-line);
+  background: transparent;
   color: var(--fg);
-  font-size: var(--text-sm);
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.4;
   text-align: left;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 8%, transparent);
-  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
 }
-.chat-followups .chat-followup:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
-  transform: translateY(-1px);
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--fg) 12%, transparent);
-}
-.chat-followups .chat-followup:active { transform: translateY(0); box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 8%, transparent); }
-.chat-followups .chat-followup:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.chat-followup-text { flex: 1 1 auto; }
+.chat-followup:last-child { border-bottom: 1px solid var(--chat-line); }
+.chat-followup:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.chat-followup:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+.chat-followup-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 /* ADR-0194: Restzeit des Review-Timers am Knopf des Angebots. */
-.chat-followup-timer { flex: none; margin-right: 18px; font-size: var(--text-sm); color: var(--fg-dim); font-variant-numeric: tabular-nums; }
+.chat-followup-timer { flex: none; font-size: var(--text-sm); color: var(--fg-dim); font-variant-numeric: tabular-nums; }
 .chat-followup-pfeil {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--accent);
-  border-bottom: 2px solid var(--accent);
-  transform: translateY(-70%) rotate(-45deg);
-  opacity: 0.55;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  opacity: 0.45;
+  transition: transform 0.16s ease, opacity 0.16s ease;
 }
-.chat-followups .chat-followup:hover .chat-followup-pfeil { opacity: 1; }
+.chat-followup:hover .chat-followup-pfeil { opacity: 1; transform: translateX(3px) rotate(-45deg); }
 @media (max-width: 639px) {
-  .chat-followups-zeile { flex-direction: column; }
-  .chat-followups .chat-followup { width: 100%; }
+  .chat-followup { flex-wrap: wrap; row-gap: 2px; padding-right: 26px; position: relative; }
+  .chat-followup-text { flex-basis: 100%; }
+  .chat-followup-pfeil { position: absolute; right: 6px; top: calc(50% - 4px); }
 }
+
+/* Zwischenansage im laufenden Zug: lesbar, aber keine Antwort — ohne Uhrzeit und Knöpfe. */
+.chat-interim { padding: 0 0 0 12px; border-radius: 0; border-left: 2px solid var(--chat-line); }
+.chat-interim-text { margin: 0; font-size: var(--text-md); line-height: 1.5; color: var(--fg-dim); overflow-wrap: anywhere; }
 
 /* Abgelegte Gespräche: eigens darunter, eingeklappt, aber erreichbar — auch zum Löschen. */
 .chat-rail-archiv {
@@ -2545,4 +2556,10 @@ html:has(.chat-shell) body {
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-pin.is-locating .chat-icon { animation: none; }
+}
+
+/* Am Handy trägt die Eingabezeile schon vier Bedienelemente: die Denkstufe steht darüber, statt sie zu quetschen. */
+@media (max-width: 639px) {
+  .chat-composer-row:has(.chat-effort) { flex-wrap: wrap; }
+  .chat-effort-wrap { order: -1; flex: 0 0 100%; }
 }
