@@ -2248,6 +2248,24 @@ button.chat-chip:focus-visible {
   margin: 0 4px 12px;
 }
 
+/* Die Reihenfolge des Verlaufs: klein neben der Überschrift, rechts vor dem Einklappen. */
+.chat-rail-sort {
+  margin-left: auto;
+  min-height: 30px;
+  max-width: 60%;
+  padding: 3px 28px 3px 10px; /* rechts Platz für den Pfeil aus 01-base.css */
+  border: 1px solid var(--chat-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+.chat-rail-sort:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 35%, var(--chat-line)); }
+.chat-rail-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chat-rail-sort option { background: var(--bg-elev); color: var(--fg); }
+
 .chat-rail-label,
 .chat-panel-label {
   font-size: 0.78rem;

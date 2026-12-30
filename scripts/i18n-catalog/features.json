@@ -3509,6 +3509,21 @@
       "en": "The history comes with the hub connection."
     },
     {
+      "key": "chat.history_sort",
+      "de": "Sortierung",
+      "en": "Sort order"
+    },
+    {
+      "key": "chat.history_sort_changed",
+      "de": "Zuletzt geändert",
+      "en": "Last changed"
+    },
+    {
+      "key": "chat.history_sort_created",
+      "de": "Zuletzt angelegt",
+      "en": "Last created"
+    },
+    {
       "key": "chat.image",
       "de": "Bild",
       "en": "Image"
@@ -11444,6 +11459,21 @@
       "key": "overview.side_working",
       "de": "arbeitet",
       "en": "working"
+    },
+    {
+      "key": "overview.sort",
+      "de": "Sortierung",
+      "en": "Sort order"
+    },
+    {
+      "key": "overview.sort_changed",
+      "de": "Zuletzt geändert",
+      "en": "Last changed"
+    },
+    {
+      "key": "overview.sort_stand",
+      "de": "Nach Stand",
+      "en": "By state"
     },
     {
       "key": "overview.stand_age",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archivRows, historyRows, titleOf } from "../../../src/features/chat/domain/history.ts";
+import { archivRows, historyRows, isChatSortierung, sortiereVerlauf, titleOf } from "../../../src/features/chat/domain/history.ts";
 import { provenanceOf } from "../../../src/features/chat/domain/provenance.ts";
 import { sourcesOf } from "../../../src/features/chat/domain/sources.ts";
 import type { ChatAnswer, ChatQuestion } from "../../../src/features/chat/domain/transcript.ts";
@@ -103,6 +103,21 @@ describe("chat: Verlauf (domain)", () => {
   it("ohne Profil kein Verlauf; archived bleibt draußen", () => {
     expect(historyRows(sessions, null)).toEqual([]);
     expect(historyRows(sessions, { project: "/srv/hub/chat" }).some((row) => row.id === "s4")).toBe(false);
+  });
+
+  it("sortiert nach letzter Änderung oder nach Anlage; ohne Anlagezeit zählt die Änderung (P0079)", () => {
+    const rows = historyRows(
+      [
+        { ...sessions[0]!, createdAt: "2026-12-27T08:00:00Z" },
+        { ...sessions[1]!, createdAt: "2026-12-20T08:00:00Z" },
+        sessions[4]!,
+      ],
+      scope,
+    );
+    expect(sortiereVerlauf(rows, "geaendert").map((row) => row.id)).toEqual(["s5", "s1", "s3"]);
+    expect(sortiereVerlauf(rows, "angelegt").map((row) => row.id)).toEqual(["s5", "s3", "s1"]);
+    expect(rows.find((row) => row.id === "s5")?.createdAt).toBe("2026-12-27T13:00:00Z");
+    expect([isChatSortierung("angelegt"), isChatSortierung("name"), isChatSortierung(null)]).toEqual([true, false, false]);
   });
 
   it("abgelegte Gespräche stehen eigens da — sichtbar, also auch löschbar", () => {

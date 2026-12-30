@@ -16,6 +16,7 @@ import type {
   ChatProfileClient,
   ChatReadAloudPort,
   ChatSettingsStore,
+  ChatSortStore,
   ChatSpeechCountPort,
   ChatSpeechPort,
   ChatStyleStore,
@@ -73,6 +74,8 @@ export interface ChatFrame {
   profile: ChatProfileClient;
   draft: ChatDraftStore;
   style: ChatStyleStore;
+  /** Die gewählte Reihenfolge des Verlaufs (P0079). */
+  historySort: ChatSortStore;
   settings: ChatSettingsStore;
   harness: ChatHarnessPort;
   runtime: ChatRuntimePort;

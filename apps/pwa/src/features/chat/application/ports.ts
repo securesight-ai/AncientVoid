@@ -3,6 +3,7 @@ import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { EmittedStreamFrame } from "@ancientvoid/contracts";
 import type { ChatStyle } from "../domain/start.ts";
+import type { ChatSortierung } from "../domain/history.ts";
 import type { SttEngineStatus } from "@ancientvoid/contracts";
 
 /**
@@ -26,6 +27,12 @@ export interface ChatStyleStore {
   set(style: ChatStyle): void;
 }
 
+/** Die gewählte Reihenfolge des Verlaufs — Gerätezustand wie der Antwortstil (P0079). */
+export interface ChatSortStore {
+  get(): ChatSortierung;
+  set(sortierung: ChatSortierung): void;
+}
+
 /**
  * WP3 — die Sitzungssicht und die Zugänge, die der Chat braucht. Alles bestehende
  * Hub-Verträge: Sitzungsliste, Sitzung, Ereignisfenster, Blob, Anlegen, Steuern, Stopp.
@@ -41,6 +48,8 @@ export interface ChatSessionView {
   /** Die gewählte Denkaufwand-Stufe dieser Sitzung; fehlt sie, gilt der Standard des Modells. */
   effort?: string | null;
   updatedAt: string;
+  /** Wann das Gespräch angelegt wurde; für die Sortierung „Zuletzt angelegt“. */
+  createdAt?: string;
   lastSeq: number;
   /** true, wenn das Gespräch abgelegt ist — es bleibt sichtbar, damit es gelöscht werden kann. */
   archived?: boolean;
