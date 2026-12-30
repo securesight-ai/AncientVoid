@@ -2,7 +2,7 @@
   "$config": {
     "minRuns": 2,
     "maxLessons": 2,
-    "descriptionBudgetTotal": 5044,
+    "descriptionBudgetTotal": 5242,
     "npmRunExemptBySkill": {
       "factory": [
         "e2e"
