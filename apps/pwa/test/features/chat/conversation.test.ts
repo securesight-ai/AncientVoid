@@ -117,6 +117,23 @@ describe("chat: Unterhaltung (application)", () => {
     expect(state.entries.filter((entry) => entry.kind === "question").map((entry) => entry.text)).toEqual(["Start", "Und nachts?"]);
   });
 
+  it("sagt, ob gesendet wurde: „Nicht senden“ bei einem Geheimnis ist kein Fehler, ein Ausfall schon", async () => {
+    const eventsBySession = { s1: [ev(1, "user", { text: "Start" })] };
+    const gut = harness({ eventsBySession });
+    await gut.conversation.openSession("s1");
+    expect(await gut.conversation.send("Hallo", "standard")).toBe(true);
+
+    const angehalten = harness({ eventsBySession, steerAck: { ok: false, status: 428 } });
+    await angehalten.conversation.openSession("s1");
+    expect(await angehalten.conversation.send("Sudo pw ist geheim", "standard")).toBe(false);
+    expect(angehalten.conversation.state()).toMatchObject({ error: null, pending: [] });
+
+    const weg = harness({ eventsBySession, steerAck: { ok: false, detail: "Hub weg" } });
+    await weg.conversation.openSession("s1");
+    expect(await weg.conversation.send("Hallo", "standard")).toBe(false);
+    expect(weg.conversation.state().error).toEqual({ key: "chat.err_send", detail: "Hub weg" });
+  });
+
   it("reiht ein, während ein Zug läuft, und sendet sonst direkt", async () => {
     const busy = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Frage" }), ev(2, "thinking", { text: "…" })] } });
     await busy.conversation.openSession("s1");

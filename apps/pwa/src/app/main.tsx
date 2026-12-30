@@ -157,8 +157,6 @@ function Main() {
       <CommandBar />
       <ClipboardShelf />
       <CheatSheet />
-      <SecretHoldDialog />
-      <AccessProposalDialog />
       {wide && (
         <RestoreBar
           ws={ws}
@@ -287,7 +285,9 @@ installiereTastaturSchutz();
 if (!isPopoutWindow()) installSoundLeader();
 
 // EPIC-P34 T34.10: `/?window=1` ist ein eigenes Fenster — nur die schlanke Hülle, nie das Hauptfenster.
-render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}</Providers>, document.getElementById("app")!);
+// Die Rückfrage bei einem Geheimnis (EPIC-P97) steht über jeder Ansicht: /chat und eigene Fenster senden auch, und ohne Dialog
+// hielt der Hub die Nachricht an, ohne dass es jemand erfuhr.
+render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}<SecretHoldDialog /><AccessProposalDialog /></Providers>, document.getElementById("app")!);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

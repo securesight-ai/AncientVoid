@@ -37,6 +37,7 @@ import { useChatFinder } from "./use-chat-finder.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
 import { angebot } from "../domain/denkaufwand.ts";
+import { useChatSend } from "../application/use-chat-send.ts";
 
 /**
  * Chat-Fassade — die Fläche: große Eingabe, drei Vorschläge, Antwortlänge, Marken-Kopf und
@@ -54,7 +55,8 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   /** Ein Dialog auf einmal: Aussehen, Laufzeit oder Quellen. Der Verlauf ist die Leiste daneben. */
   const [sheet, setSheet] = useState<"none" | "appearance" | "runtime" | "sources">("none");
   /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet, mit Vorschau. */
-  const { attached, note, uploading, previews, pick, remove, clear } = useChatAttachments(ports.attachments);
+  const { attached, note, uploading, previews, pick, remove, clear, restore } = useChatAttachments(ports.attachments);
+  const submit = useChatSend({ conversation: ports.conversation, style, attached, clear, restore, draftRef, setDraft });
   // Die gemessenen Verdichtungsläufe des Hub — die Grundlage, wenn eine Zahl genannt wird.
   const { grundlagen } = useChatCompactions(ports.compactions);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -99,10 +101,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
     // Die Aufnahme endet immer mit; was sie noch liefert, gehört in dieselbe Frage.
     absenden((text) => {
       justAsked.current = true;
-      const ids = attached.map((one) => one.id);
-      void ports.conversation.send(text, style, ids);
-      setDraft("");
-      clear();
+      submit(text, true);
     });
   };
 
@@ -261,8 +260,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
             why={why}
             onFollowUp={(prompt) => {
               speech.stopListening();
-              setDraft("");
-              void ports.conversation.send(prompt, style);
+              submit(prompt);
             }}
             onSources={() => setSheet("sources")}
             links={openSession === null ? null : (files) => chatFileLinks(openSession, ports.files, files, saving, image.show)}
