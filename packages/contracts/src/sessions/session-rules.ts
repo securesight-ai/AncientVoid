@@ -10,8 +10,9 @@ import type { NormalizedEvent } from "./event.ts";
  * Fassung 5 (ADR-0181): genau ein laufender Punkt, sofort abhaken; der Befehl hakt einzelne Punkte ab und trägt keine Beispielwörter mehr.
  * Fassung 6 (ADR-0187): die Learning-Loop nennt, wo Stand, Versuche und Entscheidungen dieses Projekts liegen.
  * Fassung 7 (ADR-0190): nach einer Programmieraufgabe bietet der Agent ein Review an und kennt den Pfad der Anleitung.
+ * Fassung 8 (ADR-0192): vor dem ersten Code-Edit steht ein Plan; der Agent kennt den Pfad der Anleitung und ihrer zwei Prüfungen.
  */
-export const SESSION_RULES_VERSION = 7;
+export const SESSION_RULES_VERSION = 8;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";
 export const LEARNING_LOOP_PROJECT_DEFAULT = "docs/learning-loop.md";
 export const SESSION_RULES = [
@@ -27,6 +28,15 @@ export const PLAN_RULE =
 /** ADR-0190: gilt wie `PLAN_RULE` immer. `skill`: die Anleitung auf dem Rechner des Hubs, so findet sie jedes Harness in jedem Projekt. */
 const reviewRule = (skill: string): string =>
   `[AncientVoid] Review: Hast du Programmcode geändert und deine Arbeit geprüft, endet deine Abschlussnachricht mit einem Satz in der Sprache des Menschen, der eine kritische Gegenprüfung anbietet, etwa „Soll ich die Änderung noch einmal kritisch gegenprüfen?“. Einmal je Aufgabe. Kein Angebot bei Fragen, Plänen, reinen Texten oder offener Arbeit, und keines, wenn der Auftrag von einer Automatik oder einem anderen Agenten kommt. Sagt der Mensch Ja oder verlangt er selbst ein Review, lies zuerst \`${skill}\` und folge der Anleitung. Ungefragt startest du es nicht.`;
+
+/**
+ * ADR-0192: gilt wie `PLAN_RULE` immer. `skill`: `plan-vor-code/SKILL.md` auf dem Rechner des Hubs; die beiden Prüfungen liegen im
+ * selben Ordner daneben, so findet sie jedes Harness in jedem Projekt.
+ */
+const planGuideRule = (skill: string): string => {
+  const dir = skill.replace(/plan-vor-code\/SKILL\.md$/, "");
+  return `[AncientVoid] Plan vor Code: Bevor du die erste Datei mit Programmcode änderst, steht dein Plan in der Antwort und in der Stand-Datei. Lies dafür \`${skill}\`; die zwei Pflichtprüfungen der Planphase stehen in \`${dir}anti-over-engineering/SKILL.md\` und \`${dir}standalone-tool-check/SKILL.md\`. Für Fragen, Suchen oder eine einzelne Tippfehlerzeile brauchst du keinen Plan.`;
+};
 
 export const sessionRulesSettingsPath = "/api/settings/session-rules";
 export const PROGRESS_FILE_DEFAULT = "PROGRESS.md";
@@ -79,6 +89,8 @@ export interface SessionRulesState {
   learning?: LearningLoopState | null;
   /** ADR-0190: Pfad der Review-Anleitung. Im Chat fehlt er hier, dort steht er bei jeder Frage in `chatFaceText`. */
   review?: string;
+  /** ADR-0192: Pfad von `plan-vor-code`. Im Chat fehlt er: dort wird nicht programmiert. */
+  planGuide?: string;
 }
 
 /** Beide Zugänge sind getrennt: die globale Loop ändert nicht die projektbezogene. */
@@ -166,6 +178,7 @@ export function sessionRulesText(want: SessionRulesState, last: SessionRulesStat
   } else if (want.plan) {
     parts.push(`[AncientVoid] To-do-Liste: ${PLAN_RULE}${call ? ` Hast du kein Aufgaben-Werkzeug: ${call}.` : ""}`);
   }
+  if (want.planGuide) parts.push(planGuideRule(want.planGuide));
   if (want.review) parts.push(reviewRule(want.review));
   return parts.join("\n\n");
 }

@@ -47,6 +47,16 @@ describe("Sitzungsregeln (EPIC-P114, ADR-0153)", () => {
     expect(sessionRulesText({ ...state(false, null), learning: { global: learning.global, project: learning.project, globalExists: true, projectExists: true } }, null)).not.toContain("Lernorte");
   });
 
+  it("verlangt vor dem ersten Code-Edit einen Plan und nennt die Anleitung samt beider Prüfungen (ADR-0192)", () => {
+    const planGuide = "/hub/.claude/skills/plan-vor-code/SKILL.md";
+    const text = sessionRulesText({ ...state(false, null), planGuide }, null);
+    expect(text).toContain("[AncientVoid] Plan vor Code: Bevor du die erste Datei mit Programmcode änderst");
+    expect(text).toContain(`Lies dafür \`${planGuide}\``);
+    expect(text).toContain("`/hub/.claude/skills/anti-over-engineering/SKILL.md`");
+    expect(text).toContain("`/hub/.claude/skills/standalone-tool-check/SKILL.md`");
+    expect(sessionRulesText({ ...state(false, null), planGuide, chat: true }, null)).not.toContain("Plan vor Code");
+  });
+
   it("bietet nach Programmieraufgaben ein Review an und nennt die Anleitung; im Chat steht beides in der Weisung (ADR-0190)", () => {
     const review = "/hub/abschluss-review/SKILL.md";
     const text = sessionRulesText({ ...state(false, null), review }, null);
