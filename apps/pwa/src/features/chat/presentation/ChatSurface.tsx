@@ -35,9 +35,13 @@ import { useChatPlace } from "../application/use-chat-place.ts";
 import { useChatFinder } from "./use-chat-finder.ts";
 import { useChatFiles, useChatImage } from "../application/use-chat-files.ts";
 import { useChatApprovals } from "../application/use-chat-approvals.ts";
-import { effortChoice } from "../domain/denkaufwand.ts";
+import { type EffortChoice, effortChoice } from "../domain/denkaufwand.ts";
 import { useChatSend } from "../application/use-chat-send.ts";
 import { useChatStick } from "../application/use-chat-stick.ts";
+import { useSchmal } from "./use-schmal.ts";
+
+/** Keine Stufen anzubieten: der Abschaltfall, den beide Auswahlfelder schon kennen. */
+const OHNE_STUFEN: EffortChoice = { levels: [], current: null, standard: null };
 
 /**
  * Chat-Fassade — die Fläche: große Eingabe, drei Vorschläge, Antwortlänge, Marken-Kopf und
@@ -80,6 +84,10 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
   const runtime = useChatRuntime(ports.harness, ports.runtime, adapterId, runtimeModel);
   const currentHarness = runtime.infos.find((info) => info.id === adapterId) ?? null;
   const ApprovalCard = ports.approvals.ApprovalCard;
+  // Am schmalen Bildschirm steht die Denkstufe als Icon in der Kopfzeile (`use-schmal.ts`).
+  const schmal = useSchmal();
+  const stufen = effortChoice(currentHarness?.models ?? [], runtimeModel, state.session ? (state.session.effort ?? null) : state.startEffort);
+  const waehleStufe = (effort: string | null): void => { void ports.conversation.configure({ effort }); };
 
   useEffect(() => {
     ports.draft.write(draft);
@@ -178,6 +186,8 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
           onHistory={toggleHistory}
           onAppearance={() => setSheet(sheet === "appearance" ? "none" : "appearance")}
           onRuntime={() => setSheet(sheet === "runtime" ? "none" : "runtime")}
+          effort={schmal ? stufen : OHNE_STUFEN}
+          onEffort={waehleStufe}
         />
       }
       footer={<ChatComposer
@@ -185,8 +195,8 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
         style={style}
         onDraft={setDraft}
         onStyle={chooseStyle}
-        effort={effortChoice(currentHarness?.models ?? [], runtimeModel, state.session ? (state.session.effort ?? null) : state.startEffort)}
-        onEffort={(effort) => void ports.conversation.configure({ effort })}
+        effort={schmal ? OHNE_STUFEN : stufen}
+        onEffort={waehleStufe}
         onAsk={ask}
         attached={attached}
         previews={previews}

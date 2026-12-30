@@ -8,6 +8,8 @@ import { isBusy } from "../domain/status.ts";
 import { lastAnswerOf } from "../domain/transcript.ts";
 import { tChat, tChatDynamic } from "../i18n.ts";
 import { ChatIcon } from "./ChatIcon.tsx";
+import { ChatEffortIcon } from "./ChatEffort.tsx";
+import type { EffortChoice } from "../domain/denkaufwand.ts";
 import { shownTime } from "./moment.ts";
 
 /** Jede Datei einmal, die jüngste Fassung zuerst. */
@@ -31,6 +33,9 @@ export function ChatHead(props: {
   onHistory: () => void;
   onAppearance: () => void;
   onRuntime: () => void;
+  /** Denkstufe dieses Gespraechs (ADR-0158). `levels` leer = nichts anzubieten, dann fehlt das Icon. */
+  effort: EffortChoice;
+  onEffort(effort: string | null): void;
 }) {
   const ports = useChatFrame();
   const { Bar, Plan, Actions, Action } = ports.head;
@@ -66,6 +71,7 @@ export function ChatHead(props: {
       ask={head === "asks" && <button class="head-ask-btn" type="button" onClick={showApproval}>{tChat("chat.head_look")}</button>}
       views={
         <span class="head-tools">
+          <ChatEffortIcon choice={props.effort} onEffort={props.onEffort} />
           <button type="button" aria-label={tChat("chat.history")} aria-pressed={props.railOpen} title={tChat(props.railOpen ? "chat.history_collapse" : "chat.history_expand")} onClick={then(props.onHistory)}>
             <ChatIcon name="history" /><span>{tChat("chat.history")}</span>
           </button>
