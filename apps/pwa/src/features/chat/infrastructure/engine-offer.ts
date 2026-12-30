@@ -17,6 +17,7 @@ export function createChatEnginePort(http: Http): ChatEnginePort {
   return {
     status: () => ask("/api/stt/engine"),
     install: () => ask("/api/stt/engine/install", { method: "POST", body: "{}" }),
+    cancel: () => ask("/api/stt/engine/cancel", { method: "POST", body: "{}" }).then(() => undefined),
   };
 }
 
