@@ -68,6 +68,7 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
     rules: control.rules,
     plans: control.plans,
     planGuard: control.planGuard,
+    reviewTimer: control.reviewTimer,
     budget: control.budget,
     redactEvent: k.redactEvent,
     accessNotices: k.access && collaborators.access.notices({
