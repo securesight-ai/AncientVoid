@@ -17,7 +17,7 @@ import { ChatFileCards } from "./ChatFiles.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
 import { ChatStatusText } from "./ChatStatusText.tsx";
 import type { Zusammenfassung } from "../domain/schaetzung.ts";
-import { splitFollowUpLine } from "../domain/followup-line.ts";
+import { splitFollowUpLine } from "@ancientvoid/contracts";
 import { ChatFollowUps } from "./ChatFollowUps.tsx";
 
 function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {

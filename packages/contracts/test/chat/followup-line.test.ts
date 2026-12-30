@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitFollowUpLine } from "../../../src/features/chat/domain/followup-line.ts";
+import { splitFollowUpLine } from "../../src/chat/followup-line.ts";
 
 describe("chat: die Vorschlagszeile des Modells (domain)", () => {
   it("zieht die Vorschläge aus der letzten Zeile heraus", () => {

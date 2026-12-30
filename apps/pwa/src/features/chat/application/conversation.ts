@@ -8,7 +8,7 @@ import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain
 import { chatPlanOf, type ChatPlan } from "../domain/plan.ts";
 import { createOffloadedTexts, offloadedOf } from "./offloaded-texts.ts";
 import { finishEntries, readyAnswerOf, type ChatReadyAnswer } from "./surface-entries.ts";
-import { splitFollowUpLine } from "../domain/followup-line.ts";
+import { splitFollowUpLine } from "@ancientvoid/contracts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import type { ChatStyle } from "../domain/start.ts";
 import type { ChatAck, ChatApi, ChatHandoverDraft, ChatHandoverInput, ChatProfileClient, ChatSessionView, ChatSettingsStore, ChatTailPort } from "./ports.ts";
