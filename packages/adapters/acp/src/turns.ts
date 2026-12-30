@@ -5,7 +5,7 @@ import { resolveContextWindow } from "@ancientvoid/models";
 import { priceFor, turnCostUsd } from "./pricing.ts";
 import type { UpdateMapper} from "./normalize.ts";
 import { resolveRawInput } from "./normalize.ts";
-import { KIND_LABEL, LIVE_FLUSH_MS, MODEL_WAIT_MS, STEER_TIMEOUT_MS, pickModel, promptBlocks } from "./config.ts";
+import { KIND_LABEL, LIVE_FLUSH_MS, MODEL_WAIT_MS, STEER_TIMEOUT_MS, pickEffort, pickModel, promptBlocks } from "./config.ts";
 import type { AcpCore, AgentSession, SessionModels, ToolCallInfo } from "./config.ts";
 
 export function createTurns(k: AcpCore) {
@@ -135,6 +135,18 @@ export function createTurns(k: AcpCore) {
       summary: `${label} · ${model}`,
       payload: { kind: "acp.model", model, value: set.value, ...(window !== null ? { contextWindowTokens: window } : {}) },
     });
+    return true;
+  }
+
+  /** ADR-0158: die Denkstufe setzen. Was der Agent nicht anbietet, steht sichtbar im Verlauf; die Session läuft mit ihrer Stufe weiter. */
+  async function selectEffort(state: AgentSession, ctx: AdapterContext, effort: string): Promise<boolean> {
+    const set = (state.configOptions ? pickEffort({ configOptions: state.configOptions }, effort) : null) ?? pickEffort(state.offered ?? {}, effort);
+    if (!set) {
+      ctx.emit({ type: "system", summary: `${label}: Denkstufe „${effort}“ wird nicht angeboten — die Session behält ihre`, payload: { kind: "acp.effort_unavailable", effort } });
+      return false;
+    }
+    const res = (await state.conn.request("session/set_config_option", { sessionId: state.acpSessionId, ...set }, cfg.startupTimeoutMs)) as SessionModels | null;
+    if (res?.configOptions) state.configOptions = res.configOptions;
     return true;
   }
 
@@ -278,7 +290,7 @@ export function createTurns(k: AcpCore) {
     return { action: "accept", content: contentFromAnswers(fields, (answer.updatedInput.answers ?? {}) as Record<string, string>) };
   }
 
-  return { emitAll, steerTurn, armStuckWatch, armTrailingFlush, unstickTurn, decidePermission, announce, newSession, selectModel, runBridgeCommand, drainQueue, runTurn, answerElicitation };
+  return { emitAll, steerTurn, armStuckWatch, armTrailingFlush, unstickTurn, decidePermission, announce, newSession, selectEffort, selectModel, runBridgeCommand, drainQueue, runTurn, answerElicitation };
 }
 
 export type AcpTurns = ReturnType<typeof createTurns>;

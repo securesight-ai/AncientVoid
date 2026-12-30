@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { type Ack, type Adapter, type AdapterContext, type HealthReport, type ModelOption, type SessionHandle, type SessionSpec, type SteerInput } from "@ancientvoid/contracts";
-import { spawnArgv } from "@ancientvoid/contracts";
-import { probeModelCatalog } from "./catalog.ts";
+import { defaultEffortOf, spawnArgv } from "@ancientvoid/contracts";
+import { catalogFromOutput, probeModelCatalog } from "./catalog.ts";
 import { run } from "./config.ts";
 import { gespraechsKopien, vergissGespraech } from "./kopien.ts";
 import type { AcpCore, AgentSession } from "./config.ts";
@@ -21,8 +21,23 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
   const waking = new Map<string, Promise<AgentSession>>();
   const core: AcpCore = { cfg, preset, command, env, label, sessions, dormant };
   const turns = createTurns(core);
-  const { armStuckWatch, newSession, selectModel, runBridgeCommand, runTurn, steerTurn } = turns;
+  const { armStuckWatch, newSession, selectEffort, selectModel, runBridgeCommand, runTurn, steerTurn } = turns;
   const { connect, initialize, resumeNative, spawnAgent, wake } = createSessions(core, turns);
+
+  /** ADR-0158: die Stufe im Gespräch wechseln, auch im laufenden Zug — sie gilt ab dem nächsten Modellaufruf. `null` = Standard des Modells. */
+  async function configureEffort(sessionId: string, effort: string | null, ctx: AdapterContext): Promise<Ack> {
+    if (!cfg.effortChoice) return { ok: false, detail: `${label}: Denkstufe lässt sich nicht wählen` };
+    const state = sessions.get(sessionId);
+    // Schlafende Session: der Hub trägt die Stufe ein, `wake()` wendet sie beim nächsten Prompt an.
+    if (!state?.acpSessionId) return dormant.has(sessionId) ? { ok: true, detail: "wird beim nächsten Prompt angewandt" } : { ok: false, detail: `${label}: keine laufende Session` };
+    try {
+      const wanted = effort ?? defaultEffortOf(await adapter.models!(), ctx.model);
+      if (!wanted) return { ok: true };
+      return (await selectEffort(state, ctx, wanted)) ? { ok: true } : { ok: false, detail: `${label}: Denkstufe „${wanted}“ wird nicht angeboten` };
+    } catch (err) {
+      return { ok: false, detail: `${label}: Denkstufe nicht gesetzt — ${err instanceof Error ? err.message : String(err)}` };
+    }
+  }
 
   const adapter: Runtime = {
     /** ADR-0018: the model catalog for the start form — one provider/model
@@ -38,10 +53,7 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
       if (!cmd) return [];
       const start = spawnArgv(cmd[0]!, cmd.slice(1));
       const { stdout } = await run(start.file, start.args, { timeout: 20_000, maxBuffer: 1024 * 1024, ...(start.shell ? { shell: true } : {}), ...(Object.keys(env).length > 0 ? { env: { ...process.env, ...env } } : {}) });
-      return stdout
-        .split("\n")
-        .filter((line) => /^[\w.-]+\/\S+$/.test(line))
-        .map((id) => ({ id }));
+      return catalogFromOutput(stdout);
     },
 
     async start(spec: SessionSpec, ctx: AdapterContext): Promise<SessionHandle> {
@@ -52,7 +64,7 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
       // continued turn runs in the loaded conversation, not a fresh one.
       // BUG-0039: adoption sends importHistory along — the replay is then
       // the session's only history and goes to the stream.
-      const startArgs = (spec.args ?? {}) as { resumeSessionId?: unknown; importHistory?: unknown };
+      const startArgs = (spec.args ?? {}) as { resumeSessionId?: unknown; importHistory?: unknown; effort?: unknown };
       const resume = startArgs.resumeSessionId;
       try {
         const outcome = typeof resume === "string" && resume
@@ -69,6 +81,7 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
           }
           await newSession(state, ctx, spec.model ?? cfg.model);
         }
+        if (typeof startArgs.effort === "string" && startArgs.effort) await selectEffort(state, ctx, startArgs.effort);
       } catch (err) {
         await state.proc.kill("SIGTERM");
         if (sessions.get(ctx.sessionId) === state) sessions.delete(ctx.sessionId);
@@ -132,6 +145,10 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
         case "configure": {
           // ADR-0061: Modellwechsel über dieselbe Auswahl wie beim Start; Modi kennt ACP hier nicht.
           if (input.permissionMode !== undefined) return { ok: false, detail: `${label}: Modus lässt sich in dieser Session nicht wechseln` };
+          if (input.effort !== undefined) {
+            const set = await configureEffort(handle.sessionId, input.effort, ctx);
+            if (!set.ok || input.model === undefined) return set;
+          }
           if (input.model === undefined) return { ok: true };
           if (modelChoice() !== "start") return { ok: false, detail: `${label}: Modell lässt sich nicht wechseln` };
           // Schlafende Session: der Hub trägt das Modell ein, `wake()` wendet es beim nächsten Prompt an.

@@ -153,8 +153,12 @@ export const AcpConfig = z.object({
    * wanted model and the agent's raw value; wins over the built-in table
    * (@ancientvoid/models, Quelle models.dev). */
   contextWindows: z.record(z.string().min(1), z.number().int().positive()).default({}),
+  /** ADR-0158: der Agent nimmt die Denkstufe als ACP-Option (`category: "thought_level"`) an — erst dann sagt der Adapter
+   * `effortChoice` zu. Welche Stufen ein Modell hat, nennt `modelsCommand` (JSON). */
+  effortChoice: z.boolean().default(false),
   /** Model catalog for the start form: a command printing one
-   * `provider/model` per line. Derived for opencode (`opencode models`). */
+   * `provider/model` per line. Derived for opencode (`opencode models`).
+   * Oder JSON: eine Liste `{id, label?, efforts?, defaultEffort?}` — so nennt ein Agent die Denkstufen je Modell (ADR-0158). */
   modelsCommand: z.array(z.string().min(1)).min(1).optional(),
   /** Token-Abrechnung (Provider ohne Abo-Kontingent, z. B. DeepSeek): USD je 1 Mio. Token, Teilstring-Schlüssel
    * über Modell-ID. Gesetzt → der Adapter schätzt `costUsd` je Zug (`costSource: "estimated"`). */
@@ -202,6 +206,13 @@ export function pickModel(res: SessionModels, wanted: string): { method: string;
   const model = res.models?.availableModels?.find((m) => same(m.modelId, m.name));
   if (model) return { method: "session/set_model", params: { modelId: model.modelId }, value: model.modelId };
   return null;
+}
+
+/** ADR-0158: die Denkstufe einer Sitzung → der Aufruf, der sie setzt; null, wenn der Agent sie (für dieses Modell) nicht anbietet. */
+export function pickEffort(res: SessionModels, effort: string): { configId: string; value: string } | null {
+  const option = res.configOptions?.find((o) => o.category === "thought_level");
+  const flat = (option?.options ?? []).flatMap((o) => ("value" in o ? [o] : (o.options ?? [])));
+  return option && flat.some((o) => o.value === effort) ? { configId: option.id, value: effort } : null;
 }
 
 /** T7.10: prompt blocks — images as image content if the agent takes them. */
