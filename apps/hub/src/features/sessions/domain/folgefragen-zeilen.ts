@@ -73,3 +73,13 @@ const ARBEITET = new Set(["working", "queued", "starting", "waiting_approval"]);
 export function sitzungRuht(status: string | undefined): boolean {
   return status === undefined || !ARBEITET.has(status);
 }
+
+/**
+ * Das Prüffenster für die Zusatzanfrage reicht vom Ende der Unterhaltung zurück — die letzte Antwort
+ * liegt dort, nicht am Anfang. Ein von vorn begrenztes Fenster würde in einem langen Gespräch die
+ * älteste Frage-Antwort-Paarung erwischen und dazu Weiterfragen anbieten.
+ */
+export function fensterAnsatz(letzteFolge: number, grenze: number): number {
+  const bis = Number.isFinite(letzteFolge) && letzteFolge > 0 ? letzteFolge : 0;
+  return Math.max(0, bis - Math.max(1, grenze));
+}
