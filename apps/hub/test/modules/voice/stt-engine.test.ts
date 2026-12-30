@@ -142,6 +142,19 @@ describe("eigene Spracherkennung (ADR-0195)", () => {
     expect(calls).toBe(3);
   });
 
+  it("bestellt sie wieder, wenn jemand nach dem Absagen doch Ja sagt", async () => {
+    const { engine, home, reach } = build();
+    const wanted = (): unknown => JSON.parse(readFileSync(join(home, "install.json"), "utf8")).wanted;
+    engine.install();
+    await reach("ready");
+    engine.cancel();
+    expect(wanted()).toBe(false);
+    // Danach wieder „Jetzt einrichten“: die Dateien sind schon da, der Wunsch muss trotzdem gelten.
+    engine.install();
+    await reach("ready");
+    expect(wanted()).toBe(true);
+  });
+
   it("nimmt keine beschädigte Datei an", async () => {
     contents.set("ohr.gguf", Buffer.alloc(300_000, 8));
     const { engine, home, reach } = build();

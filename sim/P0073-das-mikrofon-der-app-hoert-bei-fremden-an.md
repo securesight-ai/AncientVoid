@@ -96,6 +96,18 @@ kennt keine Namen des Menschen und läuft außerhalb des Hauses.
     Die Erkennung belegt 2,3 GB Arbeitsspeicher und 2,2 GB Platte
   - **Decision:** auf diesem Rechner eingeschaltet; die Zwischenstände sind als Ganzes zu ersetzen, nicht anzuhängen
   - **Evidence:** Nachlauf außerhalb des Repos, Meldung in der Sitzung vom 30.12.
+- V8 2026-12-30
+  - **Context:** Gegenprüfung der fertigen Änderung, dann Nachlauf auf dem echten Rechner
+  - **Change:** drei Folgen korrigiert: Absagen ließ das Einrichten weiterlaufen; ein nicht durchgekommener Wunsch
+    verschwand ohne Meldung; erneutes Bestellen nach einem Absagen stellte den Wunsch nicht wieder her
+  - **Why:** Die zwei ersten Punkte kamen aus dem Bericht, der dritte fiel beim Nachlaufen auf dem Rechner auf
+    (nach dem Absagen blieb der Wunsch aus, obwohl die Erkennung weiter nutzbar war)
+  - **Hypothesis:** Ohne diese drei Stellen merkt jemand beim Benutzen, dass etwas halbfertig wirkt
+  - **Expected (before the test):** drei Prüfläufe, die ohne die Korrektur rot sind
+  - **Result:** alle drei belegt und korrigiert; neue Prüfläufe: zwei in der Fläche, einer im Hub — alle drei scheitern ohne
+    die Korrektur und sind mit ihr grün
+  - **Decision:** Bestellen heißt immer: Wunsch gilt wieder. Absagen heißt: Wunsch weg, laufendes Einrichten endet.
+  - **Evidence:** `apps/pwa/test/features/chat/engine-offer.test.ts`, `apps/hub/test/modules/voice/stt-engine.test.ts`
 
 ## Open
 
