@@ -58,7 +58,9 @@ export function createSttEngine(deps: SttEngineDeps): SttEngine {
     if (running || !fit.ok) return;
     deps.timers.clear(retry);
     if (current()?.version === catalog.version) {
-      // „Noch einmal versuchen“ nach Abstürzen: Dateien sind da, nur die Pause endet.
+      // „Noch einmal versuchen“ nach Abstürzen: Dateien sind da, nur die Pause endet. Wer sie
+      // vorher abbestellt hat, bestellt sie hiermit zurück — sonst gilt der Wunsch nicht mehr.
+      files.setWanted(true);
       problem = null;
       restUntil = 0;
       return;
