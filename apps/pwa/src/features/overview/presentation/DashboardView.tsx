@@ -54,9 +54,13 @@ export function DashboardView(m: OverviewModel) {
     remoteHost,
   } = m;
   const sort = useOverviewSort(overviewFrame.prefs);
-  // P0079: „Zuletzt geändert“ zeigt eine Liste, neueste Änderung oben; das Archiv bleibt, wie es ist.
+  // P0079: „Zuletzt geändert“ zeigt eine Liste, neueste Änderung oben; das Archiv bleibt, wie es ist. Was auf den Menschen
+  // wartet und was er angeheftet hat, steht auch hier als Gruppe oben und wird nie gekürzt (V5).
   const flach = sort.sortierung === "geaendert" && !showArchived;
-  const flachListe = allRecent || query.trim() ? sorted : sorted.slice(0, RECENT_LIMIT);
+  const gruppen = flach ? sectionOrder.filter((key) => key === "braucht" /* i18n-ignore: Daten-Key */ || key === "pins") : sectionOrder;
+  const oben = new Set(flach ? gruppen.flatMap((key) => sections[key].map(sessionKey)) : []);
+  const rest = sorted.filter((s) => !oben.has(sessionKey(s)));
+  const flachListe = allRecent || query.trim() ? rest : rest.slice(0, RECENT_LIMIT);
 
   return (
     <div class="dashboard">
@@ -113,22 +117,9 @@ export function DashboardView(m: OverviewModel) {
             ) : (
               <div class="ui-empty">{emptyText({ query, hostFiltered: Boolean(hostFilter), showArchived })}</div>
             )
-          ) : flach ? (
-            <section class="session-section" aria-label={tOverview("overview.sort_changed")}>
-              <h2 class="section-title">
-                {tOverview("overview.sort_changed")} <span class="dim num">{sorted.length}</span>
-              </h2>
-              {flachListe.map((s) => (
-                <OverviewCard key={sessionKey(s)} model={m} session={s} />
-              ))}
-              {flachListe.length < sorted.length && (
-                <Button onClick={() => setAllRecent(true)} class="more-sessions">
-                  {t("common.all")} {sorted.length} {t("common.show")}
-                </Button>
-              )}
-            </section>
           ) : (
-            sectionOrder.filter((key) => sections[key].length > 0).map((key) => {
+            <>
+            {gruppen.filter((key) => sections[key].length > 0).map((key) => {
                 const folded = foldedSection(key);
                 const list = folded ? [] : key === "zuletzt" /* i18n-ignore: Daten-Key */ && !showArchived && !allRecent && !query ? sections[key].slice(0, RECENT_LIMIT) : sections[key];
                 const title = showArchived ? t("common.archive") : SECTION_TITLE[key];
@@ -152,7 +143,7 @@ export function DashboardView(m: OverviewModel) {
                           {title} <span class="dim num">{sections[key].length}</span>
                         </>
                       )}
-                      {!showArchived && !query.trim() && moveSection ? (
+                      {!showArchived && !query.trim() && !flach && moveSection ? (
                         <span class="section-move">
                           <button class="section-move-up" type="button" title="eine Stelle hoeher" aria-label={SECTION_TITLE[key] + " hoeher"} /* i18n-ignore: Reihenfolge der Gruppen */ onClick={() => moveSection(key, -1)}>
                             ↑
@@ -178,7 +169,23 @@ export function DashboardView(m: OverviewModel) {
                     )}
                   </section>
                 );
-            })
+            })}
+            {flach && rest.length > 0 && (
+              <section class="session-section" aria-label={tOverview("overview.sort_changed")}>
+                <h2 class="section-title">
+                  {tOverview("overview.sort_changed")} <span class="dim num">{rest.length}</span>
+                </h2>
+                {flachListe.map((s) => (
+                  <OverviewCard key={sessionKey(s)} model={m} session={s} />
+                ))}
+                {flachListe.length < rest.length && (
+                  <Button onClick={() => setAllRecent(true)} class="more-sessions">
+                    {t("common.all")} {rest.length} {t("common.show")}
+                  </Button>
+                )}
+              </section>
+            )}
+            </>
           )}
           {/* Ohne Karte in „Du bist dran“ (Freigabe ohne sichtbare Session) bleibt der Weg zur Liste. */}
           {pendingApprovals > 0 && onOpenApprovals && sections.braucht.length === 0 && (
