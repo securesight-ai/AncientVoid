@@ -200,9 +200,9 @@ sagt das Hub-Profil (`GET /api/chat/profile`, Policy-Operation `read`, Compositi
 Umschalter erscheint nur, wenn es „an“ sagt; abgeschaltet und 501 heißen „kein Chat“, ein gescheiterter Abruf wird wiederholt.
 Der Frame kommt als Provider an die App-Wurzel (`app/wire-frame.ts`), die Präsentation liest ihn über `useChatFrame()`.
 Gespräche sind gewöhnliche Sessions des Chat-Projekts und nutzen deren Verträge (Sessions, Events, Attachments, STT/TTS). Eigene
-lesende Zugänge gibt es für Startdauern und Verdichtungsläufe (`features/chat`), Quellen und Weiterfragen (`features/sessions`)
-und die Gesprächssuche (`features/search`, [ADR-0191](adr/0191-gespraechssuche-im-chat.md)). Ihr Wortindex liegt nur im Speicher
-des Hubs und entsteht aus `transcript_lines` neu (K7).
+lesende Zugänge gibt es für Startdauern und Verdichtungsläufe (`features/chat`), Quellen und Weiterfragen (`features/sessions`),
+Orte in der Nähe (`features/nearby`, [ADR-0193](adr/0193-standort-im-chat.md); der Standort bleibt im Speicher) und die
+Gesprächssuche (`features/search`, [ADR-0191](adr/0191-gespraechssuche-im-chat.md)). Deren Wortindex liegt nur im Speicher des Hubs und entsteht aus `transcript_lines` neu (K7).
 
 ## Pakete & Abhängigkeitsrichtung
 
