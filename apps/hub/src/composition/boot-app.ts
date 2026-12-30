@@ -71,6 +71,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     loops,
     ...(assistantModel ? { assistantModel } : {}),
     ...(sttConfig ? { stt: sttConfig } : {}),
+    sttEngine: v.sttEngine,
     // EPIC-P11 (ADR-0031): the desktop companion's queue — always there; a
     // PC appears once a companion with a `companion:` token reports in.
     desktop: wireDesktop(db),

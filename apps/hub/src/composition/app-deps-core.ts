@@ -27,7 +27,7 @@ import type { TeamPairingService } from "../features/team/index.ts";
 import type { ScanService } from "../features/scan/index.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AuthOptions } from "../shared/session/auth.ts";
-import type { SttConfig } from "../features/voice/index.ts";
+import type { SttConfig, SttEngine } from "../features/voice/index.ts";
 import type { ChatConfig } from "../features/chat/index.ts";
 import type { TerminalConfigEntry } from "../features/terminal/presentation/terminal.routes.ts";
 import type { MediaRouteDeps } from "../features/media/presentation/media.routes.ts";
@@ -100,6 +100,8 @@ export interface AppDepsCore {
   push: PushFacade;
   /** T10.2: local speech-to-text (ADR-0028); `fetch` ist die Test-Attrappe — composition bindet sie als VoiceHttp. */
   stt?: SttConfig & { fetch?: typeof fetch };
+  /** ADR-0195: die eigene Spracherkennung, die der Hub selbst einrichtet; fehlt nur in Tests. */
+  sttEngine?: SttEngine;
   /** Bleibt optional (T112.134): Test-Schnittstelle — nur Tests injizieren hier einen Attrappen-`fetch` für die
    * TTS-Routen (EPIC-P75); fehlend nimmt die Route die globale `fetch`. */
   ttsFetch?: typeof fetch;

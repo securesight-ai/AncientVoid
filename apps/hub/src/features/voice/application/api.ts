@@ -4,6 +4,7 @@
 import type { TtsStatusResponse } from "@ancientvoid/contracts";
 import type { TtsSpeechTarget } from "../domain/tts.ts";
 import type { TtsSettings } from "./ports.ts";
+import type { SttEngine } from "./engine.ts";
 import type { SttStreamSessions } from "./stt-stream.ts";
 
 /** STT wie die Hub-Config ihn nennt (`sttModuleConfig` übersetzt den Datei-Abschnitt). */
@@ -42,16 +43,20 @@ export type SttTranscription =
   | { ok: false; stage: "upstream"; detail: string };
 
 export interface SttDictation {
-  /** `language` leer → die konfigurierte Sprache; der Kiosk-Begleiter darf `de`/`en` verlangen. */
+  /** `language` leer → die konfigurierte Sprache. */
   transcribe(audio: Buffer, mime: string, language?: "de" | "en"): Promise<SttTranscription>;
-  /** Nur mit `streaming` in der Config. */
-  streams: SttStreamSessions | undefined;
+  /** Nur mit `streaming` in der Config oder mit der eigenen Erkennung. */
+  streams(language?: "de" | "en"): SttStreamSessions | undefined;
 }
 
 export interface SttUseCases {
   status(): Promise<SttStatus>;
-  /** Ohne Config nicht vorhanden — die Route antwortet dann 501, bevor sie prüft. */
-  dictation: SttDictation | undefined;
+  /** Die eigene Erkennung, sonst die eingetragene. Ohne beides nicht vorhanden — die Route antwortet dann 501, bevor sie prüft. */
+  dictation(): SttDictation | undefined;
+  /** Die eigene Erkennung (ADR-0195); ohne Datenordner gibt es sie nicht. */
+  engine: SttEngine | undefined;
+  /** Name der eingetragenen Erkennung. */
+  other: string | null;
 }
 
 export type TtsSpeech = { ok: true; wav: Buffer } | { ok: false; reason: "queue-full" } | { ok: false; reason: "upstream"; detail: string };

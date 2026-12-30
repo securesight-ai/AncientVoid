@@ -13,6 +13,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import WebSocket, { type RawData } from "ws";
 import type { SttStreamCommand, SttStreamSessions } from "../application/stt-stream.ts";
+import { spokenLanguage } from "../domain/stt.ts";
 import { extractToken } from "../../../shared/session/auth.ts";
 import { StreamTickets } from "../../../shared/session/stream-tickets.ts";
 
@@ -50,10 +51,9 @@ function textCommand(raw: RawData): SttStreamCommand {
   return { type: "unknown" };
 }
 
-export function registerSttStreamRoutes(app: FastifyInstance, sessions: SttStreamSessions | undefined): void {
-  if (!sessions) return;
-
-  const tickets = new StreamTickets<true>(STT_STREAM_TICKET_TTL_MS, STT_STREAM_MAX_PENDING_TICKETS);
+/** `sessionsFor` fragt bei jedem Diktat neu: Die eigene Erkennung kommt und geht im laufenden Betrieb. */
+export function registerSttStreamRoutes(app: FastifyInstance, sessionsFor: (language?: "de" | "en") => SttStreamSessions | undefined): void {
+  const tickets = new StreamTickets<{ language: "de" | "en" | undefined }>(STT_STREAM_TICKET_TTL_MS, STT_STREAM_MAX_PENDING_TICKETS);
 
   app.addHook("preClose", async () => {
     tickets.clear();
@@ -62,18 +62,20 @@ export function registerSttStreamRoutes(app: FastifyInstance, sessions: SttStrea
   app.post("/api/stt/stream-ticket", async (req: FastifyRequest, reply) => {
     const token = extractToken(req);
     if (!token) return reply.code(401).send({ error: "device token required" });
-    const result: SttStreamTicket | undefined = tickets.issue(true);
+    if (!sessionsFor()) return reply.code(501).send({ error: "Keine laufende Spracherkennung eingerichtet." });
+    const result: SttStreamTicket | undefined = tickets.issue({ language: spokenLanguage((req.body as { language?: unknown } | null)?.language) });
     if (!result) return reply.code(503).send({ error: "Zu viele offene STT-Streams." });
     return reply.header("cache-control", "no-store").code(201).send(result);
   });
 
   app.get("/api/stt/stream", { websocket: true }, (browser, req) => {
     const query = req.query as { ticket?: unknown } | undefined;
-    if (!tickets.consume(query?.ticket)) {
+    const ticket = tickets.consume(query?.ticket);
+    if (!ticket) {
       browser.close(4401, "invalid or expired STT ticket");
       return;
     }
-    const session = sessions.open({
+    const session = sessionsFor(ticket.language)?.open({
       send: (event) => sttPreviewEvent(browser, event),
       close: (code, reason) => browser.close(code, reason),
     });

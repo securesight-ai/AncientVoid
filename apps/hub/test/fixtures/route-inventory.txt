@@ -20,6 +20,7 @@ DELETE /api/sessions/:id/queue/:queueId
 DELETE /api/sessions/:id/reviews/:noteId
 DELETE /api/sessions/:id/workspace/services/:serviceId/proxy
 DELETE /api/sessions/:id/workspace/services/:serviceId/proxy/*
+DELETE /api/stt/engine
 DELETE /api/swarms/:id
 DELETE /api/tokens/:label
 GET /*
@@ -210,6 +211,8 @@ GET /api/skills/artifact
 GET /api/skills/suggestions
 GET /api/statistics
 GET /api/stt
+GET /api/stt/engine
+GET /api/stt/stream
 GET /api/swarms
 GET /api/swarms/:id
 GET /api/teams/pairing
@@ -413,6 +416,8 @@ HEAD /api/skills/artifact
 HEAD /api/skills/suggestions
 HEAD /api/statistics
 HEAD /api/stt
+HEAD /api/stt/engine
+HEAD /api/stt/stream
 HEAD /api/swarms
 HEAD /api/swarms/:id
 HEAD /api/teams/pairing
@@ -585,6 +590,9 @@ POST /api/skills
 POST /api/skills/revise
 POST /api/skills/suggestions/dismiss
 POST /api/stt
+POST /api/stt/engine/cancel
+POST /api/stt/engine/install
+POST /api/stt/stream-ticket
 POST /api/swarms
 POST /api/swarms/:id/answer
 POST /api/swarms/:id/archive

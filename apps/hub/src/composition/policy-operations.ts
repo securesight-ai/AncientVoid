@@ -68,6 +68,8 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (/^\/api\/mockups\/[^/]+\/decision$/.test(path)) return "settings.manage";
   if (method === "GET" || method === "HEAD") return "read";
   if ((path === "/api/stt" || path === "/api/stt/stream-ticket") && method === "POST") return "voice.transcribe";
+  // ADR-0195: eine Erkennung laden oder löschen belegt Gigabytes auf diesem Rechner, das entscheidet ein Mensch.
+  if (path.startsWith("/api/stt/engine")) return "settings.manage";
   if (path.startsWith("/api/media/")) return "media.analyze";
   if (path.startsWith("/api/desktop/")) return "desktop.act";
   // T9.3: planning is reading; executing runs every step through the real
