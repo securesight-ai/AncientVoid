@@ -34,6 +34,8 @@ export interface SessionRulesOptions {
   command?: string;
   /** ADR-0190: Pfad der Review-Anleitung auf diesem Rechner; ohne ihn gibt es kein Angebot. */
   reviewSkill?: string;
+  /** ADR-0192: Pfad von `plan-vor-code` auf diesem Rechner; ohne ihn keine Planvorgabe statt eines Verweises ins Leere. */
+  planGuide?: string;
 }
 
 interface SessionRulesDeps {
@@ -60,7 +62,7 @@ function foldSessionRules(events: readonly Pick<NormalizedEvent, "type" | "paylo
   for (const event of events) {
     if (isCompactionDone(event)) state = { last: null, reason: "compaction" };
     else if (event.type === "system" && event.payload.kind === SESSION_RULES_DELIVERED) {
-      const { version, rules, progressFile, plan, chat, planReport, learning, review } = event.payload as Record<string, unknown>;
+      const { version, rules, progressFile, plan, chat, planReport, learning, review, planGuide } = event.payload as Record<string, unknown>;
       state = {
         last: {
           version: Number(version), rules: rules === true, progressFile: typeof progressFile === "string" ? progressFile : null,
@@ -68,6 +70,7 @@ function foldSessionRules(events: readonly Pick<NormalizedEvent, "type" | "paylo
           // Ohne diesen Teil galt die Loop nach jedem Hub-Neustart als geändert und der ganze Text kam noch einmal.
           ...(learning && typeof learning === "object" ? { learning: learning as LearningLoopState } : {}),
           ...(typeof review === "string" ? { review } : {}),
+          ...(typeof planGuide === "string" ? { planGuide } : {}),
         },
         reason: "changed",
       };
@@ -138,7 +141,7 @@ export class SessionRules {
     const progress = options ? this.projects().projects[session.record.project] : undefined;
     // Ein ausgeschalteter Eintrag bleibt gespeichert, damit laufende Sessions davon erfahren.
     const planReport = options?.command !== undefined && this.deps.planReport(session.record.adapter);
-    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, plan: true, ...(chat ? { chat } : {}), ...(planReport ? { planReport } : {}), learning, ...(options?.reviewSkill && !chat ? { review: options.reviewSkill } : {}) };
+    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, plan: true, ...(chat ? { chat } : {}), ...(planReport ? { planReport } : {}), learning, ...(options?.reviewSkill && !chat ? { review: options.reviewSkill } : {}), ...(options?.planGuide && !chat ? { planGuide: options.planGuide } : {}) };
     if (fresh) session.rules = { last: null, reason: "new_context" };
     const before = (session.rules ??= foldSessionRules(await this.deps.replay(session.record.id)));
     const report = options?.command ? { command: options.command, sessionId: session.record.id } : undefined;
@@ -166,7 +169,7 @@ function openPlan(session: LiveSession): string {
 }
 
 function same(a: SessionRulesState, b: SessionRulesState | null): boolean {
-  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.plan === b.plan && a.chat === b.chat && a.planReport === b.planReport && a.review === b.review
+  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.plan === b.plan && a.chat === b.chat && a.planReport === b.planReport && a.review === b.review && a.planGuide === b.planGuide
     && a.learning?.global === b.learning?.global && a.learning?.project === b.learning?.project
     && a.learning?.globalExists === b.learning?.globalExists && a.learning?.projectExists === b.learning?.projectExists
     && a.learning?.places?.progress === b.learning?.places?.progress && a.learning?.places?.sim === b.learning?.places?.sim && a.learning?.places?.adr === b.learning?.places?.adr;

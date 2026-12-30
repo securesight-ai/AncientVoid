@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..", "..", "..", "..");
 
 describe("scanProjectSkills — real repo inventory (T1.5-10, AC-P1.5-10)", () => {
-  it("finds exactly this repo's real 25 skills and 3 agents, no exceptions included", async () => {
+  it("finds exactly this repo's real 28 skills and 3 agents, no exceptions included", async () => {
     const items = await scanProjectSkills(repoRoot);
     const skills = items.filter((i) => i.kind === "skill").map((i) => i.name).sort();
     const agents = items.filter((i) => i.kind === "agent").map((i) => i.name).sort();
@@ -20,6 +20,7 @@ describe("scanProjectSkills — real repo inventory (T1.5-10, AC-P1.5-10)", () =
         "abschluss-review",
         "ancientvoid-fleet-strecke",
         "ancientvoid-hub-suche",
+        "anti-over-engineering",
         "architecture-best-practices",
         "bug-report",
         "bugfix",
@@ -29,18 +30,20 @@ describe("scanProjectSkills — real repo inventory (T1.5-10, AC-P1.5-10)", () =
         "epic-creation",
         "factory",
         "gates",
-        "head-n",
         "git-workflow",
+        "head-n",
         "hub-neustart-live",
         "layout-beweis",
         "learning-loop-project",
         "messlauf",
         "mockup",
+        "plan-vor-code",
         "ponytail-review",
         "pr-review",
         "retro",
-        "sort",
         "setup-wizard",
+        "sort",
+        "standalone-tool-check",
         "write-tests",
       ].sort(),
     );

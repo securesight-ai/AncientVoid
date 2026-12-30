@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 /** Ein Hub mit aufzeichnendem Adapter; `boot` startet ihn auf denselben Daten neu. */
-async function setup({ enabled = true, native = false, approvals = false, learning = false, reviewSkill = undefined as string | undefined } = {}) {
+async function setup({ enabled = true, native = false, approvals = false, learning = false, reviewSkill = undefined as string | undefined, planGuide = undefined as string | undefined } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "p114-rules-"));
   const learningLoop = learning
     ? (project: string) => ({
@@ -59,7 +59,7 @@ async function setup({ enabled = true, native = false, approvals = false, learni
     const sessions = createSessionManager({
       db, events: store, adapters: registry, workers: new ProcessRunner(),
       ...(gate ? { approvals: gate } : {}),
-      sessionRules: { enabled, settings: new SettingsStore(db), ...(reviewSkill ? { reviewSkill } : {}) },
+      sessionRules: { enabled, settings: new SettingsStore(db), ...(reviewSkill ? { reviewSkill } : {}), ...(planGuide ? { planGuide } : {}) },
       ...(learningLoop ? { learningLoop } : {}),
     });
     let open = true;
@@ -111,6 +111,40 @@ describe("To-do-Liste gilt immer (ADR-0180)", () => {
     expect((await say(second, id, "b")).ok).toBe(true);
     expect(hasPlan(t.received[0])).toBe(true);
     expect(t.received[1]).toBe("b");
+  });
+});
+
+describe("Planvorgabe zustellen (ADR-0192)", () => {
+  const planGuide = "/hub/.claude/skills/plan-vor-code/SKILL.md";
+  const names = (text: string | undefined) => Boolean(text?.includes(planGuide));
+
+  it("steht bei ausgeschalteten Regeln einmal je Kontext in der Nachricht, nach dem Verdichten wieder", async () => {
+    const t = await setup({ enabled: false, planGuide });
+    const hub = t.boot();
+    const { id } = await create(hub, t.dir, "a");
+    await say(hub, id, "b");
+    t.compact();
+    await say(hub, id, "c");
+    expect(t.received.map(names)).toEqual([true, false, true]);
+    expect((await delivered(hub, id))[0]).toMatchObject({ planGuide });
+  });
+
+  it("kommt nach dem Hub-Neustart nicht doppelt (K7) und fehlt ohne Anleitung ganz", async () => {
+    const t = await setup({ enabled: false, native: true, planGuide });
+    const first = t.boot();
+    const { id } = await create(first, t.dir, "a");
+    await first.sessions.stop(id);
+    await first.store.flush();
+    await first.close();
+    const second = t.boot();
+    await second.sessions.recoverAll();
+    expect((await say(second, id, "b")).ok).toBe(true);
+    expect(names(t.received[0])).toBe(true);
+    expect(t.received[1]).toBe("b");
+
+    const ohne = await setup({ enabled: false });
+    await create(ohne.boot(), ohne.dir, "a");
+    expect(ohne.received[0]).not.toContain("Plan vor Code");
   });
 });
 
