@@ -13,7 +13,7 @@ export interface ChatFollowUpsProps {
   /** Weiterfragen aus der Zusatzanfrage — nur gefüllt, wenn die Antwort selbst keine nennt. */
   zusatz: readonly string[];
   feste: readonly ChatFollowUpId[];
-  /** ADR-0193: Frist des Review-Timers; nur der Knopf des Review-Angebots zeigt sie. */
+  /** ADR-0194: Frist des Review-Timers; nur der Knopf des Review-Angebots zeigt sie. */
   reviewDue?: string | null;
   onFollowUp(prompt: string): void;
 }

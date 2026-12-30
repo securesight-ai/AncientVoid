@@ -1,5 +1,5 @@
 /**
- * ADR-0193: Bietet der Agent nach einer Programmieraufgabe das Review an und reagiert niemand, schickt der Hub nach fünf
+ * ADR-0194: Bietet der Agent nach einer Programmieraufgabe das Review an und reagiert niemand, schickt der Hub nach fünf
  * Minuten Ruhe den festen Review-Auftrag ab, höchstens einmal je Nachricht des Menschen.
  *
  * Die Antwort des Agenten entscheidet nur, OB der Knopf erscheint, nie WAS gesendet wird (PRD §8.5): Gesendet wird
@@ -14,7 +14,7 @@ export const REVIEW_TIMER_ACTOR = "automation:review-timer";
 export const reviewTimerCancelPath = (sessionId: string): string => `/api/sessions/${encodeURIComponent(sessionId)}/review-timer/cancel`;
 
 export type ReviewLanguage = "de" | "en";
-/** Der Vorschlag, den die Regel dem Agenten wörtlich vorgibt (ADR-0190 §5, ADR-0193). */
+/** Der Vorschlag, den die Regel dem Agenten wörtlich vorgibt (ADR-0190 §5, ADR-0194). */
 export const REVIEW_OFFER: Readonly<Record<ReviewLanguage, string>> = { de: "Prüf die Änderung noch einmal kritisch", en: "Review the change critically" };
 /** Was der Hub nach Ablauf sendet. Der Zusatz sagt dem Agenten, dass kein Mensch geschrieben hat. */
 export const REVIEW_AUTO_TEXT: Readonly<Record<ReviewLanguage, string>> = {

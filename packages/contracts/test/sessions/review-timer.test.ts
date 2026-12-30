@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pendingReviewTimer, REVIEW_AUTO_TEXT, REVIEW_OFFER, reviewOffered, SESSION_REVIEW_TIMER, sessionRulesText, SESSION_RULES_VERSION } from "../../src/index.ts";
 
-describe("Review-Timer: Angebot erkennen, festen Text senden (ADR-0193)", () => {
+describe("Review-Timer: Angebot erkennen, festen Text senden (ADR-0194)", () => {
   it("erkennt das Angebot nur als erste Folgefrage, in beiden Sprachen", () => {
     expect(reviewOffered(`Fertig, Tests grün.\n\nFolgefragen: ${REVIEW_OFFER.de} | Soll ich den PR öffnen?`)).toBe("de");
     expect(reviewOffered(`Done.\nFollow-ups: ${REVIEW_OFFER.en}.`)).toBe("en");

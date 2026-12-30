@@ -12,7 +12,7 @@ import type { NormalizedEvent } from "./event.ts";
  * Fassung 6 (ADR-0187): die Learning-Loop nennt, wo Stand, Versuche und Entscheidungen dieses Projekts liegen.
  * Fassung 7 (ADR-0190): nach einer Programmieraufgabe bietet der Agent ein Review an und kennt den Pfad der Anleitung.
  * Fassung 8 (ADR-0192): vor dem ersten Code-Edit steht ein Plan; der Agent kennt den Pfad der Anleitung und ihrer zwei Prüfungen.
- * Fassung 9 (ADR-0193): das Review-Angebot steht als Zeile `Folgefragen:`; nach fünf Minuten Ruhe schickt es der Hub einmal ab.
+ * Fassung 9 (ADR-0194): das Review-Angebot steht als Zeile `Folgefragen:`; nach fünf Minuten Ruhe schickt es der Hub einmal ab.
  */
 export const SESSION_RULES_VERSION = 9;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";

@@ -1,5 +1,5 @@
 /**
- * ADR-0193: Hat der Agent das Review angeboten und reagiert fünf Minuten lang niemand, schickt der Hub den festen
+ * ADR-0194: Hat der Agent das Review angeboten und reagiert fünf Minuten lang niemand, schickt der Hub den festen
  * Review-Auftrag ab — höchstens einmal je Nachricht des Menschen, damit keine Kette ohne Menschen entsteht.
  *
  * Die Antwort entscheidet nur, OB der Timer läuft; gesendet wird immer `REVIEW_AUTO_TEXT` (PRD §8.5). Jeder Schritt steht

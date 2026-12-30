@@ -34,7 +34,7 @@ function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "c
  * hat sie aussortiert. Anhänge stehen als Chips, Quellen als Pills, Vorschläge als Knöpfe.
  */
 export interface ChatThreadProps {
-  /** ADR-0193: Frist des Review-Timers; der Knopf des Angebots zeigt die Restzeit. */
+  /** ADR-0194: Frist des Review-Timers; der Knopf des Angebots zeigt die Restzeit. */
   reviewDue?: string | null;
   entries: ChatEntry[];
   pending: ChatQuestion[];

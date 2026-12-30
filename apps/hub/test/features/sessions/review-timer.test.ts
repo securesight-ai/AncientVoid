@@ -3,7 +3,7 @@ import { REVIEW_AUTO_TEXT, REVIEW_OFFER, REVIEW_TIMER_ACTOR, REVIEW_TIMER_MS, SE
 import { ReviewTimer } from "../../../src/features/sessions/application/review-timer.ts";
 import type { LiveSession } from "../../../src/features/sessions/domain/session-state.ts";
 
-/** ADR-0193: Review-Angebot ohne Reaktion → nach fünf Minuten der feste Auftrag, höchstens einmal je Nachricht des Menschen. */
+/** ADR-0194: Review-Angebot ohne Reaktion → nach fünf Minuten der feste Auftrag, höchstens einmal je Nachricht des Menschen. */
 let seq = 0;
 const ev = (type: NormalizedEvent["type"], payload: Record<string, unknown>, summary = ""): NormalizedEvent =>
   ({ seq: ++seq, ts: new Date().toISOString(), sessionId: "s1", type, summary, payload, blobRef: null }) as NormalizedEvent;
@@ -33,7 +33,7 @@ function rig(over: Partial<LiveSession["record"]> = {}, session: Partial<LiveSes
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-describe("Review-Timer (ADR-0193)", () => {
+describe("Review-Timer (ADR-0194)", () => {
   it("sendet nach fünf Minuten Ruhe genau den festen Auftrag, einmal", async () => {
     const t = rig();
     t.timer.observe(t.live, [human("bau X"), answer(offer), turnEnd()]);

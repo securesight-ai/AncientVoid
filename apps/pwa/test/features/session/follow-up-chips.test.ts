@@ -15,7 +15,7 @@ function ev(type: string, payload: Record<string, unknown>): NormalizedEvent {
 }
 const offer = `Fertig.\n\nFolgefragen: ${REVIEW_OFFER.de} | Soll ich den PR öffnen?`;
 
-describe("Folgefragen der Profi-Ansicht (ADR-0193)", () => {
+describe("Folgefragen der Profi-Ansicht (ADR-0194)", () => {
   it("nimmt die Folgefragen der letzten Antwort; nach einer neuen Nachricht keine", () => {
     expect(lastAssistantFollowUps([ev("user", { text: "bau" }), ev("assistant", { text: offer })])).toEqual([REVIEW_OFFER.de, "Soll ich den PR öffnen?"]);
     expect(lastAssistantFollowUps([ev("assistant", { text: offer }), ev("user", { text: "weiter" })])).toEqual([]);

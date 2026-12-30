@@ -10,7 +10,7 @@ const settle = async (): Promise<void> => {
   for (let turn = 0; turn < 10; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
-describe("Chat: Review-Knopf mit Restzeit (ADR-0193)", () => {
+describe("Chat: Review-Knopf mit Restzeit (ADR-0194)", () => {
   beforeEach(() => {
     const storage = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value), removeItem: (key: string) => void storage.delete(key) });

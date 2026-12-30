@@ -5,7 +5,7 @@ import { visibleEventText } from "../domain/event-text.ts";
 import { Chip } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
 
-/** ADR-0193: die Folgefragen der letzten Antwort — wie im Chat, hier über dem Eingabefeld der Profi-Ansicht. */
+/** ADR-0194: die Folgefragen der letzten Antwort — wie im Chat, hier über dem Eingabefeld der Profi-Ansicht. */
 export function lastAssistantFollowUps(events: readonly NormalizedEvent[]): string[] {
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i]!;

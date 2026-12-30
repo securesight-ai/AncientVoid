@@ -1,7 +1,7 @@
 import { SESSION_REVIEW_TIMER } from "@ancientvoid/contracts";
 import { test, expect, sessionTab } from "../support/fixtures.ts";
 
-/** ADR-0193: Folgefragen als Knöpfe in der Profi-Ansicht; am Review-Angebot läuft der Timer des Hubs, jede Eingabe hält ihn an. */
+/** ADR-0194: Folgefragen als Knöpfe in der Profi-Ansicht; am Review-Angebot läuft der Timer des Hubs, jede Eingabe hält ihn an. */
 test.describe("Review-Timer und Folgefragen-Knöpfe", () => {
   test("Angebot zeigt die Restzeit, ein anderer Knopf schickt seinen Text und hält den Timer an @desktop", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "REVIEWANGEBOT Änderung fertig" });

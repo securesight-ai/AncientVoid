@@ -41,7 +41,7 @@ export interface SessionEmitDeps {
   rules: SessionRules;
   plans: SessionPlans;
   planGuard: PlanGuard;
-  /** ADR-0193: liest mit, um nach einem unbeantworteten Review-Angebot den Timer zu stellen. */
+  /** ADR-0194: liest mit, um nach einem unbeantworteten Review-Angebot den Timer zu stellen. */
   reviewTimer?: Pick<ReviewTimer, "observe">;
   accessNotices: AccessHinweise | undefined;
   usageByAdapter: Map<string, AdapterUsageSnapshot>;

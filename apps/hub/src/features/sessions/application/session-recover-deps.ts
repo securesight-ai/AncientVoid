@@ -28,7 +28,7 @@ import type {
 
 export interface SessionRecoverDeps {
   live: Map<string, LiveSession>;
-  /** ADR-0193: stellt einen laufenden Review-Timer aus dem Journal wieder her. */
+  /** ADR-0194: stellt einen laufenden Review-Timer aus dem Journal wieder her. */
   reviewTimer?: { recover(session: LiveSession, events: readonly NormalizedEvent[]): void };
   queue: SessionQueue;
   uncertainQueue: Set<string>;

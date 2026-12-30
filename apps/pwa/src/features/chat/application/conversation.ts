@@ -30,7 +30,7 @@ export interface ChatConversationState {
   entries: ChatEntry[];
   /** ADR-0180: die To-do-Liste zur laufenden Aufgabe; null, wenn es nichts zu zeigen gibt. */
   plan: ChatPlan | null;
-  /** ADR-0193: Frist des Review-Timers im Hub; null, wenn keiner läuft. */ reviewDue: string | null;
+  /** ADR-0194: Frist des Review-Timers im Hub; null, wenn keiner läuft. */ reviewDue: string | null;
   /** Eigene Fragen, die der Hub noch nicht bestätigt hat — sie stehen sofort in der Fläche. */
   pending: ChatQuestion[];
   status: ChatStatusId;

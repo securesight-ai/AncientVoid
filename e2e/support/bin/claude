@@ -28,7 +28,7 @@
 //             buttons (answer without typing)
 //   REVIEWANGEBOT
 //             the answer ends with the review offer as a follow-up line — for the
-//             hub's review timer and the follow-up chips (ADR-0193)
+//             hub's review timer and the follow-up chips (ADR-0194)
 //   BEFEHLSBLOCK
 //             the answer carries a bash code block with a command — for the
 //             PWA's „Übernehmen“ at code blocks (EPIC-P126)

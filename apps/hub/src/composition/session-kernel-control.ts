@@ -48,7 +48,7 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
     emit: emitSystem,
     warn: (msg, fields) => logger.warn(msg, fields),
   });
-  // ADR-0193: Review-Angebot ohne Reaktion → nach fünf Minuten der feste Auftrag, höchstens einmal je Nachricht des Menschen.
+  // ADR-0194: Review-Angebot ohne Reaktion → nach fünf Minuten der feste Auftrag, höchstens einmal je Nachricht des Menschen.
   const reviewTimer = new ReviewTimer({
     delayMs: REVIEW_TIMER_MS,
     now: () => Date.now(),

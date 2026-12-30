@@ -139,7 +139,7 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, 
         ? tSession("session.details_desktop_app")
         : "CLI";
   const agentQuestion = lastAssistantQuestion(shownEvents);
-  // ADR-0193: Folgefragen als Knöpfe; am Review-Angebot die Frist des Hubs.
+  // ADR-0194: Folgefragen als Knöpfe; am Review-Angebot die Frist des Hubs.
   const followUps = lastAssistantFollowUps(shownEvents);
   const reviewDue = pendingReviewTimer(shownEvents);
   const changed = changeSummary(diff);
