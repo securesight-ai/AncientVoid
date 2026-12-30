@@ -70,3 +70,17 @@ eine Wahl gibt es nicht.
     `01-base.css`); berichtigt, Feld 119 px bei 117 px Inhalt. Projektreihenfolge per Domänentest (Demo hat keine Projekte).
   - **Decision:** adopted, [ADR-0198](../docs/adr/0198-listen-stehen-nach-letzter-aenderung-die-gruppen.md).
   - **Evidence:** `/tmp/_scratch-sortier-uebersicht-flach2.png`, `test/features/overview/sortierung.test.ts`.
+- V5 2026-12-30 – Abschluss-Review: die Standardansicht verliert Wartendes und Angeheftetes
+  - **Context:** vitest mit Mini-DOM, `Dashboard` wie in der App; 15 neuere laufende Sitzungen, eine ältere wartende
+    Freigabe, eine ältere angeheftete.
+  - **Change:** `DashboardView.tsx`: unter „Zuletzt geändert“ stehen „Braucht dich“ und „Angeheftet“ als Gruppen oben,
+    ungekürzt; der Rest folgt als Liste (15 + „Alle zeigen“); keine Gruppen-Pfeile.
+  - **Why:** Review-Fund 1 (Kai: „Setz deine Empfehlungen um“).
+  - **Hypothesis:** das Kürzen der flachen Liste schneidet ältere Sitzungen ab, die auf den Menschen warten.
+  - **Expected (before the test):** vorher 15 Karten ohne die beiden, eine Gruppe; nachher 17 Karten, Gruppen
+    `braucht`, `pins`, Liste; die alte ruhige Sitzung hinter „Alle zeigen“.
+  - **Result:** wie erwartet: neuer Test `flache-liste.test.ts` am alten Stand rot (eine Gruppe), danach grün; 65
+    Übersichts-Fälle grün. Demo-Modus 390x844 ohne Wartende: unverändert eine Liste, 0 Pfeile, Überlauf 0.
+  - **Decision:** adopted, Nachtrag in ADR-0198.
+  - **Evidence:** `apps/pwa/test/features/overview/flache-liste.test.ts`.
+
