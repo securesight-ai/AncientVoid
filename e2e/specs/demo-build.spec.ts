@@ -231,7 +231,7 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     await frame.getByTestId("swarm-row").filter({ hasText: "Telemetry repair" }).click();
     await expect(frame.getByTestId("swarm-task-card")).toHaveCount(3);
     await expect(frame.getByTestId("swarm-gate")).toBeVisible();
-    await frame.getByRole("button", { name: "Retry with the fix" }).click();
+    await frame.getByTestId("swarm-gate").getByRole("button", { name: "Retry with the fix" }).click();
     await expect.poll(() => hasEvent("swarm.gate.answered")).toBe(true);
     await expect(frame.getByTestId("swarm-gate")).toHaveCount(0);
 
