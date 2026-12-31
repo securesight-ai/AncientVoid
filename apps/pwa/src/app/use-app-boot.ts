@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 import { tApp } from "./i18n.ts";
+import { installPushPresence } from "./push-presence.ts";
 import type { AppApi } from "./api.ts";
 
 /** Was der Start von außerhalb liest. main.tsx reicht alles herein, was an `shared/api.ts`
@@ -45,6 +46,7 @@ export function useAppBoot({ hubApi, resyncPush, getToken, isAuthError, setSelfH
         void becomeReady();
         // T8.3: a rotated push subscription is registered again.
         void resyncPush();
+        installPushPresence();
         navigator.serviceWorker?.addEventListener("message", (e) => {
           const msg = e.data as { type?: string; url?: string };
           if (msg?.type === "ancientvoid:push-resubscribe") void resyncPush();
