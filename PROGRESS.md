@@ -23,7 +23,7 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
 ## Betrieb und Abnahme
 
 - P129 (P0039) erhält den vollständigen Entwurf. Die [Eingabeprobe](docs/messlauf/2026-12-31-p129-eingabe.md)
-  verfehlte die Ruhegrenze. T129.1 bleibt offen.
+  verfehlte die Ruhegrenze auch auf Evo (2,11 beim zweiten Durchgang). T129.1 bleibt offen.
 
 - Diktat (P0073) mit echter Stimme unter Alltagsbedingungen prüfen. Bei Halogen (P0071) bleiben
   der Fallback unter Anbieterlimit und der ausgefallene Zugang evo-qwen offen.
