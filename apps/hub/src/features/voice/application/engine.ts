@@ -51,7 +51,12 @@ export function createSttEngine(deps: SttEngineDeps): SttEngine {
   let restUntil = 0;
   let retry: TimerHandle | undefined;
 
-  const current = (): InstalledEngine | null => files.installed();
+  function current(): InstalledEngine | null {
+    const installed = files.installed();
+    // Das Manifest liegt schon vor dem Aufräumen und dem Zurücksetzen des Fehlerzählers vor.
+    // Bis dahin darf nur die bisherige Fassung Diktate annehmen.
+    return running && installed?.version === catalog.version ? null : installed;
+  }
   const resting = (): boolean => deps.nowMs() < restUntil;
 
   function install(): void {
