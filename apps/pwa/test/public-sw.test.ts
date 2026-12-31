@@ -102,9 +102,9 @@ describe("Service Worker: Push zur offenen App (BUG-0223, ADR-0026 Nachträge)",
   type Window = { visible?: boolean; says: boolean | "nothing" | "throws" };
 
   /** Schickt dem echten Worker eine Push-Nachricht und liefert die gezeigten Betriebssystem-Meldungen. */
-  async function push(o: { windows: Window[]; endpoint?: string | null; data?: object; windowsFail?: boolean; subscriptionFails?: boolean }) {
+  async function push(o: { windows: Window[]; /** Vorgeladene Dateien; `null` = der Speicher lässt sich nicht lesen. */ cached?: Record<string, Uint8Array> | null; endpoint?: string | null; data?: object; windowsFail?: boolean; subscriptionFails?: boolean }) {
     const handlers = new Map<string, (event: unknown) => void>();
-    const shown: { title: string; url: string }[] = [];
+    const shown: { title: string; url: string; icon: string | undefined; badge: string | undefined }[] = [];
     const asked: unknown[] = [];
     const self = {
       addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn),
@@ -123,7 +123,7 @@ describe("Service Worker: Push zur offenen App (BUG-0223, ADR-0026 Nachträge)",
         },
       },
       registration: {
-        showNotification: async (title: string, options: { data: { url: string } }) => void shown.push({ title, url: options.data.url }),
+        showNotification: async (title: string, options: { data: { url: string }; icon?: string; badge?: string }) => void shown.push({ title, url: options.data.url, icon: options.icon, badge: options.badge }),
         pushManager: {
           getSubscription: async () => {
             if (o.subscriptionFails) throw new Error("push");
@@ -132,11 +132,19 @@ describe("Service Worker: Push zur offenen App (BUG-0223, ADR-0026 Nachträge)",
         },
       },
     };
-    new Function("self", sw)(self);
+    const caches = {
+      match: async (path: string) => {
+        if (o.cached === null) throw new Error("caches");
+        const file = o.cached?.[path];
+        return file && new Response(new Uint8Array(file));
+      },
+    };
+    const network = () => { throw new Error("Eine Meldung wartet nie auf das Netz"); };
+    new Function("self", "caches", "fetch", sw)(self, caches, network);
     let done!: Promise<unknown>;
     handlers.get("push")!({ data: { json: () => o.data ?? { id: 1, category: "done", title: "Antwort ist da", sessionId: "s1", view: "chat" } }, waitUntil: (p: Promise<unknown>) => (done = p) });
     await done;
-    return { titles: shown.map((n) => n.title), url: shown[0]?.url, asked };
+    return { titles: shown.map((n) => n.title), url: shown[0]?.url, icon: shown[0]?.icon, badge: shown[0]?.badge, asked };
   }
 
   it("still nur, wenn ein Fenster bestätigt, dass der Mensch die Nachricht dort sieht", async () => {
@@ -177,6 +185,25 @@ describe("Service Worker: Push zur offenen App (BUG-0223, ADR-0026 Nachträge)",
 
   it("der Testknopf zeigt die Zustellung gerade bei offener App", async () => {
     expect((await push({ windows: [{ says: true }], data: { test: true } })).titles).toEqual(["AncientVoid — Test"]);
+  });
+
+  it("die Symbole stecken in der Meldung: Chrome zeigt sie erst, wenn jedes Symbol geladen ist, und der Hub ist vom schlafenden Handy aus nicht erreichbar (sim/P0083 V3)", async () => {
+    const cached = { "/icons/icon-192.png": new Uint8Array([137, 80, 78, 71, 0, 255]), "/icons/favicon-32.png": new Uint8Array([1, 2, 3]) };
+    const with_ = await push({ windows: [], cached });
+    expect(with_.icon).toBe("data:image/png;base64,iVBORwD/");
+    expect(with_.badge).toBe("data:image/png;base64,AQID");
+    // Vorgeladen wird beides, sonst stünde beim ersten Mal keines bereit.
+    const shell = sw.match(/const SHELL = \[([^\]]*)\]/)![1]!;
+    expect(shell).toContain("ICON, BADGE");
+  });
+
+  it("fehlt ein Symbol oder ist der Speicher nicht lesbar, kommt die Meldung ohne Symbol statt gar nicht", async () => {
+    for (const cached of [{}, null]) {
+      const without = await push({ windows: [], cached });
+      expect(without.titles).toEqual(["Antwort ist da"]);
+      expect(without.icon).toBeUndefined();
+      expect(without.badge).toBeUndefined();
+    }
   });
 
   it("Tippen führt dorthin, wo das Gespräch steht: Chat in den Chat, alles andere in die Session", async () => {
