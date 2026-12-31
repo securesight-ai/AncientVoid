@@ -369,8 +369,9 @@ test("Neben Halogen startet kein Modell, auch wo der Grafikspeicher reichte", as
       `Evo: ${catalog.get(model).label} startet erst, wenn Halogen angehalten ist: Es braucht die Maschine allein.`,
     );
   }
+  // HTTP-Antwort und stderr laufen über getrennte Kanäle.
+  await expect.poll(() => journal.match(/evo refuse/g)).toHaveLength(2);
   expect(journal).not.toContain("evo start");
-  expect(journal.match(/evo refuse/g)).toHaveLength(2);
 
   // Hält die Brücke Halogen an, startet dasselbe Modell.
   rmSync(join(home, "proc/4242"), { recursive: true });
