@@ -85,11 +85,12 @@ describe("eigene Spracherkennung (ADR-0195)", () => {
     const home = join(dir, "voice-engine");
     const logs: string[] = [];
     const log = (message: string): void => { logs.push(message); };
+    const service = createEngineProcess({ dir: home, log, startMs: 10_000, answerMs: 5_000, ...(options.idleMs ? { idleMs: options.idleMs } : {}) });
     const engine = createSttEngine({
       catalog,
       machine: { platform: options.platform ?? process.platform, arch: process.arch, memoryBytes: options.memoryBytes ?? 32 * 1024 ** 3 },
       files: createEngineFiles({ dir: home, fetch: (url, init) => fetch(url, init), wait: async (_ms, signal) => signal.throwIfAborted(), stallMs: options.stallMs ?? 5_000, ...(options.free !== undefined ? { freeBytes: async () => options.free! } : {}) }),
-      process: createEngineProcess({ dir: home, log, startMs: 10_000, answerMs: 5_000, ...(options.idleMs ? { idleMs: options.idleMs } : {}) }),
+      process: service,
       timers: createNodeTimers(),
       nowMs: options.now ?? Date.now,
       log,
@@ -97,7 +98,7 @@ describe("eigene Spracherkennung (ADR-0195)", () => {
     engines.push(engine);
     const reach = (state: string) => vi.waitFor(() => { expect(engine.status(null).state).toBe(state); }, { timeout: 15_000, interval: 20 });
     const starts = (): number[] => { try { return readFileSync(join(home, "modell.gguf.starts"), "utf8").trim().split("\n").map(Number); } catch { return []; } };
-    return { engine, home, logs, reach, starts, behave: (mode: string) => writeFileSync(join(home, "modell.gguf.modus"), mode) };
+    return { engine, service, home, logs, reach, starts, behave: (mode: string) => writeFileSync(join(home, "modell.gguf.modus"), mode) };
   }
   const alive = (pid: number): boolean => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
@@ -211,6 +212,23 @@ describe("eigene Spracherkennung (ADR-0195)", () => {
     expect(await next.engine.recognise(TALK, "de")).toBe("Hallo de fest");
     await vi.waitFor(() => { expect(alive(orphan)).toBe(false); });
     expect(existsSync(join(home, "server.pid"))).toBe(true);
+  });
+
+  it("meldet die neue Fassung erst bereit, wenn der alte Prozess gestoppt ist", async () => {
+    const { engine, service, reach } = build();
+    let release!: () => void;
+    const stopped = new Promise<void>((resolve) => { release = resolve; });
+    const stop = vi.spyOn(service, "stop").mockReturnValueOnce(stopped);
+    engine.install();
+    try {
+      await vi.waitFor(() => expect(stop).toHaveBeenCalled(), { timeout: 10_000 });
+      expect(engine.ready()).toBeNull();
+      expect(engine.status(null).state).toBe("installing");
+    } finally {
+      release();
+    }
+    await reach("ready");
+    expect(engine.ready()).toBe("Testohr");
   });
 
   it("gibt nach mehreren Fehlschlägen eine Weile auf, damit das Diktat den Ausweichweg nimmt", async () => {
