@@ -310,6 +310,19 @@ describe("chat: Unterhaltung (application)", () => {
     expect(h.conversation.state().session?.model).toBeNull();
   });
 
+  it("merkt sich für neue Gespräche nur, was dort passt: kein Modell eines anderen Assistenten, und eine Denkstufe löscht nichts", async () => {
+    const own = harness();
+    await own.conversation.start("s1");
+    await own.conversation.configure({ model: "claude-4.5" });
+    await own.conversation.configure({ effort: "low" });
+    expect(own.calls.remembered).toEqual([{ model: "claude-4.5" }, {}]);
+    const other = harness({ session: session({ adapter: "pi" }) });
+    await other.conversation.start("s1");
+    await other.conversation.configure({ model: "paiton/q4pide" });
+    expect(other.calls.remembered).toEqual([{}]);
+    expect(other.calls.configure).toEqual([{ id: "s1", input: { model: "paiton/q4pide" } }]);
+  });
+
   it("eine abgelehnte Denkstufe nennt den Grund des Hubs; gelingt der nächste Versuch, ist die Meldung weg (sim/P0081)", async () => {
     const h = harness({ configureAcks: [{ ok: false, detail: "FreeHand: Denkstufe lässt sich erst nach dem laufenden Zug wechseln" }] });
     await h.conversation.start("s1");

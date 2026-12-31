@@ -40,7 +40,7 @@ export const ev = (seq: number, type: string, payload: Record<string, unknown>):
 });
 
 interface Harness {
-  calls: { created: string[]; create: ChatCreateInput[]; steer: { id: string; input: ChatSteerInput }[]; stop: string[]; events: { id: string; afterSeq: number }[]; blob: string[]; configure: { id: string; input: { model?: string; permissionMode?: string } }[]; handoverDraft: string[]; handover: { id: string; input: ChatHandoverInput }[]; remove: { id: string }[] };
+  calls: { created: string[]; create: ChatCreateInput[]; steer: { id: string; input: ChatSteerInput }[]; stop: string[]; events: { id: string; afterSeq: number }[]; blob: string[]; configure: { id: string; input: { model?: string; permissionMode?: string } }[]; handoverDraft: string[]; handover: { id: string; input: ChatHandoverInput }[]; remove: { id: string }[]; /** Was das Gerät sich für neue Gespräche merkt. */ remembered: Record<string, unknown>[] };
   push: (events: ChatEvent[]) => void;
   pushFrames: (frames: EmittedStreamFrame[]) => void;
   /** Ereignisse je Anfrage bestimmen statt fest je Gespräch. */
@@ -66,7 +66,7 @@ export function harness(input: {
   /** Was das Löschen der Reihe nach zurückgibt — der Hub lehnt eine arbeitende Sitzung mit 409 ab. */
   removeOutcomes?: Array<{ ok: boolean; status?: number; detail?: string }>;
 } = {}): Harness {
-  const calls = { created: [] as string[], create: [] as ChatCreateInput[], steer: [] as { id: string; input: ChatSteerInput }[], stop: [] as string[], events: [] as { id: string; afterSeq: number }[], blob: [] as string[], configure: [] as { id: string; input: { model?: string; permissionMode?: string } }[], handoverDraft: [] as string[], handover: [] as { id: string; input: ChatHandoverInput }[], remove: [] as { id: string }[] };
+  const calls = { created: [] as string[], create: [] as ChatCreateInput[], steer: [] as { id: string; input: ChatSteerInput }[], stop: [] as string[], events: [] as { id: string; afterSeq: number }[], blob: [] as string[], configure: [] as { id: string; input: { model?: string; permissionMode?: string } }[], handoverDraft: [] as string[], handover: [] as { id: string; input: ChatHandoverInput }[], remove: [] as { id: string }[], remembered: [] as Record<string, unknown>[] };
   const profiles: ChatProfileView | null = input.profile === undefined ? profile : input.profile;
   const sessions = [...(input.sessions ?? [session()])];
   const eventsBySession = input.eventsBySession ?? {};
@@ -131,7 +131,7 @@ export function harness(input: {
 
   const settings: ChatSettingsStore = {
     get: () => ({ model: null, permissionMode: null }),
-    set: () => undefined,
+    set: (patch) => { calls.remembered.push(patch); },
   };
 
   const position = input.position ?? null;
