@@ -3549,6 +3549,81 @@
       "en": "Zoom in"
     },
     {
+      "key": "chat.machine",
+      "de": "Modell auf diesem Rechner",
+      "en": "Model on this computer"
+    },
+    {
+      "key": "chat.machine_confirm",
+      "de": "Jetzt starten",
+      "en": "Start now"
+    },
+    {
+      "key": "chat.machine_confirm_body",
+      "de": "Der Start dauert {duration}. Fragen warten so lange und gehen danach von selbst los.",
+      "en": "Starting takes {duration}. Questions wait until then and go out by themselves."
+    },
+    {
+      "key": "chat.machine_confirm_busy",
+      "de": "Andere Gespräche, die gerade arbeiten und dabei abbrechen: {count}.",
+      "en": "Other conversations working right now that will be cut off: {count}."
+    },
+    {
+      "key": "chat.machine_confirm_stops",
+      "de": "{model} wird dafür beendet.",
+      "en": "This stops {model}."
+    },
+    {
+      "key": "chat.machine_confirm_title",
+      "de": "{model} starten?",
+      "en": "Start {model}?"
+    },
+    {
+      "key": "chat.machine_duration",
+      "de": "etwa {count} Minuten",
+      "en": "about {count} minutes"
+    },
+    {
+      "key": "chat.machine_duration_one",
+      "de": "etwa eine Minute",
+      "en": "about a minute"
+    },
+    {
+      "key": "chat.machine_duration_unknown",
+      "de": "ein paar Minuten",
+      "en": "a few minutes"
+    },
+    {
+      "key": "chat.machine_failed",
+      "de": "Das Modell ließ sich nicht starten.",
+      "en": "The model could not be started."
+    },
+    {
+      "key": "chat.machine_none",
+      "de": "Es läuft gerade keines",
+      "en": "None is running"
+    },
+    {
+      "key": "chat.machine_running",
+      "de": "{model} (läuft)",
+      "en": "{model} (running)"
+    },
+    {
+      "key": "chat.machine_start",
+      "de": "{model} starten",
+      "en": "Start {model}"
+    },
+    {
+      "key": "chat.machine_starting",
+      "de": "{model} (startet gerade)",
+      "en": "{model} (starting)"
+    },
+    {
+      "key": "chat.machine_wait",
+      "de": "{model} startet gerade. Das dauert {duration}.",
+      "en": "{model} is starting. This takes {duration}."
+    },
+    {
       "key": "chat.prompt_button",
       "de": "Eigene Eingaben zeigen",
       "en": "Show your own inputs"
@@ -4097,6 +4172,11 @@
       "key": "chat.status_done",
       "de": "Fertig.",
       "en": "Done."
+    },
+    {
+      "key": "chat.status_engine_starting",
+      "de": "Das Modell startet gerade. Deine Frage wartet und geht danach von selbst los.",
+      "en": "The model is starting. Your question waits and goes out by itself."
     },
     {
       "key": "chat.status_failed",

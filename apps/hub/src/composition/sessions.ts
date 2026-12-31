@@ -52,7 +52,7 @@ export interface WireSessionsInput {
   mirrorDataDir: string;
   defaultPermissionMode: string | null;
   mainSyncSettings: (projectPath: string) => MainSyncSettings;
-  pforte: Pforte | null;
+  pforte: Pforte | null; engineHold?: SessionsOptions["engineHold"]; // ADR-0199
   sessionRules: NonNullable<SessionsOptions["sessionRules"]>;
   chatPlace?: SessionsOptions["chatPlace"]; chatFace?: SessionsOptions["chatFace"]; // Die Chat-Fassade: Gespräche starten in Alltagssprache, nicht mit dem Werkstatt-Block.
   /** EPIC-P130: globaler und projektindividueller Learning-Loop-Zugang. */
@@ -113,7 +113,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     mirrorDataDir: input.mirrorDataDir,
     defaultPermissionMode: input.defaultPermissionMode,
     mainSyncSettings: input.mainSyncSettings,
-    pforte: input.pforte,
+    pforte: input.pforte, engineHold: input.engineHold,
     sessionRules: input.sessionRules,
     ...(input.chatFace ? { chatFace: input.chatFace } : {}), ...(input.chatPlace ? { chatPlace: input.chatPlace } : {}), ...(input.learningLoop ? { learningLoop: input.learningLoop } : {}),
     workspaceApprovals: input.approvals,

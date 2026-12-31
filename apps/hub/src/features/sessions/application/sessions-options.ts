@@ -13,6 +13,7 @@ import type {
   SessionSummary,
 } from "@ancientvoid/contracts";
 import type { ToolGate } from "./tool-permissions.ts";
+import type { EngineHold } from "./engine-hold.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
 import type { LearningLoopState } from "@ancientvoid/contracts";
 import type { SessionRulesOptions } from "./session-rules.ts";
@@ -97,6 +98,8 @@ export interface SessionsOptions {
   defaultPermissionMode?: string | null | undefined;
   mainSyncSettings?: ((projectPath: string) => MainSyncSettings) | null | undefined;
   pforte?: InferenzPforte | null | undefined;
+  /** ADR-0199: hält Prompts, solange das Modell des Harness startet; ohne Angabe wartet nichts. */
+  engineHold?: EngineHold | undefined;
   /** EPIC-P114: ohne Angabe gibt es weder Regeln noch Fortschrittsdatei. */
   sessionRules?: SessionRulesOptions | undefined;
   /** Die Chat-Fassade: Sessions, die als Gespräch für Nicht-Techniker starten, bekommen den Alltags-Block statt des Werkstatt-Blocks. */

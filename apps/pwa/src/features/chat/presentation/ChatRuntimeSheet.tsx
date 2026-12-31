@@ -1,6 +1,10 @@
 import { useMemo, useState } from "preact/hooks";
 import { ConfirmDialog } from "../../../shared/ui/index.ts";
 import { formatDuration, type ChatRuntimeDisplay, type ChatRuntimeTarget } from "../domain/runtime.ts";
+import { interruptedBySwitch, reachableTargets } from "../domain/machine.ts";
+import { useChatMachine } from "../application/use-chat-machine.ts";
+import type { ChatMachinePort, ChatSessionView } from "../application/ports.ts";
+import { ChatMachineField } from "./ChatMachineField.tsx";
 import { tChat } from "../i18n.ts";
 
 const PERMISSION_LABEL: Record<string, "chat.settings_mode_auto" | "chat.settings_mode_manual" | "chat.settings_mode_plan" | "chat.settings_mode_edits" | "chat.settings_mode_dont_ask" | "chat.settings_mode_allow_all"> = {
@@ -26,6 +30,9 @@ function estimateText(target: ChatRuntimeTarget): string {
 
 export function ChatRuntimeSheet({
   display,
+  machine,
+  sessions,
+  sessionId,
   currentPermissionMode,
   permissionModes,
   loading,
@@ -34,6 +41,9 @@ export function ChatRuntimeSheet({
   onHandover,
 }: {
   display: ChatRuntimeDisplay;
+  machine: ChatMachinePort;
+  sessions: readonly ChatSessionView[];
+  sessionId: string | null;
   currentPermissionMode: string | null;
   permissionModes: readonly string[];
   loading: boolean;
@@ -43,7 +53,10 @@ export function ChatRuntimeSheet({
 }) {
   const [targetId, setTargetId] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
-  const target = useMemo(() => display.targets.find((candidate) => candidate.id === targetId) ?? null, [display.targets, targetId]);
+  const local = useChatMachine(machine, display.adapterId, onModel);
+  const { view } = local;
+  const targets = useMemo(() => reachableTargets(display.targets, view), [display.targets, view]);
+  const target = useMemo(() => targets.find((candidate) => candidate.id === targetId) ?? null, [targets, targetId]);
   const changeAllowed = target !== null && !(target.sameAdapter && target.model === display.model);
   const estimate = target === null ? "" : estimateText(target);
 
@@ -61,8 +74,12 @@ export function ChatRuntimeSheet({
         <strong>{display.adapterLabel} · {display.modelLabel}</strong>
       </div>
 
+      {view !== null && view.engines.length > 0 && (
+        <ChatMachineField view={view} machine={local} busy={interruptedBySwitch(view, sessions, sessionId)} />
+      )}
+
       <div class="chat-sheet-fields">
-        {display.targets.length > 0 && (
+        {targets.length > 0 && (
           <label class="chat-runtime-field">
             <span class="chat-runtime-caption">{tChat("chat.runtime_target")}</span>
             <select
@@ -72,7 +89,7 @@ export function ChatRuntimeSheet({
               onChange={(e) => setTargetId((e.target as HTMLSelectElement).value || null)}
             >
               <option value="">{loading ? tChat("chat.runtime_loading") : tChat("chat.runtime_target")}</option>
-              {display.targets.map((candidate) => (
+              {targets.map((candidate) => (
                 <option key={candidate.id} value={candidate.id}>{candidate.label}</option>
               ))}
             </select>
@@ -104,8 +121,8 @@ export function ChatRuntimeSheet({
           <strong>{estimate}</strong>
         </div>
       )}
-      {display.targets.length === 0 && <div class="chat-runtime-note">{tChat("chat.runtime_no_targets")}</div>}
-      {display.targets.length > 0 && (
+      {targets.length === 0 && (view === null || view.engines.length === 0) && <div class="chat-runtime-note">{tChat("chat.runtime_no_targets")}</div>}
+      {targets.length > 0 && (
         <div class="chat-sheet-actions">
           <button class="chat-new" type="button" disabled={!changeAllowed || target === null} onClick={() => setConfirmed(true)}>
             {target !== null && !target.sameAdapter ? tChat("chat.runtime_handover") : tChat("chat.runtime_apply_model")}

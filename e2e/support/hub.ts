@@ -109,7 +109,7 @@ export interface HubOptions {
   netzTraum?: boolean;
   /** ADR-0193: Der Hub erreicht nur diesen Rechner; Anfragen nach draußen scheitern sofort. */
   offline?: boolean;
-  chat?: { enabled?: boolean; adapter?: string; model?: string | null; project?: "alpha" | "beta" };
+  chat?: { enabled?: boolean; adapter?: string; model?: string | null; project?: "alpha" | "beta"; /** ADR-0199 */ engines?: Record<string, unknown> };
 }
 
 export interface ApiResult<T> {
@@ -295,6 +295,7 @@ export class TestHub {
               ...(this.options.chat.adapter ? { adapter: this.options.chat.adapter } : {}),
               project: join(this.projectsDir, this.options.chat.project ?? "alpha"),
               ...(this.options.chat.model !== undefined ? { model: this.options.chat.model } : {}),
+              ...(this.options.chat.engines ? { engines: this.options.chat.engines } : {}),
             },
           }
         : {}),

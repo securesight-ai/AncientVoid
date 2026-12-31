@@ -22,6 +22,7 @@ import { isTurnChoice, steerEntryRefusal } from "../domain/turn-choice.ts";
 import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { TurnChoice } from "./turn-choice.ts";
 import { fitConfigureEffort } from "./effort-catalog.ts";
+import { ENGINE_STARTS_DETAIL } from "./engine-hold.ts";
 
 export interface SessionSteerDeps {
   live: Map<string, LiveSession>;
@@ -48,6 +49,7 @@ export interface SessionSteerDeps {
   parkImpl: (sessionId: string, actor?: string) => Promise<Ack>;
   inferenzVoll: (session: LiveSession) => boolean;
   inferenzEndpoint: (session: LiveSession) => string | null;
+  engineStarts: (session: LiveSession) => Promise<boolean>; // ADR-0199
   canDrain: (session: LiveSession) => boolean;
   scheduleDrain: (sessionId: string) => void;
   reserviereInferenz: (session: LiveSession) => void;
@@ -227,26 +229,28 @@ export class SessionSteer {
     const endpointBelegt = input.kind === "prompt" && !wantsNow && !meta?.fromQueue && this.deps.inferenzVoll(session);
     // ADR-0155 §2: die Einmalwahl wird geprüft, bevor der Prompt-Pfad etwas einreiht oder zustellt.
     const choice = isTurnChoice(input) ? input : null;
-    const notAllowed = choice ? await this.deps.turnChoice.refusal(session, choice, wantsNow) : null;
+    const engineStarts = input.kind === "prompt" && !meta?.fromQueue && (await this.deps.engineStarts(session));
+    const notAllowed = !choice ? null : engineStarts ? ENGINE_STARTS_DETAIL : await this.deps.turnChoice.refusal(session, choice, wantsNow);
     if (notAllowed) return { ok: false, detail: notAllowed };
     if (
-      input.kind === "prompt" && !wantsNow && (meta?.queue || nextTurn || endpointBelegt) &&
-      !meta?.fromQueue && session.handle &&
-      (["starting", "working", "waiting_approval"].includes(session.record.status) || endpointBelegt)
+      input.kind === "prompt" && !meta?.fromQueue && (engineStarts || (!wantsNow && (meta?.queue || nextTurn || endpointBelegt) && session.handle &&
+      (["starting", "working", "waiting_approval"].includes(session.record.status) || endpointBelegt)))
     ) {
+      if (engineStarts && !["starting", "working", "waiting_approval"].includes(session.record.status)) session.heldForEngine = true;
       const item = this.deps.queue.add(sessionId, input.text, input.attachments, actor ?? null);
       await this.deps.emitSystem(session, "session.queued", { queueId: item.id, position: this.deps.queue.count(sessionId), actor: actor ?? null });
-      if (endpointBelegt) {
+      if (endpointBelegt || engineStarts) {
         await this.deps.emitSystem(session, "inference.slot_wait", {
           endpoint: this.deps.inferenzEndpoint(session),
           inhaber: session.record.id,
-          grund: "modell_besetzt",
+          grund: engineStarts ? "modell_startet" : "modell_besetzt",
         });
       }
       await this.commitSteer(session, meta, foreignWriter, actor);
       if (this.deps.canDrain(session)) this.deps.scheduleDrain(sessionId);
       return { ok: true, detail: "queued" };
     }
+    if (input.kind === "prompt") session.heldForEngine = false; // ab hier läuft die Session: der Rest der Schlange wartet auf ihr Zugende
     let delivered = input;
     if (input.kind === "prompt" && session.workerExitPending && (session.record.status === "working" || session.record.status === "starting")) {
       await this.deps.interruption.interrupt(session, "worker_exit");

@@ -17,6 +17,7 @@ import {
   createChatAttachmentPort,
   createChatFeature,
   createChatHarnessPort,
+  createChatMachinePort,
   createChatRuntimePort,
   createChatPlace,
   createChatEnginePort,
@@ -105,6 +106,7 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort, dictation: Ch
     settings: createChatSettingsStore(),
     harness: createChatHarnessPort({ http: appHttp }),
     runtime: createChatRuntimePort({ http: appHttp }),
+    machine: createChatMachinePort(appHttp),
     // WP3: die Unterhaltung kennt nur Ports — HTTP, WebSocket und Uhr kommen von außen.
     conversation: createConversation({
       // Scheitert der Abruf hier, bleibt es beim ehrlichen „kein Chat“ der Fläche; die Einstiege

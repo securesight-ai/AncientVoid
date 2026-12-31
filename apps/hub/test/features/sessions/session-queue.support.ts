@@ -7,11 +7,13 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
+import type { EngineHold } from "../../../src/features/sessions/application/engine-hold.ts";
 import { createSessionManager } from "../../support/session-manager.ts";
 
 /** EPIC-P15 T15.3: Pause und vorgemerkte Nachrichten. */
 function fakeAdapter(nextTurn = false, midTurnInput = false) {
   const steered: SteerInput[] = [];
+  const started: (string | undefined)[] = [];
   const ctxs = new Map<string, AdapterContext>();
   let refusePrompts = false;
   let hangPrompts = false;
@@ -30,7 +32,8 @@ function fakeAdapter(nextTurn = false, midTurnInput = false) {
       nativeResume: "none",
       features: basicFeatures({ followUp: true, interrupt: true }),
     }),
-    async start(_spec, ctx) {
+    async start(spec, ctx) {
+      started.push(spec.prompt);
       ctxs.set(ctx.sessionId, ctx);
       return { sessionId: ctx.sessionId };
     },
@@ -56,7 +59,7 @@ function fakeAdapter(nextTurn = false, midTurnInput = false) {
   registry.register("turny", () => adapter);
   /** The provider finishes its turn. */
   const endTurn = (sessionId: string) => ctxs.get(sessionId)!.turn!("idle");
-  return { steered, registry, endTurn, refuseNext: () => { refusePrompts = true; }, hangNext: () => { hangPrompts = true; } };
+  return { steered, started, registry, endTurn, refuseNext: () => { refusePrompts = true; }, hangNext: () => { hangPrompts = true; } };
 }
 
 export async function waitFor(check: () => boolean | Promise<boolean>, ms = 4000): Promise<void> {
@@ -68,9 +71,9 @@ export async function waitFor(check: () => boolean | Promise<boolean>, ms = 4000
   throw new Error("waitFor: Bedingung nicht erfüllt");
 }
 
-export const setup = async (dbFile?: string, root?: string, nextTurn = false, steerWaitMs?: number, midTurnInput = false) => {
+export const setup = async (dbFile?: string, root?: string, nextTurn = false, steerWaitMs?: number, midTurnInput = false, engineHold?: EngineHold) => {
   const dir = root ?? (await mkdtemp(join(tmpdir(), "ancientvoid-queue-")));
-  const { steered, registry, endTurn, refuseNext, hangNext } = fakeAdapter(nextTurn, midTurnInput);
+  const { steered, started, registry, endTurn, refuseNext, hangNext } = fakeAdapter(nextTurn, midTurnInput);
   const db = new HubDatabase(dbFile ?? ":memory:");
   const sessions = createSessionManager({
                                         db: db,
@@ -79,9 +82,10 @@ export const setup = async (dbFile?: string, root?: string, nextTurn = false, st
                                         workers: new ProcessRunner(),
                                         dailyCapUsd: null,
                                         reportingSinks: [],
+                                        ...(engineHold ? { engineHold } : {}),
                                         observability: steerWaitMs === undefined ? {} : { steerWaitMs },
                                       });
-  return { dir, sessions, steered, endTurn, refuseNext, hangNext, db, registry, done: async () => { await sessions.shutdown(); if (!root) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } };
+  return { dir, sessions, steered, started, endTurn, refuseNext, hangNext, db, registry, done: async () => { await sessions.shutdown(); if (!root) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } };
 };
 
 export const prompts = (steered: SteerInput[]) => steered.filter((s) => s.kind === "prompt").map((s) => (s as { text: string }).text);

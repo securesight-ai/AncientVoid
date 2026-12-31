@@ -32,6 +32,8 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
 }
 
 export { checkChat } from "./domain/profile.ts";
-export { registerChatRoutes } from "./presentation/chat.routes.ts";
+export { registerChatEngineRoutes, registerChatRoutes } from "./presentation/chat.routes.ts";
+export { createChatEngines, type ChatEngines } from "./application/engines.ts";
+export { systemdHost } from "./infrastructure/systemd.ts";
 export { isGitRepo } from "./infrastructure/git-probe.ts";
 export type { ChatAdapterInfo, ChatConfig, ChatFeature } from "./application/api.ts";

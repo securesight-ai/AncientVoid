@@ -87,6 +87,12 @@ export class SessionHalt {
   ): Promise<"missing" | "settled" | { session: LiveSession }> {
     const session = this.deps.live.get(sessionId);
     if (!session) return "missing";
+    if (session.heldForEngine) {
+      // ADR-0199: Eine ruhende Session hat noch keinen Lauf, den ein Stopp beendet — zurückgenommen wird die wartende Frage.
+      session.heldForEngine = false;
+      for (const item of this.deps.queue.list(sessionId)) await this.deps.emitSystem(session, "session.unqueued", { queueId: item.id, actor: null });
+      this.deps.queue.clear(sessionId);
+    }
     if (session.record.status === "stopping" || session.record.status === "stopped")
       return "settled";
     session.record.parkReason = null;

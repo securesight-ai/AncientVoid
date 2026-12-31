@@ -78,6 +78,7 @@ export function wireSessionDelivery({ rt, k, calls, control, lead, projection, s
     stopImpl: (id, a) => halt.stopNow(id, a), parkImpl: (id, a) => halt.park(id, a), // steerNow läuft in der Kette
     inferenzVoll: (s) => queueFlow.inferenzVoll(s),
     inferenzEndpoint: (s) => queueFlow.inferenzEndpoint(s),
+    engineStarts: (s) => queueFlow.engineStarts(s),
     canDrain: (s) => queueFlow.canDrain(s),
     scheduleDrain: (id) => queueFlow.scheduleDrain(id),
     reserviereInferenz: (s) => queueFlow.reserviereInferenz(s),
@@ -96,7 +97,7 @@ export function wireSessionDelivery({ rt, k, calls, control, lead, projection, s
   const queueFlow: SessionQueueFlow = new SessionQueueFlow({
     live: k.state.live, registry: k.registry, queue: k.queue,
     uncertainQueue: k.state.uncertainQueue, draining: k.state.draining, steerQueue: k.state.steerQueue,
-    pforte: k.pforte, logger: k.logger, secretHold: calls.secretHold,
+    pforte: k.pforte, engineHold: k.engineHold, logger: k.logger, secretHold: calls.secretHold,
     hasSeenInput: (id, iid) => steer.hasSeenInput(id, iid),
     steerNow: (id, i, a, m) => steer.steerNow(id, i, a, m),
     emitSystem: calls.emitSystem,

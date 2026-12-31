@@ -1,4 +1,4 @@
-import type { ApprovalRequest, ChatProfileView, ConversationMeaningResponse, ConversationSearchResponse, SharedPosition, VerdichtungsMitte } from "@ancientvoid/contracts";
+import type { ApprovalRequest, ChatEnginesView, ChatProfileView, ConversationMeaningResponse, ConversationSearchResponse, SharedPosition, VerdichtungsMitte } from "@ancientvoid/contracts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { EmittedStreamFrame } from "@ancientvoid/contracts";
@@ -191,6 +191,12 @@ export interface ChatRuntimeSnapshot {
   metrics: ChatTurnMetric[];
   startups: ChatStartupMetric[];
   serverTime: string;
+}
+
+/** ADR-0199: die lokalen Modelle des Hub-Rechners; `null` = nicht zu lesen (alter Hub, Funkloch). */
+export interface ChatMachinePort {
+  load(): Promise<ChatEnginesView | null>;
+  start(id: string): Promise<ChatAck>;
 }
 
 export interface ChatRuntimePort {

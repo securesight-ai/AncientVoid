@@ -1,9 +1,10 @@
+import type { ChatProfileView } from "@ancientvoid/contracts";
 import type { ChatAck, ChatApi, ChatSessionView, ChatSettingsStore } from "./ports.ts";
 
 interface RuntimeDeps {
   api: ChatApi;
   settings: ChatSettingsStore;
-  state: () => { sessionId: string | null };
+  state: () => { sessionId: string | null; session: ChatSessionView | null; profile: ChatProfileView | null };
   set(next: { error?: { key: string; detail?: string } | null; session?: ChatSessionView; startEffort?: string | null }): void;
   openSession(id: string): Promise<void>;
   onSessionCreated(id: string): void;
@@ -14,8 +15,14 @@ const failure = (key: string, detail: string | undefined) => ({ key, ...(detail 
 /** Womit das Gespräch läuft: Modell, Rechte und Denkstufe ändern oder es an ein anderes Harness übergeben. */
 export function createRuntimeActions({ api, settings, state, set, openSession, onSessionCreated }: RuntimeDeps) {
   const configure = async (input: { model?: string | null; permissionMode?: string | null; effort?: string | null }): Promise<ChatAck> => {
-    settings.set({ model: input.model, permissionMode: input.permissionMode }); // effort bleibt gesprächsbezogen
-    const { sessionId } = state();
+    const { sessionId, session: open, profile } = state();
+    // Gemerkt wird für neue Gespräche, und die beginnen mit dem Assistenten des Profils: Das Modell eines anderen passt dort nicht.
+    const foreign = open !== null && profile?.enabled === true && open.adapter !== profile.adapter;
+    // Nur Genanntes: Eine Denkstufe (sie bleibt gesprächsbezogen) darf das gemerkte Modell nicht löschen.
+    settings.set({
+      ...(input.model !== undefined && !foreign ? { model: input.model } : {}),
+      ...(input.permissionMode !== undefined ? { permissionMode: input.permissionMode } : {}),
+    });
     if (sessionId === null) {
       if (input.effort !== undefined) set({ startEffort: input.effort || null });
       return { ok: true };

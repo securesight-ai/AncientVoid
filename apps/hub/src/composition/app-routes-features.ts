@@ -4,7 +4,7 @@ import { HUB_VERSION } from "./hub-version.ts";
 import type { LiveDeps } from "./app-deps.ts";
 import { registerUnavailableRoutes, UNAVAILABLE_ROUTES } from "./disabled/unavailable-routes.ts";
 import { wireInference } from "./inference.ts";
-import { wireChat } from "./chat.ts";
+import { wireChat, wireChatEngineRoutes } from "./chat.ts";
 import { registerChatRoutes } from "../features/chat/index.ts";
 import type { FastifyInstance } from "fastify";
 import { extractToken } from "../shared/session/auth.ts";
@@ -122,8 +122,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, tts: wireVoice({ http: deps.ttsFetch }).tts(deps.settings) });
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
-  // Chat-Fassade WP1: eine Lese-Route für das Chat-Profil. Die Prüfung von Adapter, Projekt und Git-Ordner
-  // passiert beim Start — passt etwas nicht, fährt der Hub mit dem Grund hoch statt später eine leere Chat-Fläche zu zeigen.
+  // Chat-Fassade WP1: Adapter, Projekt und Git-Ordner prüft der Start — passt etwas nicht, nennt er den Grund, statt später eine leere Fläche zu zeigen.
   registerChatRoutes(app, {
     chat: wireChat({
       config: deps.chat,
@@ -131,6 +130,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
       verdichtungsQuellen: { sessions: () => deps.session.list(), events: (id) => deps.session.tail(id, 0, Number.MAX_SAFE_INTEGER) },
     }),
   });
+  wireChatEngineRoutes(app, deps.chatEngines, callerLabel);
   registerTerminalRoutes(app, deps.terminals, defaultTerminalIo());
   wireApps().registerRoutes(app);
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, hubVersion: HUB_VERSION, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });

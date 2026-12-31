@@ -28,7 +28,7 @@ import type { Services } from "./boot-services.ts";
 export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Services) {
   const { config, dataDir, metrics, startedAt } = rt;
   const { sttConfig, discovery, access, accessProposals, db, store, identity, runner, registry, fabric, approvals, operations, settings, vault, mainSyncService, inferenzPforte, assistantModel, push, attachments } = p;
-  const { sessions, darkFactory, loops } = s;
+  const { sessions, darkFactory, loops, chatEngines } = s;
   // EPIC-P110 (ADR-0173 §4): dasselbe Fleet-API versorgt die Route und den Abzug der Peers.
   const fleetApi = wireFleet({ db, tokens: identity.tokens }).api;
   // T96.14 S2: Not-Aus/Allowlist/Basis des Anlegens kommen aus der Dark Factory (entsteht nach dem Fabric-Dienst).
@@ -68,6 +68,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     automationActions,
     // Chat-Fassade WP1: `null` = kein Chat; eingeschaltet wird er hier geprüft (composition/chat.ts).
     chat: config.chat,
+    chatEngines,
     loops,
     ...(assistantModel ? { assistantModel } : {}),
     ...(sttConfig ? { stt: sttConfig } : {}),
