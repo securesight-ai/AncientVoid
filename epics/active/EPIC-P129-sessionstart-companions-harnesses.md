@@ -76,6 +76,7 @@ manuelle Auswahl respektieren.
 ## 4. Aufgaben
 
 - [ ] T129.1 Eingabeverzug reproduzieren, messen und beheben (K2, K7).
+  [Messung vom 31.12.](../../docs/messlauf/2026-12-31-p129-eingabe.md) · Entwurf nach Wiederöffnen geprüft. Abnahme mit `P129_K2=1` auf ruhigem Prüfstand fehlt.
 - [x] T129.2 Header, Quellnavigation und Gruppen in Übersicht und Sessionliste prüfen und korrigieren (K1, K2).
 - [x] T129.3 Startdialog für beide Formate umbauen und bestehende Abläufe prüfen (K1, K2, K6).
 - [x] T129.4 Companion-Format, Galerie, Editor, Vorlage und Anleitung liefern (K2, K5, K7).
