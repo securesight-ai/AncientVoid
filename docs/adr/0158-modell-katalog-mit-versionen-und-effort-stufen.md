@@ -67,3 +67,12 @@ Stufen (Opus 4.6 und Sonnet 4.6 ohne `xhigh`, Haiku 4.5 ohne Stufen). `ModelOpti
   (Akzentfarbe); ist nichts gewählt, bleibt das Icon allein — die Standardstufe des Modells steht in der
   Auswahl selbst.
 - Beleg: [P0074](../../sim/P0074-die-denkstufen-auswahl-braucht-am-handy.md).
+
+## Nachtrag 31.12.2026: die Stufe nach einem Hub-Neustart
+
+- **Angebot neu lesen:** Der Hub speichert das Angebot eines ACP-Agenten nicht. Fehlt die gewünschte Stufe darin (nach einer
+  Übernahme oder einem Engine-Wechsel), lädt der laufende Agent seine Unterhaltung per `session/load` neu und nennt es dabei.
+  Der Modellwechsel (ADR-0061) nutzt nach einer Übernahme denselben Weg.
+- **Agent von vor einem Update:** Kennt er Denkstufen gar nicht, bekommt dieselbe Unterhaltung einen frischen Prozess.
+- **Nur im Leerlauf:** Im laufenden Zug lehnt der Hub ab und sagt, wann es geht. Der Chat zeigt diesen Grund.
+- Beleg: [P0081](../../sim/P0081-denkstufe-im-chat-wird-abgelehnt.md).
