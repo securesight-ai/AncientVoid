@@ -28,6 +28,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
   const planGuide = planGuidePath();
   if (!planGuide) logger.warn("plan guide missing, sessions get no plan rule");
   const nearby = wireNearby(logger);
+  const chatFace = chatFaceFor(config.chat);
   const { api: sessions } = wireSessions({
     operations,
     db,
@@ -52,7 +53,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     mainSyncSettings: mainSyncService.resolver(),
     // Die Chat-Fassade: Gespräche im Projekt der Config antworten in Alltagssprache, mit jedem Harness.
     // Die übrigen Vorgaben bekommen sie im Hintergrund (ADR-0180).
-    chatFace: chatFaceFor(config.chat),
+    chatFace,
     chatPlace: (sessionId) => nearby.hint(sessionId, hubctlCommand()),
     sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand(), ...(reviewSkill ? { reviewSkill } : {}), ...(planGuide ? { planGuide } : {}) },
     learningLoop: createLearningLoop((msg, fields) => logger.warn(msg, fields)),
@@ -69,7 +70,10 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     },
     aiTitles: assistantModel ?? null,
     chatProject: config.chat?.project ?? null,
-    notifier: (n) => push.notify(n),
+    notifier: (n) => {
+      const session = n.sessionId ? sessions.get(n.sessionId) : undefined;
+      return push.notify(n, { chat: session !== undefined && chatFace?.(session) === true });
+    },
     artifactStorage: { dataDir, attachments, importRoots: config.artifactImportRoots },
     tokens: identity.tokens,
     accessFile: access,

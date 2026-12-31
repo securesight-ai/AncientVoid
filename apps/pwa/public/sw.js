@@ -188,18 +188,41 @@ const PUSH_TEXT = {
   done: { title: "AncientVoid — Zug fertig", body: "Eine Session wartet auf deinen nächsten Schritt." },
 };
 
+/** So lange darf ein Fenster auf „gesehen?“ antworten. */
+const SEEN_MS = 1000;
+
+/** Fragt ein Fenster (app/push-presence.ts). Keine Antwort heißt nein: Android meldet auch eingefrorene Fenster als sichtbar. */
+function seenIn(win, sessionId) {
+  return new Promise((resolve, reject) => {
+    const { port1, port2 } = new MessageChannel();
+    const finish = (seen) => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(seen);
+    };
+    const timer = setTimeout(() => finish(false), SEEN_MS);
+    port1.onmessage = (e) => finish(e.data?.seen === true);
+    try {
+      win.postMessage({ type: "ancientvoid:push-seen", sessionId }, [port2]);
+    } catch (err) {
+      clearTimeout(timer);
+      port1.close();
+      reject(err);
+    }
+  });
+}
+
 /**
- * BUG-0223: ist ein App-Fenster sichtbar, übernimmt der In-App-Toast — die OS-Meldung käme auf demselben
- * Gerät sonst doppelt. Verdeckte oder geschlossene Fenster bekommen weiterhin Push (dort sieht niemand den Toast).
- * Apple verlangt zu jeder Nachricht eine Meldung: nach drei stillen löscht WebKit das Abo (ADR-0026 Nachtrag).
- * Dort und bei jedem Zweifel wird gezeigt: lieber doppelt als verloren.
+ * BUG-0223: sieht der Mensch die Nachricht gerade in der App, käme die OS-Meldung doppelt. Das sagt nur das Fenster selbst;
+ * „sichtbar“ allein verschluckte Chat-Antworten (sim/P0083). Apple verlangt zu jeder Nachricht eine Meldung: nach drei stillen
+ * löscht WebKit das Abo (ADR-0026 Nachträge). Dort und bei jedem Zweifel wird gezeigt: lieber doppelt als verloren.
  */
-async function toastIsEnough() {
+async function alreadySeen(sessionId) {
   try {
-    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    if (!wins.some((w) => w.visibilityState === "visible")) return false;
     const sub = await self.registration.pushManager.getSubscription();
-    return !!sub && !new URL(sub.endpoint).hostname.endsWith(".push.apple.com");
+    if (!sub || new URL(sub.endpoint).hostname.endsWith(".push.apple.com")) return false;
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    return (await Promise.all(wins.filter((w) => w.visibilityState === "visible").map((w) => seenIn(w, sessionId)))).some(Boolean);
   } catch {
     return false;
   }
@@ -217,11 +240,11 @@ self.addEventListener("push", (event) => {
   const text = (data.title ? { title: data.title, body: data.body ?? "" } : null)
     ?? (data.test ? { title: "AncientVoid — Test", body: "Push kommt auf diesem Gerät an." } : PUSH_TEXT[data.category] ?? PUSH_TEXT.error);
   const host = data.hostId && data.hostId !== "local" ? `/hosts/${encodeURIComponent(data.hostId)}` : "";
-  const url = data.sessionId ? `/#${host}/sessions/${encodeURIComponent(data.sessionId)}` : data.view === "access" ? "/#/einstellungen/zugaenge" : data.view === "netz" ? "/#/netz" : "/#/";
+  const url = data.sessionId ? (data.view === "chat" ? `/#/chat/${encodeURIComponent(data.sessionId)}` : `/#${host}/sessions/${encodeURIComponent(data.sessionId)}`) : data.view === "access" ? "/#/einstellungen/zugaenge" : data.view === "netz" ? "/#/netz" : "/#/";
   // Der Test-Push zeigt immer: der Testknopf in den Einstellungen soll die OS-Auslieferung gerade mit offener App prüfen.
   event.waitUntil(
-    (data.test ? Promise.resolve(false) : toastIsEnough()).then((enough) => {
-      if (enough) return;
+    (data.test ? Promise.resolve(false) : alreadySeen(data.sessionId ?? "")).then((seen) => {
+      if (seen) return;
       return self.registration.showNotification(text.title, {
         body: text.body,
         // One notification per hub notification, even if it arrives twice.
