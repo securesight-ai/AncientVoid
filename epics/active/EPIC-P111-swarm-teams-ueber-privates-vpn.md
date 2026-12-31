@@ -172,9 +172,9 @@ Reihenfolge: T111.1 → T111.2/T111.3 → T111.4 → T111.5 → T111.6 → T111.
 - **AC-P111-4:** Wenn zwei Teams parallel bestehen, dann darf ein Mitglied des einen kein Mitglied des anderen erreichen, und keines erreicht ein Gerät aus „eigene Geräte“ außer dem Team-Port des eigenen Hubs (← PM111-4). Beweis: Policy-Prüfung in T111.12 gegen den Fake, Negativtest im Echtlauf T111.4/T111.13.
 - **AC-P111-5:** Wenn ein Team entzogen wird, dann muss jede folgende Nachricht des Partners abgelehnt werden (`revoked`), auch wenn `team.delete` fehlschlägt; die Seite zeigt dann „Aufräumen“ (← PM111-5). Beweis: E2E T111.12 mit Fehler-Fake.
 - **AC-P111-6:** Wenn das Overlay-Interface beim Hub-Start fehlt, dann muss der Team-Server „wartet auf VPN“ zeigen und nach dessen Erscheinen ohne Neustart lauschen; er bindet nie an eine andere Adresse (← PM111-6). Beweis: Integrations-Test T111.3.
-- **AC-P111-7:** Kein Event, Log, Plan, Bericht oder Snapshot enthält einen NetBird-Token oder Beitrittsschlüssel; ein Secret-Scan über die Testläufe findet nichts (← PM111-7). Beweis: Scan in T111.12/T111.13.
+- **AC-P111-7:** Wenn der Hub Teamdaten verarbeitet, dann darf kein Event, Log, Plan, Bericht oder Snapshot einen NetBird-Token oder Beitrittsschlüssel enthalten. Ein Secret-Scan über die Testläufe findet nichts (← PM111-7). Beweis: Scan in T111.12/T111.13.
 - **AC-P111-8:** Wenn ein Agent eine Netz-Operation anstößt, dann muss eine Freigabe für einen Menschen entstehen, und ohne sie passiert nichts (← PM111-8). Beweis: Unit-Test Policy + E2E.
-- **AC-P111-9:** Ohne Vermittler-Regel `netbird-team` zeigt der Dialog „Neue Session“ „Partner neu einladen“ ausgegraut mit Begründung, und lokale sowie Flotten-Sessions funktionieren unverändert (← PM111-9). Beweis: E2E.
+- **AC-P111-9:** Wenn die Vermittler-Regel `netbird-team` fehlt, dann zeigt der Dialog „Neue Session“ „Partner neu einladen“ ausgegraut mit Begründung, und lokale sowie Flotten-Sessions funktionieren unverändert (← PM111-9). Beweis: E2E.
 
 ## 6. Premortem
 
@@ -187,7 +187,7 @@ Reihenfolge: T111.1 → T111.2/T111.3 → T111.4 → T111.5 → T111.6 → T111.
 7. **PM111-7 Schlüssel-Leck:** Beitrittsschlüssel in Events, Logs oder im Chat-Verlauf. ⇒ Nur im einmaligen Einladungstext, Hash gespeichert, Secret-Scan.
 8. **PM111-8 Agent baut sich ein Netz:** Ein Agent lädt eigenmächtig einen Fremden ein. ⇒ Netz-Operationen von Agents sind `approve`; Kopplung braucht ohnehin den Menschen (Code-Vergleich).
 9. **PM111-9 Ohne VPN geht nichts mehr:** Fehlt NetBird oder der Vermittler, fallen auch lokale Sessions aus. ⇒ Team ist optional, Standard „nur ich“, sichtbare Degradation.
-10. **PM111-10 Doppelbau mit P83:** P111 und P83 bauen beide Team-Verbindung oder Chat. ⇒ P111 baut nur Netz, Bereitstellung und Verwaltung; alles ab dem Team-Port ist P83. Gleiche Dateien im Team-Modul vorher abstimmen.
+10. **PM111-10 Doppelbau mit P83:** Planungsunsicherheit, kein Störfall. P111 und P83 bauen beide Team-Verbindung oder Chat. ⇒ P111 baut nur Netz, Bereitstellung und Verwaltung; alles ab dem Team-Port ist P83. Gleiche Dateien im Team-Modul vorher abstimmen.
 
 ## 7. Definition of Done
 

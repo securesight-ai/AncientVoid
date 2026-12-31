@@ -67,13 +67,18 @@ Kein neues SSH-Scraping, keine neuen Zugriffe — nur Auswertung bestehender Met
 - AC-P121-4: Incident-Journal zeigt Vorfall mit Host/Metrik/Wert/Schwellwert/Dauer (E2E verifiziert)
 - AC-P121-5: Kein SSH-Scraping, keine neuen Zugriffsrechte (ADR-0117-Review im PR)
 
+- AC-P121-6: Wenn eine Meldung das Limit aus §3.3 überschreiten würde, dann entfällt der Versand (← PM121-1). Test mit wiederholtem Alarm bis über die Grenze.
+- AC-P121-7: Wenn zwei Hosts verschiedene Schwellen haben, dann gilt für jeden nur sein eigener Wert (← PM121-2). Evaluator-Test mit identischen Messdaten.
+- AC-P121-8: Wenn die Zustellung vorübergehend scheitert, dann muss die Warteschlange die Meldung erneut versuchen (← PM121-3). Versandtest mit simuliertem Ausfall.
+- AC-P121-9: Wenn ein Schlüssel konfiguriert ist, dann enthält die versionierte Konfiguration nur den Dateiverweis (← PM121-4). Prüfung mit einem Testschlüssel und Secret-Scan.
+
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-- **Alarm-Ermüdung** (zu viele Meldungen → Nutzer ignoriert) → harte Limits §3.3, stummschaltbar im Runbook
-- **Falsche Schwellen auf heterogener Hardware** (NAS vs. omarchy) → pro-Host-Overrides zwingend, Defaults nur Startwert
-- **Hub selbst überlastet, kann nicht mehr melden** → Evaluator läuft im 60-s-Tick des ohnehin laufenden Hostmetrics-Pfads, minimaler Overhead; Telegram-Versand mit Retry-Queue
-- **Secrets im Repo** → Key-File-Pattern wie bestehende Vision/GLM-Keys
-- **Konflikt mit P110 Netz-Cockpit** → Dashboard-Teil als P110-Reiter, kein paralleles UI
+- **PM121-1 Alarm-Ermüdung** (zu viele Meldungen → Nutzer ignoriert) → harte Limits §3.3, stummschaltbar im Runbook
+- **PM121-2 Falsche Schwellen auf heterogener Hardware** (NAS vs. omarchy) → pro-Host-Overrides zwingend, Defaults nur Startwert
+- **PM121-3 Hub selbst überlastet, kann nicht mehr melden** → Evaluator läuft im 60-s-Tick des ohnehin laufenden Hostmetrics-Pfads, minimaler Overhead; Telegram-Versand mit Retry-Queue
+- **PM121-4 Secrets im Repo** → Key-File-Pattern wie bestehende Vision/GLM-Keys
+- **PM121-5 Konflikt mit P110 Netz-Cockpit** (Planungsunsicherheit, kein Störfall) → Dashboard-Teil als P110-Reiter, kein paralleles UI
 
 ## 7. Definition of Done
 
