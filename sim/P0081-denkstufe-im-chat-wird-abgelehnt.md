@@ -38,7 +38,14 @@ superseded_by:
   - **Ergebnis:** wie erwartet. 97 ms im selben Prozess, 438 ms mit frischem Prozess; FreeHands Sitzungseinstellung folgt.
   - **Entscheidung:** übernommen (ADR-0158 Nachtrag 31.12.).
 
-**Beleg:** `packages/adapters/acp/test/effort.test.ts` („nach einem Hub-Neustart“, vier Fälle vorher rot),
+- V4 2026-12-31 – ausgelieferter Adapter über einen eigenen tmux-Server, alter Agent, vier Durchläufe
+  - **Erwartung (vor dem Test):** die Stufe gilt mit frischem Prozess; der Hub bemerkt vom Wechsel nichts.
+  - **Ergebnis:** Stufe gilt nach 2,1 bis 3,5 s (tmux meldet das Ende erst mit dem nächsten Rundgang). Die Antwort kommt aber rund
+    217 ms nach dem Ende des alten Agenten, der Hub bewertet dessen Ende nach 250 ms: eine sofort nachgeschickte Frage gälte als
+    Abbruch. Test am Hub: `interrupted` statt `working`.
+  - **Entscheidung:** Das Ende eines ersetzten Agenten zählt nicht mehr (`currentAgent`), unabhängig von der Zeit.
+
+**Beleg:** `apps/hub/test/features/sessions/replaced-agent-exit.integration.test.ts`, `packages/adapters/acp/test/effort.test.ts` („nach einem Hub-Neustart“, vier Fälle vorher rot),
 `apps/pwa/test/features/chat/conversation.test.ts`.
 
 **Lehre:** `recover()` ist ein zweiter Startweg. Was `start()` und `wake()` vom Agenten erfahren, fehlt dort, bis jemand neu fragt.

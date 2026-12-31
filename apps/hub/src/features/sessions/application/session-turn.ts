@@ -215,7 +215,9 @@ export class SessionTurn {
   }
 
   trackPersistentWorker(session: LiveSession, proc: WorkerProcess, signal: AbortSignal): void {
-    proc.onExit(() => this.deps.getSteerUC().scheduleInterruption(session, signal));
+    // Bis zur Bewertung kann der Agent ersetzt sein (Denkstufe, sim/P0081): dann betrifft sein Ende den laufenden Zug nicht.
+    session.currentAgent = proc;
+    proc.onExit(() => this.deps.getSteerUC().scheduleInterruption(session, signal, () => session.currentAgent === proc));
   }
 
   scheduleInterruption(session: LiveSession, signal: AbortSignal): void {
