@@ -56,3 +56,23 @@ superseded_by:
   - **Result:** check:epics und check:context grün, Tutorial vor und nach der Anpassung je 2/2 grün.
   - **Decision:** NetBird als eigenen Zugang erklären, T000.72 prüft die Einbettung vor dem Browserweg.
   - **Evidence:** tutorial-schritte.test.ts, EPIC-000, docs/tutorial-erste-schritte.md.
+
+- V5 2026-12-31
+  - **Context:** Dialogtests mit simuliertem DOM, a5f5af65b.
+  - **Change:** Bestehenden Fenster-Test an den ausdrücklichen Browserweg anpassen. Fremde Fenster prüfen.
+  - **Why:** Ein eigener Test nutzt noch die alte Beschriftung und simuliert Meldungen ohne Fensterbezug.
+  - **Hypothesis:** Diese Tests scheitern trotz grünem Browserlauf an den alten Erwartungen.
+  - **Expected (before the test):** Vorher mindestens ein roter Dialogfall, danach alle grün. Unpassende Quelle startet keine Probe.
+  - **Result:** 7/13 rot wegen alter Knopfbezeichnung. Danach 13/13 grün einschließlich fremder Fensterreferenz. Dateibudget um zwei Zeilen überschritten.
+  - **Decision:** Einleitung auf die aktuelle Aussage und ADR-0200 kürzen.
+  - **Evidence:** proposal-dialog.test.tsx und check:max-lines.
+
+- V6 2026-12-31
+  - **Context:** Dialogtest mit gekürzter Einleitung.
+  - **Change:** Dieselben 13 Fälle und betroffene Strukturprüfungen kontrollieren.
+  - **Why:** Das Dateibudget bleibt bestehen.
+  - **Hypothesis:** Die neue Einleitung reicht für das Budget.
+  - **Expected (before the test):** 13/13 und höchstens 300 Zeilen. Lint, Typen und Kontext grün.
+  - **Result:** 13/13, Lint, Typen, Kontext und Zeilenbudget grün.
+  - **Decision:** Bestehenden Test für den bewussten Fensterweg erhalten, zusätzlich genau einen Rahmen und null automatische Fenster prüfen.
+  - **Evidence:** proposal-dialog.test.tsx, check:max-lines und check:context.

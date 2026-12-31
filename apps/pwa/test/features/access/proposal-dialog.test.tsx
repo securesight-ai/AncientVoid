@@ -6,11 +6,7 @@ import { MiniNode, miniDocument } from "../../support/mini-dom.ts";
 import type { AccessClient, AccessProposalTarget, AccessWindow } from "../../../src/features/access/application/ports.ts";
 import { READY, ENTRY, ID, record, stateWith } from "./proposal-fixture.ts";
 
-/**
- * EPIC-P124 T124.5 / ADR-0166 (AC-P124-2, AC-P124-5, AC-P124-7): der Zugang-Dialog. Ziel und Pfade
- * stehen in voller Länge über dem Knopf, das Formular öffnet im eigenen Fenster, das Ergebnis der
- * Probe steht am Ende — und kein Wert kommt je hierher.
- */
+/** EPIC-P124 T124.5, ADR-0200: Formular im Rahmen, Fenster nur auf Wunsch. Der Wert bleibt beim Vermittler. */
 
 vi.mock("../../../src/shared/ui/overlay-focus.ts", () => ({ useOverlayFocus: () => ({ ref: { current: null } }) }));
 
@@ -32,6 +28,7 @@ const button = (root: MiniNode, label: string): MiniNode | undefined => root.all
 type Listener = (event: unknown) => void;
 
 interface Rig {
+  popup(): AccessWindow | null;
   calls: string[];
   root: MiniNode;
   feature: ReturnType<typeof createAccessFeature>;
@@ -54,8 +51,10 @@ function rig(start: { state: AccessState | null; proposals: AccessProposalRecord
     },
     notifications: async () => ({ items: [], lastId: 0, cachedAt: null }),
   };
-  const feature = createAccessFeature({ api, copy: { copyPath: async () => true }, shell: { sessionHash: () => "#/sessions/s1", openWindow }, secretHold: { onSecretHold: () => () => undefined } });
+  let popup: AccessWindow | null = null;
+  const feature = createAccessFeature({ api, copy: { copyPath: async () => true }, shell: { sessionHash: () => "#/sessions/s1", openWindow: (url) => (popup = openWindow(url)) }, secretHold: { onSecretHold: () => () => undefined } });
   return {
+    popup: () => popup,
     calls,
     feature,
     root: new MiniNode("div"),
@@ -86,8 +85,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const message = (origin: string, data: unknown): void => {
-  for (const fn of listeners.get("message") ?? []) fn({ origin, data });
+const message = (source: AccessWindow | null, origin: string, data: unknown): void => {
+  for (const fn of listeners.get("message") ?? []) fn({ source, origin, data });
 };
 
 const openDialog = async (view: Rig, target: AccessProposalTarget): Promise<void> => {
@@ -117,7 +116,9 @@ it("AC-P124-2: der Vorschlag steht in voller Länge im Dialog, ein Tipp öffnet 
   expect(text(view.root)).not.toContain("GITHUB_TOKEN");
   expect(view.calls).toEqual([]);
 
-  button(view.root, "Formular öffnen")!.fire("click");
+  expect(opened).toEqual([]);
+  expect(view.root.all((node) => node.localName === "iframe")).toHaveLength(1);
+  button(view.root, "Im Browser öffnen")!.fire("click");
   await settle();
   expect(opened[0]!.startsWith(`${ENTRY}/#p=`)).toBe(true);
   expect(status(view.root)).toEqual(["Das Formular ist im eigenen Fenster geöffnet. Prüfe dort Ziel und Pfade und füge den Schlüssel ein. Das Ergebnis der Probe erscheint hier."]);
@@ -131,17 +132,18 @@ it("nur die Meldung genau dieser Origin zählt; hat der Hub die Regel noch nicht
     return { closed: false, close: () => void opened.push("closed") };
   });
   await openDialog(view, { proposalId: ID });
-  button(view.root, "Formular öffnen")!.fire("click");
+  button(view.root, "Im Browser öffnen")!.fire("click");
   await settle();
 
-  // Eine andere Origin oder eine andere Art von Meldung: nichts geschieht.
-  message("https://boese.example", { source: "av-entry", type: "access.stored", name: "github" });
-  message(ENTRY, { source: "av-entry", type: "access.deleted" });
+  // Auch eine andere Quelle derselben Origin darf keine Ablage melden.
+  message({ closed: false, close: () => undefined }, ENTRY, { source: "av-entry", type: "access.stored", name: "github" });
+  message(view.popup(), "https://boese.example", { source: "av-entry", type: "access.stored", name: "github" });
+  message(view.popup(), ENTRY, { source: "av-entry", type: "access.deleted" });
   await settle();
   expect(status(view.root)[0]).toContain("im eigenen Fenster geöffnet");
 
   // Das Formular hat gespeichert, der Hub führt die Regel noch nicht: der Dialog sagt es.
-  message(ENTRY, { source: "av-entry", type: "access.stored", name: "github" });
+  message(view.popup(), ENTRY, { source: "av-entry", type: "access.stored", name: "github" });
   await settle();
   expect(status(view.root)).toEqual(["Gespeichert, aber der Hub hat es noch nicht gesehen. Prüfe später unter Zugänge."]);
   expect(opened).not.toContain("closed");
@@ -155,16 +157,16 @@ it("die Probe beendet den Vorschlag: bestanden oder gescheitert steht da, das Fe
     const opened: string[] = [];
     const view = rig({ state: READY, proposals: [record()] }, () => ({ closed: false, close: () => void opened.push("closed") }));
     await openDialog(view, { proposalId: ID });
-    button(view.root, "Formular öffnen")!.fire("click");
+    button(view.root, "Im Browser öffnen")!.fire("click");
     await settle();
     // Die Person hat gespeichert; bei der nächsten Frage an den Hub steht die Probe.
     view.set({ proposals: [record({ state: "stored", probe: { ...probe } })] });
-    message(ENTRY, { source: "av-entry", type: "access.stored", name: "github" });
+    message(view.popup(), ENTRY, { source: "av-entry", type: "access.stored", name: "github" });
     await settle();
     expect(status(view.root)).toEqual([expected]);
     expect(opened).toEqual(["closed"]);
     // Ablage: das Formular wird nicht mehr angeboten — es würde den Namen nur ablehnen.
-    expect(button(view.root, "Formular öffnen")).toBeUndefined();
+    expect(button(view.root, "Im Browser öffnen")).toBeUndefined();
     expect(button(view.root, "Ablehnen")).toBeUndefined();
   }
 });
@@ -172,7 +174,7 @@ it("die Probe beendet den Vorschlag: bestanden oder gescheitert steht da, das Fe
 it("Ablehnen geht an den Hub und steht danach da; was das Fenster nicht aufmacht, sagt warum", async () => {
   const view = rig({ state: READY, proposals: [record()] }, () => null);
   await openDialog(view, { proposalId: ID });
-  button(view.root, "Formular öffnen")!.fire("click");
+  button(view.root, "Im Browser öffnen")!.fire("click");
   await settle();
   expect(status(view.root)).toEqual(["Der Browser hat das Fenster blockiert. Erlaube dieser App Popups und öffne es erneut."]);
 
@@ -195,14 +197,14 @@ it("AC-P124-5: ohne Eingabe-Origin bleibt der Editor-Weg, bei einer stillen steh
   expect(missingText).toContain("Die Eingabe-Origin ist nicht eingerichtet.");
   expect(missingText).toContain("install.sh --user <Konto> --entry <host:port> --hub <Adresse der PWA>");
   expect(missingText).toContain("sudo av-zugang-edit secrets");
-  expect(button(missing.root, "Formular öffnen")).toBeUndefined();
+  expect(button(missing.root, "Im Browser öffnen")).toBeUndefined();
 
   const silent = rig({ state: stateWith({ entry: { origin: ENTRY, ready: false } }), proposals: [record()] }, () => null);
   await openDialog(silent, { proposalId: ID });
   const silentText = text(silent.root);
   expect(silentText).toContain(`Die Eingabe-Origin ist eingerichtet, antwortet aber nicht: ${ENTRY}`);
   expect(silentText).toContain("systemctl status ancientvoid-enrollment.service");
-  expect(button(silent.root, "Formular öffnen")).toBeUndefined();
+  expect(button(silent.root, "Im Browser öffnen")).toBeUndefined();
   expect(opened).toEqual([]);
 });
 
@@ -218,10 +220,10 @@ it.each([
   await openDialog(view, target);
   expect(text(view.root)).toContain(hint);
   expect(byTestId(view.root, "access-proposal-facts")).toHaveLength(0);
-  button(view.root, "Formular öffnen")!.fire("click");
+  button(view.root, "Im Browser öffnen")!.fire("click");
   await settle();
   expect(opened).toEqual([`${ENTRY}/${fragment}`]);
-  message(ENTRY, { source: "av-entry", type: "access.stored", name: "example" });
+  message(view.popup(), ENTRY, { source: "av-entry", type: "access.stored", name: "example" });
   await settle();
   expect(text(view.root)).toContain("Gespeichert");
 });
@@ -269,7 +271,7 @@ it("schließt die Person das Fenster von Hand, steht da, dass nichts angelegt wu
   await tick(20);
   view.feature.frame.proposalDialog.open({ proposalId: ID });
   await tick(20);
-  button(view.root, "Formular öffnen")!.fire("click");
+  button(view.root, "Im Browser öffnen")!.fire("click");
   await tick(20);
   expect(status(view.root)[0]).toContain("im eigenen Fenster geöffnet");
   // Der Takt, der nach dem Fenster sieht, läuft alle halbe Sekunde.
@@ -278,7 +280,7 @@ it("schließt die Person das Fenster von Hand, steht da, dass nichts angelegt wu
   closed = true;
   await tick(300);
   expect(status(view.root)).toEqual(["Das Fenster wurde geschlossen, ohne dass etwas angelegt wurde."]);
-  expect(button(view.root, "Formular öffnen")).toBeTruthy();
+  expect(button(view.root, "Im Browser öffnen")).toBeTruthy();
   expect(button(view.root, "Ablehnen")).toBeTruthy();
 });
 
@@ -292,5 +294,5 @@ it.each([
   await openDialog(view, { notice, access });
   expect(text(view.root)).toContain(hint);
   expect(text(view.root)).toContain("sudo av-zugang-edit rules");
-  expect(button(view.root, "Formular öffnen")).toBeUndefined();
+  expect(button(view.root, "Im Browser öffnen")).toBeUndefined();
 });
