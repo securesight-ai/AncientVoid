@@ -63,6 +63,27 @@ describe("Web Push (T8.3, ADR-0026)", () => {
     expect(push.list("pixel")[0]!.lastOkAt).not.toBeNull();
   });
 
+  it("eine Chat-Antwort meldet sich in Alltagssprache und führt in den Chat, ohne Inhalt oder Projektnamen (sim/P0083)", async () => {
+    const { push, sent } = setup();
+    push.setEnabled(true);
+    push.subscribe({ ...sub(), done: true }, "pixel");
+    push.subscribe({ ...sub("https://fcm.googleapis.com/fcm/send/en"), done: true, locale: "en" }, "phone");
+    const turnEnd = { ...note(1, "session.turn_end"), messageKey: "notification.turn_end", params: { project: "ancientvoid-chat", adapter: "freehand" } } as HubNotification;
+    await push.notify(turnEnd, { chat: true });
+    const [de, en] = ["abc", "en"].map((e) => JSON.parse(sent.find((s) => s.endpoint.endsWith(`/${e}`))!.payload));
+    expect(de).toMatchObject({ category: "done", sessionId: "s1", view: "chat", title: "Deine Antwort ist da" });
+    expect(en).toMatchObject({ view: "chat", title: "Your answer is ready" });
+    expect(JSON.stringify([de, en])).not.toMatch(/ancientvoid-chat|freehand/);
+    await push.notify({ ...turnEnd, id: 2 });
+    expect(JSON.parse(sent.at(-1)!.payload)).not.toHaveProperty("view");
+    for (const [i, kind] of ["provider.error", "tool.permission_requested"].entries()) {
+      await push.notify(note(3 + i, kind), { chat: true });
+      const p = JSON.parse(sent.at(-1)!.payload);
+      expect(p.view).toBe("chat");
+      expect(p.title).not.toMatch(/push\.|AncientVoid|Session/);
+    }
+  });
+
   it("transient push-service failures are retried; a rejection is not", async () => {
     const flaky = setup({ statuses: [503, 429, 201] });
     flaky.push.setEnabled(true);
