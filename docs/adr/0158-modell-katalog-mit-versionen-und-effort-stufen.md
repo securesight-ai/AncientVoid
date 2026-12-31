@@ -84,3 +84,14 @@ Stufen (Opus 4.6 und Sonnet 4.6 ohne `xhigh`, Haiku 4.5 ohne Stufen). `ModelOpti
 - **Jeder Startweg übergibt die Stufe:** `start()`, `recover()` und `configure`. Sonst nimmt pi die letzte aus seiner Sitzungsdatei.
 - **„Standard“ ist nie „Aus“:** Fehlt dem Modell der Hausstandard, gilt die nächststärkere Stufe, wie in pi.
 - Beleg: [P0082](../../sim/P0082-chat-antwortet-nach-dem-wechsel.md).
+
+## Nachtrag 31.12.2026 (3): die Stufe rückt beim Modellwechsel mit
+
+- **Bisher** lehnte der Hub einen Modellwechsel ab, solange eine Stufe stand, die das neue Modell nicht hat. Mit genauen Angeboten je Modell
+  traf das den Alltag: Qwen 3.8 mit „Mittel“ → Qwen 4, Qwen 4 mit „Hoch“ → Qwen 3.8.
+- **Jetzt** rückt die Stufe auf die nächste, die das neue Modell hat: dieselbe, sonst die nächststärkere, sonst die nächstschwächere
+  (`nearestEffort`, wie in pi). Hat es keine, gilt der Standard. Der neue Wert steht im Record und im Journal.
+- **Unverändert:** Wer eine Stufe ausdrücklich wählt, bekommt eine Ablehnung, wenn das Modell sie nicht hat. Andere Einstellungen (Rechte)
+  prüft der Hub nicht mehr gegen die Stufe.
+- **„Standard“ bei pi** nennt die Vorgabe aus pis `settings.json` (je Modell, sonst allgemein), nicht mehr fest „Mittel“.
+- Beleg: [P0082](../../sim/P0082-chat-antwortet-nach-dem-wechsel.md) V5.

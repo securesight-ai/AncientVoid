@@ -229,7 +229,7 @@ const de = {
   "chat.status_compacting": "Zusammenfassung wird erstellt …",
   "chat.status_done": "Fertig.",
   "chat.status_failed":
-    "Das hat nicht geklappt, es kam keine Antwort. Wird das Modell gerade gewechselt, warte kurz und frag dann noch einmal.",
+    "Hier ging es nicht weiter. Wird das Modell gerade gewechselt, warte kurz und frag dann noch einmal.",
   "chat.status_failed_context":
     "Das Gespräch ist für dieses Modell zu lang geworden. Fang ein neues an oder wähle ein anderes Modell.",
   "chat.status_failed_limit":
@@ -506,7 +506,7 @@ const en: Record<keyof typeof de, string> = {
   "chat.status_compacting": "Summarizing the conversation …",
   "chat.status_done": "Done.",
   "chat.status_failed":
-    "That did not work, no answer came back. If the model is being switched right now, wait a moment and ask again.",
+    "This got stuck. If the model is being switched right now, wait a moment and ask again.",
   "chat.status_failed_context":
     "This conversation has grown too long for this model. Start a new one or choose another model.",
   "chat.status_failed_limit":

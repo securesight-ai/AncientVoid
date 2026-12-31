@@ -43,6 +43,12 @@ antwortete die neueste Unterhaltung nicht mehr, und die Denkstufe ließ sich nic
   - **Ergebnis:** bestätigt, Test vorher rot.
   - **Entscheidung:** übernommen.
 
+- V5 2026-12-31 – Gegenprüfung von V3 und V4 und ihre Nacharbeit
+  - **Ergebnis:** Drei Nebenwirkungen. (1) Modellwechsel mit gesetzter Stufe wurde öfter abgelehnt als vorher, weil das Angebot jetzt stimmt.
+    (2) „Es kam keine Antwort“ stand auch unter Teilantworten: 34 von 74 früheren Fehlzügen dieser Art hatten neuen Text. (3) Der offene
+    Video-Spieler lud beim Schreiben bis zu sechs Bruchstücke der Kennung. Dazu älter: „Standard“ hieß „Mittel“, pi startet hier mit `xhigh`.
+  - **Entscheidung:** behoben (ADR-0158 Nachtrag 3): Stufe rückt mit, neuer Satz, nur ganze Video-Kennungen, „Standard“ aus pis Einstellungen.
+
 **Beleg:** `packages/adapters/pi/test/denkaufwand.test.ts`, `packages/adapters/pi/test/rpc-adapter.test.ts`, `apps/pwa/test/features/chat/status.test.ts`.
 
 **Offen:** der Messpunkt (V2) und ein Modellwechsel im Chat, der die Engine wirklich umschaltet (V1).

@@ -25,6 +25,10 @@ type Fake = WorkerProcess & {
   gesendet: Record<string, unknown>[];
 };
 
+// pis Einstellungen dieses Rechners dürfen die Tests nicht bestimmen.
+const AGENT_DIR = mkdtempSync(join(tmpdir(), "av-pi-agent-"));
+process.env.PI_CODING_AGENT_DIR = AGENT_DIR;
+
 const BEANTWORDET = new Set(["set_model", "set_thinking_level", "get_available_thinking_levels", "get_state", "get_session_stats", "abort", "compact", "prompt", "steer"]);
 
 function piProzess(): Fake {
@@ -330,9 +334,27 @@ it("Denkaufwand: die Stufe aus dem Start erreicht pi — auch wenn der Hub ein g
   await adapter.stop(handle, ctx);
   await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "weiter", args: { effort: "high" } }, ctx);
   expect(gestartet[1]!.join(" ")).toContain("--thinking high");
-  // Zurück auf Standard: pi läse sonst die alte Stufe aus seiner Sitzungsdatei. `medium` rückt pi selbst auf eine vorhandene Stufe.
+  // Zurück auf Standard: pi läse sonst die alte Stufe aus seiner Sitzungsdatei. Es gilt pis eigene Vorgabe, hier sein Hausstandard.
   await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "weiter", args: {} }, ctx);
   expect(gestartet[2]!.join(" ")).toContain("--thinking medium");
+});
+
+it("Denkaufwand: „Standard“ ist pis eigene Vorgabe aus settings.json, im laufenden Gespräch wie nach einem Neustart", async () => {
+  writeFileSync(join(AGENT_DIR, "settings.json"), JSON.stringify({ defaultThinkingLevel: "xhigh" }));
+  try {
+    const { adapter, ctx, prozesse, gestartet } = sitzung("rpc");
+    const handle = await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "go", args: { effort: "low" } }, ctx);
+    prozesse[0]!.stufen = ["off", "low", "medium", "xhigh"];
+    prozesse[0]!.ereignis({ type: "agent_settled" });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect((await adapter.steer(handle, { kind: "configure", effort: null }, ctx)).ok).toBe(true);
+    expect(prozesse[0]!.gesendet).toContainEqual(expect.objectContaining({ type: "set_thinking_level", level: "xhigh" }));
+    await adapter.stop(handle, ctx);
+    await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "weiter", args: {} }, ctx);
+    expect(gestartet[1]!.join(" ")).toContain("--thinking xhigh");
+  } finally {
+    writeFileSync(join(AGENT_DIR, "settings.json"), "{}");
+  }
 });
 
 it("Denkaufwand: ohne Wahl bestimmt pi selbst, der Hub gibt nichts vor", async () => {

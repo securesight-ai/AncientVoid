@@ -342,6 +342,15 @@ describe("Video-Adressen in einer Antwort", () => {
     expect(String(spieler[0]!.props.src)).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
   });
 
+  it("während die Antwort noch geschrieben wird, lädt der Spieler nur die ganze Kennung, nie ein Bruchstück", async () => {
+    for (const adresse of ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ", "https://youtube.com/shorts/dQw4w9WgXcQ"]) {
+      const voll = `Schau: ${adresse} und weiter`;
+      const geladen = new Set<string>();
+      for (let n = 1; n <= voll.length; n++) for (const k of await bauen(voll.slice(0, n))) if (k.type === "iframe") geladen.add(String(k.props.src));
+      expect([...geladen], adresse).toEqual(["https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"]);
+    }
+  });
+
   it("der Kurzlink zählt genauso, andere Seiten bleiben normale Links", async () => {
     const kurz = await bauen("https://youtu.be/dQw4w9WgXcQ");
     expect(kurz.filter((n) => n.props.class === "md-video-spieler").length).toBe(1);

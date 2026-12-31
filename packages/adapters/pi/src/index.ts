@@ -1,12 +1,12 @@
 import { VERDICHTUNG_FRIST_MS } from "./fristen.ts";
 import { capabilities } from "./descriptor.ts";
-import { isCompactionCommand, type Adapter, type AdapterContext, type Ack, type HealthReport, type ModelOption, type SessionHandle, type SessionSpec, type SteerInput, type WorkerProcess } from "@ancientvoid/contracts";
+import { isCompactionCommand, nearestEffort, type Adapter, type AdapterContext, type Ack, type HealthReport, type ModelOption, type SessionHandle, type SessionSpec, type SteerInput, type WorkerProcess } from "@ancientvoid/contracts";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { modelsFromCommand, parseModelTable } from "@ancientvoid/models";
-import { HAUSSTUFE, hausstufeFuer, modellOptionen, stufenAusAntwort, stufenAusModelldatei } from "./stufen.ts";
+import { modellOptionen, stufenAusAntwort, stufenAusModelldatei, vorgabeVonPi } from "./stufen.ts";
 import { findSessionFile, isSessionId, readTranscript } from "./transcript.ts";
 import { IMPORT_LIMIT, PiConfig, PiSessionArgs } from "./config.ts";
 import type { PiCore, PiWorker, SessionMeta } from "./config.ts";
@@ -74,7 +74,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const liste = await (cfg.modelsCommand
         ? modelsFromCommand(cfg.modelsCommand, { env })
         : modelsFromCommand([cfg.command, "--list-models"], { env, parse: parseModelTable }));
-      return modellOptionen(liste, new Map([...stufenAusModelldatei(join(agentDir, "models.json")), ...(await stufenAusSitzungen())]));
+      return modellOptionen(liste, new Map([...stufenAusModelldatei(join(agentDir, "models.json")), ...(await stufenAusSitzungen())]), vorgabeVonPi(agentDir));
     },
 
     capabilities: () => capabilities(cfg),
@@ -84,8 +84,8 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const args = PiSessionArgs.safeParse(spec.args);
       const resumeId = args.success ? args.data?.resumeSessionId : undefined;
       // sim/P0082: ohne Übergabe nähme pi die letzte Stufe aus seiner Sitzungsdatei. War vorher eine gewählt und jetzt keine,
-      // heißt das „Standard“; pi rückt den Hausstandard selbst auf eine Stufe, die das Modell hat.
-      sessionStufen.set(ctx.sessionId, (args.success ? args.data?.effort : undefined) ?? (sessionStufen.get(ctx.sessionId) ? HAUSSTUFE : undefined));
+      // heißt das „Standard“; pi rückt seine Vorgabe selbst auf eine Stufe, die das Modell hat.
+      sessionStufen.set(ctx.sessionId, (args.success ? args.data?.effort : undefined) ?? (sessionStufen.get(ctx.sessionId) ? vorgabeVonPi(agentDir)(spec.model ?? cfg.model) : undefined));
       if (resumeId) {
         if (!isSessionId(resumeId)) throw new Error(`pi kann „${resumeId}" nicht fortsetzen — keine Session-ID (UUID).`);
         const file = findSessionFile(sessionsDir, resumeId);
@@ -260,7 +260,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
             const anfrage = await prozess.rpc.request("get_available_thinking_levels", undefined, 5_000);
             if (!anfrage.success) return { ok: false, detail: anfrage.error ?? "pi: Denkaufwand nicht erfragbar" };
             const vorhanden = stufenAusAntwort(anfrage.data);
-            const ziel = stufe === "" ? hausstufeFuer(vorhanden) : vorhanden.includes(stufe) ? stufe : null;
+            const ziel = stufe === "" ? nearestEffort(vorhanden, vorgabeVonPi(agentDir)(sessionModels.get(handle.sessionId))) : vorhanden.includes(stufe) ? stufe : null;
             if (ziel === null) return { ok: false, detail: `pi: Stufe ${stufe} bietet dieses Modell nicht (${vorhanden.join(", ") || "keine"})` };
             const gesetzt = await prozess.rpc.request("set_thinking_level", { level: ziel }, 5_000);
             if (!gesetzt.success) return { ok: false, detail: gesetzt.error ?? "pi: Denkaufwand abgelehnt" };

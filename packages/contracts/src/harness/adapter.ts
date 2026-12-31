@@ -101,6 +101,19 @@ export function effortsFor(models: readonly Pick<ModelOption, "id" | "efforts">[
   return [...seen];
 }
 
+/** Alle bekannten Stufen, schwächste zuerst. „Aus“ heißt je nach Harness `none` oder `off`. */
+const EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+const effortRank = (effort: string): number => EFFORT_ORDER.indexOf(effort === "off" ? "none" : effort);
+
+/** ADR-0158 Nachtrag 31.12.2026: die angebotene Stufe, die `wanted` am nächsten kommt: dieselbe, sonst die nächststärkere, sonst die nächstschwächere. */
+export function nearestEffort(levels: readonly string[], wanted: string): string | null {
+  if (levels.includes(wanted)) return wanted;
+  const rank = effortRank(wanted);
+  if (rank < 0) return null;
+  const known = levels.filter((l) => effortRank(l) >= 0).sort((a, b) => effortRank(a) - effortRank(b));
+  return known.find((l) => effortRank(l) >= rank) ?? known.at(-1) ?? null;
+}
+
 /** ADR-0158: der Standard des Anbieters — nur zur Anzeige, er wird nie gesendet. */
 export function defaultEffortOf(models: readonly Pick<ModelOption, "id" | "defaultEffort">[], modelId: string | null | undefined): string | undefined {
   return (modelId ? models.find((m) => m.id === modelId) : models.find((m) => m.defaultEffort))?.defaultEffort;

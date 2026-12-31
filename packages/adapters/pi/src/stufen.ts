@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ListedModel } from "@ancientvoid/models";
-import type { ModelOption } from "@ancientvoid/contracts";
+import { nearestEffort, type ModelOption } from "@ancientvoid/contracts";
 
 /**
  * Welche Denkaufwand-Stufen pi anbietet — nachgesehen in der installierten pi-Fassung
@@ -11,7 +12,7 @@ import type { ModelOption } from "@ancientvoid/contracts";
  *   `off`; mit `reasoning` sind es alle Stufen, wobei `xhigh` und `max` eine ausdrückliche
  *   Zuordnung in `~/.pi/agent/models.json` (`thinkingLevelMap`) verlangen und eine Zuordnung zu
  *   `null` die Stufe streicht.
- * - Hausstandard ist `medium` (`DEFAULT_THINKING_LEVEL`).
+ * - Ohne Wahl gilt die Vorgabe aus pis `settings.json`, sonst `medium` (`DEFAULT_THINKING_LEVEL`).
  *
  * Diese Datei nennt die Grundmenge; was das laufende Modell tatsächlich annimmt, fragt der
  * Adapter im Gespräch bei pi ab (`get_available_thinking_levels`) und setzt nur, was pi nennt.
@@ -27,13 +28,13 @@ import type { ModelOption } from "@ancientvoid/contracts";
 export function modellOptionen(
   liste: readonly ListedModel[],
   gemessen?: ReadonlyMap<string, readonly string[]>,
+  vorgabe: (modell: string) => string = () => HAUSSTUFE,
 ): ModelOption[] {
   return liste.map((m) => {
     const gemessenStufen = gemessen?.get(m.id) ?? [];
     const stufen = gemessenStufen.length > 0 ? gemessenStufen : stufenFuerModell(m);
-    const haus = stufen.length > 0 ? hausstufeFuer(stufen) : null;
-    // Gemessene Stufen können den Hausstandard `medium` ausschließen; dann zeigt die Auswahl keine Stufe.
-    const standard = gemessenStufen.length > 0 && !gemessenStufen.includes(HAUSSTUFE) ? null : haus;
+    // „Standard“ nennt, womit pi ohne Wahl wirklich startet; pi rückt seine Vorgabe genauso auf eine vorhandene Stufe.
+    const standard = nearestEffort(stufen, vorgabe(m.id));
     return {
       id: m.id,
       ...(m.label ? { label: m.label } : {}),
@@ -47,18 +48,25 @@ export function modellOptionen(
 const GRUNDSTUFEN = ["off", "minimal", "low", "medium", "high"] as const;
 /** Alle Stufen, die pi kennt, schwächste zuerst. */
 const ALLE_STUFEN = [...GRUNDSTUFEN, "xhigh", "max"] as const;
-/** pi-Hausstandard (`DEFAULT_THINKING_LEVEL`), nur zur Anzeige und zum Zurücksetzen. */
-export const HAUSSTUFE = "medium";
+/** pi-Hausstandard (`DEFAULT_THINKING_LEVEL`), wenn seine Einstellungen nichts anderes sagen. */
+const HAUSSTUFE = "medium";
+
+/** Die Stufe, mit der pi ohne Wahl startet, je Modell: `modelThinkingLevels`, sonst `defaultThinkingLevel`, sonst der Hausstandard. */
+export function vorgabeVonPi(agentDir: string): (modell: string | undefined) => string {
+  type Einstellungen = { defaultThinkingLevel?: unknown; modelThinkingLevels?: Record<string, unknown> | null } | null;
+  let einstellungen = null as Einstellungen;
+  try {
+    einstellungen = JSON.parse(readFileSync(join(agentDir, "settings.json"), "utf8")) as Einstellungen;
+  } catch {
+    // Ohne lesbare Einstellungen startet pi mit seinem Hausstandard.
+  }
+  const text = (wert: unknown) => (typeof wert === "string" && wert !== "" ? wert : undefined);
+  return (modell) => text(modell && einstellungen?.modelThinkingLevels?.[modell]) ?? text(einstellungen?.defaultThinkingLevel) ?? HAUSSTUFE;
+}
 
 /** Stufen, die ein Modell laut seiner Zeile in der pi-Liste anbieten kann. */
 export function stufenFuerModell(eintrag: { thinking?: boolean }): readonly string[] {
   return eintrag.thinking === true ? GRUNDSTUFEN : [];
-}
-
-/** Die Stufe für „Standard“: hat das Modell den Hausstandard nicht, die nächststärkere, sonst die nächstschwächere — wie pis `clampThinkingLevel`. */
-export function hausstufeFuer(stufen: readonly string[]): string | null {
-  const ab = ALLE_STUFEN.indexOf(HAUSSTUFE);
-  return [...ALLE_STUFEN.slice(ab), ...ALLE_STUFEN.slice(0, ab).reverse()].find((s) => stufen.includes(s)) ?? null;
 }
 
 /**
