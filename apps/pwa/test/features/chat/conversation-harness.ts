@@ -59,6 +59,8 @@ export function harness(input: {
   eventsBySession?: Record<string, ChatEvent[]>;
   /** Antwort des Hubs auf eine Nachricht; ohne Angabe angenommen. */
   steerAck?: ChatAck;
+  /** Antworten des Hubs auf `configure`, der Reihe nach; danach gelingt jede. */
+  configureAcks?: ChatAck[];
   blobs?: Record<string, string | null>;
   interrupt?: boolean;
   /** Was das Löschen der Reihe nach zurückgibt — der Hub lehnt eine arbeitende Sitzung mit 409 ab. */
@@ -93,7 +95,7 @@ export function harness(input: {
     },
     configure: async (id, configureInput) => {
       calls.configure.push({ id, input: configureInput });
-      return { ok: true };
+      return input.configureAcks?.shift() ?? { ok: true };
     },
     handoverDraft: async (id): Promise<ChatHandoverDraft> => {
       calls.handoverDraft.push(id);
