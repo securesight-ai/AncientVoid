@@ -21,7 +21,7 @@ import { launchContext, unlessLocked, type LeadGuard, type LeadGuardContext } fr
 import { isTurnChoice, steerEntryRefusal } from "../domain/turn-choice.ts";
 import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { TurnChoice } from "./turn-choice.ts";
-import { refuseConfigureEffort } from "./effort-catalog.ts";
+import { fitConfigureEffort } from "./effort-catalog.ts";
 
 export interface SessionSteerDeps {
   live: Map<string, LiveSession>;
@@ -140,10 +140,7 @@ export class SessionSteer {
     if (atEntry) return Promise.resolve({ ok: false, detail: atEntry });
     const previous = this.deps.steerQueue.get(sessionId) ?? Promise.resolve();
     const run = previous.then(() => this.steerNow(sessionId, input, actor, meta));
-    const settled = run.then(
-      () => undefined,
-      () => undefined,
-    );
+    const settled = run.then(() => undefined, () => undefined);
     this.deps.steerQueue.set(sessionId, settled);
     void settled.then(() => {
       if (this.deps.steerQueue.get(sessionId) === settled) this.deps.steerQueue.delete(sessionId);
@@ -198,10 +195,6 @@ export class SessionSteer {
     const features = this.deps.registry.get(session.record.adapter)?.capabilities.features;
     const refused = features ? this.deps.collaborators.harness.refuseSteer(features, session.record.adapter, input) : null;
     if (refused) return { ok: false, detail: refused };
-    if (input.kind === "configure") {
-      const notOffered = await refuseConfigureEffort(this.deps.registry.get(session.record.adapter)?.adapter, session.record, input);
-      if (notOffered) return { ok: false, detail: notOffered };
-    }
     if (input.kind === "stop") {
       if (session.record.status === "stopped") return { ok: true };
       return this.deps.stopImpl(sessionId, actor);
@@ -213,7 +206,9 @@ export class SessionSteer {
       return done;
     }
     if (input.kind === "configure") {
-      const done = await this.configure(session, input, actor);
+      const fitted = await fitConfigureEffort(this.deps.registry.get(session.record.adapter)?.adapter, session.record, input);
+      if (typeof fitted === "string") return { ok: false, detail: fitted };
+      const done = await this.configure(session, fitted, actor);
       if (done.ok) await this.commitSteer(session, meta, foreignWriter, actor);
       return done;
     }

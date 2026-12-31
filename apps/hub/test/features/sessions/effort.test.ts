@@ -13,6 +13,7 @@ import { SqliteSessionRepository } from "../../../src/features/sessions/infrastr
 import { createSessionManager } from "../../support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
+import { fitConfigureEffort } from "../../../src/features/sessions/application/effort-catalog.ts";
 
 /** EPIC-P122 / ADR-0158: die Effort-Stufe — Start, configure, Katalogprüfung, Journal. */
 describe("hub — Effort-Stufe (ADR-0158)", () => {
@@ -109,6 +110,13 @@ describe("hub — Effort-Stufe (ADR-0158)", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM session_efforts WHERE session_id = ?").get(id)).toEqual({ n: 0 });
   });
 
+  it("eine Stufe, die das Modell nicht mehr hat, hält andere Einstellungen nicht auf", async () => {
+    const { id } = (await create({ model: "klein", args: { effort: "low" } })).json() as { id: string };
+    db.prepare("UPDATE session_efforts SET effort = 'medium' WHERE session_id = ?").run(id);
+    const adapter = { id: "stufig", models: async () => [{ id: "klein", efforts: ["low"] }] };
+    expect(await fitConfigureEffort(adapter, { model: "klein", effort: "medium" }, { kind: "configure", permissionMode: "plan" })).toEqual({ kind: "configure", permissionMode: "plan" });
+  });
+
   it("configure: Stufe setzen, gegen das Modell prüfen, mit null zurücksetzen, im Journal festhalten", async () => {
     const { id } = (await create({ model: "gross" })).json() as { id: string };
     const ok = await call("POST", `/api/sessions/${id}/steer`, { kind: "configure", effort: "max" });
@@ -120,9 +128,20 @@ describe("hub — Effort-Stufe (ADR-0158)", () => {
     expect(falsch.statusCode).toBeGreaterThanOrEqual(400);
     expect(((await call("GET", `/api/sessions/${id}`)).json() as { effort: string }).effort).toBe("max");
 
-    // Modellwechsel auf ein Modell, das die Stufe nicht kennt, wird abgelehnt, solange sie steht.
+    // Nachtrag 31.12.2026: Kennt das neue Modell die Stufe nicht, rückt sie auf die nächste, die es hat; der Wechsel geht durch.
     const wechsel = await call("POST", `/api/sessions/${id}/steer`, { kind: "configure", model: "klein" });
-    expect(wechsel.statusCode).toBeGreaterThanOrEqual(400);
+    expect(wechsel.statusCode).toBe(200);
+    expect(steered.at(-1)).toEqual({ kind: "configure", model: "klein", effort: "low" });
+    expect((await call("GET", `/api/sessions/${id}`)).json()).toMatchObject({ model: "klein", effort: "low" });
+    // Ein Modell ganz ohne Stufen: zurück auf den Standard. Eine passende Stufe bleibt unangetastet.
+    await call("POST", `/api/sessions/${id}/steer`, { kind: "configure", model: "ohne" });
+    expect((await call("GET", `/api/sessions/${id}`)).json()).toMatchObject({ model: "ohne", effort: null });
+    await call("POST", `/api/sessions/${id}/steer`, { kind: "configure", model: "gross", effort: "low" });
+    await call("POST", `/api/sessions/${id}/steer`, { kind: "configure", model: "klein" });
+    expect(steered.at(-1)).toEqual({ kind: "configure", model: "klein" });
+    // Wer beides nennt, meint es so: eine unpassende Stufe wird weiter abgelehnt.
+    const falschesPaar = await call("POST", `/api/sessions/${id}/steer`, { kind: "configure", model: "klein", effort: "max" });
+    expect(falschesPaar.statusCode).toBeGreaterThanOrEqual(400);
     const beides = await call("POST", `/api/sessions/${id}/steer`, { kind: "configure", model: "klein", effort: "low" });
     expect(beides.statusCode).toBe(200);
 
