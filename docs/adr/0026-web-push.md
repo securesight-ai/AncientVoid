@@ -65,3 +65,13 @@ Microsoft. Das ist Egress aus dem Tailnet.
 
 Bewusst nicht: Declarative Web Push (Safari 18.4). Es nähme den Service Worker ganz aus dem Weg, verlangt aber eine Zieladresse
 je Abo und ist ohne iPhone nicht prüfbar. Wieder aufnehmen, wenn auf einem iPhone trotz Punkt 2 Abos verloren gehen.
+
+## Nachtrag 31.12.2026 — still nur, was nachweislich gesehen wurde (`sim/P0083`)
+
+1. **Das Fenster entscheidet, nicht die Sichtbarkeit.** Der Service Worker fragt jedes sichtbare Fenster (`ancientvoid:push-seen`). Nur ein
+   „gesehen“ binnen einer Sekunde unterdrückt die Meldung. Eingefrorene, alte oder nicht angemeldete Fenster antworten nicht: es wird gezeigt.
+2. **Gesehen heißt im Chat:** genau diese Unterhaltung ist offen und wurde in der letzten Minute berührt. Der Chat hat weder Glocke noch
+   Hinweis noch Ton. Die klassische Ansicht hat sie und antwortet deshalb, solange sie sichtbar ist, weiter mit „gesehen“ (BUG-0223).
+3. **Chat-Meldungen** tragen `view: "chat"`: eigener Text ohne „Zug“ und „Session“, und ein Tipp öffnet die Unterhaltung im Chat. Projekt und
+   Harness stehen nicht darin (Punkt 2 der Entscheidung).
+4. Die Regel für Apple bleibt: dort wird immer gezeigt.
