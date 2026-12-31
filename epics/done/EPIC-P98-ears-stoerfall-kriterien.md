@@ -1,6 +1,6 @@
 # EPIC-P98 — EARS-Störfall-Kriterien: Aus jedem Premortem-Risiko eine prüfbare Akzeptanzbedingung
 
-**Status:** offen (In Umsetzung — T98.1–T98.4/T98.6 erledigt 03.12.2026; T98.5 Messlauf ab ~28.12.2026; kein Produktcode) · **Phase:** P98 (Prozess-Epic, parallel zu allen Code-Phasen zulässig) · **Dauer:** 0,5–1 Agenten-Woche · **Tracker:** [#697](https://github.com/securesight-ai/AncientVoid/issues/697)
+**Status:** abgeschlossen am 31.12.2026 (T98.5 ausgewertet, Konvention bleibt ohne Lint) · **Phase:** P98 (Prozess-Epic, parallel zu allen Code-Phasen zulässig) · **Dauer:** 0,5–1 Agenten-Woche · **Tracker:** [#697](https://github.com/securesight-ai/AncientVoid/issues/697)
 **Abhängigkeit:** keine Code-Phase. Epic-Gating für Produktverhalten bleibt unberührt: P(n) startet erst, wenn die Exit-Kriterien von P(n−1) grün sind. Vorlage und Begründung: Evaluationsnotiz „Beads + EARS" (Hivemind, 30.11.2026) — übernommen wird nur die Schreibkonvention, kein Werkzeug.
 
 ## 1. Ziel
@@ -10,7 +10,7 @@ Jedes Epic dieses Pakets trägt seit P0 einen **Premortem** (Abschnitt 6: Failur
 Listen: Die Milderung steht als Prosa im Premortem, die Akzeptanzprüfung misst etwas
 anderes. Ein Risiko, dessen Milderung nie eine Akzeptanzbedingung wird, bleibt
 ungetestet — und der Fehler zeigt sich erst im Betrieb (Klasse: *unerwünschtes Verhalten
-im Störfall*, z. B. [BUG-0001](../bugs/bug-0001-k7-recovery-race-under-load.md) —
+im Störfall*, z. B. [BUG-0001](../../bugs/bug-0001-k7-recovery-race-under-load.md) —
 Wiederherstellung unter Last, K7).
 
 **Zielzustand in einem Satz:** Zu jedem Premortem-Risiko steht mindestens eine
@@ -95,6 +95,15 @@ Die zwei letzten Zeilen sind heute **nicht messbar** — T98.1 führt die Erhebu
 T98.5 vergleicht. Bleibt die Kennzahl gleich, bleibt die Konvention trotzdem (keine
 Kosten außer einer Zeile), das Lint-Thema ist dann erledigt.
 
+**Auswertung 31.12.2026.** Vor Nacharbeit 192 Bedingungen in 32 Dateien (6,00 je Datei,
+gegenüber 5,16 am 03.12.). Nach der Nacharbeit 200 für 174 Störfall-IDs vor der Archivierung.
+Je Datei wurden nur eigene PM-IDs gezählt, Planungsunsicherheiten abgezogen und
+Rückverweise geprüft (P120 verwendet Klammern). In keiner Datei unterschreitet die Zahl
+der Bedingungen die Zahl der Störfälle. Für die beiden anderen Kennzahlen gab es null
+explizite Markierungen und keine belastbare Ausgangsmessung. Die
+[Messung](../../docs/stoerfall-kriterien.md) belegt keinen Rückgang der Fehler.
+Die Konvention bleibt ohne Lint.
+
 ### 3.5 Störfall-Kategorien als Prompts
 
 Netz · Prozess-Tod/Neustart · Speicher voll · Token/Quota abgelaufen · Zeit/Timer
@@ -118,7 +127,7 @@ hinzufügen — muss sie aber kurz geprüft haben.
 - [x] **T98.4 — Nachrüstung übrige offener Epics.** Wie T98.3; ein PR je Epic-Gruppe,
   `d`-Commits, damit Review und Rollback klein bleiben.
   03.12.2026: alle 25 offenen Epics (inkl. P000, On-hold P30/P31) mit PM-IDs und If–then bzw. Planungsunsicherheit.
-- [ ] **T98.5 — Messlauf nach vier Wochen.** Kennzahlen erheben, Tabelle §3.4 ergänzen,
+- [x] **T98.5 — Messlauf nach vier Wochen.** Kennzahlen erheben, Tabelle §3.4 ergänzen,
   Entscheidung festhalten: Konvention behalten · anpassen · Lint (dann eigener Epic).
 - [x] **T98.6 — Tracker-Issue und Statuszeile.** Issue anlegen, Nummer in Zeile 3
   nachtragen (`docs/issues.md`).
@@ -181,9 +190,9 @@ Bestehende AC-P98-1…6 tragen die Rückreferenzen; keine mechanische Duplizieru
 `npm run gate` lokal grün (für dieses Epic einschlägig: `check:commits`, `check:epics`,
 `check:context`, `lint` der geänderten Markdown-Dateien); GitHub-Actions (`verify`,
 `k8`, `e2e`) auf dem Abschluss-PR grün — Rot allein wegen der Umgebung wird benannt,
-nie als Pass gezählt ([`docs/testing-e2e.md`](../docs/testing-e2e.md)). Keine neue
+nie als Pass gezählt ([`docs/testing-e2e.md`](../../docs/testing-e2e.md)). Keine neue
 UI-Funktion, kein neuer Ablauf mit Gerätepfad ⇒ **keine** neue `e2e/specs/`-Spec
 (Geltung: Skill `epic-creation`, Regel 5). Tracker-Issue angelegt und in der
-Statuszeile geführt ([`docs/issues.md`](../docs/issues.md)). Erreichbarkeit: die
+Statuszeile geführt ([`docs/issues.md`](../../docs/issues.md)). Erreichbarkeit: die
 Konvention ist über `AGENTS.md` → Doku → Skill-Vorlage auffindbar; die
 Kennzahlentabelle steht in der Doku, nicht nur im Epic.

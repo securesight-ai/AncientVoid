@@ -74,6 +74,8 @@ eigenen Anbieter annimmt, ist ungeprüft (T127.1).
   die Übergabe anbieten. Beweis: Spec in `e2e/specs/`.
 - **AC-P127-5:** Die Kombinationen aus T127.5 sind mit Ergebnis protokolliert.
 
+- **AC-P127-6:** Wenn der Verlauf das Kontextfenster des Zielmodells übersteigt, dann muss die App vor dem Wechsel warnen oder den Verlauf verdichten (← PM127-3). Beweis durch einen Wechseltest mit einem kleineren Kontextfenster und Prüfung auf stillen Textverlust.
+
 ## 6. Premortem
 
 1. **PM127-1 Anzeige wechselt, Aufruf nicht.** Die App zeigt das neue Modell, das Werkzeug ruft

@@ -399,13 +399,9 @@ eigenes Go.
 
 ## Nutzerauftrag vom 30.11.2026 — Störfall-Kriterien aus dem Premortem
 
-[P98](active/EPIC-P98-ears-stoerfall-kriterien.md) ist ein Prozess-Epic ohne Produktcode: Zu jedem
-Premortem-Punkt eines offenen Epics soll eine prüfbare Bedingung der Form „Wenn ⟨Störfall⟩,
-dann muss ⟨System⟩ ⟨Reaktion⟩" stehen (EARS-Muster für unerwünschtes Verhalten) und den
-Test nennen, der sie beweist. Gemessen ist die Paarung heute nicht da: 95 Epics mit
-Premortem, aber nur 34 Störfall-Akzeptanzzeilen über alle 98 Dateien. Schreibkonvention
-statt Werkzeug; Nutzen als Messhypothese über vier Wochen; abgeschlossene Epics bleiben
-unberührt.
+[P98](done/EPIC-P98-ears-stoerfall-kriterien.md) ist seit 31.12.2026 abgeschlossen.
+Die [Auswertung](../docs/stoerfall-kriterien.md) zeigt mehr dokumentierte Bedingungen je Epic.
+Die Konvention bleibt ohne zusätzlichen Lint. Zur Fehlerhäufigkeit fehlt ein Vergleichswert.
 
 ## Nutzerauftrag vom 02.12.2026 — Mockup-Werkstatt
 [P99](done/EPIC-P99-mockup-werkstatt-design-planung.md): Seite „Entwürfe“ mit Wireframes in echter Handy-/Tablet-/PC-Breite, Skill-Workflow und `hubctl mockup`; Prüfung (Gates, Render, Review) in M2. **abgeschlossen am 02.12.2026** (Tracker #701; Abnahme am Gerät → P000/T000.53); 5–7 Agenten-Wochen.

@@ -3,7 +3,7 @@
 **Art:** referenz
 
 Schreibkonvention für Epic-Premortems und Acceptance Criteria
-([EPIC-P98](../epics/active/EPIC-P98-ears-stoerfall-kriterien.md)). Kein Parser, kein
+([EPIC-P98](../epics/done/EPIC-P98-ears-stoerfall-kriterien.md)). Kein Parser, kein
 Lint, kein Manifest — nur lesbare Paarung Risiko ↔ Prüfung. Musterquelle ist
 diese Seite; Skills und Vorlagen verweisen hierher, zitieren die Muster nicht
 nach.
@@ -75,14 +75,24 @@ rg -c 'PM[0-9]+-[0-9]+' epics/*/EPIC-P*.md
 node scripts/epic-status.mjs | rg 'offen:'
 ```
 
-| Kennzahl | Basis (30.11.2026) | Nach Nachrüstung (03.12.2026) | Vergleich (T98.5, Ziel ~28.12.2026) | Quelle |
+| Kennzahl | Basis (30.11.2026) | Nach Nachrüstung (03.12.2026) | Vergleich (T98.5, 31.12.2026) | Quelle |
 |---|---|---|---|---|
-| If–then-Bedingungen je offenen Epic | 0,35 (alle Epics) | 5,16 (25 offene Epics; 129 If–then; 127 Störfall-PM, 14 Planungsunsicherheiten) | _folgt T98.5_ | `rg` / Zählskript oben |
-| Geschlossene Bugs der Klasse „Störfall nicht spezifiziert" | nicht erhoben | Erhebung startet mit dieser Doku (Hinweis im Bug-Text) | _folgt T98.5_ | Bug-Triage (`area` + Hinweis) |
-| Wiedervorlagen im Review wegen unklarer AC | nicht erhoben | Erhebung startet mit dieser Doku | _folgt T98.5_ | PR-Review-Notizen |
+| If–then-Bedingungen je offenen Epic | 0,35 (alle Epics) | 5,16 (25 offene Epics; 129 If–then; 127 Störfall-PM, 14 Planungsunsicherheiten) | 6,00 (192 Treffer in 32 offenen Dateien vor Nacharbeit) | `rg` / Zählskript oben |
+| Geschlossene Bugs der Klasse „Störfall nicht spezifiziert" | nicht erhoben | Erhebung startet mit dieser Doku (Hinweis im Bug-Text) | 0 explizite Markierungen in bugs/ | Bug-Triage (`area` + Hinweis) |
+| Wiedervorlagen im Review wegen unklarer AC | nicht erhoben | Erhebung startet mit dieser Doku | 0 explizite Treffer in 334 Kommentaren, 0 Inline-Kommentare | PR-Review-Notizen |
 
-Nach T98.5: Entscheidung festhalten — Konvention behalten · anpassen · Lint
-(dann eigener Epic; Standard bleibt kein Lint).
+**Entscheidung am 31.12.2026** Die Konvention bleibt ohne zusätzlichen Lint.
+Gezählt wurde auf c497dfda4 mit dem Ausdruck aus §3.1 von P98 in active, on-hold,
+planned und P000, ohne done. 192 / 32 gegenüber 129 / 25 beschreibt die Textabdeckung
+bei verändertem Bestand. Eine Zeile kann mehrere Risiken behandeln oder eine Bedingung
+nur erwähnen. Darum wurden insbesondere P102, P111, P121 und P127 einzeln geprüft.
+
+Für die zwei anderen Zeilen fehlt die Ausgangsmessung. In den Bug-Akten wurde die
+Klassenbezeichnung gesucht. Die GitHub-Endpunkte issues/comments und pulls/comments
+wurden ab 03.12.2026 00 UTC vollständig durchblättert. Gesucht wurden „unklare“ und
+„AC“ oder „Akzeptanz“ im Abstand von höchstens 15 Zeichen, umgekehrt „unklar“.
+Andere Formulierungen und eigenständige Review-Texte sind nicht erfasst. Aus null
+Markierungen lässt sich weder ein Rückgang noch Fehlerfreiheit ableiten.
 
 ## Review 07.12.2026 (Drift-Prüfung)
 
@@ -203,7 +213,7 @@ Pfad einzeln prüfbar.
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)
 - Arbeitsregel: [`AGENTS.md`](../AGENTS.md) (Zeile „Neue Phase")
-- Epic: [`EPIC-P98`](../epics/active/EPIC-P98-ears-stoerfall-kriterien.md)
+- Epic: [`EPIC-P98`](../epics/done/EPIC-P98-ears-stoerfall-kriterien.md)
 
 ## Review 21.12.2026 (Drift-Prüfung)
 
@@ -342,10 +352,9 @@ blockierte das `verify` von PR #2019. Review 29.12.2026 — geprüft und für g�
   Pool misst im Stromweg) fallen unter Fail-loud und Teilausfall — keine neue Kategorie.
 - Offen wie am 28.12.: EPIC-P129 (Premortem ohne IDs), EPIC-P121 und PM127-3.
 
-EAD
 ## Review 29.12.2026, Nachtrag (Drift-Prüfung zu EPIC-P131)
 
-` stand bei 41 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem Review vom
+Der Änderungszähler stand bei 41 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem Review vom
 28.12.2026); `check:context` war auf dem Zweig von T131.5 rot. Ein Review desselben Tages (oben, PR #2019)
 deckt die Umordnung aus EPIC-P130; dieser hier das neue EPIC-P131. Geprüft:
 

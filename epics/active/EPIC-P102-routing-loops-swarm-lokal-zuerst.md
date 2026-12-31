@@ -288,6 +288,8 @@ Vergleichswert: H1 ist komplett auf S gelaufen (Opus, Sitzung vom 03.12.).
 - **AC-P102-17:** Wenn der Koordinator einen unlesbaren Plan liefert, dann muss das System reparieren oder genau einmal zurückfragen und danach ein Gate mit der Rohantwort zeigen, nie still abbrechen (← PM102-5). Beweis: Fixture vom 02.12.
 - **AC-P102-18:** Wenn der Router-Datensatz Koordinator-Texte ohne Rechtefreigabe enthält, dann muss der Export sie verwerfen und die Zahl melden (← PM102-6). Beweis: T102.4-Test.
 
+- **AC-P102-19:** Wenn Swarm und Ralph dasselbe Epic gleichzeitig starten, dann muss der Hub den zweiten Lauf vor dem ersten Schreibzugriff ablehnen (← PM102-8). Beweis durch den Parallelstart in T102.6/T102.8.
+
 ## 6. Premortem
 
 1. **PM102-1 Lokal sieht grün aus, ist aber falsch.** Schwache Modelle „bestehen“ Tests durch Abkürzungen. ⇒ Pflicht-Prüfbefehl, Skill-Treue, S-Stichprobe, Wiedereröffnen.
@@ -301,4 +303,4 @@ Vergleichswert: H1 ist komplett auf S gelaufen (Opus, Sitzung vom 03.12.).
 
 ## 7. Definition of Done
 
-AC-P102-1 bis -18 sind durch benannte Tests, Specs oder Berichte belegt; AC-P102-11 nur bei Go. `lint`, `typecheck`, `check:context` und `check:arch` sind grün; `npm run gate` ist lokal grün, und der GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem Abschluss-PR ist grün. Jede neue Ansicht und jeder Ablauf hat eine Spec in `e2e/specs/`. Routing ist in den Swarm- und Loop-Einstellungen erreichbar und im Guide beschrieben. Die Abnahme am Gerät ist nach P000 verschoben (Eintrag dort). P88 und P89 verweisen auf die übernommenen Zeilen. Das Tracker-Issue ist angelegt und gesichtet (`docs/issues.md`).
+AC-P102-1 bis -19 sind durch benannte Tests, Specs oder Berichte belegt; AC-P102-11 nur bei Go. `lint`, `typecheck`, `check:context` und `check:arch` sind grün; `npm run gate` ist lokal grün, und der GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem Abschluss-PR ist grün. Jede neue Ansicht und jeder Ablauf hat eine Spec in `e2e/specs/`. Routing ist in den Swarm- und Loop-Einstellungen erreichbar und im Guide beschrieben. Die Abnahme am Gerät ist nach P000 verschoben (Eintrag dort). P88 und P89 verweisen auf die übernommenen Zeilen. Das Tracker-Issue ist angelegt und gesichtet (`docs/issues.md`).
