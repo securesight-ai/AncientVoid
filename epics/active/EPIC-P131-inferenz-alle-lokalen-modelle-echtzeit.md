@@ -1,7 +1,7 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
 **Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.8 umgesetzt, T131.9 zu zwei Dritteln (Doku ohne Deployment); offen: Auslieferung und Nachweis am Evo, wartet auf das Fenster. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+läuft — T131.1 bis T131.8 umgesetzt, T131.9 am Evo ausgeliefert und gemessen (#2053, #2054). Offen bleibt der Live-Nachweis in der App. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
@@ -454,13 +454,13 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   vorab; [Messlauf](../../docs/messlauf/2026-12-29-evo-tafel-live.md)): Kaltstart Gemma 4,21 s / 3,15 s,
   Muse 5,95 s / 3,63 s; zwei Antworten zugleich — unabhängige Zähler, 82,4 und 78,4 tok/s im letzten
   Fenster, `aktiv` je Modell ≤ 1, Phase idle → execute → idle, Zeilen mit Token je Antwort.
-  **Offen:** Der Live-Hub steht noch vor T131.2–T131.8 — der Rollout ist blockiert durch uncommittete
+  **Stand am 29.12. vor dem Rollout:** Der Live-Hub steht noch vor T131.2–T131.8 — der Rollout ist blockiert durch uncommittete
   Arbeit einer anderen Session im Live-Checkout (`kiosk-release.EzpXWt/AncientVoid`: `features/apps/
   …studio.ts`, `studio.routes.ts`, `policy-operations.ts`; `runtimeDirty: true`), und das Rollout-Skript
   bricht bei unsauberem Checkout ab. Bis dahin: Nachweis „in der App“ mit Screenshot (AC-P131-15) und
   der Eintrag `kind: "pool"` in der Live-Konfiguration.
 
-- [ ] **T131.10** Nach 9, Menschen-Abnahme (K2/K10). Sichtprüfung am Handy — Chips, Werte während einer Antwort, Wechsel des Modells, Alter der Tafel ohne Netz — nach P000 verschoben (Eintrag dort, §3). (T000.90)
+- [ ] **T131.10** Nach 9, Menschen-Abnahme (K2/K10). Sichtprüfung am Handy — Chips, Werte während einer Antwort, Wechsel des Modells, Alter der Tafel ohne Netz — nach P000 verschoben (Eintrag dort, §3). (T000.92)
 
 Reihenfolge: T131.1 → T131.2 → T131.3 zuerst (Grenze und Sonde, unabhängig vom Evo). Dann die Kette der
 Leitung T131.4 → T131.5 → T131.6 → T131.7 → T131.8. T131.9 braucht T131.5–T131.8. T131.2 ist ein
@@ -577,4 +577,4 @@ Erreichbarkeit: Die Chips sind Teil der Inferenz-Seite, ohne neue Route; das Fun
 sie. Die Checkliste „Neue Engine anbinden“ steht in der Doku, und der Wächter aus §3.2 Regel 5 ist Teil
 von `check:arch`. Der Ablauf ist am Evo mit mindestens zwei Modellen belegt (AC-P131-15), nicht nur an
 der Attrappe. Das ADR ist angenommen oder beim Menschen zur Annahme offen gelegt. Die Menschen-Abnahme
-am Handy ist in [P000](../EPIC-000-testsuite-fuer-menschen.md) eingetragen (T000.90).
+am Handy ist in [P000](../EPIC-000-testsuite-fuer-menschen.md) eingetragen (T000.92).

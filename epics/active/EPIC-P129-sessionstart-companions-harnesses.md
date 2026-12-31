@@ -1,8 +1,7 @@
 # EPIC-P129 — Sessionstart, Companions und Harness-Vergleich
 
 **Status:** offen, in Umsetzung, Ersatzplanung vom 28.12.2026 · **Phase:** P129 · **Dauer:** je Integrationspaket nach Kompatibilitätstest schätzen.
-**Abhängigkeit:** [P128](EPIC-P128-arbeitsplatz.md), vier teilweise erfüllte Kriterien
-(3, 11, 13, 16, darunter K2 unter Mehrfensterlast) in P000. Nutzerfreigabe 28.12.2026 für parallelen Start. T000.82–85 bleiben offen.
+**Abhängigkeit:** [P128](../done/EPIC-P128-arbeitsplatz.md) ist abgeschlossen. Die Abnahmen T000.82–85 sind in [P000](../EPIC-000-testsuite-fuer-menschen.md) erledigt.
 
 Startcheck 28.12.2026 auf 72d2db511. #1958 und #1959 vor Umsetzung bis 9a40e70ef übernommen.
 Parallel läuft eine Epic-Bestandsaufnahme. Der frühere Decepticon-Entwurf und T000.81 entfallen.
