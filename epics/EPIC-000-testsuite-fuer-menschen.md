@@ -809,7 +809,7 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
 
 ### Übernommen aus EPIC-P131 (2026-12-29)
 
-- [ ] **T000.90 — P131 Inferenz-Seite: alle Modelle des Evo, Echtzeitwerte am Gerät.**
+- [ ] **T000.92 — P131 Inferenz-Seite: alle Modelle des Evo, Echtzeitwerte am Gerät.**
   (Herkunft: [EPIC-P131](active/EPIC-P131-inferenz-alle-lokalen-modelle-echtzeit.md) T131.10, AC-P131-2/AC-P131-3/AC-P131-10/AC-P131-13)
   - Statistik → Inferenz am Handy öffnen: sechs Chips — Halogen und die fünf Modelle des Pools. Ein nicht
     geladenes Modell zeigt „verfügbar, nicht geladen“ mit Planwert, keine Karten voller „—“.
