@@ -321,6 +321,7 @@ export class SessionStart {
         if (locked) throw new Error(locked);
         return session.adapter.start(prompt === undefined ? startSpec : { ...startSpec, prompt }, this.deps.makeContext(session));
       };
+      const beforeStart = session.record.status;
       session.handle = startSpec.prompt === undefined ? await start() : await this.deps.rules.deliver(session, startSpec.prompt, start);
       // BUG-0407: Stop, Park oder Archiv während `starting` traf noch keinen Handle —
       // der danach fertig werdende Start ist abgebrochen: sein Handle wird entsorgt,
@@ -341,7 +342,8 @@ export class SessionStart {
       // with no events) and nothing could ever settle it back down.
       const startIdle = !startSpec.prompt?.trim() && !startSpec.attachments?.length &&
         (startSpec.adoptNativeSessionId !== undefined || this.deps.registry.get(session.record.adapter)?.capabilities.promptlessStartIdle === true);
-      await this.deps.setStatus(session, startIdle ? "idle" : "working");
+      // Manche Adapter melden die erste Freigabe oder das Zugende schon vor Rückgabe des Handles.
+      if (session.record.status === beforeStart) await this.deps.setStatus(session, startIdle ? "idle" : "working");
       await this.deps.emitSystem(session, "session.started", {
         pid: session.handle.pid ?? null,
         capabilities: this.deps.registry.get(session.record.adapter)?.capabilities,

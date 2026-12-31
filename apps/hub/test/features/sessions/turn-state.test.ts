@@ -43,6 +43,33 @@ async function waitFor(check: () => boolean, what: string): Promise<void> {
 }
 
 describe("turn state (T5.4)", () => {
+  it("behält ein vor Rückgabe des Handles gemeldetes Zugende", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ancientvoid-early-turn-"));
+    const db = new HubDatabase(":memory:");
+    const registry = new AdapterRegistry();
+    const manager = createSessionManager({ db, events: new EventStore(dir), adapters: registry, workers: new ProcessRunner() });
+    registry.register("turns", () => ({
+      ...oneProcessPerTurn(),
+      async start(_spec, ctx) {
+        ctx.turn?.("working");
+        ctx.turn?.("idle");
+        await waitFor(() => manager.get(ctx.sessionId)?.status === "idle", "early idle");
+        return { sessionId: ctx.sessionId };
+      },
+    }));
+    try {
+      const session = await manager.create({ adapter: "turns", project: dir, prompt: "kurz" });
+      expect(session.status).toBe("idle");
+      const history = await manager.tail(session.id, 0);
+      expect(history.filter((e) => e.payload.kind === "session.turn_end")).toHaveLength(1);
+      expect(history.some((e) => e.payload.kind === "session.started")).toBe(true);
+    } finally {
+      await manager.shutdown();
+      db.close();
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    }
+  });
+
   it("is working while a turn runs and idle between turns", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-turns-"));
     const db = new HubDatabase(":memory:");
