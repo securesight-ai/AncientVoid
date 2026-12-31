@@ -54,9 +54,11 @@ test.describe("Modus und Modell", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant" && e.summary.includes("Effort high")), "Stufe im Prozess");
 
     // Zurück auf den Standard: das Journal hält die Wahl fest, die Auswahl zeigt „Standard“.
+    await app.locator(".dock-actions .composer-input").first().focus();
     await app.getByLabel("Effort").selectOption("");
     await expect.poll(async () => (await hub.events(id)).some((e) => e.payload.kind === "session.configured" && e.payload.effort === null)).toBe(true);
     await app.reload();
+    await app.locator(".dock-actions .composer-input").first().focus();
     await expect(app.getByLabel("Effort")).toHaveValue("");
   });
 
