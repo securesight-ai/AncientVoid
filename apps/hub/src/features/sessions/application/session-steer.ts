@@ -109,9 +109,9 @@ export class SessionSteer {
     return true;
   }
 
-  scheduleInterruption(session: LiveSession, signal: AbortSignal): void {
+  scheduleInterruption(session: LiveSession, signal: AbortSignal, current: () => boolean = () => true): void {
     setTimeout(() => {
-      if (signal.aborted || this.deps.shuttingDown() || (session.activeWorkers ?? 0) > 0) return;
+      if (!current() || signal.aborted || this.deps.shuttingDown() || (session.activeWorkers ?? 0) > 0) return;
       void this.deps.interruption.interrupt(session, "worker_exit").catch((err) =>
         this.deps.loggerError("interruption not recorded", { sessionId: session.record.id, err: String(err) }),
       );

@@ -13,6 +13,7 @@ import {
   type SessionStatus,
   type SessionTechnical,
   type SideStatusEndedStory,
+  type WorkerProcess,
 } from "@ancientvoid/contracts";
 import type { LeadStand } from "./session-links.ts";
 
@@ -121,6 +122,8 @@ export interface LiveSession {
   /** EPIC-P14: a long-lived worker (ACP, app-server) has the worktree as its
    * cwd — deleting it would pull the directory out from under the process. */
   persistentWorker?: boolean;
+  /** sim/P0081: der langlebige Agent, der gerade gilt. Endet ein ersetzter, ist das kein Verlust. */
+  currentAgent?: WorkerProcess;
   /** EPIC-P15 T15.5: the first words of the person, for the AI title. */
   titlePrompt?: string;
   /** EPIC-P15 T15.5: the model was asked once already (success or not). */
