@@ -167,13 +167,30 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
+      # T109.7: Die Demo-Specs laufen im normalen Sharding. Nur ein Runner
+      # stellt das Bündel für Echoes bereit, unabhängig von der Spec-Verteilung.
+      - name: Demo für Echoes bauen
+        if: matrix.shard == 1
+        run: |
+          npm -w @ancientvoid/pwa run build:demo
+          test -s apps/pwa/dist-demo/demo-manifest.json
       - name: E2E und Bericht
+        env:
+          DEMO_REUSE: ${{ matrix.shard == 1 && '1' || '0' }}
         run: |
           e2e=0
           rep=0
           npm run test:e2e -- --shard=${{ matrix.shard }}/4 || e2e=$?
           node scripts/ci-e2e-report.mjs || rep=$?
           [ "$e2e" = "0" ] && [ "$rep" = "0" ]
+      - name: Demo für Echoes sichern
+        if: matrix.shard == 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: echoes-demo
+          path: apps/pwa/dist-demo/
+          retention-days: 14
+          if-no-files-found: error
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
