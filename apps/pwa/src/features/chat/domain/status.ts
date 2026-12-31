@@ -22,7 +22,12 @@ export type ChatStatusId =
   | "compacting"
   | "paused"
   | "done"
+  /** Der Zug ist gescheitert; die Endung nennt den Grund, soweit der Hub ihn kennt (sim/P0082). */
   | "failed"
+  | "failed_unreachable"
+  | "failed_refused"
+  | "failed_limit"
+  | "failed_context"
   | "interrupted";
 
 /** Was in einem Zug nachweislich getan wurde — für die Erklärung unter einer Antwort. */
@@ -73,6 +78,15 @@ function compactionMeldung(event: ChatEvent): "start" | "end" | null {
   return kind.endsWith("start") ? "start" : "end";
 }
 
+/** Fehlerart des Hubs (`ProviderErrorCategory`) → die Zeile, die dem Menschen weiterhilft. */
+const FAILURES: Readonly<Record<string, ChatStatusId>> = {
+  network: "failed_unreachable", server: "failed_unreachable", auth: "failed_refused", quota: "failed_limit", rate_limit: "failed_limit", context: "failed_context",
+};
+
+export function isFailed(id: ChatStatusId): boolean {
+  return id.startsWith("failed");
+}
+
 const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean; resolve?: (event: ChatEvent) => ChatStatusId }[] = [
   { id: "sending", when: (e) => e.type === "user" || e.payload.kind === "session.prompt" },
   {
@@ -99,6 +113,7 @@ const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean;
       e.payload.kind === "session.start_failed" ||
       e.payload.kind === "session.resume_failed" ||
       e.payload.kind === "provider.error",
+    resolve: (e) => FAILURES[String(e.payload.category)] ?? "failed",
   },
   { id: "done", when: (e) => e.payload.kind === "session.turn_end" },
 ];
@@ -110,6 +125,11 @@ const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean;
 export function statusOf(events: readonly ChatEvent[], fallback: ChatStatusId = "idle"): ChatStatusId {
   let current = fallback;
   for (const event of [...events].sort((a, b) => a.seq - b.seq)) {
+    // Das Ende eines gescheiterten Zugs ist kein „Fertig“: sonst stünde da nichts, und die Antwort fehlte ohne ein Wort.
+    if (event.payload.kind === "session.turn_end" && event.payload.reason === "error") {
+      if (!isFailed(current)) current = "failed";
+      continue;
+    }
     for (const signal of SIGNALS) {
       if (signal.when(event)) {
         current = signal.resolve?.(event) ?? signal.id;

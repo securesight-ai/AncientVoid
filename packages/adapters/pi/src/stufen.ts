@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { ListedModel } from "@ancientvoid/models";
 import type { ModelOption } from "@ancientvoid/contracts";
 
@@ -18,7 +19,7 @@ import type { ModelOption } from "@ancientvoid/contracts";
  */
 /**
  * pi-Zeile → Katalogeintrag: Stufen nur für Modelle, die denken; Bildfähigkeit nur, wenn pi sie meldet.
- * `gemessen` enthält, was eine **laufende** Sitzung bei pi abgefragt hat (`get_available_thinking_levels`).
+ * `gemessen` enthält, was pis Modelldatei nennt oder eine **laufende** Sitzung bei pi abgefragt hat (`get_available_thinking_levels`).
  * Gemessene Stufen gewinnen immer: pi schließt Stufen je Modell aus (im Messlauf vom 29.12. waren es
  * `minimal`, `high` und `max` bei `strata/qwen3.8-flash-next-iq3_s`) und klemmt eine nicht angebotene
  * Stufe sonst still auf die nächste vorhandene — die Auswahl darf also nichts zeigen, was pi nicht annimmt.
@@ -44,17 +45,44 @@ export function modellOptionen(
 }
 
 const GRUNDSTUFEN = ["off", "minimal", "low", "medium", "high"] as const;
+/** Alle Stufen, die pi kennt, schwächste zuerst. */
+const ALLE_STUFEN = [...GRUNDSTUFEN, "xhigh", "max"] as const;
 /** pi-Hausstandard (`DEFAULT_THINKING_LEVEL`), nur zur Anzeige und zum Zurücksetzen. */
-const HAUSSTUFE = "medium";
+export const HAUSSTUFE = "medium";
 
 /** Stufen, die ein Modell laut seiner Zeile in der pi-Liste anbieten kann. */
 export function stufenFuerModell(eintrag: { thinking?: boolean }): readonly string[] {
   return eintrag.thinking === true ? GRUNDSTUFEN : [];
 }
 
-/** Die Stufe, die pi ohne Wunsch nimmt — nur wenn dieses Modell sie hat. */
+/** Die Stufe für „Standard“: hat das Modell den Hausstandard nicht, die nächststärkere, sonst die nächstschwächere — wie pis `clampThinkingLevel`. */
 export function hausstufeFuer(stufen: readonly string[]): string | null {
-  return stufen.includes(HAUSSTUFE) ? HAUSSTUFE : (stufen[0] ?? null);
+  const ab = ALLE_STUFEN.indexOf(HAUSSTUFE);
+  return [...ALLE_STUFEN.slice(ab), ...ALLE_STUFEN.slice(0, ab).reverse()].find((s) => stufen.includes(s)) ?? null;
+}
+
+/**
+ * sim/P0082: Stufen je Modell (`provider/id`) aus pis `models.json`, nach derselben Regel wie `getSupportedThinkingLevels`:
+ * `null` streicht eine Stufe, `xhigh` und `max` brauchen eine Zuordnung. So stimmt die Auswahl schon vor der ersten Sitzung.
+ * Fehlt die Datei oder ist sie unlesbar, bleibt die Karte leer und die Grundmenge gilt.
+ */
+export function stufenAusModelldatei(pfad: string): Map<string, readonly string[]> {
+  const karte = new Map<string, readonly string[]>();
+  let anbieter: unknown;
+  try {
+    anbieter = (JSON.parse(readFileSync(pfad, "utf8")) as { providers?: unknown } | null)?.providers;
+  } catch {
+    return karte;
+  }
+  for (const [name, eintrag] of Object.entries((anbieter ?? {}) as Record<string, { models?: unknown } | null>)) {
+    if (!Array.isArray(eintrag?.models)) continue;
+    for (const modell of eintrag.models as ({ id?: unknown; reasoning?: unknown; thinkingLevelMap?: Record<string, unknown> | null } | null)[]) {
+      if (typeof modell?.id !== "string" || modell.reasoning !== true) continue;
+      const zuordnung = modell.thinkingLevelMap ?? {};
+      karte.set(`${name}/${modell.id}`, ALLE_STUFEN.filter((s) => zuordnung[s] !== null && ((s !== "xhigh" && s !== "max") || zuordnung[s] !== undefined)));
+    }
+  }
+  return karte;
 }
 
 /** Die Stufen, die pi in seiner Antwort nennt; eine Antwort ohne Liste ist eine ohne Stufen. */

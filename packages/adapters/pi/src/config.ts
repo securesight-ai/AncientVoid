@@ -61,6 +61,8 @@ export const PiSessionArgs = z
     /** Continue as a copy (`--fork`): the original stays untouched. First turn only. */
     forkSession: z.boolean().optional(),
     importHistory: z.boolean().optional(),
+    /** ADR-0158: die im Hub gewählte Denkstufe; fehlt sie, gilt der Standard. */
+    effort: z.string().min(1).optional(),
   })
   .optional();
 

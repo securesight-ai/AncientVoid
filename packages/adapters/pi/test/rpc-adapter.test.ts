@@ -252,6 +252,26 @@ describe("pi im RPC-Modus — ein Prozess, Lenken mitten im Zug", () => {
     expect(prozess.gesendet.some((rahme) => rahme.type === "prompt")).toBe(false);
   });
 
+  it("nach einem Hub-Neustart gilt die gewählte Denkstufe weiter, auch wenn der pi-Prozess nicht überlebt hat (sim/P0082)", async () => {
+    const ordner = mkdtempSync(join(tmpdir(), "av-pi-sessions-"));
+    mkdirSync(join(ordner, "projekt"));
+    writeFileSync(join(ordner, "projekt", "p_11111111-2222-3333-4444-555555555555.jsonl"), "{}\n");
+    const gestartet: string[][] = [];
+    const adapter = createAdapter({ mode: "rpc", sessionsDir: ordner });
+    const neu = makeRecordingContext({
+      adoptWorker: async () => null,
+      spawnWorker: async (cmd) => {
+        gestartet.push(cmd);
+        return piProzess();
+      },
+    });
+    Object.defineProperty(neu, "nativeSessionId", { value: "11111111-2222-3333-4444-555555555555" });
+    Object.defineProperty(neu, "effort", { value: "low" });
+    const handle = await adapter.recover!("stufe-nach-neustart", 0, neu);
+    await adapter.steer(handle!, { kind: "prompt", text: "weiter" }, neu);
+    expect(gestartet[0]!.join(" ")).toContain("--thinking low");
+  });
+
   it("Fähigkeiten: RPC verspricht Lenken mitten im Zug, One-Shot nicht", () => {
     const rpc = createAdapter({ mode: "rpc" }).capabilities();
     expect(rpc.midTurnInput).toBe(true);
@@ -301,6 +321,24 @@ it("Denkaufwand: ohne laufenden Prozess gilt die Stufe beim nächsten Start (--t
   expect((await adapter.steer(handle, { kind: "configure", effort: "low" }, ctx)).ok).toBe(true);
   await adapter.steer(handle, { kind: "prompt", text: "go" }, ctx);
   expect(gestartet[0]!.join(" ")).toContain("--thinking low");
+});
+
+it("Denkaufwand: die Stufe aus dem Start erreicht pi — auch wenn der Hub ein gescheitertes Gespräch neu startet (sim/P0082)", async () => {
+  const { adapter, ctx, gestartet } = sitzung("rpc");
+  const handle = await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "go", args: { effort: "off" } }, ctx);
+  expect(gestartet[0]!.join(" ")).toContain("--thinking off");
+  await adapter.stop(handle, ctx);
+  await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "weiter", args: { effort: "high" } }, ctx);
+  expect(gestartet[1]!.join(" ")).toContain("--thinking high");
+  // Zurück auf Standard: pi läse sonst die alte Stufe aus seiner Sitzungsdatei. `medium` rückt pi selbst auf eine vorhandene Stufe.
+  await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "weiter", args: {} }, ctx);
+  expect(gestartet[2]!.join(" ")).toContain("--thinking medium");
+});
+
+it("Denkaufwand: ohne Wahl bestimmt pi selbst, der Hub gibt nichts vor", async () => {
+  const { adapter, ctx, gestartet } = sitzung("rpc");
+  await adapter.start({ adapter: "pi", project: process.cwd(), prompt: "go" }, ctx);
+  expect(gestartet[0]!.join(" ")).not.toContain("--thinking");
 });
 
 it("Modellwechsel vor dem ersten Prompt erreicht den neuen Prozess", async () => {

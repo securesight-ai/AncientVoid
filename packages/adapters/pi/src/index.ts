@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { modelsFromCommand, parseModelTable } from "@ancientvoid/models";
-import { hausstufeFuer, modellOptionen, stufenAusAntwort } from "./stufen.ts";
+import { HAUSSTUFE, hausstufeFuer, modellOptionen, stufenAusAntwort, stufenAusModelldatei } from "./stufen.ts";
 import { findSessionFile, isSessionId, readTranscript } from "./transcript.ts";
 import { IMPORT_LIMIT, PiConfig, PiSessionArgs } from "./config.ts";
 import type { PiCore, PiWorker, SessionMeta } from "./config.ts";
@@ -22,7 +22,8 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
   const sessions = new Map<string, SessionMeta>();
   const sessionModels = new Map<string, string | undefined>();
   const sessionStufen = new Map<string, string | undefined>();
-  const sessionsDir = cfg.sessionsDir ?? join(process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"), "sessions");
+  const agentDir = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
+  const sessionsDir = cfg.sessionsDir ?? join(agentDir, "sessions");
   /** ADR-0041: an adopted session is addressed by its file (`pi --session <path>` also finds other projects'
    * sessions, an id does not); a fork uses `--fork` for its first turn only. */
   const resumes = new Map<string, { file: string; fork: boolean }>();
@@ -73,7 +74,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const liste = await (cfg.modelsCommand
         ? modelsFromCommand(cfg.modelsCommand, { env })
         : modelsFromCommand([cfg.command, "--list-models"], { env, parse: parseModelTable }));
-      return modellOptionen(liste, await stufenAusSitzungen());
+      return modellOptionen(liste, new Map([...stufenAusModelldatei(join(agentDir, "models.json")), ...(await stufenAusSitzungen())]));
     },
 
     capabilities: () => capabilities(cfg),
@@ -82,6 +83,9 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       if (spec.prompt && isCompactionCommand(spec.prompt)) throw new Error("pi: /compact erfordert eine gestartete Session");
       const args = PiSessionArgs.safeParse(spec.args);
       const resumeId = args.success ? args.data?.resumeSessionId : undefined;
+      // sim/P0082: ohne Übergabe nähme pi die letzte Stufe aus seiner Sitzungsdatei. War vorher eine gewählt und jetzt keine,
+      // heißt das „Standard“; pi rückt den Hausstandard selbst auf eine Stufe, die das Modell hat.
+      sessionStufen.set(ctx.sessionId, (args.success ? args.data?.effort : undefined) ?? (sessionStufen.get(ctx.sessionId) ? HAUSSTUFE : undefined));
       if (resumeId) {
         if (!isSessionId(resumeId)) throw new Error(`pi kann „${resumeId}" nicht fortsetzen — keine Session-ID (UUID).`);
         const file = findSessionFile(sessionsDir, resumeId);
@@ -289,6 +293,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const meta: SessionMeta = { healthy: true, busy: proc !== null };
       sessions.set(sessionId, meta);
       sessionModels.set(sessionId, ctx.model ?? cfg.model);
+      sessionStufen.set(sessionId, ctx.effort ?? undefined);
       if (proc) {
         // RPC-Sitzung: der überlebende Prozess redet JSONL. Ihn wie einen
         // One-Shot-Lauf anhängen würde sein Protokoll missverstehen — und

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseModelTable } from "@ancientvoid/models";
-import { hausstufeFuer, modellOptionen, stufenAusAntwort, stufenFuerModell } from "../src/stufen.ts";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { hausstufeFuer, modellOptionen, stufenAusAntwort, stufenAusModelldatei, stufenFuerModell } from "../src/stufen.ts";
 
 /** Die Tabelle, die `pi --list-models` auf diesem Rechner wirft (29.12.2026) — Spalten wie gemeldet. */
 const TABELLE = [
@@ -41,11 +44,38 @@ describe("Stufen-Regeln aus pi (dist/cli.js, 29.12.2026)", () => {
     expect(hausstufeFuer(stufenFuerModell({ thinking: true }))).toBe("medium");
   });
 
-  it("hat ein Modell den Hausstandard nicht, ist es die schwächste Stufe; eine leere Antwort nennt nichts", () => {
-    expect(hausstufeFuer(["off", "minimal"])).toBe("off");
+  it("hat ein Modell den Hausstandard nicht, gilt wie in pi die nächststärkere Stufe, sonst die nächstschwächere — nie ungefragt „Aus“", () => {
+    expect(hausstufeFuer(["off", "low", "high", "xhigh"])).toBe("high");
+    expect(hausstufeFuer(["off", "minimal"])).toBe("minimal");
+    expect(hausstufeFuer(["off"])).toBe("off");
     expect(hausstufeFuer([])).toBeNull();
     expect(stufenAusAntwort({ levels: ["off", "high", 7, null] })).toEqual(["off", "high"]);
     expect(stufenAusAntwort(undefined)).toEqual([]);
     expect(stufenAusAntwort({})).toEqual([]);
+  });
+});
+
+describe("Stufen aus pis eigener Modelldatei (sim/P0082)", () => {
+  const datei = (inhalt: string) => {
+    const pfad = join(mkdtempSync(join(tmpdir(), "pi-modelle-")), "models.json");
+    writeFileSync(pfad, inhalt);
+    return pfad;
+  };
+
+  it("nennt genau, was pi annimmt: null streicht eine Stufe, xhigh und max nur mit Zuordnung", () => {
+    const karte = stufenAusModelldatei(datei(JSON.stringify({ providers: {
+      paiton: { models: [{ id: "q4pide", reasoning: true, thinkingLevelMap: { off: "off", minimal: null, low: "low", medium: null, high: "high", xhigh: "xhigh", max: null } }] },
+      strata: { models: [{ id: "ohne-karte", reasoning: true }, { id: "denkt-nicht", reasoning: false }] },
+    } })));
+    expect(karte.get("paiton/q4pide")).toEqual(["off", "low", "high", "xhigh"]);
+    expect(karte.get("strata/ohne-karte")).toEqual(["off", "minimal", "low", "medium", "high"]);
+    expect(karte.has("strata/denkt-nicht")).toBe(false);
+    const [modell] = modellOptionen([{ id: "paiton/q4pide", thinking: true }], karte);
+    expect(modell).toEqual({ id: "paiton/q4pide", efforts: ["off", "low", "high", "xhigh"] });
+  });
+
+  it("fehlt die Datei oder ist sie kaputt, bleibt es bei der Grundmenge", () => {
+    expect(stufenAusModelldatei("/gibt/es/nicht/models.json").size).toBe(0);
+    for (const kaputt of ["{", "null", "[]", JSON.stringify({ providers: { a: { models: "x" }, b: null } })]) expect(stufenAusModelldatei(datei(kaputt)).size, kaputt).toBe(0);
   });
 });
