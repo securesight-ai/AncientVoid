@@ -164,6 +164,36 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     expect(foreign, "Anfragen an fremde Ursprünge").toEqual([]);
   });
 
+  test("T109.8 Session-Entscheidung bleibt erreichbar und aktualisiert die Freigaben", async ({ page }) => {
+    const mobile = test.info().project.name === "mobile";
+    if (mobile) await page.setViewportSize({ width: 412, height: 860 });
+    const foreign = await openDemo(page, "?demo=awaiting-approval#/freigaben");
+    const queue = page.locator(".approval-group-heading").first();
+    await expect(queue).toContainText("(2)");
+    await page.evaluate(() => { location.hash = "#/sessions/3985d6cd-f64f-4661-9471-ae9d38ad7a53"; });
+    const approval = page.locator(".session-approvals .approval-card").filter({ hasText: "docs/config-migration.md" });
+    const allow = approval.getByRole("button", { name: /^(Allow|Erlauben)$/ });
+    await expect(allow).toBeVisible();
+    if (mobile) {
+      await expect(allow).toBeInViewport({ ratio: 1 });
+      const banner = page.getByTestId("demo-banner");
+      await expect(banner).toBeInViewport();
+      await expect.poll(async () => {
+        const action = await allow.boundingBox();
+        const bar = await banner.boundingBox();
+        const dock = await page.locator(".session-live .dock-stack").boundingBox();
+        return dock && bar && dock.y + dock.height <= bar.y && action && action.y >= 0 && action.y + action.height <= bar.y;
+      }).toBe(true);
+      await page.screenshot({ scale: "css", path: test.info().outputPath("session-entscheidung.png") });
+    }
+    await allow.click();
+    await expect(allow).toHaveCount(0);
+    await page.evaluate(() => { location.hash = "#/freigaben"; });
+    await expect(queue).toContainText("(1)");
+    expect(outside).toEqual([]);
+    expect(foreign).toEqual([]);
+  });
+
   test("T109.9 S38: die Session zeigt Layas Einschätzung und öffnet die Demo-Regeln", async ({ page }) => {
     const foreign = await openDemo(page, "?demo=awaiting-approval#/sessions/3985d6cd-f64f-4661-9471-ae9d38ad7a53");
     const approval = page.locator(".session-approvals .approval-card").filter({ hasText: "docs/config-migration.md" });

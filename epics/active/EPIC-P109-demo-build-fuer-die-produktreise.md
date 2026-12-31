@@ -49,7 +49,7 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 - [ ] **T109.5** Inventar-Gate gegen `dist-demo` (Spec-Variante, Nachweisspalte `demo:` im Inventar).
 - [x] **T109.6** Tour-Signal (`postMessage` mit Ursprungs-Allowlist) und `demo-manifest.json`. *Stand 07.12.: Protokoll v1 in `domain/tour.ts`. Nach außen gehen `ready`, `route` (normalisiert, IDs → `:id`) und `event` (`approval.decided`). Hinein kommt nur `navigate` auf eine schlichte Route. Erlaubt ist der eigene Ursprung plus `VITE_DEMO_PARENT_ORIGINS`. `dist-demo/demo-manifest.json` enthält Commit und SHA-256 je Datei. Belegt durch `demo-build.spec.ts`: Elternseite gleichen Ursprungs, fremde Elternseite.*
 - [ ] **T109.7** CI: `build:demo` + Demo-Inventar im `nightly`; Artefakt für Echoes.
-- [ ] **T109.8** Feinschliff aus der Echoes-Sichtprüfung (07.12.): (a) Handy, Session-Ansicht: Der Demo-Streifen liegt über Allow/Decline der Freigabekarte. (b) PC: Nach einer Entscheidung in der Session-Kachel zeigt die Freigaben-Kachel weiter den alten Stand („Waiting for you (2)“). Belege: Echoes `docs/evidence/E00/2026-12-07-uebergabe/`.
+- [x] **T109.8** Der mobile Demo-Streifen hat unter dem Eingabebereich eine eigene Zeile. Nach der Entscheidung zieht die Freigabenliste über `refreshHub` und `onPendingChange` nach. Kein zusätzliches Socket-Ereignis erforderlich. Beleg in `demo-build.spec.ts` (T109.8, 412×860 mit Bildschirmfoto und Zähler 2 → 1 auf allen drei Formaten).
 - [x] **T109.9** Freigabe-Szenarien für G63 und S38 im Demo-Bündel ergänzen (Echoes E25-S02, [#944](https://github.com/securesight-ai/AncientVoid/issues/944)).
 
 ## 4a. Arbeitskarten (ausführbar, für jeden Agenten)

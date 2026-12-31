@@ -1,13 +1,14 @@
 # AncientVoid am 31.12.2026
 
-Basis `c497dfda4`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `d35ed13fd`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
 
 - [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot. Die zwei gemeldeten
-  Vitest-Dateien für Evo und Spracherkennung bestehen lokal. Bei der Demo trifft der Test zwei gleich
-  beschriftete Schaltflächen. Weitere E2E-Fehler sind zu prüfen.
+  Vitest-Dateien für Evo und Spracherkennung bestehen lokal. Die Demo-Auswahl ist in #2101 korrigiert,
+  T109.8 lokal geprüft (29/29). Weitere E2E-Fehler sind zu prüfen.
+- P98 ist über #2102 abgeschlossen. Die Konvention bleibt ohne zusätzlichen Lint.
 - BUG-0513 wurde in #2031 behoben. Beide PWA-Wächter bestehen lokal. BUG-0514 wartet in
   [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) auf Kreuzprüfung.
 - Die P128-Abnahmen T000.82–85 sind erledigt. T000.90 bleibt ARTEX zugeordnet,
