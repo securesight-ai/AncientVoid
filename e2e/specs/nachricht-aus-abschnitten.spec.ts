@@ -112,19 +112,23 @@ test.describe("Eine Antwort aus Abschnitten ist eine Nachricht (BUG-0471)", () =
 
   // BUG-0496: Auf „STREAM“ schweigt der Stand-in mitten in der Antwort 5 s.
   test("BUG-0496: eine Antwort läuft live mit und ist im „Verlauf“ ein Eintrag", async ({ app, hub }) => {
-    const id = await hub.createSession({ adapter: "acp", prompt: "Bitte STREAM" });
+    const id = await hub.createSession({ adapter: "acp", prompt: "Start" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Chat");
     const tail = app.locator(".tail-scroll").first();
     await level(app, "all").click();
+    await expect(app.locator(".head")).toHaveAttribute("data-status", "idle");
+    await expect(tail.locator(".event.assistant")).toHaveCount(1);
+    await app.locator(".composer-input").first().fill("Bitte STREAM");
+    await app.getByRole("button", { name: "Senden", exact: true }).click();
     await expect(app.getByTestId("chat-live-assistant")).toContainText("Antwort au");
-    expect((await hub.events(id)).filter((e) => e.type === "assistant")).toHaveLength(0);
+    expect((await hub.events(id)).filter((e) => e.type === "assistant")).toHaveLength(1);
     await shot(app, "9-antwort-live");
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
-    expect((await hub.events(id)).filter((e) => e.type === "assistant")).toHaveLength(1);
+    expect((await hub.events(id)).filter((e) => e.type === "assistant")).toHaveLength(2);
     await expect(app.getByTestId("chat-live-assistant")).toBeHidden();
-    await expect(tail.locator(".event.assistant")).toHaveCount(1);
-    await expect(tail.locator(".event.assistant")).toContainText("Antwort auf: Bitte STREAM · ACP");
+    await expect(tail.locator(".event.assistant")).toHaveCount(2);
+    await expect(tail.locator(".event.assistant").last()).toContainText("Antwort auf: Bitte STREAM · ACP");
     await shot(app, "10-antwort-fertig");
   });
 
