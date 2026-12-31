@@ -34,6 +34,16 @@ superseded_by:
   - **Ergebnis:** wie erwartet, alle fünf Lagen.
   - **Entscheidung:** übernommen (ADR-0026 Nachtrag 31.12.).
 
+- V3 2026-12-31 – drei echte Chat-Antworten nach dem Rollout von V2, dann echter Chromium mit verstummtem Hub
+  - **Anlass:** Zur Antwort um 12:39:57 lud das Handy die Symbole erst um 12:40:53, in derselben Sekunde, in der die App aufwachte. Zu 12:43:41
+    kam gar kein Abruf.
+  - **Hypothese:** Chrome zeigt eine Meldung erst, wenn ihre Symbole geladen sind. Sie kommen über Tailscale, und das schläft mit dem Handy.
+  - **Erwartung (vor dem Test):** Ein Symbol, das 15 s hängt, verzögert die Meldung um 15 s. Eingebettet erscheint sie sofort.
+  - **Ergebnis:** bestätigt: 15,05 s gegen 0,05 s. Mit dem echten Worker, dessen Hub nicht mehr antwortet: alt nach 30 s noch keine Meldung, neu
+    nach 0,05 s, ohne Abruf.
+  - **Entscheidung:** übernommen (ADR-0026 Nachtrag 31.12., Punkt 5). Der Messweg aus V1 hatte damit eine Lücke: Kein Abruf hieß „nicht gezeigt
+    oder noch wartend“. Ab jetzt gibt es keinen Symbol-Abruf mehr.
+
 **Beleg:** `apps/pwa/test/public-sw.test.ts`, `apps/pwa/test/app/push-presence.test.ts`, `apps/hub/test/features/push/push.test.ts`.
 
-**Nachweis im Betrieb:** nach dem Rollout Symbol-Abrufe nach echten Chat-Antworten, gleicher Messweg wie V1.
+**Nachweis im Betrieb:** Kais Handy, gesperrt, nach einer Chat-Antwort. Im Hub ist die Anzeige nicht mehr zu sehen (V3).

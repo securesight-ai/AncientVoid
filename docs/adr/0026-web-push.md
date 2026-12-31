@@ -75,3 +75,5 @@ je Abo und ist ohne iPhone nicht prüfbar. Wieder aufnehmen, wenn auf einem iPho
 3. **Chat-Meldungen** tragen `view: "chat"`: eigener Text ohne „Zug“ und „Session“, und ein Tipp öffnet die Unterhaltung im Chat. Projekt und
    Harness stehen nicht darin (Punkt 2 der Entscheidung).
 4. Die Regel für Apple bleibt: dort wird immer gezeigt.
+5. **Eine Meldung wartet nie auf das Netz.** Chrome zeigt sie erst, wenn ihre Symbole geladen sind. Der Hub liegt hinter Tailscale, und ein
+   schlafendes Handy erreicht ihn oft nicht. Symbole kommen deshalb eingebettet aus dem Vorlade-Speicher; fehlt eines, geht es ohne.

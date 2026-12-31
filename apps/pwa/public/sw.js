@@ -17,7 +17,9 @@ const API_CACHE = "ancientvoid-api";
 // Fenster-Ausrichtung aus dem Manifest, und ein vorgeladenes Exemplar
 // sperrt die installierte App sonst auf eine Ausrichtung ein, die das
 // Netz längst freigegeben hat (BUG-0186, BUG-0181).
-const SHELL = ["/", "/index.html", "/icons/icon-192.png"];
+const ICON = "/icons/icon-192.png";
+const BADGE = "/icons/favicon-32.png";
+const SHELL = ["/", "/index.html", ICON, BADGE];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -228,6 +230,22 @@ async function alreadySeen(sessionId) {
   }
 }
 
+/**
+ * Ein Symbol aus dem eigenen Speicher, eingebettet. Chrome zeigt eine Meldung erst, wenn ihre Symbole geladen sind — und den Hub
+ * erreicht ein schlafendes Handy oft nicht. Die Meldung kam dann erst beim Aufwecken (sim/P0083 V3). Fehlt das Symbol, geht es ohne.
+ */
+async function embedded(path) {
+  try {
+    const hit = await caches.match(path);
+    if (!hit) return undefined;
+    let raw = "";
+    for (const byte of new Uint8Array(await hit.arrayBuffer())) raw += String.fromCharCode(byte);
+    return `data:image/png;base64,${btoa(raw)}`;
+  } catch {
+    return undefined;
+  }
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -243,15 +261,16 @@ self.addEventListener("push", (event) => {
   const url = data.sessionId ? (data.view === "chat" ? `/#/chat/${encodeURIComponent(data.sessionId)}` : `/#${host}/sessions/${encodeURIComponent(data.sessionId)}`) : data.view === "access" ? "/#/einstellungen/zugaenge" : data.view === "netz" ? "/#/netz" : "/#/";
   // Der Test-Push zeigt immer: der Testknopf in den Einstellungen soll die OS-Auslieferung gerade mit offener App prüfen.
   event.waitUntil(
-    (data.test ? Promise.resolve(false) : alreadySeen(data.sessionId ?? "")).then((seen) => {
+    (data.test ? Promise.resolve(false) : alreadySeen(data.sessionId ?? "")).then(async (seen) => {
       if (seen) return;
+      const [icon, badge] = await Promise.all([embedded(ICON), embedded(BADGE)]);
       return self.registration.showNotification(text.title, {
         body: text.body,
         // One notification per hub notification, even if it arrives twice.
         tag: data.id ? `ancientvoid-${data.hostId ?? ""}-${data.id}` : "ancientvoid-test",
         data: { url },
-        icon: "/icons/icon-192.png",
-        badge: "/icons/favicon-32.png",
+        ...(icon ? { icon } : {}),
+        ...(badge ? { badge } : {}),
         // Approvals block an agent: stay on screen and buzz; finished turns stay quiet.
         vibrate: data.category === "approval" ? [200, 100, 200] : data.category === "error" ? [120, 60, 120] : [80],
         requireInteraction: data.category === "approval",
