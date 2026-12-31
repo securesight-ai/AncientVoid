@@ -241,11 +241,12 @@ function videoTarget(href: string): string | null {
   try {
     const url = new URL(href);
     const host = url.hostname.replace(/^www\./, "");
-    if (host === "youtu.be") return /^\/[\w-]{6,}$/.test(url.pathname) ? url.pathname.slice(1) : null;
+    // Genau 11 Zeichen: Während eine Antwort geschrieben wird, lüde der offene Spieler sonst jedes Bruchstück der Kennung.
+    if (host === "youtu.be") return /^\/[\w-]{11}$/.test(url.pathname) ? url.pathname.slice(1) : null;
     if (host !== "youtube.com" && host !== "youtube-nocookie.com" && !host.endsWith(".youtube.com")) return null;
     const param = url.searchParams.get("v");
-    if (param && /^[\w-]{6,}$/.test(param)) return param;
-    const kurz = /^\/(shorts|embed|live)\/([\w-]{6,})/.exec(url.pathname);
+    if (param && /^[\w-]{11}$/.test(param)) return param;
+    const kurz = /^\/(shorts|embed|live)\/([\w-]{11})(?![\w-])/.exec(url.pathname);
     return kurz ? kurz[2] : null;
   } catch {
     return null;
