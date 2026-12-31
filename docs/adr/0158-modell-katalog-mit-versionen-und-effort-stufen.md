@@ -76,3 +76,11 @@ Stufen (Opus 4.6 und Sonnet 4.6 ohne `xhigh`, Haiku 4.5 ohne Stufen). `ModelOpti
 - **Agent von vor einem Update:** Kennt er Denkstufen gar nicht, bekommt dieselbe Unterhaltung einen frischen Prozess.
 - **Nur im Leerlauf:** Im laufenden Zug lehnt der Hub ab und sagt, wann es geht. Der Chat zeigt diesen Grund.
 - Beleg: [P0081](../../sim/P0081-denkstufe-im-chat-wird-abgelehnt.md).
+
+## Nachtrag 31.12.2026 (2): pi nennt nur, was das Modell hat
+
+- **Quelle:** Die Stufen je Modell kommen aus pis `models.json` (Regel wie `getSupportedThinkingLevels`), eine laufende Sitzung schlägt sie.
+  Die Grundmenge gilt nur noch für Modelle ohne Eintrag.
+- **Jeder Startweg übergibt die Stufe:** `start()`, `recover()` und `configure`. Sonst nimmt pi die letzte aus seiner Sitzungsdatei.
+- **„Standard“ ist nie „Aus“:** Fehlt dem Modell der Hausstandard, gilt die nächststärkere Stufe, wie in pi.
+- Beleg: [P0082](../../sim/P0082-chat-antwortet-nach-dem-wechsel.md).
