@@ -29,6 +29,12 @@ kein neuer Baustein, keine neue Schriftgröße. Mitnahme: die Video-Karte der Ch
 Farbliterale (aus #2006, BUG-0513); sie nutzt jetzt `--border` und `black`. Neu in §2 ist die Regel
 für Daueranimationen.
 
+**Prüfung 2026-12-31** · Die Tokenquelle blieb unverändert. Im Demo-Build reserviert
+`features/demo/presentation/banner.css` bis 760 px Breite unter der Session-Eingabe
+54 px zusätzlich zum sicheren Bildschirmrand. Auch die aufgeklappte Freigabe muss
+bedienbar bleiben. Beim erneuten Evo-Start übernimmt der Statusbereich vor dem
+Entfernen der Taste den Fokus, ohne einen zusätzlichen Tab-Stopp zu erzeugen.
+
 Lebender Vertrag für jede UI-Aufgabe. Herkunft (P1.6/P43/P34/P52):
 [`2026-11-16_design-system-herkunft.md`](2026-11-16_design-system-herkunft.md).
 Tokens stehen in `apps/pwa/src/app/styles/00-tokens.css`; Bausteine in

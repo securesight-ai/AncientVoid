@@ -22,14 +22,14 @@ export function EvoStart({ model, api }: { model: string; api: Pick<SessionClien
   const status = ready ? tSession("session.evo_ready") : !seconds ? tSession("session.evo_wait")
     : elapsed < seconds ? tSession("session.evo_time", { n: seconds - elapsed }) : tSession("session.evo_long");
   return (
-    <div ref={panel} class="evo-start">
+    <div ref={panel} class="evo-start" tabIndex={-1}>
       {error ? <div class="reply-error" role="alert">{error.replace(/^Evo: /, "")}</div> : (
         <>
           <div role="status">{model} · {status}</div>
           <progress aria-label={model} max={seconds || 1} value={ready ? seconds || 1 : seconds ? Math.min(elapsed, seconds - 1) : undefined} />
         </>
       )}
-      {error && <button type="button" onClick={retry}>{tSession("session.evo_retry")}</button>}
+      {error && <button type="button" onClick={() => { panel.current?.focus(); retry(); }}>{tSession("session.evo_retry")}</button>}
       {line && !ready && <div role="status" class="dim">{line}</div>}
     </div>
   );

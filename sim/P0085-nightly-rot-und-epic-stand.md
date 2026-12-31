@@ -67,3 +67,13 @@ superseded_by:
   - **Result:** #6a3cc9 und rgb(106, 60, 201) statt der dunklen Werte. Mit explizitem Start 17/17 plus Presets 2/2. Der weiße Hintergrund war im hellen Preset zulässig.
   - **Decision:** Dunkle Vorbedingung nur in betroffenen Fällen, System als Standard explizit prüfen.
   - **Evidence:** e2e/specs/{accent-color,appearance-font,appearance-presets,settings-layout,windows}.spec.ts
+
+- V6 2026-12-31
+  - **Context:** Playwright, mobile, 14 weitere fehlgeschlagene Fälle aus #2002
+  - **Change:** Gemeldete Zeilen gegen den aktuellen Arbeitsstand prüfen.
+  - **Why:** Reproduzierbare Abweichungen von sporadischen CI-Ausfällen unterscheiden.
+  - **Hypothesis:** Einzelne Selektoren treffen nach UI-Änderungen nicht mehr.
+  - **Expected (before the test):** unbekannt, erste Messung pro Fall.
+  - **Result:** 11/16 rot (die Inventarzeile erzeugt drei Fälle). Codex hatte nach seiner Antwort einen offenen Plan, pi verglich die Regeln mit der Eingabe. Das Evo-Feld verschwand beim erneuten Start nach Fokusverlust. Zwei Startfehler bleiben separat.
+  - **Decision:** Testagenten realistisch abschließen, Auswahl im Test fokussieren und Fokus beim Wiederholen im Evo-Panel halten. Nur fachlich belegte Texte und Wege aktualisieren.
+  - **Evidence:** e2e/specs/{harness,steer,modus-modell,dock-visibility,tool-pane,statistik,chat-standort}.spec.ts, ADR-0189 und ADR-0193

@@ -35,8 +35,9 @@ test.describe("Dock bleibt bedienbar", () => {
     // Katalogordnung (Agenten · Wissen · System · Konto); Dateibaum und Terminal stehen seit dem
     // 21.12.2026 direkt im Dock und hier nicht noch einmal. Sessions steht nicht im Blatt: der Knopf
     // unter der gleichnamigen Überschrift war eine Doppelung (Nutzerentscheid 21.12.2026).
-    await expect(sheet.getByRole("heading")).toHaveText(["Agenten", "Wissen", "System", "Konto"]);
-    await expect(sheet.getByRole("button")).toHaveText(["Swarms", "Fabric", "Automationen", "Notizen", "Medien", "Analyse", "Entwürfe", "Statistik", "Pentest", "Release-Notes", "Provider-Status", "Am PC eintippen", "Einstellungen"]);
+    const studio = process.env.ANCIENTVOID_STUDIO === "1";
+    await expect(sheet.getByRole("heading")).toHaveText(["Agenten", "Wissen", "System", ...(studio ? ["Apps"] : []), "Konto"]);
+    await expect(sheet.getByRole("button")).toHaveText(["Swarms", "Fabric", "Automationen", "Notizen", "Medien", "Analyse", "Entwürfe", "Statistik", "Pentest", "Release-Notes", "Provider-Status", "Am PC eintippen", "Netz", ...(studio ? ["AncientStudio"] : []), "Einstellungen"]);
     await expect(sheet.getByRole("button", { name: "Sessions", exact: true })).toHaveCount(0);
     await sheet.getByRole("button", { name: "Einstellungen" }).click();
     await expect(app).toHaveURL(/#\/einstellungen$/);

@@ -153,7 +153,7 @@ test("P103 Bereiche ordnen die Leiste und blenden Unterseiten auch im Segment au
   const rail = app.locator(".sidebar");
   // Ein angepasster alter Stand behält seine sichtbare Folge (AC-P128-1): Bereich für Bereich, Terminal vorn im System.
   await expect(rail.locator("[data-sidebar-id]").evaluateAll((all) => all.map((el) => el.getAttribute("data-sidebar-id")))).resolves.toEqual(
-    ["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "media", "analyse", "vault", "mockups", "terminal", "statistics", "releasenotes", "pentest", "status", "pc", "settings"]);
+    ["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "media", "analyse", "vault", "mockups", "terminal", "system", "settings"]);
   await rail.getByRole("button", { name: "Swarms" }).click();
   const segment = app.locator(".tool-pane .area-links").first();
   await expect(segment.getByRole("link")).toHaveText(["Swarms", "Automationen"]);
