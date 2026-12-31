@@ -48,7 +48,7 @@ Handy erreicht den Hub ≤ 10, erste Nachricht ≤ 15 (Richtwerte, noch nicht
 gemessen — EPIC-P57 T57.10).
 
 Du brauchst: Node 22.18+, 24 oder 26+, git, npm, curl, ein Handy und
-[Tailscale](https://tailscale.com) auf Rechner und Handy (nur für Schritt 6).
+[Tailscale](https://tailscale.com) oder [NetBird](zugang-netbird.md) auf Rechner und Handy für den mobilen Zugriff.
 
 Bezeichner wie `<…>` sind Platzhalter. Befehle in Blöcken mit `tutorial-step`
 werden im Test gegen einen echten Hub ausgeführt; `tutorial-manual` sind
@@ -64,7 +64,8 @@ git clone <repo-url> AncientVoid && cd AncientVoid
 Der Wizard prüft die Voraussetzungen, legt `hub.config.json` an, installiert,
 baut die PWA, stellt ein **Device-Token** aus und startet den Hub. Er
 schlägt laut fehl, wenn etwas fehlt; die Exit-Codes stehen in
-[`referenz-wizard.md`](referenz-wizard.md). Ein zweiter Lauf ist sicher.
+[`referenz-wizard.md`](referenz-wizard.md). Im interaktiven Modus kannst du auch
+die lokale Spracherkennung vormerken. Ein zweiter Lauf ist sicher.
 
 **Kopiere das angezeigte Token jetzt** — es wird nur einmal gezeigt (der Hub
 speichert nur einen Hash). Verloren? `hubctl token revoke` und neu ausstellen
@@ -129,7 +130,14 @@ node apps/hubctl/src/cli.ts sessions
 # erwartet: dummy
 ```
 
-## 5. Handy erreicht den Hub (Tailscale)
+## 5. Handy erreicht den Hub
+
+Nutzt du NetBird, öffne die [eingerichtete HTTPS-Adresse](zugang-netbird.md)
+im NetBird-Netz und gehe zu Schritt 6. Für ein bereits gekoppeltes Gerät
+bleib bei derselben Adresse. Der Wechsel zu einer anderen Adresse kann eine
+neue Kopplung erfordern.
+
+### Über Tailscale
 
 Der Hub lauscht nur lokal; fürs Handy gibt es **keinen** offenen Port, sondern
 `tailscale serve` (Ende-zu-Ende im privaten Tailnet).
@@ -202,7 +210,9 @@ VCS-Kürzel nur wenn Forge/Repo greifbar.)
 - **Freigaben** (der Agent will etwas schreiben, du entscheidest vom Handy):
   erscheinen unter „Du bist dran“ in der Übersicht.
 - **Eigene Web-App oder Obsidian einbinden:** [`apps-einrichten.md`](apps-einrichten.md).
-- **Passwörter und Schlüssel:** nie in den Chat. Trage sie am Rechner in die
+- **Passwörter und Schlüssel:** nie in den Chat. Bei eingerichtetem
+  [Vermittler](zugaenge-vermittler.md) öffnet „Zugang anlegen“ das separate
+  Formular im Dialog der App. Ohne Vermittler trägst du sie am Rechner in die
   Zugangsdatei ein; ihr Pfad steht unter Einstellungen → „Zugänge“
   ([`configuration.md`](configuration.md), Abschnitt „Zugangsdatei“).
 - **Alle Befehle und Felder nachschlagen:** [`referenz-hubctl.md`](referenz-hubctl.md),

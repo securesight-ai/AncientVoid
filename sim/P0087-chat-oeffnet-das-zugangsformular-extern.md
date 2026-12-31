@@ -46,3 +46,13 @@ superseded_by:
   - **Result:** 16/16 Tests in drei Dateien und 5/5 Browserfälle grün. i18n ohne Drift, Lint, Typen, IDs, Kontext, Zeilenbudget, Architektur und DI grün.
   - **Decision:** Zur Kreuzprüfung vorlegen. Der Live-Hub hat fremde Änderungen. Kein Neustart. Das echte Gerätezertifikat bleibt Teil der Geräteabnahme.
   - **Evidence:** BUG-0517, #2113, entry-form.test.ts, broker-link-entry.test.ts, proposal-domain.test.ts und zugaenge-eingabe.spec.ts. Die Browserprobe simuliert den Eingabedienst.
+
+- V4 2026-12-31
+  - **Context:** Nach beb21947f meldet check:context das Tutorial nach 31 Commits zur Durchsicht.
+  - **Change:** Geräteabnahme, Vermittleranleitung und Einstieg auf NetBird und eingebettete Eingabe abgleichen.
+  - **Why:** Der alte Gerätetest verlangte das Popup.
+  - **Hypothesis:** Die Befehle für den Start bleiben gültig.
+  - **Expected (before the test):** Tutorialtests und Kontextprüfung nach Aktualisierung grün.
+  - **Result:** check:epics und check:context grün, Tutorial vor und nach der Anpassung je 2/2 grün.
+  - **Decision:** NetBird als eigenen Zugang erklären, T000.72 prüft die Einbettung vor dem Browserweg.
+  - **Evidence:** tutorial-schritte.test.ts, EPIC-000, docs/tutorial-erste-schritte.md.

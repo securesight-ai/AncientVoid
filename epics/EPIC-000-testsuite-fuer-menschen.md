@@ -640,11 +640,13 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Einrichtung: [zugaenge-vermittler.md](../docs/zugaenge-vermittler.md))
   Am Handy (360 × 800) mit eingerichteter Eingabe-Origin: In einer Session scheitert ein API-Aufruf
   an einem HTTPS-Ziel, weil der Wert fehlt. Die Karte muss im Chat stehen (Ziel und Pfad in voller
-  Länge), „Zugang anlegen“ öffnet den Dialog, „Formular öffnen“ das Formular im eigenen Fenster —
-  und der Browser fragt nach dem Geräte-Zertifikat. Nur den Schlüssel eintippen und bestätigen: Die
-  Probe meldet den Zielstatus, die Karte verschwindet, das Ergebnis steht im Chat. Dazu klären, ob
-  der Browser die Wahl des Zertifikats auch in einem eingebetteten Rahmen anbietet (offene Frage
-  aus T124.5). Beleg: Datum, Gerät, Browser, Urteil je Schritt.
+  Länge). Über NetBird „Zugang anlegen“ wählen. Im Dialog muss das NetBird-Formular
+  erscheinen, ohne dass sich ein Browser öffnet. Bei unbekannter App-Adresse darf kein
+  Wechsel ins andere Netz erfolgen. Prüfen, ob das Gerät die Zertifikatauswahl im Dialog
+  anbietet. Falls erforderlich, „Im Browser öffnen“ ausdrücklich wählen und den Rückweg
+  getrennt bewerten. Nach Bestätigung im Vermittler meldet die Probe den Zielstatus,
+  die Karte verschwindet und das Ergebnis steht im Chat. Datum, Gerät, Browser und
+  Urteil je Schritt festhalten. Keine Werte oder ausgefüllten Formulare aufnehmen.
 
 ### Übernommen aus EPIC-P123 (2026-12-25)
 
