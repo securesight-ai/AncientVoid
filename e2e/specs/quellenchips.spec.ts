@@ -116,6 +116,12 @@ test("Quellensprung per Tastatur bewahrt Entwurf und Verbindung, Popout teilt Qu
 test("Composer maximiert als kompakter Icon-Button mit Mindestziel @desktop @tablet", async ({ app, hub }) => {
   const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
   await app.goto(`${hub.origin}/#/sessions/${id}`);
+  if (test.info().project.name === "desktop") {
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
+    const dock = app.locator(".dock-stack[data-retract]:has(.chat-level)").first();
+    await dock.hover();
+    await dock.locator(".composer-input").click();
+  }
   const expand = app.getByRole("button", { name: "Eingabe maximieren", exact: true });
   await expect(expand).toHaveClass(/ui-button--icon/);
   const box = (await expand.boundingBox())!;
