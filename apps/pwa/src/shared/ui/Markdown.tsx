@@ -257,36 +257,15 @@ function linkText(nodes: Inline[]): string {
 }
 
 /**
- * Erst der Knopf, dann der Spieler: die Video-Adresse wird erst geladen, wenn jemand sie
- * haben will (kein stiller Drittanbieter-Ladevorgang in einer Antwort).
+ * Der Spieler steht offen in der Antwort: Kai will das Video sehen, nicht erst
+ * nach einem Klick auf eine Karte (Nutzerwunsch 31.12.2026).
  */
 function VideoCard({ id, label }: { id: string; label: string }) {
-  const [offen, setOffen] = useState(false);
-  const adresse = `https://www.youtube-nocookie.com/embed/${id}`;
-  const text = label === "" ? id : label;
-  if (!offen) {
-    return (
-      <a
-        class="md-video"
-        href={adresse}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid="md-video"
-        onClick={(e) => {
-          e.preventDefault();
-          setOffen(true);
-        }}
-      >
-        <span class="md-video-zeichen" aria-hidden="true" />
-        <span class="md-video-text">{text}</span>
-      </a>
-    );
-  }
   return (
     <iframe
       class="md-video-spieler"
-      src={adresse}
-      title={text}
+      src={`https://www.youtube-nocookie.com/embed/${id}`}
+      title={label === "" ? id : label}
       loading="lazy"
       allow="accelerometer; encrypted-media; picture-in-picture"
       allowFullScreen
