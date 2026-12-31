@@ -193,6 +193,8 @@ test.describe("Eigene Fenster (EPIC-P34)", () => {
   });
 
   test("AC-P34-11: Theme, Akzent und Schrift erreichen ein offenes Fenster ohne Neuladen @desktop", async ({ app, hub, context }) => {
+    await app.evaluate(() => localStorage.setItem("ancientvoid.theme", "dark"));
+    await app.reload();
     await hub.createSession({ adapter: "opencode", prompt: "Sync Aufgabe" });
     await card(app, "Sync Aufgabe").click();
     const popupP = context.waitForEvent("page");

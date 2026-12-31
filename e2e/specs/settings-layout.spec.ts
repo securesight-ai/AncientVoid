@@ -53,7 +53,10 @@ test.describe("Einstellungen: Gruppen und Raster (EPIC-P34)", () => {
 
   test("Theme ist eine Auswahl mit Zustand, Schalter sind echte Schalter @desktop", async ({ app }) => {
     await openSettings(app);
-    const seg = app.locator(".segmented");
+    const seg = app.getByRole("group", { name: "Erscheinungsbild", exact: true });
+    await expect(seg.getByRole("button", { name: "System" })).toHaveAttribute("aria-pressed", "true");
+    await seg.getByRole("button", { name: "Dunkel" }).click();
+    await expect(app.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(seg.getByRole("button", { name: "Dunkel" })).toHaveAttribute("aria-pressed", "true");
     await seg.getByRole("button", { name: "Hell" }).click();
     await expect(app.locator("html")).toHaveAttribute("data-theme", "light");

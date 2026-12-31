@@ -20,6 +20,9 @@ const hsvOf = (hex: string) => {
 };
 
 test.describe("Akzentfarbe (EPIC-P34 T34.5)", () => {
+  // Ohne gespeicherte Wahl folgt die App dem Gerät. Die Referenzfarben hier gelten für Dunkel.
+  test.use({ colorScheme: "dark" });
+
   test("live beim Tippen, Abbrechen stellt exakt den alten Zustand her, nichts wird gespeichert", async ({ app }) => {
     expect(await accent(app)).toBe("#b58cff");
     const dialog = await openPicker(app);
