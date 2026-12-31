@@ -47,6 +47,7 @@ export function sessionKernelPorts(opts: SessionsOptions) {
     toolGate: opts.toolPermissions ?? undefined,
     artifacts: opts.artifacts ?? undefined,
     pforte: opts.pforte ?? undefined,
+    engineHold: opts.engineHold,
     access: opts.access ?? undefined,
     logger: observability.logger ?? defaultConsoleLogger(),
     metrics: observability.metrics,

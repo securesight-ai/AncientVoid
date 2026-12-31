@@ -6,6 +6,7 @@ import { isCompactionCommand } from "@ancientvoid/contracts";
 import type { QueuedPrompt, SessionQueue } from "../domain/session-queue.ts";
 import type { SteerMeta, LiveSession } from "../domain/session-state.ts";
 import type { AdapterPort, GeheimnisGehalten, InferenzPforte } from "./ports.ts";
+import { ENGINE_STARTS_DETAIL, type EngineHold } from "./engine-hold.ts";
 import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 
 export interface SessionQueueFlowDeps {
@@ -16,6 +17,7 @@ export interface SessionQueueFlowDeps {
   draining: Set<string>;
   steerQueue: Map<string, Promise<void>>;
   pforte: InferenzPforte | undefined;
+  engineHold: EngineHold | undefined;
   logger: HubLogger;
   secretHold: (prompt: string | null | undefined) => GeheimnisGehalten | null;
   hasSeenInput: (sessionId: string, inputId: string) => boolean;
@@ -43,6 +45,7 @@ export class SessionQueueFlow {
       const session = this.deps.live.get(sessionId);
       if (!session) return { ok: false, detail: "Session nicht aktiv" };
       if (this.deps.uncertainQueue.has(queueId)) return { ok: false, detail: "Annahme unklar — zuerst den Verlauf prüfen." };
+      if (await this.engineStarts(session)) return { ok: false, detail: ENGINE_STARTS_DETAIL };
       const caps = this.deps.registry.get(session.record.adapter)?.capabilities;
       if (caps?.promptDelivery === "next-turn" && caps?.midTurnInput !== true && session.record.status !== "idle") {
         return {
@@ -193,9 +196,14 @@ export class SessionQueueFlow {
 
   canDrain(session: LiveSession): boolean {
     if (this.inferenzVoll(session)) return false;
-    return session.record.status === "idle" ||
+    return session.record.status === "idle" || session.heldForEngine === true ||
       (session.record.status === "working" && session.mainTurnIdle === true && !session.turnFailed &&
         this.deps.registry.get(session.record.adapter)?.capabilities.midTurnInput === true);
+  }
+
+  /** ADR-0199: Ein Prompt an ein startendes Modell scheitert — er wartet in der Schlange. */
+  async engineStarts(session: LiveSession): Promise<boolean> {
+    return (await this.deps.engineHold?.starting(session.record.adapter)) ?? false;
   }
 
   async drainSlot(sessionId: string): Promise<void> {
@@ -206,6 +214,10 @@ export class SessionQueueFlow {
     if (!this.canDrain(session)) return;
     const item = this.deps.queue.list(sessionId)[0];
     if (!item) return;
+    if (await this.engineStarts(session)) {
+      void this.deps.engineHold?.settled().then(() => this.scheduleDrain(sessionId));
+      return;
+    }
     if (this.deps.uncertainQueue.has(item.id)) {
       if (this.deps.hasSeenInput(sessionId, item.id)) {
         this.deps.queue.remove(sessionId, item.id);

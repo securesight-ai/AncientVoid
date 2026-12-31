@@ -22,6 +22,7 @@ import { internalArgsRefusal } from "../domain/technical-target.ts";
 import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
+import type { EngineHold } from "./engine-hold.ts";
 
 function defaultModelOf(registered: { config?: Readonly<Record<string, unknown>> }): string | null {
   const model = registered.config?.model;
@@ -54,6 +55,7 @@ export interface SessionStartDeps {
   emitMainSyncBaseEvent: (session: LiveSession, base: WorktreeBasis) => Promise<void>;
   makeContext: (session: LiveSession) => AdapterContext;
   createId: () => string;
+  engineHold: EngineHold | undefined; // ADR-0199
   lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4) — unmittelbar vor `adapter.start`
 }
 
@@ -294,6 +296,13 @@ export class SessionStart {
     if (worktreeCreated) {
       const ready = await this.deps.gateWorkspace(session, worktreeCreated.baseSha, startSpec, actor);
       if (!ready) return { ...record }; // wartet auf Freigabe oder ist fehlerhaft
+    }
+    // ADR-0199: Mit einer Frage, während das Modell startet: Die Unterhaltung steht schon, ihr Agent beginnt danach. Ein Stopp bis dahin gilt.
+    if (startSpec.prompt?.trim() && !options.technical && (await this.deps.engineHold?.starting(record.adapter))) {
+      const { signal } = session.abort;
+      await this.deps.emitSystem(session, "inference.slot_wait", { endpoint: record.model, inhaber: record.id, grund: "modell_startet" });
+      void this.deps.engineHold!.settled().then(() => (signal.aborted ? undefined : this.launchAdapter(session, startSpec)));
+      return { ...record };
     }
     await this.launchAdapter(session, startSpec);
     return { ...record };

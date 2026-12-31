@@ -45,7 +45,7 @@ export function wireSessionWorkspace({ k, calls, control, host, projection }: Se
     secretHold: calls.secretHold,
     chainWork: (id, w) => host.queueFlow.chainWork(id, w),
     stop: (id, a) => halt.stopNow(id, a), lead: control.lead, // läuft in der Kette (deleteNow/archiveNow) · EPIC-P117 T117.14
-    pathExists, createId, purgeSessionFiles, terminateSessionProcesses,
+    pathExists, createId, engineHold: k.engineHold, purgeSessionFiles, terminateSessionProcesses,
     purgeSessionArtifacts: opts.artifacts?.purgeSession?.bind(opts.artifacts),
     revokeToken: opts.tokens?.revoke.bind(opts.tokens),
   });
