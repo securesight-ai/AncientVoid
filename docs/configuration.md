@@ -323,6 +323,28 @@ Ohne Quelle zeigt die Oberfläche „keine Messwerte“, statt eine Startzeit zu
 darf mit `~/` beginnen; `start`, `ready`, `engine` und `model` sind reguläre Ausdrücke. Die
 Beispielwerte gehören zu `llm-switch` auf diesem Rechner und sind keine allgemeine Voraussetzung.
 
+## Lokale Modelle im Chat wechseln (`chat.engines`)
+
+Laufen die Modelle auf dem Rechner des Hubs als systemd-Dienste des Benutzers, kann der Chat zwischen ihnen umschalten
+([ADR-0199](adr/0199-modellwechsel-im-chat-startet-die-engine.md)). Ohne Eintrag bietet er keinen Wechsel an.
+
+```jsonc
+"chat": {
+  "engines": {
+    "adapters": ["freehand", "pi"],                  // Harnesse auf diesen Modellen: ihre Fragen warten während eines Starts
+    "list": [{
+      "id": "q4pide",
+      "label": "Qwen 4",
+      "unit": "llm-q4pide.service",                  // „active“ muss heißen: das Modell antwortet (z. B. über ExecStartPost)
+      "start": ["/pfad/llm-switch", "q4pide"],       // ganzer Befehl als Liste; er gibt den Auftrag nur ab und endet binnen 20 s
+      "models": { "pi": "paiton/q4pide" }            // welches Modell ein Harness dazu wählt; ohne Eintrag folgt es von selbst
+    }]
+  }
+}
+```
+
+Den Dienst des alten Modells beendet `Conflicts=` im neuen. Starten darf nur ein Mensch (`engine.start`).
+
 ## Device-Tokens
 
 ```bash

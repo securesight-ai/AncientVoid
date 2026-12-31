@@ -160,6 +160,8 @@ export const POLICY_OPERATIONS = [
   "apps.read",
   /** EPIC-P125 (ADR-0167): einen Eintrag am Rechner des Hubs starten — nur der Mensch. */
   "apps.start",
+  /** ADR-0199: ein lokales Modell starten (`POST /api/chat/engines/<id>/start`) — nur der Mensch, es nimmt jeder anderen Session ihr Modell. */
+  "engine.start",
 ] as const;
 export type PolicyOperation = (typeof POLICY_OPERATIONS)[number];
 
@@ -262,6 +264,8 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   "apps.read": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny", reporter: "deny" },
   /** EPIC-P125 (ADR-0167): Ein Start öffnet ein Fenster am Rechner des Menschen — nur der Mensch selbst. */
   "apps.start": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny", reporter: "deny" },
+  /** ADR-0199: Der Wechsel stoppt das laufende Modell für alle — nur der Mensch selbst. */
+  "engine.start": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny", reporter: "deny" },
   /** EPIC-P40/EPIC-P60 (ADR-0064 §4, ADR-0077): Swarms verwalten — nur der Mensch. */
   "swarm.manage": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny", reporter: "deny" },
   /** EPIC-P60 (ADR-0077): Swarms lesen — wie das bisherige generische `read` der Fläche. */

@@ -15,6 +15,7 @@ export function registerUnavailableRoutes(app: FastifyInstance, service: string,
 export const UNAVAILABLE_ROUTES = {
   attachments: [["GET", "/api/attachments/:id"], ["GET", "/api/attachments/:id/content"], ["GET", "/api/attachments/:id/text"], ["POST", "/api/attachments/:id/extract"], ["GET", "/api/settings"], ["PUT", "/api/settings/gemini"]],
   localFiles: [["POST", "/api/local-files/bytes"]],
+  chatEngines: [["GET", "/api/chat/engines"], ["POST", "/api/chat/engines/:id/start"]],
   desktop: [["POST", "/api/desktop/companion/state"], ["GET", "/api/desktop/companion/next"], ["POST", "/api/desktop/companion/actions/:id/result"], ["GET", "/api/desktop"], ["POST", "/api/desktop/actions"], ["GET", "/api/desktop/actions/:id"], ["POST", "/api/desktop/actions/:id/cancel"]],
   media: [["GET", "/api/media"], ["GET", "/api/media/jobs"], ["POST", "/api/media/jobs"], ["GET", "/api/media/jobs/:id"], ["GET", "/api/media/jobs/:id/result"], ["GET", "/api/media/jobs/:id/frames/:file"], ["POST", "/api/media/jobs/:id/cancel"], ["DELETE", "/api/media/jobs/:id"]],
   player: [["GET", "/api/player/tabs"], ["GET", "/api/player"], ["POST", "/api/player/call"], ["POST", "/api/player/paste"], ["POST", "/api/player/source"], ["GET", "/api/player/pastes"], ["GET", "/api/player/events"], ["GET", "/api/player/visstream"]],

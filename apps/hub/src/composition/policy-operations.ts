@@ -13,6 +13,7 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // Chat-Fassade WP1: das Chat-Profil ist reine Lektüre — dieselbe Lese-Operation wie die
   // Übersicht (Mensch,Flotte und Agenten dürfen lesen; geschrieben wird hier nichts).
   if (path === "/api/chat/profile" || path === "/api/chat/startups") return "read";
+  if (path.startsWith("/api/chat/engines")) return method === "POST" ? "engine.start" : "read";
   // T8.4: drafts are a person's, reading included.
   if (/^\/api\/sessions\/[^/]+\/draft$/.test(path)) return "drafts.write";
   // EPIC-P11: the companion's long poll is a GET, but not a read.

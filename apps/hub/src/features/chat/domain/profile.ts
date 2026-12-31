@@ -1,4 +1,5 @@
 import type { ChatCapabilities, ChatProfileView } from "@ancientvoid/contracts";
+import type { EngineConfig } from "./engines.ts";
 
 /**
  * Chat-Fassade WP1 — die Eingangsdaten der Prüfung. Sie stehen im domain, weil domain
@@ -12,6 +13,8 @@ export interface ChatConfig {
   model?: string | null | undefined;
   /** Installationsspezifische Logquellen; der Hub misst daraus, statt Startzeiten zu raten. */
   startupMetrics?: { sources: readonly ChatStartupLogSource[] } | null | undefined;
+  /** ADR-0199: die lokalen Modelle, zwischen denen der Chat umschaltet, und die Harnesse, die darauf laufen. */
+  engines?: { adapters: readonly string[]; list: readonly EngineConfig[] } | null | undefined;
 }
 
 /** Konfiguration einer Installation, nicht ein Modellname: aus welcher Logdatei Starts abgelesen werden. */
