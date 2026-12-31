@@ -77,6 +77,7 @@ test.describe("Schrift (EPIC-P34 T34.6)", () => {
 
   // EPIC-P43 T43.1 (AC-P43-4, Premortem 5): der Standardwechsel überschreibt keine gespeicherte Wahl.
   test("eine vor dem Update gespeicherte Schrift- und Akzentwahl überlebt", async ({ app }) => {
+    await app.emulateMedia({ colorScheme: "dark" });
     await app.evaluate(() => localStorage.setItem("ancientvoid.appearance", JSON.stringify({ accent: { dark: "#ff9a3c", light: null }, fontUi: "jetbrains-mono", fontCode: "jetbrains-mono", fontScale: 1 })));
     await app.reload();
     expect(await family(app, "body")).toContain("JetBrains Mono");

@@ -1,6 +1,8 @@
 import { test, expect, sessionTab, hostedRunner, dockGo } from "../support/fixtures.ts";
 
 test("Presets: speichern, offline importieren, unsichere Daten ablehnen und zurücksetzen @desktop", async ({ app, hub, context }, info) => {
+  // Eine weiße Oberfläche muss im dunklen Preset am Textkontrast scheitern.
+  await app.emulateMedia({ colorScheme: "dark" });
   await app.goto(`${hub.origin}/#/einstellungen`);
   const section = app.locator(".settings-section").filter({ has: app.getByRole("heading", { name: "Darstellungs- und Layout-Presets" }) });
   const coarse = await app.evaluate(() => matchMedia("(pointer: coarse)").matches);

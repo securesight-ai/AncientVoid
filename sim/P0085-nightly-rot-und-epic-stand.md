@@ -37,3 +37,33 @@ superseded_by:
   - **Decision:** P131 unter T000.92 führen. Demo und P98 gesondert bearbeiten.
   - **Evidence:** epics/EPIC-000-testsuite-fuer-menschen.md, demo-build.spec.ts:221, docs/stoerfall-kriterien.md
   - **Nachprüfung:** Inferenz-Spec 6/6, Demo nach #2101 ohne Mehrdeutigkeit. P98 nach Nacharbeit 200 Treffer, 174 Störfall-IDs vor der Archivierung, #2102 gemergt. T109.8 zunächst falsche Zählung aller sichtbaren Knöpfe. Direkt an der Überschrift 2 → 1 auf allen Formaten. Während der Navigation lag die Freigabe teils noch außerhalb des Bildes. Nach dem Übergang verdeckte der Streifen die Eingabe (Geometrieprüfung rot). Mit eigener Zeile und Prüfung des gesamten Docks 29/29 in demo-build.spec.ts, PWA-Wächter 21/21. Die vorhandene Aktualisierung genügt.
+
+- V3 2026-12-31
+  - **Context:** Codex, Vitest, Nightly #2002, d35ed13fd
+  - **Change:** Prozessende während des Installationsabschlusses im Test anhalten.
+  - **Why:** Zwischen Schreiben des Manifests und Rücksetzen des Fehlerzählers kann das erste Diktat starten.
+  - **Hypothesis:** Die neue Version meldet sich zu früh bereit.
+  - **Expected (before the test):** Vorher Testohr trotz ausstehendem stop, danach null bis zum Abschluss. Die alte Version bleibt beim Download verfügbar.
+  - **Result:** Vorher Testohr bei angehaltenem stop, danach null. 14/14 inkl. Wechsel grün. Promise.withResolvers war im TS-Ziel nicht enthalten, nach Umstellung auf Promise auch typecheck und lint grün.
+  - **Decision:** Die neue Version erst nach dem Abschluss freigeben. Der exakte Zeitablauf auf dem Hosted Runner bleibt unbekannt.
+  - **Evidence:** apps/hub/test/modules/voice/stt-engine.test.ts
+
+- V4 2026-12-31
+  - **Context:** Vitest, scripts/evo/server.test.mjs, Nightly #2002
+  - **Change:** stderr bis nach dem zweiten HTTP-Ergebnis pausieren und anschließend fortsetzen.
+  - **Why:** HTTP und stderr sind getrennte Streams.
+  - **Hypothesis:** Die Prüfung liest das Journal vor der zweiten Meldung.
+  - **Expected (before the test):** Vorher eine Ablehnung statt zwei, danach zwei und kein Start.
+  - **Result:** Beide Zeilen pausiert ergab null, nur die zweite pausiert die identische Meldung wie im Nightly (1 statt 2). Mit expect.poll auch bei verzögerter Zustellung grün.
+  - **Decision:** Nur im Test auf das Journal warten, anschließend den Startausschluss prüfen. Künstliche Pause entfernt.
+  - **Evidence:** scripts/evo/server.test.mjs, Fall Neben Halogen
+
+- V5 2026-12-31
+  - **Context:** Playwright mobile, Nightly #2002, accent-color.spec.ts
+  - **Change:** Vorbedingungen des Aussehens gegen den tatsächlichen Start prüfen.
+  - **Why:** Neun Ausfälle derselben Spec.
+  - **Hypothesis:** Die Tests setzen das dunkle Thema voraus, der Browser startet hell.
+  - **Expected (before the test):** Erste Prüfung erwartet #b58cff, erhält den hellen Standard. Nach expliziter Themenwahl ist der dunkle Start reproduzierbar.
+  - **Result:** #6a3cc9 und rgb(106, 60, 201) statt der dunklen Werte. Mit explizitem Start 17/17 plus Presets 2/2. Der weiße Hintergrund war im hellen Preset zulässig.
+  - **Decision:** Dunkle Vorbedingung nur in betroffenen Fällen, System als Standard explizit prüfen.
+  - **Evidence:** e2e/specs/{accent-color,appearance-font,appearance-presets,settings-layout,windows}.spec.ts
