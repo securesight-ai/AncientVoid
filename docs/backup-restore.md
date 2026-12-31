@@ -83,6 +83,12 @@ Datadir. Das Config-Ziel wird auf das neue `dataDir` gesetzt. Ein falscher
 Schlüssel oder ein unvollständiges Archiv hinterlässt kein teilweise
 wiederhergestelltes Datadir. Das bestehende Datadir wird nie überschrieben.
 
+Bei einem Test-Restore vor dem ersten Start externe Provider und produktive
+Arbeitsverzeichnisse isolieren. Seit [ADR-0194](adr/0194-review-laeuft-nach-fuenf-minuten-ruhe-von-selbst.md)
+stellt der Hub offene Review-Timer aus dem Session-Journal wieder her. Liegt der
+gespeicherte Fälligkeitstermin bereits zurück, kann der Auftrag sofort ausgelöst
+werden. Die fünf Minuten beginnen beim Restore nicht von vorn.
+
 Nach dem Restore: Config prüfen (insbesondere absolute Provider-Key-Pfade,
 Adapter-Module und Projektwurzeln), Hub starten, `/api/health` prüfen und
 Session-Recovery sowie externe Provider-Outcomes abgleichen. Passkeys/WebAuthn

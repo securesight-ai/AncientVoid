@@ -131,7 +131,7 @@ export class ToolPermissions {
     const cls = requiresPasskey(assessment) ? "destructive" : "write";
     const approval = this.gate.approvals.create(sessionId, cls, question ? "tool.question" : `tool.${req.toolName}`, summary.slice(0, 300), false, this.gate.timeoutMs, assessment);
     this.operations.create(approval.id, sessionId, "tool.permission", { toolName: req.toolName, input: req.input, toolUseId: req.toolUseId ?? null }, session.record.inputRevision, session.record.adapter);
-    if (session.record.status === "working" || session.record.status === "idle") await this.host.setStatus(session, "waiting_approval");
+    if (session.record.status === "starting" || session.record.status === "working" || session.record.status === "idle") await this.host.setStatus(session, "waiting_approval");
     await this.host.emitEvents(session, [
       {
         type: "gate",

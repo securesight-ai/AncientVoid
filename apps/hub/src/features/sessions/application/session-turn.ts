@@ -94,7 +94,7 @@ export class SessionTurn {
     if (state === "working") {
       session.mainTurnIdle = false;
       await this.deps.emitSystem(session, "session.main_turn_start", {});
-      if (session.record.status === "idle" || session.record.status === "error") {
+      if (session.record.status === "starting" || session.record.status === "idle" || session.record.status === "error") {
         await this.deps.setStatus(session, "working");
       }
       return;
