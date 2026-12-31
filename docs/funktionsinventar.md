@@ -53,12 +53,16 @@ EPIC-P115 T115.2–T115.4 (Apps). Neu: G88–G90 und S93. Geändert: S20 und S88
 Rechner). Zwei Nachweise ohne E2E stehen
 unten unter „Bekannte Lücken“.
 
-**Stand:** 2026-12-28 (G75 angepasst; S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5); G94/G95 ergänzt (EPIC-P128); G96–G100 ergänzt (EPIC-P128); G109 ergänzt (EPIC-P110 T110.8); G110–G114 ergänzt (P0003 / ADR-0170)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Stand:** 2026-12-31 (G75 angepasst; S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5); G94/G95 ergänzt (EPIC-P128); G96–G100 ergänzt (EPIC-P128); G109 ergänzt (EPIC-P110 T110.8); G110–G114 ergänzt (P0003 / ADR-0170)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
 nennt den Nachweis:
 
+- Für jeden Weg mit `inventar` prüft [das Demo-Inventar](../e2e/specs/demo-inventory.spec.ts)
+  den Zusatz vor dem Nachweis. `demo:ok` verlangt denselben Weg im gebauten Bündel.
+  `demo:nicht-verfügbar` verlangt einen konkreten Grund. Eigene Szenarien mit
+  `spec:` bleiben bei ihrer jeweiligen Prüfung.
 - `inventar` — der Inventar-Spec erreicht die Funktion über den hier beschriebenen Weg, am
   Handy (412 px), am Tablet (800 px) und am PC (1280 px). Der Spec prüft, dass Dokument und
   Spec dieselben IDs führen.
@@ -91,40 +95,40 @@ Werkzeugseiten füllen die Detailspalte.
 
 | ID | Funktion | Weg heute | Ziel | Nachweis |
 |---|---|---|---|---|
-| G01 | Start (Übersicht) | Dock „Start“ | — | inventar |
-| G02 | Neue Session | Dock-Haupttaste „＋“ | — | inventar |
-| G04 | Entdeckt (gefundene Sessions) | Start → Chip „Gefunden“ rechts vom Archiv-Button | T43.3 | inventar |
-| G05 | Medien | Dock „Mehr“ → „Medien“; PC: Leiste | — | inventar |
-| G06 | Swarms | Dock „Mehr“ → „Swarms“; PC: Leiste | Nutzerentscheid 21.12.2026 | inventar |
-| G07 | Notizen | Dock „Mehr“ → „Notizen“; PC: Leiste | — | inventar |
-| G08 | Automationen | Dock „Mehr“ → „Automationen“; PC: Leiste | Nutzerentscheid 21.12.2026 | inventar |
-| G09 | Einstellungen: Darstellung (Erscheinungsbild, Akzent, Größe) | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
-| G10 | Einstellungen: Schrift | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
-| G11 | Einstellungen: Vorschau | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
-| G12 | Einstellungen: Benachrichtigungen | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
-| G13 | Einstellungen: Geräte | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
-| G14 | Einstellungen: Flotte | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
-| G15 | Einstellungen: Dienste | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
-| G16 | Einstellungen: Sicherheit & Verbindung | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
-| G17 | Helles Erscheinungsbild | „Mehr“ → Einstellungen → „Hell“ | — | inventar |
-| G18 | PC-Eingabe (Am PC eintippen) | „Mehr“ → Einstellungen → „PC-Eingabe“ | — | inventar |
-| G19 | Freigaben-Seite | Deeplink `#/freigaben` | T43.3 | inventar |
-| G20 | Provider-Status | Nyx → Provider-Status | T43.3 | inventar |
-| G21 | Benachrichtigungen | Glocke | — | inventar |
+| G01 | Start (Übersicht) | Dock „Start“ | — · demo:ok | inventar |
+| G02 | Neue Session | Dock-Haupttaste „＋“ | — · demo:ok | inventar |
+| G04 | Entdeckt (gefundene Sessions) | Start → Chip „Gefunden“ rechts vom Archiv-Button | T43.3 · demo:nicht-verfügbar Die Aufnahme enthält keine Sitzungssuche auf dem Host. | inventar |
+| G05 | Medien | Dock „Mehr“ → „Medien“; PC: Leiste | — · demo:ok | inventar |
+| G06 | Swarms | Dock „Mehr“ → „Swarms“; PC: Leiste | Nutzerentscheid 21.12.2026 · demo:ok | inventar |
+| G07 | Notizen | Dock „Mehr“ → „Notizen“; PC: Leiste | — · demo:ok | inventar |
+| G08 | Automationen | Dock „Mehr“ → „Automationen“; PC: Leiste | Nutzerentscheid 21.12.2026 · demo:ok | inventar |
+| G09 | Einstellungen: Darstellung (Erscheinungsbild, Akzent, Größe) | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — · demo:ok | inventar |
+| G10 | Einstellungen: Schrift | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — · demo:ok | inventar |
+| G11 | Einstellungen: Vorschau | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — · demo:ok | inventar |
+| G12 | Einstellungen: Benachrichtigungen | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — · demo:ok | inventar |
+| G13 | Einstellungen: Geräte | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — · demo:ok | inventar |
+| G14 | Einstellungen: Flotte | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — · demo:ok | inventar |
+| G15 | Einstellungen: Dienste | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — · demo:ok | inventar |
+| G16 | Einstellungen: Sicherheit & Verbindung | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — · demo:ok | inventar |
+| G17 | Helles Erscheinungsbild | „Mehr“ → Einstellungen → „Hell“ | — · demo:ok | inventar |
+| G18 | PC-Eingabe (Am PC eintippen) | „Mehr“ → Einstellungen → „PC-Eingabe“ | — · demo:nicht-verfügbar Die Aufnahme für die PC-Eingabe liefert HTTP 404. | inventar |
+| G19 | Freigaben-Seite | Deeplink `#/freigaben` | T43.3 · demo:ok | inventar |
+| G20 | Provider-Status | Nyx → Provider-Status | T43.3 · demo:ok | inventar |
+| G21 | Benachrichtigungen | Glocke | — · demo:ok | inventar |
 | G21a | Glocken-Glow nach Dringlichkeit (rot Fehler, gelb offene Frage, grün Lauf beendet; statisch bei reduzierter Bewegung) | Glocke, sobald offen/ungelesen | P64 | spec:notifications-glow.spec.ts |
 | G21b | Glocke am PC im Kopf der Übersichtsliste (zugeklappt/Handy: Fenstereck), Panel hängt an der Glocke — nie mittig | Kopf der Listenspalte bzw. Fenstereck | P64 | spec:notifications.spec.ts |
-| G22 | Auftrag in Worten | Lupe in der Kopfzeile | T43.6 | inventar |
-| G23 | Auftrag in Worten per Tastatur (nur PC) | Strg+K | T43.6 | inventar |
-| G24 | Umschalter Projekte | Start → „Projekte“ | — | inventar |
-| G25 | Umschalter Hosts | Start → „Hosts“ | — | inventar |
-| G26 | Archiv | Start → Chip „Archiv“; wird das Archiv leer (letztes Stück gelöscht oder zurückgeholt), zeigt die Übersicht wieder die aktiven Sessions | T43.3, Nutzerentscheid 21.12.2026 | inventar |
-| G27 | Sessions filtern (ab fünf Sessions) | Start → Filterfeld | T43.3 | inventar |
-| G28 | Session öffnen | Start → Karte | — | inventar |
-| G29 | Karte: Repo-Graph | Start → Symbol an der Karte (Maus: beim Überfahren) oder „⋯“ → „Repo-Graph“ | T43.3 | inventar |
-| G30 | Karte: Anheften und Lösen | Start → „Anheften“ an der Karte (Maus: beim Überfahren) oder „⋯“ → „Anheften“ | T43.3 | inventar |
-| G31 | Karte: Archivieren, Zurückholen, direktes Löschen nach Bestätigung | Start → „Archivieren“/„Löschen“; Archiv → „Zurückholen“/„Löschen“ — an der Karte beim Überfahren/langem Drücken oder über „⋯“ | T43.3 | inventar |
-| G32 | Verbindungsanzeige | Kopfzeile, immer sichtbar | T43.2 | inventar |
-| G33 | Marke führt zur Übersicht | Kopfzeile „AncientVoid“ | — | inventar |
+| G22 | Auftrag in Worten | Lupe in der Kopfzeile | T43.6 · demo:ok | inventar |
+| G23 | Auftrag in Worten per Tastatur (nur PC) | Strg+K | T43.6 · demo:ok | inventar |
+| G24 | Umschalter Projekte | Start → „Projekte“ | — · demo:nicht-verfügbar Die Projektliste der Demo ist leer. | inventar |
+| G25 | Umschalter Hosts | Start → „Hosts“ | — · demo:ok | inventar |
+| G26 | Archiv | Start → Chip „Archiv“; wird das Archiv leer (letztes Stück gelöscht oder zurückgeholt), zeigt die Übersicht wieder die aktiven Sessions | T43.3, Nutzerentscheid 21.12.2026 · demo:ok | inventar |
+| G27 | Sessions filtern (ab fünf Sessions) | Start → Filterfeld | T43.3 · demo:nicht-verfügbar Der Filter erscheint erst ab fünf Sessions, die Demo hat vier. | inventar |
+| G28 | Session öffnen | Start → Karte | — · demo:ok | inventar |
+| G29 | Karte: Repo-Graph | Start → Symbol an der Karte (Maus: beim Überfahren) oder „⋯“ → „Repo-Graph“ | T43.3 · demo:ok | inventar |
+| G30 | Karte: Anheften und Lösen | Start → „Anheften“ an der Karte (Maus: beim Überfahren) oder „⋯“ → „Anheften“ | T43.3 · demo:nicht-verfügbar Die Demo speichert keine angehefteten Sessions. | inventar |
+| G31 | Karte: Archivieren, Zurückholen, direktes Löschen nach Bestätigung | Start → „Archivieren“/„Löschen“; Archiv → „Zurückholen“/„Löschen“ — an der Karte beim Überfahren/langem Drücken oder über „⋯“ | T43.3 · demo:nicht-verfügbar Die Demo schreibt keine Änderungen ins Archiv. | inventar |
+| G32 | Verbindungsanzeige | Kopfzeile, immer sichtbar | T43.2 · demo:ok | inventar |
+| G33 | Marke führt zur Übersicht | Kopfzeile „AncientVoid“ | — · demo:ok | inventar |
 | G34 | Banner „Freigabe wartet“ führt zur Freigaben-Seite | Start, bei offener Freigabe | T43.3 | spec:workspace.spec.ts |
 | G35 | Freigabe entscheiden (Erlauben/Ablehnen, Begründung, Passkey) | Freigaben-Seite bzw. Session | T43.3 | spec:harness.spec.ts |
 | G36 | Abzeichen „eigenes Fenster“ holt das Fenster nach vorn (nur PC) | Karte in der Liste | — | spec:windows.spec.ts |
@@ -149,9 +153,9 @@ Werkzeugseiten füllen die Detailspalte.
 | G55 | Projekt im Dateibaum öffnen | Start → Projekte → Karte | — | spec:project-explorer.spec.ts |
 | G56 | Oberflächengröße (Strg +/−/0, Strg+Rad) | Tastatur bzw. Einstellungen | — | spec:oberflaeche.spec.ts |
 | G57 | Querformat am Handy: Drehen baut um (Liste links, Laufleiste aus, Chat bleibt Leshöhe) | Gerät drehen | BUG-0053, BUG-0181 | spec:querformat.spec.ts |
-| G58 | Neue Session: Skill oder Agent wählen | Neue Session → „+ Skill/Agent“ | — | inventar |
-| G59 | Provider-Status über „Mehr“ (Handy; Tablet direkt im Dock) | Dock „Mehr“ → „Provider-Status“; ab 700 px direkter Dock-Eintrag | — | inventar |
-| G60 | Suchen im Kopf (öffnet das Befehlsfeld) | Lupe in der Kopfzeile | T43.6 | inventar |
+| G58 | Neue Session: Skill oder Agent wählen | Neue Session → „+ Skill/Agent“ | — · demo:nicht-verfügbar OpenCode ist im Demo-Adapterkatalog nicht auswählbar. | inventar |
+| G59 | Provider-Status über „Mehr“ (Handy; Tablet direkt im Dock) | Dock „Mehr“ → „Provider-Status“; ab 700 px direkter Dock-Eintrag | — · demo:ok | inventar |
+| G60 | Suchen im Kopf (öffnet das Befehlsfeld) | Lupe in der Kopfzeile | T43.6 · demo:ok | inventar |
 | G61 | Freigabe auf der Karte entscheiden (Erlauben/Ablehnen) | Start → Karte unter „Du bist dran“ | — | spec:start-warteschlange.spec.ts |
 | G62 | „Ruhig“ auf- und zuklappen | Start → Gruppenkopf „Ruhig“ | — | spec:start-warteschlange.spec.ts |
 | G63 | Alle Freigaben zeigen | Start → „Du bist dran“ → „alle zeigen“ | — | spec:start-warteschlange.spec.ts |
@@ -176,7 +180,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G82 | Evaluation je Repo: Serien nach Repository getrennt; A/B-Vergleich (Kontext-, Skill-, Hook-, Guardrail-, Regeländerung) mit Befund je Aufgabe (verbessert/verschlechtert/kein Mehrwert/Evidenz fehlt), Prüfwerten beider Arme, Laufbeleg-Links und konkretem nächsten Prüfschritt; registrierte Messprotokolle starten direkt von der Seite, Laufzustand und Abbrüche bleiben sichtbar; ein Repo ohne Korpus nennt den fehlenden Vorbereitungsschritt | Statistik → Evaluation: Repository wählen, ggf. „Vergleich starten“ | EPIC-P90 / ADR-0126 (Nachtrag P90) | spec:evaluation.spec.ts |
 | G83 | Zugänge: Pfad der Zugangsdatei mit Kopieren, hinterlegte Namen, Dateiprobleme, offene Hinweise, Funde der Rechner-Überwachung mit Rechte-/Passphrase-Warnung, „Jetzt prüfen“; Grenze der Stufe sichtbar; mit Vermittler dessen Pfade, Regeln mit Bereitschaft, noch nicht umgezogene Namen, Ausfall und docker-Warnung; nie ein Wert. Zugang anlegen: „Formular öffnen“ ohne Vorschlag — nur, wenn die Eingabe-Origin antwortet; sonst steht ihr Zustand da (nicht eingerichtet, mit dem Einrichtungsbefehl; oder eingerichtet und still, mit dem, was zu prüfen ist) und der Weg über den Editor; offene und kürzlich entschiedene Vorschläge mit „Anzeigen“. Eingaben mit Geheimnis werden angehalten („Trotzdem senden“) | Einstellungen → „Zugänge“; Meldung in der Glocke führt dorthin | EPIC-P97 / ADR-0137, ADR-0139; EPIC-P124 / ADR-0166 | spec:zugaenge-hinweis.spec.ts, zugaenge-editor-hinweis.spec.ts |
 | G84 | Dark Fabric: Projektliste mit Phase/Topologie/Blockern; Detail mit DAG, Budget (Laufzeit/Reserve), Evidence-Zählern, Capture/Sync-Status; Soft-Stop, Resume und Cancel mit Bestätigung; LoopPanel der Session unverändert | Dock „Mehr“ → „Fabric“; PC: Leiste | EPIC-P96 / ADR-0143, Nutzerentscheid 21.12.2026 | spec:fabric.spec.ts |
-| G85 | Analyse: Fähigkeits-Chips der Medien-Analyse (Transkript, Zusammenfassung …) — seit #775 eine eigene Seite neben dem Medien-Hub, der die Registry-Reiter führt | Dock „Mehr“ → „Analyse“; PC: Leiste | EPIC-P104 / ADR-0147 | inventar |
+| G85 | Analyse: Fähigkeits-Chips der Medien-Analyse (Transkript, Zusammenfassung …) — seit #775 eine eigene Seite neben dem Medien-Hub, der die Registry-Reiter führt | Dock „Mehr“ → „Analyse“; PC: Leiste | EPIC-P104 / ADR-0147 · demo:nicht-verfügbar Die Aufnahme enthält keine Analysefähigkeiten. | inventar |
 | G86 | Sitzungsregeln: Wortlaut und Schalter des Betreibers lesen (To-do-Liste und Learning-Loop gelten immer); Fortschrittsdatei je Projekt führen (Dateiname, ein/aus; ein ungültiger Name bleibt im Gerät) | Einstellungen → Sitzungsregeln | EPIC-P114 / ADR-0153 | spec:session-rules-settings.spec.ts |
 | G87 | Skill-Vorschlag je Projekt: wiederkehrende Befehlsfolge mit Häufigkeit und Sessions in der Projektkarte; Ansehen, Anlegen (öffnet Neue Session mit vorbereitetem Auftrag, schreibt keine Datei), Nicht mehr vorschlagen; höchstens eine neue Karte je Projekt und Tag | Übersicht → Projekte → Karte im Projekt | EPIC-P114 | spec:skill-suggestions.spec.ts |
 | G88 | Einstellungen: Apps — Eintrag anlegen (Weblink, eingebettetes Excalidraw oder Obsidian), ändern, ordnen, ausblenden, entfernen; die Liste gilt für diesen Browser, beschädigte Einträge werden gemeldet; Einbetten nur für beim Bau freigegebene Ursprünge (HTTPS, oder Klartext zu `127.0.0.1`, `localhost`, `[::1]`), nie in den Hub; ist die App gerade offen, fragen Entfernen und Zielwechsel nach | Dock „Mehr“ → „Einstellungen“ → „Apps“; PC: Leiste | EPIC-P115 T115.2, T115.4, T115.5, T115.7 | spec:apps-settings.spec.ts, apps-window.spec.ts, apps-obsidian.spec.ts |
@@ -221,37 +225,37 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 
 | ID | Funktion | Weg heute | Ziel | Nachweis |
 |---|---|---|---|---|
-| S01 | Chat mit angepinntem letztem Auftrag (Klick springt zur Nachricht), aufklappbaren Denktexten und Werkzeugschritten | Reiter „Chat“ | T43.4 / K2, K7, K10 | inventar |
-| S02 | Verlauf mit Größenfilter | Chat → „Verlauf“ → „Große Ausgaben ausblenden“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 | inventar |
-| S03 | Bericht | „Mehr“ → „Bericht“; auch unter dem Diff in „Änderungen“ | T43.5 | inventar |
-| S04 | Diff | Reiter „Änderungen“ (immer sichtbar, mit Zahl der Dateien); ohne Änderungen Satz und „Zum Chat“ — Nutzerentscheid 19.12.2026 (EPIC-P119 T119.1) | T43.5, P119 T119.1 | inventar |
-| S05 | Repo-Graph | „Mehr“ → „Graph“ | T43.4 | inventar |
-| S07 | GitLab | „Mehr“ → „GitLab“ | T43.4 | inventar |
-| S08 | Suche | Reiter „Suche“ — seit EPIC-P119 T119.1 immer sichtbar | T43.4, P119 T119.1 | inventar |
-| S91 | Git-Graph der Session | Reiter „Git“ — seit EPIC-P119 T119.1 immer sichtbar | P119 T119.1 | inventar |
-| S09 | Code (Befehle, Dateibaum) | Reiter „Befehle“ mit Terminal-Symbol; die frühere Ansicht „Mehr“ → „Datei“ ist darin aufgegangen (Nutzerentscheid 19.12.2026, EPIC-P119 T119.1) | T43.5, P119 T119.1 | inventar |
-| S10 | Umgebung-Reiter für Workspace-Laufzeit oder eine am PC offene Sitzung | „Mehr“ → „Umgebung“ | T43.4, Umgebungs-Fix 2026-11-24 | inventar |
-| S11 | Zurück zur Übersicht (Handy/Tablet) | „←“ im Kopf; ab 700 px Dock „Start“ | — | inventar |
-| S12 | Stop | Handy über „Steuern“, PC im Kopf | T43.4 | inventar |
-| S13 | Umbenennen | „⋯“ → „Umbenennen“ | — | inventar |
-| S14 | Anheften/Lösen | „⋯“ → „Anheften“ | — | inventar |
-| S15 | Archivieren/Zurückholen | „⋯“ → „Archivieren“ | — | inventar |
-| S16 | Löschen | „⋯“ → „Löschen“ | — | inventar |
-| S19 | Kopf: Projekt, Adapter, Modell, Host, Zustand, Arbeitsort, Verbindung | immer sichtbar | T43.2/T43.4 | inventar |
-| S20 | Tokens, Kontext, Kontingent, Kontextleiste | Statuszeile unter dem Kopf: „erzeugt“ und „verarbeitet“ stehen getrennt da (ADR-0084, BUG-0184); Restkontingent nach Antippen des Titels, Kontingent und Fenster auch im Bericht; ohne Kontingent die geschätzten Sitzungskosten (`≈ 0,04 $`, Tooltip mit Detail) — nur, wenn der Adapter eine Preisliste hat | T43.4; Kostenanzeige 22.12.2026 | inventar |
-| S21 | Antworten und Senden | Composer | T43.4 | inventar |
-| S22 | Anhang | Composer → Büroklammer | T43.4 | inventar |
-| S23 | Eingabe maximieren | Composer → „⤢“ | T43.4 | inventar |
-| S24 | Spracheingabe | Composer → Mikrofon | T43.4 | inventar |
-| S25 | Prompt verbessern; vorhandenen Skill anzeigen/anpassen | Composer antippen → „Verbessern“: Vorschau: lokales Modell zuerst, gepinnte Engine konfigurierbar, Adapter-Fallback mit Grund, optionaler Repo-Scan; Empfehlung → „Anpassen“ → Vorschlag oder Editor → „Datei speichern“ (Konfliktschutz) | T43.4, T68.2–T68.7, P90 | inventar |
-| S26 | Slash-Commands | „/“ im Composer | — | inventar |
-| S28 | Modus und Modell | über dem Composer | T43.4 | inventar |
-| S30 | Steuerung ein- und ausblenden | „▾“/„▴ Steuerung einblenden“ — der Balken heißt, was er tut, und ist auf Berührung 44 px hoch (BUG-0444) | T43.4 | inventar |
-| S31 | Kopieren je Ereignis | Taste am Ereignis | T43.5 | inventar |
-| S32 | Dateibaum | Reiter „Befehle“ → „Dateibaum“; ohne Session Dock „Dateibaum“ (PC: Leiste „Projektansicht“) | T43.5, Nutzerentscheid 21.12.2026 | inventar |
+| S01 | Chat mit angepinntem letztem Auftrag (Klick springt zur Nachricht), aufklappbaren Denktexten und Werkzeugschritten | Reiter „Chat“ | T43.4 / K2, K7, K10 · demo:ok | inventar |
+| S02 | Verlauf mit Größenfilter | Chat → „Verlauf“ → „Große Ausgaben ausblenden“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 · demo:ok | inventar |
+| S03 | Bericht | „Mehr“ → „Bericht“; auch unter dem Diff in „Änderungen“ | T43.5 · demo:ok | inventar |
+| S04 | Diff | Reiter „Änderungen“ (immer sichtbar, mit Zahl der Dateien); ohne Änderungen Satz und „Zum Chat“ — Nutzerentscheid 19.12.2026 (EPIC-P119 T119.1) | T43.5, P119 T119.1 · demo:ok | inventar |
+| S05 | Repo-Graph | „Mehr“ → „Graph“ | T43.4 · demo:ok | inventar |
+| S07 | GitLab | „Mehr“ → „GitLab“ | T43.4 · demo:ok | inventar |
+| S08 | Suche | Reiter „Suche“ — seit EPIC-P119 T119.1 immer sichtbar | T43.4, P119 T119.1 · demo:ok | inventar |
+| S91 | Git-Graph der Session | Reiter „Git“ — seit EPIC-P119 T119.1 immer sichtbar | P119 T119.1 · demo:ok | inventar |
+| S09 | Code (Befehle, Dateibaum) | Reiter „Befehle“ mit Terminal-Symbol; die frühere Ansicht „Mehr“ → „Datei“ ist darin aufgegangen (Nutzerentscheid 19.12.2026, EPIC-P119 T119.1) | T43.5, P119 T119.1 · demo:ok | inventar |
+| S10 | Umgebung-Reiter für Workspace-Laufzeit oder eine am PC offene Sitzung | „Mehr“ → „Umgebung“ | T43.4, Umgebungs-Fix 2026-11-24 · demo:ok | inventar |
+| S11 | Zurück zur Übersicht (Handy/Tablet) | „←“ im Kopf; ab 700 px Dock „Start“ | — · demo:ok | inventar |
+| S12 | Stop | Handy über „Steuern“, PC im Kopf | T43.4 · demo:ok | inventar |
+| S13 | Umbenennen | „⋯“ → „Umbenennen“ | — · demo:ok | inventar |
+| S14 | Anheften/Lösen | „⋯“ → „Anheften“ | — · demo:ok | inventar |
+| S15 | Archivieren/Zurückholen | „⋯“ → „Archivieren“ | — · demo:ok | inventar |
+| S16 | Löschen | „⋯“ → „Löschen“ | — · demo:ok | inventar |
+| S19 | Kopf: Projekt, Adapter, Modell, Host, Zustand, Arbeitsort, Verbindung | immer sichtbar | T43.2/T43.4 · demo:ok | inventar |
+| S20 | Tokens, Kontext, Kontingent, Kontextleiste | Statuszeile unter dem Kopf: „erzeugt“ und „verarbeitet“ stehen getrennt da (ADR-0084, BUG-0184); Restkontingent nach Antippen des Titels, Kontingent und Fenster auch im Bericht; ohne Kontingent die geschätzten Sitzungskosten (`≈ 0,04 $`, Tooltip mit Detail) — nur, wenn der Adapter eine Preisliste hat | T43.4; Kostenanzeige 22.12.2026 · demo:ok | inventar |
+| S21 | Antworten und Senden | Composer | T43.4 · demo:ok | inventar |
+| S22 | Anhang | Composer → Büroklammer | T43.4 · demo:ok | inventar |
+| S23 | Eingabe maximieren | Composer → „⤢“ | T43.4 · demo:ok | inventar |
+| S24 | Spracheingabe | Composer → Mikrofon | T43.4 · demo:ok | inventar |
+| S25 | Prompt verbessern; vorhandenen Skill anzeigen/anpassen | Composer antippen → „Verbessern“: Vorschau: lokales Modell zuerst, gepinnte Engine konfigurierbar, Adapter-Fallback mit Grund, optionaler Repo-Scan; Empfehlung → „Anpassen“ → Vorschlag oder Editor → „Datei speichern“ (Konfliktschutz) | T43.4, T68.2–T68.7, P90 · demo:ok | inventar |
+| S26 | Slash-Commands | „/“ im Composer | — · demo:ok | inventar |
+| S28 | Modus und Modell | über dem Composer | T43.4 · demo:nicht-verfügbar Der Dummy-Adapter bietet keine Modellwahl. | inventar |
+| S30 | Steuerung ein- und ausblenden | „▾“/„▴ Steuerung einblenden“ — der Balken heißt, was er tut, und ist auf Berührung 44 px hoch (BUG-0444) | T43.4 · demo:ok | inventar |
+| S31 | Kopieren je Ereignis | Taste am Ereignis | T43.5 · demo:ok | inventar |
+| S32 | Dateibaum | Reiter „Befehle“ → „Dateibaum“; ohne Session Dock „Dateibaum“ (PC: Leiste „Projektansicht“) | T43.5, Nutzerentscheid 21.12.2026 · demo:ok | inventar |
 | S73 | Epic-Statuspunkte im Dateibaum | EPIC-*.md tragen einen Statuspunkt (grün abgeschlossen · amber Code/Exit offen · blau in Umsetzung · grau offen/gesperrt), Tooltip = Statuszeile der Datei | Nutzerwunsch 14.11.2026 | spec:dateibaum-epic-status.spec.ts |
-| S33 | Browser-Arbeitsplatz | Adresse `#/sessions/<id>/browser` (Befehl mit Loopback-Adresse oder ⧉) | T43.4, T119.6 | inventar |
-| S34 | Graph in eigenes Fenster (nur PC) | Reiter „Graph“ → „⧉ Eigenes Fenster“ | T43.7 | inventar |
+| S33 | Browser-Arbeitsplatz | Adresse `#/sessions/<id>/browser` (Befehl mit Loopback-Adresse oder ⧉) | T43.4, T119.6 · demo:ok | inventar |
+| S34 | Graph in eigenes Fenster (nur PC) | Reiter „Graph“ → „⧉ Eigenes Fenster“ | T43.7 · demo:ok | inventar |
 | S35 | Pause und „Weiter“ | Handy über „Steuern“, PC im Kopf, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
 | S36 | Vormerken, Zustellung wählen (Uhr „am Zugende“ / Blitz „lenken“, Chip rechts vom Hauptknopf), Warteschlange nachträglich ändern (✎ Text, ↑↓ Reihe), „Jetzt senden“, Streichen | Composer, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
 | S37 | Arbeitsplan des Agenten: Zähler, Prozent, laufender Schritt, Liste mit Beschreibungen, letzter Checkpoint; bleibt nach Zugende und Neustart stehen | Laufleiste, Antippen klappt auf | T43.4 | spec:session-plan.spec.ts, progress.spec.ts |
@@ -283,7 +287,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S63 | Wiederanlauf nach Hub-Neustart | — | — | spec:recovery.spec.ts |
 | S64 | Leseposition bleibt beim Scrollen und Tippen | Chat | T43.4 | spec:session-scroll.spec.ts |
 | S65 | Android-Testgeräte: Liste, Start/Stop, Lease, Standbild (EPIC-P42); In-App-Setup: SDK einrichten (JDK, cmdline-tools, Lizenzen, Pakete) und AVD anlegen — komplett ohne CLI | „Mehr“ → „Geräte“ | T43.5, In-App-Setup 2026-11-24 | spec:device-setup.spec.ts |
-| S66 | Android-Testgeräte in eigenes Fenster (PC) | Geräte → „⧉“ | T43.7 | inventar |
+| S66 | Android-Testgeräte in eigenes Fenster (PC) | Geräte → „⧉“ | T43.7 · demo:ok | inventar |
 | S67 | Android-Testgeräte bedienen: Tippen, Wischen, Tasten, Ausrichtung, URL (mit Lease) | Geräte-Panel | — | spec:android-device.spec.ts |
 | S68 | Chat in Zügen: Arbeit gefaltet, Schritte mit Ein- und Ausgabe | Reiter „Chat“ | T43.4 | spec:chat-zuege.spec.ts |
 | S69 | Antwortfeld einzeilig bis zur Eingabe | Composer | T43.4 | spec:chat-zuege.spec.ts |
@@ -325,17 +329,17 @@ Nur ab 1280 px Breite.
 
 | ID | Funktion | Weg heute | Ziel | Nachweis |
 |---|---|---|---|---|
-| P01 | Einklappbare Layoutwahl (sechs Layouts) | Leiste über den Kacheln | — | inventar |
-| P02 | Fokus ‹ ›, Tauschen, Layout, Leeren | Leiste über den Kacheln | T43.6 | inventar |
-| P03 | Liste einklappen | Leiste über den Kacheln | — | inventar |
-| P04 | Tastaturhinweise | ?-Kürzelübersicht (Registry) | P51 T51.7 | inventar |
-| P05 | Kachel in eigenes Fenster (Taste) | Kachelkopf „⧉“ | T43.7 | inventar |
-| P06 | Kachel am Griff herausziehen | Kachelkopf „⠿“ | T43.7 | inventar |
-| P07 | Kachel leeren | Kachelkopf „×“ | — | inventar |
-| P08 | Hub-Status (Verbindung, Flotte, Zähler, fokussierte Kachel) | Nyx im Kopf | T43.7 | inventar |
-| P09 | Werkzeugseite: eigenes Fenster und Schließen | Kopf der Werkzeugseite | T43.7 | inventar |
-| P10 | Ansichten im Kachelkopf | Kopf der Kachel: Griff, Titel, Zustand, Reiter (Chat, Änderungen, Git, Suche, Befehle, „Mehr“ — EPIC-P119 T119.1), rechts Herauslösen | T43.6, P119 T119.1 | inventar |
-| P11 | Weitere Kachel öffnen | Strg-Klick in der Liste | — | inventar |
+| P01 | Einklappbare Layoutwahl (sechs Layouts) | Leiste über den Kacheln | — · demo:ok | inventar |
+| P02 | Fokus ‹ ›, Tauschen, Layout, Leeren | Leiste über den Kacheln | T43.6 · demo:ok | inventar |
+| P03 | Liste einklappen | Leiste über den Kacheln | — · demo:ok | inventar |
+| P04 | Tastaturhinweise | ?-Kürzelübersicht (Registry) | P51 T51.7 · demo:ok | inventar |
+| P05 | Kachel in eigenes Fenster (Taste) | Kachelkopf „⧉“ | T43.7 · demo:ok | inventar |
+| P06 | Kachel am Griff herausziehen | Kachelkopf „⠿“ | T43.7 · demo:ok | inventar |
+| P07 | Kachel leeren | Kachelkopf „×“ | — · demo:ok | inventar |
+| P08 | Hub-Status (Verbindung, Flotte, Zähler, fokussierte Kachel) | Nyx im Kopf | T43.7 · demo:ok | inventar |
+| P09 | Werkzeugseite: eigenes Fenster und Schließen | Kopf der Werkzeugseite | T43.7 · demo:ok | inventar |
+| P10 | Ansichten im Kachelkopf | Kopf der Kachel: Griff, Titel, Zustand, Reiter (Chat, Änderungen, Git, Suche, Befehle, „Mehr“ — EPIC-P119 T119.1), rechts Herauslösen | T43.6, P119 T119.1 · demo:ok | inventar |
+| P11 | Weitere Kachel öffnen | Strg-Klick in der Liste | — · demo:ok | inventar |
 | P12 | Eigene Fenster: Session, Werkzeugseite, Graph, Datei, Notiz, Browser, Android-Geräte; Zurückholen | „⧉“ an der jeweiligen Ansicht | T43.7 | spec:windows.spec.ts |
 | P17 | Herauslösen: Änderungen, Dateien, Bericht, GitLab, Suche, Umgebung, Warteschlange als eigenes Fenster; Platzhalter mit „Fenster zeigen“/„Zurückholen“; Zähler „⧉ n Fenster“ (nur PC) | „⧉ Herauslösen“ im Kopf der Ansicht | T43.7 | spec:herausloesen.spec.ts |
 | P13 | Kacheltastatur (Alt+1–4, Alt+Umschalt+1–4, Alt+L, Alt+W) | Tastatur | — | spec:workspace-tiles.spec.ts |

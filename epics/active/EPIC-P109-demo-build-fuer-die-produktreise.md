@@ -46,7 +46,7 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 - [x] **T109.2** Spike: `demo.html` + `features/demo/` mit Router, DemoSocket und Kennzeichnung; handgeschriebene Fixtures für Start, Freigaben und eine Session; `build:demo`. Unit-Tests für den Router (fremder Ursprung, unbekannter Pfad, Methode). *Stand 07.12.: Freigaben kommen aus dem Demo-Zustand (`domain/state.ts`), weil der Seed `/api/approvals` mit 501 beantwortet.*
 - [x] **T109.3** Aufnahme-Skript `demo-record.ts` gegen den Demo-Hub-Seed; Test gegen die Allowlist. *Stand 07.12.: 76 Antworten, 4 Session-Strecken; Normalisierung und Leck-Prüfung in `domain/recording.ts` mit Tests. Die Inventar-Wege jenseits der Guide-Seiten folgen mit T109.5.*
 - [x] **T109.4** Schreibende Demo-Aktionen für die Touren (Freigabe, neue Session, Nachricht, Notiz) mit Ereignissen über DemoSocket. *Stand 07.12. (Teil 1): Freigabe entscheiden (`approval.decided`), Swarm-Gate beantworten (`swarm.gate.answered`, Demo-Swarm „Telemetry repair“ mit DAG L → U, L → T in `domain/swarms.ts`), Fabric fortsetzen/stoppen (`fabric.resumed`/`fabric.stopped`, Projekt `telemetry-repair` mit fehlgeschlagenem Nachweis als Blocker in `domain/fabric.ts`). Vertragsgültig geprüft mit den Zod-Schemas aus `@ancientvoid/contracts`. Stand 27.12. (Teil 2, Karte 4a): neue Session (`POST /api/sessions`, `session.created`, max. 5 je Seitenaufruf, erscheint in Liste/Detail), Nachricht (`POST /api/sessions/:id/steer`, `message.sent`, Text ≤ 2000 Zeichen), Notiz (`POST /api/sessions/:id/reviews` nach `CreateReviewNoteInput`, `review.noted`, max. 5 je Session); neue Sessions bekommen über `socketFrames` eine feste Demo-Antwort. Unit-Tests in `demo-actions.test.ts`, E2E in `demo-build.spec.ts`.*
-- [ ] **T109.5** Inventar-Gate gegen `dist-demo` (Spec-Variante, Nachweisspalte `demo:` im Inventar).
+- [x] **T109.5** Inventar-Gate gegen `dist-demo` (Spec-Variante, Nachweisspalte `demo:` im Inventar).
 - [x] **T109.6** Tour-Signal (`postMessage` mit Ursprungs-Allowlist) und `demo-manifest.json`. *Stand 07.12.: Protokoll v1 in `domain/tour.ts`. Nach außen gehen `ready`, `route` (normalisiert, IDs → `:id`) und `event` (`approval.decided`). Hinein kommt nur `navigate` auf eine schlichte Route. Erlaubt ist der eigene Ursprung plus `VITE_DEMO_PARENT_ORIGINS`. `dist-demo/demo-manifest.json` enthält Commit und SHA-256 je Datei. Belegt durch `demo-build.spec.ts`: Elternseite gleichen Ursprungs, fremde Elternseite.*
 - [ ] **T109.7** CI: `build:demo` + Demo-Inventar im `nightly`; Artefakt für Echoes.
 - [x] **T109.8** Der mobile Demo-Streifen hat unter dem Eingabebereich eine eigene Zeile. Nach der Entscheidung zieht die Freigabenliste über `refreshHub` und `onPendingChange` nach. Kein zusätzliches Socket-Ereignis erforderlich. Beleg in `demo-build.spec.ts` (T109.8, 412×860 mit Bildschirmfoto und Zähler 2 → 1 auf allen drei Formaten).
@@ -66,6 +66,12 @@ Ziel: Die Touren in Echoes (M02/M03) können „etwas tun“ lassen. Alles passi
 6. **Echoes danach:** neue Ereignisse in `TOUR_EVENTS` (`tools/ci/lib.mjs`), `demo:import`, Tour schreiben (Echoes `docs/aufgaben/E12-touren-m02-m03.md`).
 
 ### T109.5 — Inventar-Gate gegen `dist-demo`
+**Beleg 31.12.2026** · 78 Inventarwege, davon 69 in der Demo geprüft und neun
+mit Grund ausgenommen. Ohne die aufgezeichnete Socket-Folge der Migrationsaufgabe
+schlug `demo-inventory.spec.ts` bei S01, S19 und S31 fehl. Nach Wiederherstellung
+und Neubau 7/7 grün (Handy und Desktop). Der Test-Hub mit denselben Wegen und
+T109.8 bestanden 5/5. Details in [P0086](../../sim/P0086-demo-build-ohne-nachweis-der.md).
+
 Ziel: Neue Funktionen der PWA ohne Demo-Weg fallen auf (PM109-3, AC-P109-3).
 1. In `docs/funktionsinventar.md` (bzw. der Inventarquelle) Spalte/Marker `demo:` je Zeile: `demo:ok`, `demo:nicht-verfügbar <Grund>`.
 2. Spec-Variante `e2e/specs/demo-inventory.spec.ts`: gleiche Anfahrt wie das bestehende Inventar-Spec, aber gegen das gebaute `dist-demo` unter Unterpfad (Server wie in `demo-build.spec.ts`). Zeile `demo:ok` muss erreichbar sein, sonst rot.

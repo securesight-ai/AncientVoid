@@ -1,16 +1,16 @@
 # AncientVoid am 31.12.2026
 
-Basis `8d3b7d6ce`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `123a990c9`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
 
 - [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot. Der Lauf auf `9f2fa249e`
   meldete 21 E2E-Fehler in elf Dateien. Er enthält die Änderungen ab #2105 noch nicht.
-  Nach #2107 und dem Startstatus-Fix #2108 den nächsten vollständigen Lauf prüfen.
+  Nach den gemergten Korrekturen bis #2109 den nächsten vollständigen Lauf prüfen.
   Desktop-Eingabe und Live-Antwort bestanden lokal je drei Wiederholungen.
-- T109.8 ist mit #2103 erledigt (29/29). Für P109 fehlen Inventar gegen den Demo-Build,
-  Nightly-Artefakt und Einbettungsnachweis in Echoes.
+- P109 hat Freigaben (#2103) und Demo-Inventar (P0086, 69 Wege und neun begründete
+  Ausnahmen). Offen sind Nightly-Artefakt und Einbettungsnachweis in Echoes.
 - P98 ist über #2102 abgeschlossen. Die Konvention bleibt ohne zusätzlichen Lint.
 - BUG-0513 wurde in #2031 behoben. Beide PWA-Wächter bestehen lokal. BUG-0514 wartet in
   [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) auf Kreuzprüfung.
