@@ -13,6 +13,7 @@ import type {
   ChatDraftStore,
   ChatEnginePort,
   ChatHarnessPort,
+  ChatMachinePort,
   ChatProfileClient,
   ChatReadAloudPort,
   ChatSettingsStore,
@@ -79,6 +80,8 @@ export interface ChatFrame {
   settings: ChatSettingsStore;
   harness: ChatHarnessPort;
   runtime: ChatRuntimePort;
+  /** ADR-0199: das lokale Modell wechseln. */
+  machine: ChatMachinePort;
   /** Zurück in die klassische Oberfläche; die App entscheidet wohin (letzte Adresse). */
   openClassic(): void;
   /** WP3: die Unterhaltung — sie hält Sitzung, Ereignisse, Status und Verlauf. */

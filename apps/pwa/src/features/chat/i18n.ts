@@ -116,6 +116,23 @@ const de = {
   "chat.listen_unavailable": "Spracherkennung ist gerade nicht verfügbar — bitte tippen.",
   "chat.listen_unsupported": "Dieses Gerät kann nicht aufnehmen — bitte tippen.",
   "chat.loading": "Die Fläche wird geladen …",
+  "chat.machine": "Modell auf diesem Rechner",
+  "chat.machine_confirm": "Jetzt starten",
+  "chat.machine_confirm_body":
+    "Der Start dauert {duration}. Fragen warten so lange und gehen danach von selbst los.",
+  "chat.machine_confirm_busy":
+    "Andere Gespräche, die gerade arbeiten und dabei abbrechen: {count}.",
+  "chat.machine_confirm_stops": "{model} wird dafür beendet.",
+  "chat.machine_confirm_title": "{model} starten?",
+  "chat.machine_duration": "etwa {count} Minuten",
+  "chat.machine_duration_one": "etwa eine Minute",
+  "chat.machine_duration_unknown": "ein paar Minuten",
+  "chat.machine_failed": "Das Modell ließ sich nicht starten.",
+  "chat.machine_none": "Es läuft gerade keines",
+  "chat.machine_running": "{model} (läuft)",
+  "chat.machine_start": "{model} starten",
+  "chat.machine_starting": "{model} (startet gerade)",
+  "chat.machine_wait": "{model} startet gerade. Das dauert {duration}.",
   "chat.new_chat": "Neuer Chat",
   "chat.not_ready": "Antworten folgen, sobald die Hub-Anbindung fertig ist.",
   "chat.off": "Dieser Hub bietet keinen Chat an.",
@@ -228,6 +245,8 @@ const de = {
   "chat.status_approval": "Ich brauche kurz deine Freigabe.",
   "chat.status_compacting": "Zusammenfassung wird erstellt …",
   "chat.status_done": "Fertig.",
+  "chat.status_engine_starting":
+    "Das Modell startet gerade. Deine Frage wartet und geht danach von selbst los.",
   "chat.status_failed":
     "Hier ging es nicht weiter. Wird das Modell gerade gewechselt, warte kurz und frag dann noch einmal.",
   "chat.status_failed_context":
@@ -395,6 +414,23 @@ const en: Record<keyof typeof de, string> = {
   "chat.listen_unavailable": "Speech recognition is unavailable right now — please type.",
   "chat.listen_unsupported": "This device cannot record — please type.",
   "chat.loading": "Loading the interface …",
+  "chat.machine": "Model on this computer",
+  "chat.machine_confirm": "Start now",
+  "chat.machine_confirm_body":
+    "Starting takes {duration}. Questions wait until then and go out by themselves.",
+  "chat.machine_confirm_busy":
+    "Other conversations working right now that will be cut off: {count}.",
+  "chat.machine_confirm_stops": "This stops {model}.",
+  "chat.machine_confirm_title": "Start {model}?",
+  "chat.machine_duration": "about {count} minutes",
+  "chat.machine_duration_one": "about a minute",
+  "chat.machine_duration_unknown": "a few minutes",
+  "chat.machine_failed": "The model could not be started.",
+  "chat.machine_none": "None is running",
+  "chat.machine_running": "{model} (running)",
+  "chat.machine_start": "Start {model}",
+  "chat.machine_starting": "{model} (starting)",
+  "chat.machine_wait": "{model} is starting. This takes {duration}.",
   "chat.new_chat": "New chat",
   "chat.not_ready": "Answers follow once the hub connection is finished.",
   "chat.off": "This hub does not offer a chat.",
@@ -505,6 +541,8 @@ const en: Record<keyof typeof de, string> = {
   "chat.status_approval": "I need your approval for a moment.",
   "chat.status_compacting": "Summarizing the conversation …",
   "chat.status_done": "Done.",
+  "chat.status_engine_starting":
+    "The model is starting. Your question waits and goes out by itself.",
   "chat.status_failed":
     "This got stuck. If the model is being switched right now, wait a moment and ask again.",
   "chat.status_failed_context":

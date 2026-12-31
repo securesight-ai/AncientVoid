@@ -19,6 +19,7 @@ import type {
   ChatClipboardPort,
   ChatDraftStore,
   ChatHarnessPort,
+  ChatMachinePort,
   ChatRuntimePort,
   ChatSearchPort,
   ChatProfileClient,
@@ -40,6 +41,8 @@ export interface ChatFeatureDeps {
   settings: ChatSettingsStore;
   harness: ChatHarnessPort;
   runtime: ChatRuntimePort;
+  /** ADR-0199: das lokale Modell wechseln. */
+  machine: ChatMachinePort;
   conversation: ChatConversation;
   openClassic(): void;
   newChat(): void;
@@ -92,6 +95,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     settings: deps.settings,
     harness: deps.harness,
     runtime: deps.runtime,
+    machine: deps.machine,
     conversation: deps.conversation,
     openClassic: deps.openClassic,
     newChat: deps.newChat,
@@ -124,6 +128,7 @@ export { ChatNotice, ChatSurface };
 export { createChatProfileClient } from "./infrastructure/profile-api.ts";
 export { createChatHarnessPort } from "./infrastructure/harness-api.ts";
 export { createChatRuntimePort } from "./infrastructure/runtime-api.ts";
+export { createChatMachinePort } from "./infrastructure/machine-api.ts";
 export { createChatAttachmentPort } from "./infrastructure/attachments.ts";
 export { createChatCompactionPort } from "./infrastructure/compactions.ts";
 export { createChatSpeechPort } from "./infrastructure/speech.ts";

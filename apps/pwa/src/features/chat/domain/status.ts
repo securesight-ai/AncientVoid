@@ -20,6 +20,8 @@ export type ChatStatusId =
   | "approval"
   /** Das Gespräch wird zusammengefasst — eine eigene ruhige Zeile, kein „Ich prüfe etwas“. */
   | "compacting"
+  /** ADR-0199: Das Modell startet, die Frage wartet im Hub und geht danach von selbst los. */
+  | "engine_starting"
   | "paused"
   | "done"
   /** Der Zug ist gescheitert; die Endung nennt den Grund, soweit der Hub ihn kennt (sim/P0082). */
@@ -99,6 +101,7 @@ const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean;
   },
   { id: "thinking", when: (e) => e.type === "thinking" },
   { id: "compacting", when: (e) => compactionMeldung(e) === "start" },
+  { id: "engine_starting", when: (e) => e.payload.kind === "inference.slot_wait" && e.payload.grund === "modell_startet" },
   // Zu Ende oder abgebrochen: eine spätere Antwort oder Aktion löst die Zeile ohnehin ab.
   { id: "writing", when: (e) => compactionMeldung(e) === "end" },
   { id: "working", when: (e) => e.type === "tool_use" || e.type === "tool_result", resolve: workStatusOf },
@@ -128,6 +131,11 @@ export function statusOf(events: readonly ChatEvent[], fallback: ChatStatusId = 
     // Das Ende eines gescheiterten Zugs ist kein „Fertig“: sonst stünde da nichts, und die Antwort fehlte ohne ein Wort.
     if (event.payload.kind === "session.turn_end" && event.payload.reason === "error") {
       if (!isFailed(current)) current = "failed";
+      continue;
+    }
+    // Das Warten auf das Modell endet mit dem Start des Agenten — oder damit, dass jemand die Frage zurücknimmt.
+    if (current === "engine_starting" && (event.payload.kind === "session.started" || event.payload.kind === "session.unqueued")) {
+      current = event.payload.kind === "session.started" ? "sending" : "interrupted";
       continue;
     }
     for (const signal of SIGNALS) {
@@ -200,7 +208,7 @@ export function statusFromSession(session: { status?: unknown } | null, fallback
 }
 
 /** Läuft noch etwas? Nur dann darf eine neue Frage als „wartet“ eingereiht werden. */
-const BUSY: ReadonlySet<ChatStatusId> = new Set(["sending", "writing", "thinking", "working", "searching", "reading", "running", "approval"]);
+const BUSY: ReadonlySet<ChatStatusId> = new Set(["sending", "writing", "thinking", "working", "searching", "reading", "running", "approval", "engine_starting"]);
 
 export function isBusy(id: ChatStatusId): boolean {
   return BUSY.has(id);

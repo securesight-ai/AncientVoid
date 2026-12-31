@@ -34,6 +34,28 @@ describe("Statuszeile der Chat-Fläche", () => {
   });
 });
 
+describe("Warten auf das Modell (ADR-0199)", () => {
+  const wait = [event(1, "user"), event(2, "system", { kind: "inference.slot_wait", grund: "modell_startet" })];
+
+  it("sagt, dass die Frage wartet und von selbst losgeht, und gilt als beschäftigt", () => {
+    expect(statusOf(wait)).toBe("engine_starting");
+    expect(isBusy("engine_starting")).toBe(true);
+    expect(tChat("chat.status_engine_starting")).toContain("goes out by itself");
+  });
+
+  it("endet mit dem Start des Agenten oder damit, dass jemand die Frage zurücknimmt", () => {
+    expect(statusOf([...wait, event(3, "system", { kind: "session.started" })])).toBe("sending");
+    expect(statusOf([...wait, event(3, "user"), event(4, "assistant")])).toBe("writing");
+    expect(statusOf([...wait, event(3, "system", { kind: "session.unqueued" })])).toBe("interrupted");
+    expect(statusOf([...wait, event(3, "system", { kind: "session.stopped" })])).toBe("interrupted");
+  });
+
+  it("ein besetztes Modell ist kein startendes, und eine zurückgenommene Frage beendet keine laufende Antwort", () => {
+    expect(statusOf([event(1, "user"), event(2, "system", { kind: "inference.slot_wait", grund: "modell_besetzt" })])).toBe("sending");
+    expect(statusOf([event(1, "assistant"), event(2, "system", { kind: "session.unqueued" })])).toBe("writing");
+  });
+});
+
 describe("Ein gescheiterter Zug (sim/P0082)", () => {
   const failed = (category: string | undefined, ...after: ChatEvent[]) =>
     statusOf([event(1, "user"), event(2, "system", { kind: "provider.error", ...(category ? { category } : {}) }), event(3, "system", { kind: "session.main_turn_end" }), event(4, "system", { kind: "session.turn_end", reason: "error", code: null }), ...after]);

@@ -1447,6 +1447,12 @@ button.chat-chip:focus-visible {
   gap: 5px;
 }
 
+.chat-machine {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .chat-runtime-caption {
   color: var(--fg-dim);
   font-size: var(--text-xs);

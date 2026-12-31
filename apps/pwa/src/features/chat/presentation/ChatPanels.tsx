@@ -33,6 +33,9 @@ export function ChatPanel(props: {
     return (
       <ChatRuntimeSheet
         display={runtime.display}
+        machine={ports.machine}
+        sessions={runtime.snapshot?.sessions ?? []}
+        sessionId={sessionId}
         currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode}
         permissionModes={currentHarness?.permissionModes ?? []}
         loading={runtime.loading}
