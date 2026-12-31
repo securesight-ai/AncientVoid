@@ -4100,8 +4100,8 @@
     },
     {
       "key": "chat.status_failed",
-      "de": "Das hat nicht geklappt, es kam keine Antwort. Wird das Modell gerade gewechselt, warte kurz und frag dann noch einmal.",
-      "en": "That did not work, no answer came back. If the model is being switched right now, wait a moment and ask again."
+      "de": "Hier ging es nicht weiter. Wird das Modell gerade gewechselt, warte kurz und frag dann noch einmal.",
+      "en": "This got stuck. If the model is being switched right now, wait a moment and ask again."
     },
     {
       "key": "chat.status_failed_context",

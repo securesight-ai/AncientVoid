@@ -59,6 +59,8 @@ describe("Ein gescheiterter Zug (sim/P0082)", () => {
   });
 
   it("sagt in Alltagssprache, was los ist, nie den Schlüssel", () => {
+    // Unter einer Teilantwort wäre „es kam keine Antwort“ gelogen.
+    expect(tChat("chat.status_failed")).not.toMatch(/keine Antwort|no answer/i);
     for (const id of ["failed", "failed_unreachable", "failed_refused", "failed_limit", "failed_context"] as const) expect(tChat(`chat.status_${id}`)).not.toContain("chat.");
   });
 });
