@@ -1,5 +1,5 @@
 import type { ChatStatusId } from "./status.ts";
-import { isBusy } from "./status.ts";
+import { isBusy, isFailed } from "./status.ts";
 
 /** Dieselben sechs Zustände wie im Kopf der Session-Ansicht. */
 export type ChatHeadState = "working" | "asks" | "paused" | "done" | "quiet" | "error";
@@ -10,6 +10,6 @@ export function chatHeadState(status: ChatStatusId, answeredAt: string | null, o
   if (status === "approval") return "asks";
   if (isBusy(status)) return "working";
   if (status === "paused" || status === "interrupted") return "paused";
-  if (status === "failed") return "error";
+  if (isFailed(status)) return "error";
   return open === 0 && answeredAt !== null && now - Date.parse(answeredAt) < FRESH_MS ? "done" : "quiet";
 }

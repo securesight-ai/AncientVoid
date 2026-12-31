@@ -4100,8 +4100,28 @@
     },
     {
       "key": "chat.status_failed",
-      "de": "Etwas ist schiefgelaufen.",
-      "en": "Something went wrong."
+      "de": "Das hat nicht geklappt, es kam keine Antwort. Wird das Modell gerade gewechselt, warte kurz und frag dann noch einmal.",
+      "en": "That did not work, no answer came back. If the model is being switched right now, wait a moment and ask again."
+    },
+    {
+      "key": "chat.status_failed_context",
+      "de": "Das Gespräch ist für dieses Modell zu lang geworden. Fang ein neues an oder wähle ein anderes Modell.",
+      "en": "This conversation has grown too long for this model. Start a new one or choose another model."
+    },
+    {
+      "key": "chat.status_failed_limit",
+      "de": "Das Kontingent für dieses Modell ist gerade aufgebraucht. Versuch es später noch einmal oder wähle ein anderes.",
+      "en": "The quota for this model is used up right now. Try again later or choose another one."
+    },
+    {
+      "key": "chat.status_failed_refused",
+      "de": "Das Modell nimmt die Anfrage nicht an. Meist läuft gerade ein anderes Modell, oder die Anmeldung ist abgelaufen.",
+      "en": "The model does not accept the request. Usually another model is running, or the sign-in has expired."
+    },
+    {
+      "key": "chat.status_failed_unreachable",
+      "de": "Das Modell ist gerade nicht erreichbar. Startet es neu, dauert das ein paar Minuten. Frag danach noch einmal.",
+      "en": "The model cannot be reached right now. If it is restarting, that takes a few minutes. Ask again afterwards."
     },
     {
       "key": "chat.status_idle",

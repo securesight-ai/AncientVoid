@@ -228,7 +228,16 @@ const de = {
   "chat.status_approval": "Ich brauche kurz deine Freigabe.",
   "chat.status_compacting": "Zusammenfassung wird erstellt …",
   "chat.status_done": "Fertig.",
-  "chat.status_failed": "Etwas ist schiefgelaufen.",
+  "chat.status_failed":
+    "Das hat nicht geklappt, es kam keine Antwort. Wird das Modell gerade gewechselt, warte kurz und frag dann noch einmal.",
+  "chat.status_failed_context":
+    "Das Gespräch ist für dieses Modell zu lang geworden. Fang ein neues an oder wähle ein anderes Modell.",
+  "chat.status_failed_limit":
+    "Das Kontingent für dieses Modell ist gerade aufgebraucht. Versuch es später noch einmal oder wähle ein anderes.",
+  "chat.status_failed_refused":
+    "Das Modell nimmt die Anfrage nicht an. Meist läuft gerade ein anderes Modell, oder die Anmeldung ist abgelaufen.",
+  "chat.status_failed_unreachable":
+    "Das Modell ist gerade nicht erreichbar. Startet es neu, dauert das ein paar Minuten. Frag danach noch einmal.",
   "chat.status_idle": "Bereit.",
   "chat.status_interrupted": "Der Lauf wurde unterbrochen.",
   "chat.status_minutes": "seit {n} Minuten",
@@ -496,7 +505,16 @@ const en: Record<keyof typeof de, string> = {
   "chat.status_approval": "I need your approval for a moment.",
   "chat.status_compacting": "Summarizing the conversation …",
   "chat.status_done": "Done.",
-  "chat.status_failed": "Something went wrong.",
+  "chat.status_failed":
+    "That did not work, no answer came back. If the model is being switched right now, wait a moment and ask again.",
+  "chat.status_failed_context":
+    "This conversation has grown too long for this model. Start a new one or choose another model.",
+  "chat.status_failed_limit":
+    "The quota for this model is used up right now. Try again later or choose another one.",
+  "chat.status_failed_refused":
+    "The model does not accept the request. Usually another model is running, or the sign-in has expired.",
+  "chat.status_failed_unreachable":
+    "The model cannot be reached right now. If it is restarting, that takes a few minutes. Ask again afterwards.",
   "chat.status_idle": "Ready.",
   "chat.status_interrupted": "The run was interrupted.",
   "chat.status_minutes": "for {n} minutes",

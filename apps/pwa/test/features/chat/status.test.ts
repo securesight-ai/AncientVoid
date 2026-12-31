@@ -34,6 +34,35 @@ describe("Statuszeile der Chat-Fläche", () => {
   });
 });
 
+describe("Ein gescheiterter Zug (sim/P0082)", () => {
+  const failed = (category: string | undefined, ...after: ChatEvent[]) =>
+    statusOf([event(1, "user"), event(2, "system", { kind: "provider.error", ...(category ? { category } : {}) }), event(3, "system", { kind: "session.main_turn_end" }), event(4, "system", { kind: "session.turn_end", reason: "error", code: null }), ...after]);
+
+  it("bleibt gescheitert, auch wenn danach das Zugende kommt, und nennt den Grund", () => {
+    expect(failed("network")).toBe("failed_unreachable");
+    expect(failed("server")).toBe("failed_unreachable");
+    expect(failed("auth")).toBe("failed_refused");
+    expect(failed("quota")).toBe("failed_limit");
+    expect(failed("rate_limit")).toBe("failed_limit");
+    expect(failed("context")).toBe("failed_context");
+    expect(failed("unknown")).toBe("failed");
+    expect(failed(undefined)).toBe("failed");
+  });
+
+  it("auch ohne eigene Fehlermeldung ist ein Zugende mit Fehler kein „Fertig“", () => {
+    expect(statusOf([event(1, "user"), event(2, "system", { kind: "session.turn_end", reason: "error" })])).toBe("failed");
+  });
+
+  it("hält niemanden auf: die nächste Frage geht sofort raus und löst die Meldung ab", () => {
+    expect(isBusy(failed("network"))).toBe(false);
+    expect(failed("network", event(5, "user"), event(6, "assistant"), event(7, "system", { kind: "session.turn_end", code: 0 }))).toBe("done");
+  });
+
+  it("sagt in Alltagssprache, was los ist, nie den Schlüssel", () => {
+    for (const id of ["failed", "failed_unreachable", "failed_refused", "failed_limit", "failed_context"] as const) expect(tChat(`chat.status_${id}`)).not.toContain("chat.");
+  });
+});
+
 describe("Zusammenfassung im Chat", () => {
   /** Die Harnesses melden verschieden; alle vier Varianten müssen dieselbe Zeile geben. */
   for (const kind of ["acp.compaction_start", "claude.compaction_start", "codex.compaction_start", "pi.auto_compaction_start"]) {
