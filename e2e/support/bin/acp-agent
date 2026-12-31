@@ -62,6 +62,9 @@ const EFFORT_OPTION = (current) => ({
   currentValue: current ?? "high",
   options: ["none", "low", "high"].map((value) => ({ value, name: value })),
 });
+// ACP_AGENT_ALT=1: ein Agent von vor dem Update, der Denkstufen gar nicht kennt (FreeHand vor dem 30.12.2026)
+const OLD = process.env.ACP_AGENT_ALT === "1";
+const options = (model, effort) => [model, ...(OLD ? [] : [EFFORT_OPTION(effort)])];
 const send = (msg) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...msg })}\n`);
 const update = (sessionId, u) => send({ method: "session/update", params: { sessionId, update: u } });
 const ask = (method, params) =>
@@ -225,8 +228,8 @@ function handle(msg) {
       // the configured (local) ones follow in a config_option_update.
       const sessionId = `acp_${randomUUID().slice(0, 12)}`;
       const full = MODEL_OPTION(JSON.stringify(["cloud", "gross"]));
-      send({ id, result: { sessionId, configOptions: [{ ...full, options: full.options.slice(0, 1) }, EFFORT_OPTION()] } });
-      setTimeout(() => update(sessionId, { sessionUpdate: "config_option_update", configOptions: [full, EFFORT_OPTION(efforts.get(sessionId))] }), 100);
+      send({ id, result: { sessionId, configOptions: options({ ...full, options: full.options.slice(0, 1) }) } });
+      setTimeout(() => update(sessionId, { sessionUpdate: "config_option_update", configOptions: options(full, efforts.get(sessionId)) }), 100);
       return;
     }
     case "_test/steer": {
@@ -236,6 +239,7 @@ function handle(msg) {
       return send({ id, result: {} });
     }
     case "session/set_config_option":
+      if (OLD) return send({ id, error: { code: -32601, message: "Method not found" } });
       if (params.configId === "reasoning_effort") {
         if (!EFFORT_OPTION().options.some((o) => o.value === params.value)) return send({ id, error: { code: -32602, message: "unknown level" } });
         efforts.set(params.sessionId, params.value);
@@ -262,7 +266,7 @@ function handle(msg) {
         update(loaded, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Notiert — Replay der alten Antwort." } });
       }
       // Like maki/omp: the answer to session/load lists the models, the loaded session sits on its last-used one.
-      return send({ id, result: loaded ? { configOptions: [MODEL_OPTION(JSON.stringify(["cloud", "gross"])), EFFORT_OPTION()] } : null });
+      return send({ id, result: loaded ? { configOptions: options(MODEL_OPTION(JSON.stringify(["cloud", "gross"])), efforts.get(loaded)) } : null });
     }
     case "session/prompt":
       return void prompt(id, params);

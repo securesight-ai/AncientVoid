@@ -140,6 +140,29 @@ export function createSessions(k: AcpCore, t: AcpTurns) {
     return { loadSession: init.agentCapabilities?.loadSession === true, resume: Boolean(init.agentCapabilities?.sessionCapabilities?.resume) };
   }
 
+  /** `session/load`; ohne `emit` bleibt die erneut gemeldete Unterhaltung still (BUG-0036). */
+  async function loadNative(state: AgentSession, ctx: AdapterContext, native: string, emit = false): Promise<SessionModels> {
+    if (!emit) state.replay = true;
+    try {
+      return ((await state.conn.request("session/load", { sessionId: native, cwd: ctx.workdir, mcpServers: [] }, cfg.startupTimeoutMs)) ?? {}) as SessionModels;
+    } finally {
+      state.replay = false;
+      const buffered = state.mapper.flush();
+      if (emit) emitAll(ctx, buffered);
+    }
+  }
+
+  /**
+   * sim/P0081: Nach einem Hub-Neustart ist das Angebot des übernommenen Agenten unbekannt, nach einem Engine-Wechsel
+   * veraltet. Der laufende Prozess lädt seine Unterhaltung neu und nennt es dabei; `model` stellt ihr Modell wieder ein (ADR-0041).
+   */
+  async function reloadOffer(state: AgentSession, ctx: AdapterContext, model?: string | null): Promise<void> {
+    const native = state.acpSessionId!;
+    state.offered = await loadNative(state, ctx, native);
+    state.configOptions = undefined;
+    if (model) await selectModel(state, ctx, native, state.offered, model, false);
+  }
+
   /** BUG-0036: load/resume a native session with the replay silenced —
    * the agent re-notifies the loaded conversation; the hub's tail already
    * has it. Returns "unsupported" when the agent cannot load at all.
@@ -150,10 +173,9 @@ export function createSessions(k: AcpCore, t: AcpTurns) {
    * the caller continues with a fresh context instead of bricking. */
   async function resumeNative(state: AgentSession, ctx: AdapterContext, native: string, canLoad: boolean, emit = false, model?: string): Promise<"loaded" | "unsupported" | "lost"> {
     if (!canLoad) return "unsupported";
-    if (!emit) state.replay = true;
     let loaded: SessionModels;
     try {
-      loaded = ((await state.conn.request("session/load", { sessionId: native, cwd: ctx.workdir, mcpServers: [] }, cfg.startupTimeoutMs)) ?? {}) as SessionModels;
+      loaded = await loadNative(state, ctx, native, emit);
     } catch (err) {
       const text = err instanceof Error ? err.message : String(err);
       if (!/not found/i.test(text)) throw err;
@@ -163,10 +185,6 @@ export function createSessions(k: AcpCore, t: AcpTurns) {
         payload: { kind: "acp.context_lost", lostSessionId: native, cause: text },
       });
       return "lost";
-    } finally {
-      state.replay = false;
-      const buffered = state.mapper.flush();
-      if (emit) emitAll(ctx, buffered);
     }
     state.acpSessionId = native;
     announce(ctx, native);
@@ -223,5 +241,20 @@ export function createSessions(k: AcpCore, t: AcpTurns) {
     return state;
   }
 
-  return { connect, initialize, resumeNative, spawnAgent, wake };
+  /**
+   * sim/P0081: ein frischer Prozess für dieselbe Unterhaltung — nur im Leerlauf, und erst nach dem Ende des alten: Der Hub
+   * wertet das Ende eines Agenten während eines Zuges als Abbruch.
+   */
+  async function renew(sessionId: string, state: AgentSession, ctx: AdapterContext): Promise<AgentSession> {
+    dormant.set(sessionId, { native: state.acpSessionId! });
+    state.stopping = true;
+    sessions.delete(sessionId);
+    await state.proc.kill("SIGTERM");
+    await state.proc.kill("SIGKILL");
+    await state.proc.exited();
+    ctx.emit({ type: "system", summary: `${label}: Agent mit aktuellem Stand neu gestartet, die Unterhaltung bleibt`, payload: { kind: "acp.renewed" } });
+    return wake(sessionId, ctx);
+  }
+
+  return { connect, initialize, reloadOffer, renew, resumeNative, spawnAgent, wake };
 }

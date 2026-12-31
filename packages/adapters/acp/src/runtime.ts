@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { type Ack, type Adapter, type AdapterContext, type HealthReport, type ModelOption, type SessionHandle, type SessionSpec, type SteerInput } from "@ancientvoid/contracts";
 import { defaultEffortOf, spawnArgv } from "@ancientvoid/contracts";
 import { catalogFromOutput, probeModelCatalog } from "./catalog.ts";
-import { run } from "./config.ts";
+import { effortCall, knowsEfforts, run } from "./config.ts";
 import { gespraechsKopien, vergissGespraech } from "./kopien.ts";
 import type { AcpCore, AgentSession } from "./config.ts";
 import { createTurns } from "./turns.ts";
@@ -22,7 +22,7 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
   const core: AcpCore = { cfg, preset, command, env, label, sessions, dormant };
   const turns = createTurns(core);
   const { armStuckWatch, newSession, selectEffort, selectModel, runBridgeCommand, runTurn, steerTurn } = turns;
-  const { connect, initialize, resumeNative, spawnAgent, wake } = createSessions(core, turns);
+  const { connect, initialize, reloadOffer, renew, resumeNative, spawnAgent, wake } = createSessions(core, turns);
 
   /** ADR-0158: die Stufe im Gespräch wechseln, auch im laufenden Zug — sie gilt ab dem nächsten Modellaufruf. `null` = Standard des Modells. */
   async function configureEffort(sessionId: string, effort: string | null, ctx: AdapterContext): Promise<Ack> {
@@ -33,7 +33,14 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
     try {
       const wanted = effort ?? defaultEffortOf(await adapter.models!(), ctx.model);
       if (!wanted) return { ok: true };
-      return (await selectEffort(state, ctx, wanted)) ? { ok: true } : { ok: false, detail: `${label}: Denkstufe „${wanted}“ wird nicht angeboten` };
+      let agent = state;
+      if (!effortCall(agent, wanted)) {
+        if (agent.busy) return { ok: false, detail: `${label}: Denkstufe lässt sich erst nach dem laufenden Zug wechseln` };
+        await reloadOffer(agent, ctx, ctx.model ?? cfg.model);
+        // Ein Agent von vor dem Update kennt Stufen gar nicht. Dass er Unterhaltungen lädt, ist hier schon belegt.
+        if (!knowsEfforts(agent)) agent = await renew(sessionId, agent, ctx);
+      }
+      return (await selectEffort(agent, ctx, wanted)) ? { ok: true } : { ok: false, detail: `${label}: Denkstufe „${wanted}“ wird nicht angeboten` };
     } catch (err) {
       return { ok: false, detail: `${label}: Denkstufe nicht gesetzt — ${err instanceof Error ? err.message : String(err)}` };
     }
@@ -156,6 +163,7 @@ export function createRuntime(cfg: AcpCore["cfg"], preset: AcpCore["preset"], co
           if (!state.acpSessionId) return { ok: false, detail: `${label}: Session startet noch` };
           if (state.busy) return { ok: false, detail: `${label}: Modellwechsel erst nach dem laufenden Zug` };
           try {
+            if (!state.offered && !state.configOptions) await reloadOffer(state, ctx);
             if (await selectModel(state, ctx, state.acpSessionId, state.offered ?? {}, input.model, false)) return { ok: true };
           } catch (err) {
             return { ok: false, detail: `${label}: Modellwechsel fehlgeschlagen — ${err instanceof Error ? err.message : String(err)}` };
