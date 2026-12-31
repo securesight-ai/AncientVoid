@@ -68,3 +68,19 @@ body .tool-pane { padding-bottom: 96px; }
 @media (max-width: 440px) {
   .av-demo-banner { flex-wrap: wrap; row-gap: 0; justify-content: center; }
 }
+
+/* In der Session endet die Eingabe am unteren Rand. Der Demo-Hinweis bekommt
+   dort eine eigene Zeile, die auch bei aufgeklappter Freigabe frei bleibt. */
+@media (max-width: 760px) {
+  body:has(.session-live .dock-stack) .av-demo-banner {
+    width: max-content;
+    bottom: calc(env(safe-area-inset-bottom) + 4px);
+    max-width: calc(100vw - 16px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .session-live .dock-stack {
+    bottom: calc(env(safe-area-inset-bottom) + 54px);
+    max-height: calc(100dvh / var(--ui-zoom) - env(safe-area-inset-bottom) - 54px);
+  }
+}

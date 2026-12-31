@@ -36,3 +36,4 @@ superseded_by:
   - **Result:** T000.90 zweimal, nach Korrektur einmal. check:epics grün. P98 vor Korrektur 192 Treffer in 32 Dateien. Demo T109.4 rot, zwei gleich benannte Buttons.
   - **Decision:** P131 unter T000.92 führen. Demo und P98 gesondert bearbeiten.
   - **Evidence:** epics/EPIC-000-testsuite-fuer-menschen.md, demo-build.spec.ts:221, docs/stoerfall-kriterien.md
+  - **Nachprüfung:** Inferenz-Spec 6/6, Demo nach #2101 ohne Mehrdeutigkeit. P98 nach Nacharbeit 200 Treffer, 174 Störfall-IDs vor der Archivierung, #2102 gemergt. T109.8 zunächst falsche Zählung aller sichtbaren Knöpfe. Direkt an der Überschrift 2 → 1 auf allen Formaten. Während der Navigation lag die Freigabe teils noch außerhalb des Bildes. Nach dem Übergang verdeckte der Streifen die Eingabe (Geometrieprüfung rot). Mit eigener Zeile und Prüfung des gesamten Docks 29/29 in demo-build.spec.ts, PWA-Wächter 21/21. Die vorhandene Aktualisierung genügt.
