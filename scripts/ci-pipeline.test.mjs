@@ -531,6 +531,17 @@ describe("workflow routing and permissions", () => {
     expect(workflow("pipeline-sync").jobs.sync.permissions).toEqual({ contents: "write" });
     expect(workflow("nightly-bugs").on.workflow_run.workflows).toContain("pipeline-sync");
   });
+  it("only lets the dedicated patch/minor path merge Dependabot PRs (BUG-0514)", () => {
+    const steps = workflow("dependabot-automerge").jobs.automerge.steps;
+    const merge = steps.find((step) => step.run?.includes("gh pr merge"));
+    expect(merge.if).toBe("steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor'");
+    const gate = workflow("automerge").jobs.gate;
+    expect(gate.if).toContain("github.event.pull_request.user.login != 'dependabot[bot]'");
+    const lookup = gate.steps.find((step) => step.id === "pr").run;
+    expect(lookup).toContain("author=$(gh api");
+    expect(lookup).toContain(`[ "$author" != 'dependabot[bot]' ]`);
+  });
+
   it("merges through the automerge gate with write access to issues (BUG-0434)", () => {
     // GitHub closes a linked issue as the account that merges. The gate merges with GITHUB_TOKEN;
     // without `issues: write` the closing silently does not happen — seen five times (#1322, #1344,
