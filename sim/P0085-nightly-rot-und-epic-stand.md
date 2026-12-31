@@ -77,3 +77,83 @@ superseded_by:
   - **Result:** 11/16 rot (die Inventarzeile erzeugt drei Fälle). Codex hatte nach seiner Antwort einen offenen Plan, pi verglich die Regeln mit der Eingabe. Das Evo-Feld verschwand beim erneuten Start nach Fokusverlust. Zwei Startfehler bleiben separat.
   - **Decision:** Testagenten realistisch abschließen, Auswahl im Test fokussieren und Fokus beim Wiederholen im Evo-Panel halten. Nur fachlich belegte Texte und Wege aktualisieren.
   - **Evidence:** e2e/specs/{harness,steer,modus-modell,dock-visibility,tool-pane,statistik,chat-standort}.spec.ts, ADR-0189 und ADR-0193
+
+- V7 2026-12-31
+  - **Context:** 28ffd3182, Playwright, #2002
+  - **Change:** Vor dem Ende von adapter.start eingetroffene Statuswechsel erhalten.
+  - **Why:** Die Statusänderungen treffen bereits vor session.started ein.
+  - **Hypothesis:** starting ignoriert Freigabe und Zugende, der spätere Start setzt working.
+  - **Expected (before the test):** Vorher zweimal rot, danach ACP waiting_approval und Kontingent error mit Fortsetzung.
+  - **Result:** Beide E2E-Fälle vorher rot, danach grün. Neuer Test für das frühe Zugende vorher error statt idle, danach 27/27 in fünf Dateien.
+  - **Decision:** Freigabe und Arbeitsbeginn schon während starting anerkennen, nach Rückgabe des Handles den fortgeschrittenen Zustand erhalten.
+  - **Evidence:** turn-state, waiting-approval-heal, limit-auto-resume, engine-hold, handover-lead.integration sowie harness.spec.ts:453 und limit-auto-resume.spec.ts:10.
+
+- V8 2026-12-31
+  - **Context:** verify #2107 und #2108, check:context
+  - **Change:** Lokale Prüfung mit den beiden CI-Ergebnissen vergleichen.
+  - **Why:** Beide PRs scheitern im gleichen Schritt.
+  - **Hypothesis:** Eine gemeinsame Dokumentationsregel betrifft beide Branches.
+  - **Expected (before the test):** Mindestens ein identischer Befund in beiden Läufen.
+  - **Result:** Unterschiedliche Befunde. Design-System 101/100, Backup 81/80. Nach Prüfung von Tokenquelle, Demo-Layout, CLI und Timer-Recovery beide lokal grün.
+  - **Decision:** Bedienung und Wiederanlauf präzisieren, Grenzen unverändert lassen.
+  - **Evidence:** 201f2cb23, 96d178942
+
+- V9 2026-12-31
+  - **Context:** Nightly 52966575977 auf 9f2fa249e, Playwright auf 96d178942
+  - **Change:** Zusätzliche Ausfälle und zweite Limit-Variante gezielt prüfen.
+  - **Why:** Frühe Zustandswechsel könnten auch andere Adapter betreffen.
+  - **Hypothesis:** Der frühe Status erklärt die zweite Limit-Variante. Für die beiden Desktop-Timeouts fehlt noch ein lokaler Befund.
+  - **Expected (before the test):** Limit ohne Option grün, übrige Fälle erste Messung auf diesem Stand.
+  - **Result:** Limit ohne Option und Chatsteuerung bestanden. Beim Maximieren fängt die Session den Klick vor dem eingeklappten Dock ab.
+  - **Decision:** Desktop-Dock wie in session-bedienung vor dem Klick per Maus öffnen.
+  - **Evidence:** quellenchips.spec.ts:116, 13-status-and-inventory.css ab Zeile 308
+
+- V10 2026-12-31
+  - **Context:** 28ffd3182, Desktop, Tablet, Mobil
+  - **Change:** Vor Größenprüfung und Klick am Desktop den Griff ansteuern.
+  - **Why:** Ein eingezogenes Dock deaktiviert Zeigerereignisse der Kinder.
+  - **Hypothesis:** Hover macht die Taste bedienbar.
+  - **Expected (before the test):** Maximieren und Verkleinern bestehen in allen drei Projekten.
+  - **Result:** Mobil und Tablet grün, Desktop erneut vom Session-Element blockiert.
+  - **Decision:** Hover unmittelbar nach Navigation verwerfen.
+  - **Evidence:** Playwright Klickprotokoll quellenchips.spec.ts:125
+
+- V11 2026-12-31
+  - **Context:** Desktop-Dock während der kurzen Testantwort
+  - **Change:** Auf idle und den eingezogenen Griff warten, danach die Eingabe per Maus aktivieren.
+  - **Why:** Ein Statuswechsel verändert die Höhe des Docks.
+  - **Hypothesis:** Stabile Ausgangslage und Eingabefokus halten das Dock geöffnet.
+  - **Expected (before the test):** Drei Desktop-Durchläufe ohne blockierten Klick.
+  - **Result:** 3/3 in 8,1 Sekunden mit drei parallelen Desktop-Browsern.
+  - **Decision:** Übernehmen. Größenprüfung und beide echten Klicks bleiben bestehen.
+  - **Evidence:** e2e/specs/quellenchips.spec.ts:116
+
+- V12 2026-12-31
+  - **Context:** 8d3b7d6ce, Nightly 52966575977
+  - **Change:** Die weiteren mobilen Fälle für Codex und Live-Antwort gezielt nach #2107 prüfen.
+  - **Why:** Nur der neue Lauf nennt auch den Modellkatalog.
+  - **Hypothesis:** Die Testadapter-Änderung wirkt auch beim Befehl, die Live-Anzeige ist zeitabhängig.
+  - **Expected (before the test):** Beide Fälle bestehen lokal, andernfalls den ersten verlorenen Zustand ermitteln.
+  - **Result:** Codex grün, ACP zeigt nur die fertige Antwort. Der erste Abschnitt wird direkt beim Erstellen gesendet.
+  - **Decision:** Live-Zug erst aus dem geöffneten Chat senden.
+  - **Evidence:** nachricht-aus-abschnitten.spec.ts:120 und acp-agent:196
+
+- V13 2026-12-31
+  - **Context:** ACP mobile, Playwright
+  - **Change:** Leere Sitzung öffnen und STREAM aus dem Chat abschicken.
+  - **Why:** Ein Stromereignis vor dem Öffnen ist keine Beobachtung des Live-Verlaufs.
+  - **Hypothesis:** Mit geöffnetem Chat kommt der erste Abschnitt vor der fertigen Nachricht an.
+  - **Expected (before the test):** 3/3 zeigen erst Live-Text und dann genau einen Journaleintrag.
+  - **Result:** 0/3. Ohne Startauftrag bleibt die Sitzung bei „arbeitet“, die Taste heißt Vormerken.
+  - **Decision:** Leere Sitzung verwerfen. Einen echten ersten Zug abschließen lassen.
+  - **Evidence:** Playwright Zustandsbaum vor dem Klick
+
+- V14 2026-12-31
+  - **Context:** ACP mobile, Playwright
+  - **Change:** Einen normalen Zug voranstellen, Zähler um dessen eine Antwort erhöhen.
+  - **Why:** Nur nach einem abgeschlossenen Zug ist Senden möglich.
+  - **Hypothesis:** Der zweite Zug wird bei aktiver Verbindung vollständig beobachtet.
+  - **Expected (before the test):** 3/3 zeigen während des Streams eine gespeicherte Antwort und danach zwei.
+  - **Result:** 3/3 in 13,4 Sekunden. Der erste Zug bleibt im Verlauf, der zweite fügt erst nach Abschluss einen Eintrag hinzu.
+  - **Decision:** Übernehmen. Keine längeren Fristen und keine Änderung am Testadapter.
+  - **Evidence:** e2e/specs/nachricht-aus-abschnitten.spec.ts:114

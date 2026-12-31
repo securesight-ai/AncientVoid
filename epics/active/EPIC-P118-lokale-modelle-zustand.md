@@ -1,6 +1,6 @@
 # EPIC-P118 — Zustand der lokalen Modelle: der Modellpool in der App sichtbar
 
-**Status:** Planungsentwurf (Nutzerauftrag 19.12.2026: „Ladezustand in der App“: Epic mit Schnitt und Abnahmekriterien). Keine Karte umgesetzt. Umsetzung beginnt mit dem Go der Entwicklerin. · **Phase:** P118 · **Dauer:** 5–7 Karten, etwa drei Arbeitstage
+**Status:** Planungsentwurf (Nutzerauftrag 19.12.2026: „Ladezustand in der App“: Epic mit Schnitt und Abnahmekriterien). Die gemeinsame Statusabfrage ist mit P131 umgesetzt. Die P118-spezifischen Kriterien sind noch offen. · **Phase:** P118 · **Dauer:** 5–7 Karten, etwa drei Arbeitstage
 **Abhängigkeit:** [P117 Multi-Modell-Sessions](EPIC-P117-multi-modell-sessions.md) ist in Umsetzung (offen: T117.17–T117.19). P118 berührt die Inferenz-Schicht und die Modellwahl im Dock aus T117.6, nicht T117.18/.19. P117 startete am 17.12.2026 mit außer Kraft gesetztem Gating; für P118 entscheidet die Entwicklerin ebenso, ob sie parallel läuft.
 
 Startcheck am 19.12.2026 auf origin/main `d936985e3`:
@@ -96,6 +96,24 @@ das Funktionsinventar erreichbar.
 Die Brücke bleibt lesend bis auf die Vervollständigung. Die App startet und
 stoppt keine Modelle. Die Kennung der Brücke ist öffentlich, wie heute.
 
+### Abgleich mit P131 am 31.12.2026
+
+[ADR-0184](../../docs/adr/0184-inferenz-adapter-registry-offene-art-sonde-stromweg.md)
+beschreibt die gemeinsame Abfrage. Für T118.1–6 den vorhandenen Weg erweitern.
+Der ursprüngliche Entwurf in §3 beschreibt noch den Stand vor P131.
+
+- `scripts/evo/server.mjs` meldet in `zustandVon` bereits alle fünf Zustände.
+  Ein vorhandener Worker hat Vorrang vor wartenden Anfragen. Damit ist die zweite
+  Anfrage am selben Slot (AC4) noch nicht belegt. Für AC2 fehlt der Nachweis
+  eines kurzen Starts über mindestens ein Abrufintervall.
+- Pool `/status` und Brücke `/v1/status` liefern auch Echtzeitwerte. Für AC6
+  die tatsächlich übertragene Antwort für zwölf Modelle messen und auf verbotene
+  Felder prüfen. Ein einzelner Statuswert belegt das Größenlimit nicht.
+- `e2e/specs/inferenz-pool-echtzeit.spec.ts` prüft bereits Ladeanzeige,
+  Brückenausfall und letzten Stand ohne Netz. Offen sind unter anderem die
+  Zeitangaben, der Abgleich mit dem Dock beim Modellwechsel (AC7) und
+  die Wiederherstellung nach Hub-Neustart (AC8).
+
 ## 4. Aufgaben (Checkliste T118.m)
 
 - [ ] **T118.1** Startcheck und ADR (K5/K7, AC1). Zustände, Gründe, Vertragserweiterung und Wiederherstellung in einem ADR festhalten. Für Pool, Brücke und Tracker je eine Fundstelle mit Zeile.
@@ -106,7 +124,7 @@ stoppt keine Modelle. Die Kennung der Brücke ist öffentlich, wie heute.
 - [ ] **T118.6** Nach 5, PWA Inferenz-Seite (K10, AC1/AC3/AC8). Karte „Lokale Modelle“, Texte de und en, Zeitstempel ohne Netz. `e2e/specs/inferenz-pool.spec.ts` mit Brücken-Attrappe am Test-Hub.
 - [ ] **T118.7** Nach 5 und #1461, PWA Dock (K2, AC1/AC7). Zeichen am gewählten Modell, Fälle in derselben Spec, plus 390×844 aus `layout.spec.ts`.
 - [ ] **T118.8** Nach 3–5, Betrieb (K9, AC3). `scripts/evo/install.sh` verteilt den neuen Dienst und die Brücke, `docs/local-llm.md` beschreibt die Karte. Nachweis am Evo mit einem Kaltstart.
-- [ ] **T118.9** Nach 6–8, Menschen-Abnahme (K2). Karte und Zeichen auf dem Handy nach P000 verschoben (Eintrag dort, §3). (T000.79)
+- [x] **T118.9** Nach 6–8, Menschen-Abnahme (K2). Karte und Zeichen auf dem Handy nach P000 verschoben (Eintrag dort, §3). (T000.79)
 
 Reihenfolge: T118.1 und T118.2 zuerst. T118.6 und T118.7 sind unabhängig
 voneinander, beide brauchen T118.5.
