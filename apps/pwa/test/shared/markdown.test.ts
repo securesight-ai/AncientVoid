@@ -335,17 +335,18 @@ describe("Video-Adressen in einer Antwort", () => {
     return knoten;
   };
 
-  it("eine angesprochene YouTube-Adresse wird eine Karte — der Spieler kommt erst nach dem Klick", async () => {
+  it("eine angesprochene YouTube-Adresse steht als Spieler in der Antwort — ohne Klick vorher", async () => {
     const knoten = await bauen("Siehe https://www.youtube.com/watch?v=dQw4w9WgXcQ gleich hier.");
-    expect(knoten.filter((n) => n.props.class === "md-video").length).toBe(1);
-    expect(knoten.filter((n) => n.type === "iframe")).toEqual([]);
+    const spieler = knoten.filter((n) => n.type === "iframe");
+    expect(spieler.map((n) => n.props.class)).toEqual(["md-video-spieler"]);
+    expect(String(spieler[0]!.props.src)).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
   });
 
   it("der Kurzlink zählt genauso, andere Seiten bleiben normale Links", async () => {
     const kurz = await bauen("https://youtu.be/dQw4w9WgXcQ");
-    expect(kurz.filter((n) => n.props.class === "md-video").length).toBe(1);
+    expect(kurz.filter((n) => n.props.class === "md-video-spieler").length).toBe(1);
     const andere = await bauen("https://example.org/watch?v=dQw4w9WgXcQ");
-    expect(andere.filter((n) => n.props.class === "md-video")).toEqual([]);
+    expect(andere.filter((n) => n.type === "iframe")).toEqual([]);
     expect(andere.filter((n) => n.type === "a" && String(n.props.href).includes("example.org")).length).toBe(1);
   });
 });
