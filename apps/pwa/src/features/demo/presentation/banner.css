@@ -84,3 +84,10 @@ body .tool-pane { padding-bottom: 96px; }
     max-height: calc(100dvh / var(--ui-zoom) - env(safe-area-inset-bottom) - 54px);
   }
 }
+
+/* Im Kachelbereich bleibt über der Statusleiste Platz für den festen Hinweis. */
+@media (min-width: 761px) {
+  .split-detail .tile-workspace {
+    padding-bottom: 80px;
+  }
+}
