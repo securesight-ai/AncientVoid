@@ -67,7 +67,7 @@ test.describe("Statistik-Zentrale (EPIC-P56/P66)", () => {
     await expect(app.getByRole("region", { name: "Metrik-Quelle E2E KI-Server" })).toBeVisible();
     await app.getByRole("tab", { name: "Inferenz" }).click();
     await expect(app).toHaveURL(/#\/statistik\/inferenz$/);
-    await expect(app.getByText(/Keine Metrik-Quelle konfiguriert/)).toBeVisible();
+    await expect(app.getByText(/Keine Inferenz-Quelle konfiguriert/)).toBeVisible();
     // Altlinks leiten permanent um (route.ts, redirectLegacyStatHash).
     await app.goto(`${app.url().split("#")[0]}#/metriken`);
     await expect(app).toHaveURL(/#\/statistik\/metriken$/);

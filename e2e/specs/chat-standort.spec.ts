@@ -27,7 +27,7 @@ test.describe("Chat: Standort", () => {
     await eingabe.fill("Wo gibt es hier den besten Döner?");
     const angebot = app.locator(".chat-place.is-offer");
     await expect(angebot).toContainText("Suchst du etwas in deiner Nähe?");
-    await expect(angebot).toContainText("Die KI erfährt nur deine Gegend");
+    await expect(angebot).toContainText("Die KI erfährt Gegend, Adresse und Entfernungen; den genauen Punkt sehen nur Kartendienste");
     expect(await app.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await bild(app, "angebot");
     await angebot.getByRole("button", { name: "Einschalten" }).click();
