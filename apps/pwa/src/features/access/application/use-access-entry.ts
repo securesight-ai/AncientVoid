@@ -11,6 +11,7 @@ export type EntryState =
   | { kind: "silent"; origin: string }
   /** Not set up at this hub — or there is no broker. */
   | { kind: "missing" }
+  | { kind: "unmatched"; hubs: string[] }
   /** The hub did not answer; nothing is claimed. */
   | { kind: "unknown" };
 
@@ -30,8 +31,11 @@ export function entryStateOf(state: AccessState | null, appOrigin?: string): Ent
   const broker = state?.broker;
   if (!state) return { kind: "unknown" };
   if (!broker?.reachable || !broker.entry) return { kind: "missing" };
-  // Die App über ein zweites Netz geöffnet: das Formular dieses Netzes, sonst das erste.
-  const way = broker.entry.also?.find((other) => other.hubOrigin === appOrigin) ?? broker.entry;
+  const ways = [broker.entry, ...(broker.entry.also ?? [])];
+  // Ältere Hubs liefern nur bei weiteren Netzen die App-Adresse mit.
+  const way = ways.find((item) => item.hubOrigin === appOrigin && appOrigin !== undefined)
+    ?? (!appOrigin || (!broker.entry.hubOrigin && !broker.entry.also?.length) ? broker.entry : null);
+  if (!way) return { kind: "unmatched", hubs: ways.flatMap((item) => item.hubOrigin ?? []) };
   return way.ready ? { kind: "ready", origin: way.origin } : { kind: "silent", origin: way.origin };
 }
 
@@ -76,6 +80,7 @@ export function useAccessEntry(): EntryView {
 
 export interface ProposalFlow {
   entry: EntryState;
+  frame: { current: HTMLIFrameElement | null };
   /** The hub's record of the proposal — or what rejecting made of it. */
   record: AccessProposalRecord | null;
   outcome: ProposalOutcome;
@@ -90,11 +95,7 @@ export interface ProposalFlow {
   reject(): Promise<void>;
 }
 
-/**
- * EPIC-P124 T124.5: everything a proposal goes through. The entry origin opens in its own window —
- * a browser offers the choice of a device certificate reliably only for a page of its own. The window
- * reports through `postMessage`; only a message from exactly that origin counts.
- */
+/** Nur der eingebettete Vermittler oder das ausdrücklich geöffnete Fenster meldet die Ablage. */
 export function useProposalFlow(proposalId: string | null): ProposalFlow {
   const { api, shell } = useAccessFrame();
   const { entry, proposals, refresh } = useAccessEntry();
@@ -103,6 +104,7 @@ export function useProposalFlow(proposalId: string | null): ProposalFlow {
   const [gaveUp, setGaveUp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const frame = useRef<HTMLIFrameElement | null>(null);
   const opened = useRef<AccessWindow | null>(null);
 
   const record = decided ?? (proposalId !== null ? (proposals?.find((proposal) => proposal.id === proposalId) ?? null) : null);
@@ -132,7 +134,8 @@ export function useProposalFlow(proposalId: string | null): ProposalFlow {
   useEffect(() => {
     if (origin === null) return;
     const onMessage = (event: MessageEvent): void => {
-      if (!opened.current || event.origin !== origin || !isEntryStoredMessage(event.data)) return;
+      if (!event.source || event.origin !== origin || !isEntryStoredMessage(event.data)) return;
+      if (event.source !== frame.current?.contentWindow && event.source !== opened.current) return;
       setPhase("reported");
     };
     globalThis.addEventListener("message", onMessage);
@@ -176,5 +179,5 @@ export function useProposalFlow(proposalId: string | null): ProposalFlow {
     setBusy(false);
   }, [api, proposalId]);
 
-  return { entry, record, outcome: outcomeOf(record), phase, gaveUp, busy, failure, openForm, reject };
+  return { entry, frame, record, outcome: outcomeOf(record), phase, gaveUp, busy, failure, openForm, reject };
 }

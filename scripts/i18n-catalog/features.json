@@ -53,8 +53,8 @@
     },
     {
       "key": "access.entry_cert_hint",
-      "de": "Das Formular verlangt das Gerätezertifikat dieses Geräts. Zeigt der Browser eine TLS-Meldung, fehlt das Zertifikat — dann am Rechner einrichten und erneut öffnen.",
-      "en": "The form requires this device's certificate. If the browser shows a TLS error, the certificate is missing — set it up on the machine and open it again."
+      "de": "Du brauchst dein Gerätezertifikat. Bleibt das Formular leer, kannst du es im Browser öffnen und das Zertifikat dort auswählen.",
+      "en": "You need your device certificate. If the form stays blank, open it in your browser and select the certificate there."
     },
     {
       "key": "access.entry_editor_way",
@@ -85,6 +85,11 @@
       "key": "access.entry_unknown",
       "de": "Der Hub hat noch nicht geantwortet.",
       "en": "The hub has not answered yet."
+    },
+    {
+      "key": "access.entry_unmatched",
+      "de": "Für diese App-Adresse ist kein Formular eingerichtet. Öffne AncientVoid über eine passende Adresse: {hubs}",
+      "en": "No form is configured for this app address. Open AncientVoid at a matching address: {hubs}"
     },
     {
       "key": "access.file",
@@ -202,6 +207,11 @@
       "en": "Not switched on for this hub."
     },
     {
+      "key": "access.open_browser",
+      "de": "Im Browser öffnen",
+      "en": "Open in browser"
+    },
+    {
       "key": "access.open_notices",
       "de": "Offene Hinweise",
       "en": "Open notices"
@@ -258,8 +268,8 @@
     },
     {
       "key": "access.proposal_check_hint",
-      "de": "Prüfe Ziel und Pfade, bevor du das Formular öffnest: Der Schlüssel geht nur an dieses Ziel.",
-      "en": "Check target and paths before you open the form: the key goes to this target only."
+      "de": "Prüfe Ziel und Pfade, bevor du den Schlüssel eingibst.",
+      "en": "Check the target and paths before entering your key."
     },
     {
       "key": "access.proposal_closed",

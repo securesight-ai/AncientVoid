@@ -1,6 +1,6 @@
 # AncientVoid am 31.12.2026
 
-Basis `123a990c9`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `b36ade614`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
@@ -21,6 +21,9 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
 - P91 braucht für den Modellvergleich ein festes Budget. P117 hängt für Empfehlungen von P102 ab.
 
 ## Betrieb und Abnahme
+
+- P124 (P0087, BUG-0517) zeigt das Formular im Dialog der passenden App-Adresse.
+  ADR-0200 braucht Kreuzprüfung. Geräteprüfung mit Zertifikat nach Auslieferung.
 
 - P129 (P0039) erhält den vollständigen Entwurf. Die [Eingabeprobe](docs/messlauf/2026-12-31-p129-eingabe.md)
   verfehlte die Ruhegrenze. T129.1 bleibt offen.

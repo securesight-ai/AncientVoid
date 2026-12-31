@@ -22,7 +22,7 @@ const de = {
   "access.copy_path": "Pfad kopieren",
   "access.decided_proposals": "Kürzlich entschieden",
   "access.entry_cert_hint":
-    "Das Formular verlangt das Gerätezertifikat dieses Geräts. Zeigt der Browser eine TLS-Meldung, fehlt das Zertifikat — dann am Rechner einrichten und erneut öffnen.",
+    "Du brauchst dein Gerätezertifikat. Bleibt das Formular leer, kannst du es im Browser öffnen und das Zertifikat dort auswählen.",
   "access.entry_editor_way":
     "Bis dahin: Wert mit sudo av-zugang-edit secrets, Verwendung mit sudo av-zugang-edit rules.",
   "access.entry_missing":
@@ -33,6 +33,8 @@ const de = {
   "access.entry_silent_command":
     "Prüfe am Rechner: systemctl status ancientvoid-enrollment.service",
   "access.entry_unknown": "Der Hub hat noch nicht geantwortet.",
+  "access.entry_unmatched":
+    "Für diese App-Adresse ist kein Formular eingerichtet. Öffne AncientVoid über eine passende Adresse: {hubs}",
   "access.file": "Zugangsdatei",
   "access.file_hint":
     "Hier trägst du Passwörter und Schlüssel von Hand ein, je Zeile NAME=wert.",
@@ -63,6 +65,7 @@ const de = {
   "access.new_hint":
     "Einen neuen API-Zugang legst du im Chat an: Eine Session zeigt eine Karte, ein Tipp öffnet das Formular.",
   "access.off": "Auf diesem Hub nicht eingeschaltet.",
+  "access.open_browser": "Im Browser öffnen",
   "access.open_notices": "Offene Hinweise",
   "access.open_proposal_line": "{repeats}-mal gemeldet",
   "access.open_proposals": "Offene Vorschläge",
@@ -76,8 +79,7 @@ const de = {
     "Ohne Vorschlag: Das Formular öffnet leer. Ziel und Pfade trägst du dort ein.",
   "access.proposal_blocked":
     "Der Browser hat das Fenster blockiert. Erlaube dieser App Popups und öffne es erneut.",
-  "access.proposal_check_hint":
-    "Prüfe Ziel und Pfade, bevor du das Formular öffnest: Der Schlüssel geht nur an dieses Ziel.",
+  "access.proposal_check_hint": "Prüfe Ziel und Pfade, bevor du den Schlüssel eingibst.",
   "access.proposal_closed": "Das Fenster wurde geschlossen, ohne dass etwas angelegt wurde.",
   "access.proposal_header": "Kopfzeile",
   "access.proposal_name": "Name",
@@ -149,7 +151,7 @@ const en: Record<keyof typeof de, string> = {
   "access.copy_path": "Copy path",
   "access.decided_proposals": "Decided recently",
   "access.entry_cert_hint":
-    "The form requires this device's certificate. If the browser shows a TLS error, the certificate is missing — set it up on the machine and open it again.",
+    "You need your device certificate. If the form stays blank, open it in your browser and select the certificate there.",
   "access.entry_editor_way":
     "Until then: value with sudo av-zugang-edit secrets, use with sudo av-zugang-edit rules.",
   "access.entry_missing":
@@ -160,6 +162,8 @@ const en: Record<keyof typeof de, string> = {
   "access.entry_silent_command":
     "Check on the machine: systemctl status ancientvoid-enrollment.service",
   "access.entry_unknown": "The hub has not answered yet.",
+  "access.entry_unmatched":
+    "No form is configured for this app address. Open AncientVoid at a matching address: {hubs}",
   "access.file": "Secrets file",
   "access.file_hint": "Enter passwords and keys here by hand, one NAME=value per line.",
   "access.found": "Found on this machine",
@@ -188,6 +192,7 @@ const en: Record<keyof typeof de, string> = {
   "access.new_hint":
     "You add a new API access in the chat: a session shows a card, one tap opens the form.",
   "access.off": "Not switched on for this hub.",
+  "access.open_browser": "Open in browser",
   "access.open_notices": "Open notices",
   "access.open_proposal_line": "reported {repeats} times",
   "access.open_proposals": "Open proposals",
@@ -201,8 +206,7 @@ const en: Record<keyof typeof de, string> = {
     "Without a proposal: the form opens empty. You enter target and paths there.",
   "access.proposal_blocked":
     "The browser blocked the window. Allow popups for this app and open it again.",
-  "access.proposal_check_hint":
-    "Check target and paths before you open the form: the key goes to this target only.",
+  "access.proposal_check_hint": "Check the target and paths before entering your key.",
   "access.proposal_closed": "The window was closed without anything being added.",
   "access.proposal_header": "Header",
   "access.proposal_name": "Name",
