@@ -17,6 +17,7 @@ import { useBildfaehigkeit } from "../application/use-bildfaehigkeit.ts";
 import { bildAnerlaubt, blindenHinweisZeigen } from "../domain/bildfaehigkeit.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
+import { errorText } from "./error-text.ts";
 import { ChatHead } from "./ChatHead.tsx";
 import { ChatHistoryRail } from "./ChatHistoryRail.tsx";
 import { ChatFrame } from "./ChatFrame.tsx";
@@ -291,7 +292,7 @@ export function ChatSurface({ sessionId, seq = null }: { sessionId: string | nul
       )}
 
       {state.error !== null && (
-        <p class="chat-error">{tChat(state.error.key as "chat.off")}</p>
+        <p class="chat-error">{errorText(state.error)}</p>
       )}
       {image.shown !== null && ports.renderLightbox({ title: image.shown.name, onClose: image.close, download: { href: image.shown.url, name: image.shown.name }, children: <ChatZoomImage image={image.shown} /> })}
     </ChatFrame>

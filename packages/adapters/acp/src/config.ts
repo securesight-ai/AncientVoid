@@ -215,6 +215,16 @@ export function pickEffort(res: SessionModels, effort: string): { configId: stri
   return option && flat.some((o) => o.value === effort) ? { configId: option.id, value: effort } : null;
 }
 
+/** Dasselbe für eine laufende Session: die jüngste Meldung des Agenten geht vor der Antwort auf session/new|load. */
+export function effortCall(state: AgentSession, effort: string): { configId: string; value: string } | null {
+  return (state.configOptions ? pickEffort({ configOptions: state.configOptions }, effort) : null) ?? pickEffort(state.offered ?? {}, effort);
+}
+
+/** Kennt der Agent überhaupt Denkstufen? Nach einer Übernahme (Hub-Neustart) ist das Angebot unbekannt: false. */
+export function knowsEfforts(state: AgentSession): boolean {
+  return [state.configOptions, state.offered?.configOptions].some((options) => options?.some((o) => o.category === "thought_level"));
+}
+
 /** T7.10: prompt blocks — images as image content if the agent takes them. */
 export async function promptBlocks(text: string, attachments: readonly PromptAttachment[] | undefined, images: boolean): Promise<Record<string, unknown>[]> {
   const native = images ? (attachments ?? []).filter((a) => a.kind === "image" && a.bytes <= 10 * 1024 * 1024) : [];

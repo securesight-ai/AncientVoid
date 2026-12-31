@@ -5,7 +5,7 @@ import { resolveContextWindow } from "@ancientvoid/models";
 import { priceFor, turnCostUsd } from "./pricing.ts";
 import type { UpdateMapper} from "./normalize.ts";
 import { resolveRawInput } from "./normalize.ts";
-import { KIND_LABEL, LIVE_FLUSH_MS, MODEL_WAIT_MS, STEER_TIMEOUT_MS, pickEffort, pickModel, promptBlocks } from "./config.ts";
+import { KIND_LABEL, LIVE_FLUSH_MS, MODEL_WAIT_MS, STEER_TIMEOUT_MS, effortCall, pickModel, promptBlocks } from "./config.ts";
 import type { AcpCore, AgentSession, SessionModels, ToolCallInfo } from "./config.ts";
 
 export function createTurns(k: AcpCore) {
@@ -140,7 +140,7 @@ export function createTurns(k: AcpCore) {
 
   /** ADR-0158: die Denkstufe setzen. Was der Agent nicht anbietet, steht sichtbar im Verlauf; die Session läuft mit ihrer Stufe weiter. */
   async function selectEffort(state: AgentSession, ctx: AdapterContext, effort: string): Promise<boolean> {
-    const set = (state.configOptions ? pickEffort({ configOptions: state.configOptions }, effort) : null) ?? pickEffort(state.offered ?? {}, effort);
+    const set = effortCall(state, effort);
     if (!set) {
       ctx.emit({ type: "system", summary: `${label}: Denkstufe „${effort}“ wird nicht angeboten — die Session behält ihre`, payload: { kind: "acp.effort_unavailable", effort } });
       return false;

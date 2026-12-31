@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ChatEvent } from "../../../src/features/chat/domain/transcript.ts";
+import { tChat } from "../../../src/features/chat/i18n.ts";
+import { errorText } from "../../../src/features/chat/presentation/error-text.ts";
 import { busyDelete, ev, harness, profile, session } from "./conversation-harness.ts";
 
 describe("chat: Unterhaltung (application)", () => {
@@ -306,6 +308,22 @@ describe("chat: Unterhaltung (application)", () => {
     expect(ack.ok).toBe(true);
     expect(h.calls.configure).toEqual([{ id: "s1", input: { model: "claude-4.5" } }]);
     expect(h.conversation.state().session?.model).toBeNull();
+  });
+
+  it("eine abgelehnte Denkstufe nennt den Grund des Hubs; gelingt der nächste Versuch, ist die Meldung weg (sim/P0081)", async () => {
+    const h = harness({ configureAcks: [{ ok: false, detail: "FreeHand: Denkstufe lässt sich erst nach dem laufenden Zug wechseln" }] });
+    await h.conversation.start("s1");
+    expect((await h.conversation.configure({ effort: "none" })).ok).toBe(false);
+    const refused = h.conversation.state().error;
+    expect(refused).toEqual({ key: "chat.settings_failed", detail: "FreeHand: Denkstufe lässt sich erst nach dem laufenden Zug wechseln" });
+    expect(errorText(refused!)).toBe(`${tChat("chat.settings_failed")} FreeHand: Denkstufe lässt sich erst nach dem laufenden Zug wechseln`);
+    await h.conversation.configure({ effort: "none" });
+    expect(h.conversation.state().error).toBeNull();
+  });
+
+  it("andere Chat-Fehler bleiben ohne technischen Zusatz", () => {
+    expect(errorText({ key: "chat.err_stop", detail: "HTTP 500" })).toBe(tChat("chat.err_stop"));
+    expect(errorText({ key: "chat.settings_failed" })).toBe(tChat("chat.settings_failed"));
   });
 
   it("übergibt einen Harness-Wechsel nur an den bestehenden Handover-Weg", async () => {

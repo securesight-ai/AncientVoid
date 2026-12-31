@@ -4,7 +4,7 @@ interface RuntimeDeps {
   api: ChatApi;
   settings: ChatSettingsStore;
   state: () => { sessionId: string | null };
-  set(next: { error?: { key: string; detail?: string }; session?: ChatSessionView; startEffort?: string | null }): void;
+  set(next: { error?: { key: string; detail?: string } | null; session?: ChatSessionView; startEffort?: string | null }): void;
   openSession(id: string): Promise<void>;
   onSessionCreated(id: string): void;
 }
@@ -31,7 +31,7 @@ export function createRuntimeActions({ api, settings, state, set, openSession, o
       return ack;
     }
     const session = await api.session(sessionId);
-    if (session) set({ session });
+    set({ error: null, ...(session ? { session } : {}) });
     return ack;
   };
 

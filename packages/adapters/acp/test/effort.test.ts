@@ -1,6 +1,8 @@
 import { chmodSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { waitFor } from "@ancientvoid/adapter-testkit";
+import type { AdapterContext, WorkerProcess } from "@ancientvoid/contracts";
+import { makeRecordingContext, waitFor } from "@ancientvoid/adapter-testkit";
+import { ProcessRunner } from "@ancientvoid/workers";
 import { catalogFromOutput } from "../src/catalog.ts";
 import { pickEffort } from "../src/config.ts";
 import { createAdapter } from "../src/index.ts";
@@ -57,6 +59,80 @@ describe("acp adapter: Denkstufe", () => {
     await waitFor(() => texts(ctx.events, "assistant").length === 1);
     expect(texts(ctx.events, "assistant")[0]).toContain("Stufe low");
     await adapter.stop(handle, ctx);
+  });
+
+  describe("nach einem Hub-Neustart (sim/P0081)", () => {
+    /** Ein Agent läuft mit einem Zug Vorgeschichte; ein frischer Adapter übernimmt ihn, wie der Hub nach dem Neustart. */
+    async function adopted(o: { alt?: boolean; model?: string } = {}) {
+      const runner = new ProcessRunner();
+      const spawned: WorkerProcess[] = [];
+      const spawn = (env: Record<string, string>) => async (cmd: string[]) => {
+        const proc = await runner.spawn({ name: "acp-neustart", cwd: process.cwd(), cmd, env });
+        spawned.push(proc);
+        return proc;
+      };
+      const before = makeRecordingContext({ workdir: process.cwd(), spawnWorker: spawn(o.alt ? { ACP_AGENT_ALT: "1" } : {}), turn: () => {} } as Partial<AdapterContext>);
+      await createAdapter(config).start({ adapter: "acp", project: process.cwd(), prompt: "Hallo" }, before);
+      await waitFor(() => texts(before.events, "assistant").length === 1);
+      const nativeSessionId = String(before.events.find((e) => e.payload.kind === "acp.native_session")?.payload.nativeSessionId);
+      const ctx = makeRecordingContext({ workdir: process.cwd(), nativeSessionId, adoptWorker: async () => spawned[0]!, spawnWorker: spawn({}), turn: () => {}, ...(o.model ? { model: o.model } : {}) } as Partial<AdapterContext>);
+      const adapter = createAdapter(config);
+      const handle = (await adapter.recover!("restart", 1, ctx))!;
+      const ask = async (text: string) => {
+        const n = texts(ctx.events, "assistant").length;
+        await adapter.steer(handle, { kind: "prompt", text }, ctx);
+        await waitFor(() => texts(ctx.events, "assistant").length > n);
+        return texts(ctx.events, "assistant").at(-1);
+      };
+      return { adapter, ctx, handle, spawned, ask };
+    }
+
+    it("der übernommene Agent nennt sein Angebot neu: die Stufe wechselt im selben Prozess, die alte Unterhaltung erscheint nicht doppelt", async () => {
+      const { adapter, ctx, handle, spawned, ask } = await adopted();
+      expect(await adapter.steer(handle, { kind: "configure", effort: "none" }, ctx)).toEqual({ ok: true });
+      expect(texts(ctx.events, "assistant")).toEqual([]);
+      expect(ctx.events.filter((e) => e.type === "tool_use" || e.payload.kind === "acp.effort_unavailable")).toEqual([]);
+      expect(await ask("Weiter")).toContain("Stufe none");
+      expect(spawned).toHaveLength(1);
+      await adapter.stop(handle, ctx);
+    });
+
+    it("ein Agent von vor dem Update startet frisch in derselben Unterhaltung und nimmt die Stufe an", async () => {
+      const { adapter, ctx, handle, spawned, ask } = await adopted({ alt: true });
+      expect(await adapter.steer(handle, { kind: "configure", effort: "low" }, ctx)).toEqual({ ok: true });
+      expect(spawned).toHaveLength(2);
+      expect((await spawned[0]!.exited()).code).not.toBeUndefined();
+      expect(ctx.events.some((e) => e.payload.kind === "acp.context_lost" || e.payload.kind === "acp.dormant_exit")).toBe(false);
+      expect(await ask("Weiter")).toContain("Stufe low");
+      expect((await adapter.status(handle)).state).toBe("healthy");
+      await adapter.stop(handle, ctx);
+    });
+
+    it("eine Stufe, die der Agent wirklich nicht hat, wird abgelehnt, ohne ihn neu zu starten", async () => {
+      const { adapter, ctx, handle, spawned } = await adopted();
+      expect(await adapter.steer(handle, { kind: "configure", effort: "xhigh" }, ctx)).toMatchObject({ ok: false, detail: expect.stringContaining("xhigh") });
+      expect(spawned).toHaveLength(1);
+      await adapter.stop(handle, ctx);
+    });
+
+    it("im laufenden Zug wird nichts neu geladen: die Ablehnung sagt, wann es geht", async () => {
+      const { adapter, ctx, handle, spawned } = await adopted();
+      await adapter.steer(handle, { kind: "prompt", text: "LANGSAM" }, ctx);
+      expect(await adapter.steer(handle, { kind: "configure", effort: "none" }, ctx)).toMatchObject({ ok: false, detail: expect.stringContaining("nach dem laufenden Zug") });
+      expect(spawned).toHaveLength(1);
+      await adapter.stop(handle, ctx);
+    });
+
+    it("das Modell der Sitzung überlebt das Neuladen, und auch der Modellwechsel geht wieder", async () => {
+      const { adapter, ctx, handle, ask } = await adopted({ model: "lokal/klein" });
+      expect(await adapter.steer(handle, { kind: "configure", effort: "low" }, ctx)).toEqual({ ok: true });
+      expect(await ask("Weiter")).toContain('Modell ["lokal","klein"]');
+      const second = await adopted();
+      expect(await second.adapter.steer(second.handle, { kind: "configure", model: "lokal/glm-5.3" }, second.ctx)).toEqual({ ok: true });
+      expect(await second.ask("Weiter")).toContain('Modell ["lokal","glm-5.3"]');
+      await adapter.stop(handle, ctx);
+      await second.adapter.stop(second.handle, second.ctx);
+    });
   });
 
   it("ohne die Zusage in der Config bleibt alles aus", async () => {
