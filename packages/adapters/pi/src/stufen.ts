@@ -45,7 +45,7 @@ export function modellOptionen(
 
 const GRUNDSTUFEN = ["off", "minimal", "low", "medium", "high"] as const;
 /** pi-Hausstandard (`DEFAULT_THINKING_LEVEL`), nur zur Anzeige und zum Zurücksetzen. */
-const HAUSSTUFE = "medium";
+export const HAUSSTUFE = "medium";
 
 /** Stufen, die ein Modell laut seiner Zeile in der pi-Liste anbieten kann. */
 export function stufenFuerModell(eintrag: { thinking?: boolean }): readonly string[] {
