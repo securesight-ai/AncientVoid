@@ -37,6 +37,12 @@ export const en: Record<keyof typeof de, string> = {
   "push.category.error.body": "Something went wrong in a session.",
   "push.category.done.title": "AncientVoid — turn done",
   "push.category.done.body": "A session is waiting for your next step.",
+  "push.chat.approval.title": "Your chat needs you",
+  "push.chat.approval.body": "It is waiting for your decision.",
+  "push.chat.error.title": "Your chat got stuck",
+  "push.chat.error.body": "Tap to see what happened.",
+  "push.chat.done.title": "Your answer is ready",
+  "push.chat.done.body": "Tap to read it.",
   "push.category.test.title": "AncientVoid — test",
   "push.category.test.body": "Push reaches this device.",
 };

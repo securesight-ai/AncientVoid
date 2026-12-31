@@ -95,25 +95,35 @@ describe("Service Worker: Stand der Zweitmeinung ohne Verbindung (BUG-0446, K10)
   });
 });
 
-describe("Service Worker: Push zur offenen App (BUG-0223, ADR-0026 Nachtrag)", () => {
+describe("Service Worker: Push zur offenen App (BUG-0223, ADR-0026 Nachträge)", () => {
   const FCM = "https://fcm.googleapis.com/fcm/send/a";
   const APPLE = "https://web.push.apple.com/a";
+  /** Was ein Fenster auf die Frage „gesehen?“ tut: antworten, schweigen (eingefroren, alter Stand) oder scheitern. */
+  type Window = { visible?: boolean; says: boolean | "nothing" | "throws" };
 
-  /** Schickt dem echten Worker eine Push-Nachricht und liefert die Titel der gezeigten Betriebssystem-Meldungen. */
-  async function push(o: { visible: boolean; endpoint?: string | null; data?: object; windowsFail?: boolean; subscriptionFails?: boolean }) {
+  /** Schickt dem echten Worker eine Push-Nachricht und liefert die gezeigten Betriebssystem-Meldungen. */
+  async function push(o: { windows: Window[]; endpoint?: string | null; data?: object; windowsFail?: boolean; subscriptionFails?: boolean }) {
     const handlers = new Map<string, (event: unknown) => void>();
-    const shown: string[] = [];
+    const shown: { title: string; url: string }[] = [];
+    const asked: unknown[] = [];
     const self = {
       addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn),
       location: { origin: "http://hub" },
       clients: {
         matchAll: async () => {
           if (o.windowsFail) throw new Error("clients");
-          return [{ visibilityState: o.visible ? "visible" : "hidden" }];
+          return o.windows.map((w) => ({
+            visibilityState: w.visible === false ? "hidden" : "visible",
+            postMessage: (message: unknown, [port]: [MessagePort]) => {
+              if (w.says === "throws") throw new Error("weg");
+              asked.push(message);
+              if (w.says !== "nothing") port.postMessage({ seen: w.says });
+            },
+          }));
         },
       },
       registration: {
-        showNotification: async (title: string) => void shown.push(title),
+        showNotification: async (title: string, options: { data: { url: string } }) => void shown.push({ title, url: options.data.url }),
         pushManager: {
           getSubscription: async () => {
             if (o.subscriptionFails) throw new Error("push");
@@ -124,34 +134,54 @@ describe("Service Worker: Push zur offenen App (BUG-0223, ADR-0026 Nachtrag)", (
     };
     new Function("self", sw)(self);
     let done!: Promise<unknown>;
-    handlers.get("push")!({ data: { json: () => o.data ?? { id: 1, category: "approval", title: "Freigabe" } }, waitUntil: (p: Promise<unknown>) => (done = p) });
+    handlers.get("push")!({ data: { json: () => o.data ?? { id: 1, category: "done", title: "Antwort ist da", sessionId: "s1", view: "chat" } }, waitUntil: (p: Promise<unknown>) => (done = p) });
     await done;
-    return shown;
+    return { titles: shown.map((n) => n.title), url: shown[0]?.url, asked };
   }
 
-  it("offene App auf Android und Desktop: der In-App-Toast genügt, keine zweite Meldung", async () => {
-    expect(await push({ visible: true })).toEqual([]);
+  it("still nur, wenn ein Fenster bestätigt, dass der Mensch die Nachricht dort sieht", async () => {
+    const seen = await push({ windows: [{ says: true }] });
+    expect(seen.titles).toEqual([]);
+    expect(seen.asked).toEqual([{ type: "ancientvoid:push-seen", sessionId: "s1" }]);
+    expect((await push({ windows: [{ says: false }] })).titles).toEqual(["Antwort ist da"]);
+    expect((await push({ windows: [{ says: false }, { says: true }] })).titles).toEqual([]);
   });
 
-  it("verdeckte App: die Meldung kommt, auf jedem Push-Dienst", async () => {
-    expect(await push({ visible: false })).toEqual(["Freigabe"]);
-    expect(await push({ visible: false, endpoint: APPLE })).toEqual(["Freigabe"]);
+  it("ein sichtbar gemeldetes, aber eingefrorenes Fenster antwortet nicht: die Meldung kommt (sim/P0083)", async () => {
+    const began = Date.now();
+    expect((await push({ windows: [{ says: "nothing" }] })).titles).toEqual(["Antwort ist da"]);
+    expect(Date.now() - began).toBeLessThan(3000);
   });
 
-  it("Apple: auch bei offener App — nach drei stillen Nachrichten löscht WebKit das Abo", async () => {
-    expect(await push({ visible: true, endpoint: APPLE })).toEqual(["Freigabe"]);
-    expect(await push({ visible: true, endpoint: "https://api.push.apple.com/a" })).toEqual(["Freigabe"]);
-    expect(await push({ visible: true, endpoint: "https://push.apple.com.evil.example/a" })).toEqual([]);
+  it("verdeckte oder geschlossene App: die Meldung kommt ohne Rückfrage, auf jedem Push-Dienst", async () => {
+    for (const endpoint of [FCM, APPLE]) {
+      const hidden = await push({ windows: [{ visible: false, says: true }], endpoint });
+      expect(hidden.titles).toEqual(["Antwort ist da"]);
+      expect(hidden.asked).toEqual([]);
+      expect((await push({ windows: [], endpoint })).titles).toEqual(["Antwort ist da"]);
+    }
+  });
+
+  it("Apple: auch bei gesehener Nachricht — nach drei stillen Nachrichten löscht WebKit das Abo", async () => {
+    expect((await push({ windows: [{ says: true }], endpoint: APPLE })).titles).toEqual(["Antwort ist da"]);
+    expect((await push({ windows: [{ says: true }], endpoint: "https://api.push.apple.com/a" })).titles).toEqual(["Antwort ist da"]);
+    expect((await push({ windows: [{ says: true }], endpoint: "https://push.apple.com.evil.example/a" })).titles).toEqual([]);
   });
 
   it("lässt sich die Lage nicht feststellen, wird gezeigt: lieber doppelt als verloren", async () => {
-    expect(await push({ visible: true, windowsFail: true })).toEqual(["Freigabe"]);
-    expect(await push({ visible: true, subscriptionFails: true })).toEqual(["Freigabe"]);
-    expect(await push({ visible: true, endpoint: null })).toEqual(["Freigabe"]);
+    expect((await push({ windows: [{ says: true }], windowsFail: true })).titles).toEqual(["Antwort ist da"]);
+    expect((await push({ windows: [{ says: true }], subscriptionFails: true })).titles).toEqual(["Antwort ist da"]);
+    expect((await push({ windows: [{ says: true }], endpoint: null })).titles).toEqual(["Antwort ist da"]);
+    expect((await push({ windows: [{ says: "throws" }] })).titles).toEqual(["Antwort ist da"]);
   });
 
   it("der Testknopf zeigt die Zustellung gerade bei offener App", async () => {
-    expect(await push({ visible: true, data: { test: true } })).toEqual(["AncientVoid — Test"]);
+    expect((await push({ windows: [{ says: true }], data: { test: true } })).titles).toEqual(["AncientVoid — Test"]);
+  });
+
+  it("Tippen führt dorthin, wo das Gespräch steht: Chat in den Chat, alles andere in die Session", async () => {
+    expect((await push({ windows: [] })).url).toBe("/#/chat/s1");
+    expect((await push({ windows: [], data: { id: 2, category: "done", title: "t", sessionId: "s1" } })).url).toBe("/#/sessions/s1");
   });
 });
 

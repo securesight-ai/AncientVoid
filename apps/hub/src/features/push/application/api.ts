@@ -29,6 +29,7 @@ export interface PushFacade {
   subscribe(input: PushSubscribeInput, device: string | null): { ok: true } | { ok: false; detail: string };
   unsubscribe(endpoint: string): boolean;
   list(device: string | null): PushSubscriptionView[];
-  notify(n: HubNotification): Promise<number>;
+  /** `chat`: die Session ist ein Gespräch der Chat-Fläche — eigener Text, und ein Tipp führt dorthin. */
+  notify(n: HubNotification, opts?: { chat?: boolean }): Promise<number>;
   test(device: string | null): Promise<{ sent: number; errors: string[] }>;
 }

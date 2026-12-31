@@ -36,6 +36,12 @@ export const de = {
   "push.category.error.body": "In einer Session ist etwas schiefgegangen.",
   "push.category.done.title": "AncientVoid — Zug fertig",
   "push.category.done.body": "Eine Session wartet auf deinen nächsten Schritt.",
+  "push.chat.approval.title": "Dein Chat braucht dich",
+  "push.chat.approval.body": "Er wartet auf deine Entscheidung.",
+  "push.chat.error.title": "Dein Chat kam nicht weiter",
+  "push.chat.error.body": "Tippe, um zu sehen, was los ist.",
+  "push.chat.done.title": "Deine Antwort ist da",
+  "push.chat.done.body": "Tippe, um sie zu lesen.",
   "push.category.test.title": "AncientVoid — Test",
   "push.category.test.body": "Push kommt auf diesem Gerät an.",
 } as const;
