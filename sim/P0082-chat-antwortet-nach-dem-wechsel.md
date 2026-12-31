@@ -1,7 +1,7 @@
 ---
 id: P0082
 title: Chat antwortet nach dem Wechsel auf Qwen 4 nicht mehr, weil die Denkstufe Aus die Engine nie verlaesst
-status: open
+status: solved
 area: chat
 opened: 2026-12-31
 updated: 2026-12-31
@@ -30,7 +30,8 @@ antwortete die neueste Unterhaltung nicht mehr, und die Denkstufe ließ sich nic
   - **Erwartung (vor dem Test):** `none` geht, `off` nicht.
   - **Ergebnis:** direkt: `none` bis `max` gehen, `off` → 400. Über den Messpunkt `llm-meter`: auch `none` → 400, denn er schreibt für Qwen 4
     `none` in `off` um. „Aus“ ist damit für alle Programme kaputt. Der Messpunkt liegt außerhalb dieses Repos.
-  - **Entscheidung:** offen, braucht Kais Auftrag (`llm-*`-Skripte).
+  - **Entscheidung:** mit Kais Auftrag vom 31.12. behoben: Der Messpunkt schickt für Qwen 4 `none`, wenn „Aus“ gewählt ist. Gemessen über Port 8080:
+    `none` und `off` → 200 ohne Denken, die übrigen Stufen weiter 200.
 - V3 2026-12-31 – pi-Adapter: Stufe beim Neustart eines gescheiterten Gesprächs, echtes pi, Qwen 4
   - **Änderung:** `start()` und `recover()` übernehmen die Stufe des Hubs; das Angebot je Modell kommt aus pis `models.json`; „Standard“ wird nie „Aus“.
   - **Erwartung (vor dem Test):** „Aus“ scheitert wie gemeldet, dieselbe Unterhaltung antwortet danach mit „Hoch“.
@@ -51,4 +52,4 @@ antwortete die neueste Unterhaltung nicht mehr, und die Denkstufe ließ sich nic
 
 **Beleg:** `packages/adapters/pi/test/denkaufwand.test.ts`, `packages/adapters/pi/test/rpc-adapter.test.ts`, `apps/pwa/test/features/chat/status.test.ts`.
 
-**Offen:** der Messpunkt (V2) und ein Modellwechsel im Chat, der die Engine wirklich umschaltet (V1).
+**Weiter:** Den Modellwechsel aus V1 führt [P0084](P0084-modellwechsel-im-chat-aendert-nur.md).
