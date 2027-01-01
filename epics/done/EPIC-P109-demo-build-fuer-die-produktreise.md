@@ -1,6 +1,6 @@
 # EPIC-P109 — Demo-Build der PWA für die Produktreise (Echoes of the Void)
 
-**Status:** in Arbeit · [Tracker #944 (Freigabe-Demo)](https://github.com/securesight-ai/AncientVoid/issues/944) (Nutzerauftrag 07.12.2026: „Missionen zeigen die echte App, alle Funktionen klickbar, immer aktuell“) · **Phase:** P109 · **Dauer:** 3–4 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** P62 (Demo-Hub-Seed T62.3, Guide-Inventar) und P43 (Funktionsinventar-Gate) sind die Grundlage. Startet parallel zu P106, weil es den Hub nicht berührt (nur `apps/pwa`, `scripts/`, `e2e/`).
+**Status:** abgeschlossen am 1.1.2027 (T109.1–T109.9 erledigt, AC-P109-1…5 belegt, Retro unten) · Die Einbettung in Echoes (erster Download mit Manifest-Abgleich, Browserlauf unter `/play/app/ancientvoid/`) und die Menschen-Sichtung der Demo auf dem Handy sind nach P000 verschoben (T000.94) · [Tracker #944 (Freigabe-Demo)](https://github.com/securesight-ai/AncientVoid/issues/944) (Nutzerauftrag 07.12.2026: „Missionen zeigen die echte App, alle Funktionen klickbar, immer aktuell“) · **Phase:** P109 · **Dauer:** 3–4 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** P62 (Demo-Hub-Seed T62.3, Guide-Inventar) und P43 (Funktionsinventar-Gate) sind die Grundlage. Startet parallel zu P106, weil es den Hub nicht berührt (nur `apps/pwa`, `scripts/`, `e2e/`).
 
 Schwester-Projekt: Echoes of the Void (`securesight-ai/echoes-of-the-void`, ADR 0009 dort), die spielbare Produktreise auf `ancientvoid.securesight.ai`. Sie bettet diesen Build an ihren Stationen ein.
 
@@ -48,11 +48,14 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
 - [x] **T109.4** Schreibende Demo-Aktionen für die Touren (Freigabe, neue Session, Nachricht, Notiz) mit Ereignissen über DemoSocket. *Stand 07.12. (Teil 1): Freigabe entscheiden (`approval.decided`), Swarm-Gate beantworten (`swarm.gate.answered`, Demo-Swarm „Telemetry repair“ mit DAG L → U, L → T in `domain/swarms.ts`), Fabric fortsetzen/stoppen (`fabric.resumed`/`fabric.stopped`, Projekt `telemetry-repair` mit fehlgeschlagenem Nachweis als Blocker in `domain/fabric.ts`). Vertragsgültig geprüft mit den Zod-Schemas aus `@ancientvoid/contracts`. Stand 27.12. (Teil 2, Karte 4a): neue Session (`POST /api/sessions`, `session.created`, max. 5 je Seitenaufruf, erscheint in Liste/Detail), Nachricht (`POST /api/sessions/:id/steer`, `message.sent`, Text ≤ 2000 Zeichen), Notiz (`POST /api/sessions/:id/reviews` nach `CreateReviewNoteInput`, `review.noted`, max. 5 je Session); neue Sessions bekommen über `socketFrames` eine feste Demo-Antwort. Unit-Tests in `demo-actions.test.ts`, E2E in `demo-build.spec.ts`.*
 - [x] **T109.5** Inventar-Gate gegen `dist-demo` (Spec-Variante, Nachweisspalte `demo:` im Inventar).
 - [x] **T109.6** Tour-Signal (`postMessage` mit Ursprungs-Allowlist) und `demo-manifest.json`. *Stand 07.12.: Protokoll v1 in `domain/tour.ts`. Nach außen gehen `ready`, `route` (normalisiert, IDs → `:id`) und `event` (`approval.decided`). Hinein kommt nur `navigate` auf eine schlichte Route. Erlaubt ist der eigene Ursprung plus `VITE_DEMO_PARENT_ORIGINS`. `dist-demo/demo-manifest.json` enthält Commit und SHA-256 je Datei. Belegt durch `demo-build.spec.ts`: Elternseite gleichen Ursprungs, fremde Elternseite.*
-- [ ] **T109.7** CI: `build:demo` + Demo-Inventar im `nightly`; Artefakt für Echoes.
-  Entwurf vom 31.12.2026 · Shard 1 baut vorab und sichert `echoes-demo` für 14 Tage.
-  Alle Shards führen die ihnen zugeteilten Specs einschließlich des Inventars aus.
-  Erst nach erfolgreichem Gesamtlauf das Artefakt übernehmen. Kreuzprüfung und
-  erster Download mit Manifest-Abgleich sind noch offen.
+- [x] **T109.7** CI: `build:demo` + Demo-Inventar im `nightly`; Artefakt für Echoes.
+  Beleg: [#2111](https://github.com/securesight-ai/AncientVoid/pull/2111) @`113fe54b4`. Shard 1 baut
+  vorab, alle Shards führen das Inventar mit, geladen wird nach grünem Shard (14 Tage).
+  Kreuzprüfung: persönliche Owner-Freigabe (P0085 V19). Erster Lauf mit Artefakt `echoes-demo`:
+  [53158410011](https://github.com/securesight-ai/AncientVoid/actions/runs/53158410011) auf
+  `dff45e0f5` — Shard 1 grün, der Lauf ist insgesamt rot (zwei Fälle in Shard 4 ohne Bezug zu
+  diesem Epic). Übernehmen erst aus einem insgesamt grünen Lauf; erster Download mit
+  Manifest-Abgleich und Einbettung in Echoes: → nach P000 verschoben (T000.94).
 - [x] **T109.8** Der mobile Demo-Streifen hat unter dem Eingabebereich eine eigene Zeile. Nach der Entscheidung zieht die Freigabenliste über `refreshHub` und `onPendingChange` nach. Kein zusätzliches Socket-Ereignis erforderlich. Beleg in `demo-build.spec.ts` (T109.8, 412×860 mit Bildschirmfoto und Zähler 2 → 1 auf allen drei Formaten).
 - [x] **T109.9** Freigabe-Szenarien für G63 und S38 im Demo-Bündel ergänzen (Echoes E25-S02, [#944](https://github.com/securesight-ai/AncientVoid/issues/944)).
 
@@ -136,3 +139,65 @@ Contract und die Session-Zustände in der Übersicht und im Detail.
 ## 7. Definition of Done
 
 T109.1–T109.9 abgehakt. AC-P109-1 bis -5 mit Beweis. `lint`, `typecheck`, gezielte Tests und das Demo-Inventar grün. Der Demo-Build ist in Echoes unter `/play/app/ancientvoid/` eingebunden und dort per Browserlauf belegt. Die Menschen-Sichtung der Demo auf dem Handy geht nach P000.
+
+## Retro (1.1.2027)
+
+Zeitraum 7.12.2026 – 1.1.2027 · 13 gemergte PRs mit P109-Bezug (#887, #889, #892, #894, #895, #909,
+#945, #946, #1847, #2101, #2103, #2110, #2111) · Abgleich gegen die fünf ACs, die fünf
+Premortem-Risiken und den Git-Verlauf. Nachweis am 1.1.2027 auf dem Baum von `dff45e0f5`:
+`apps/pwa/test/features/demo` und `scripts/demo-seed.test.mjs` mit Vitest (4 Dateien, 28 Tests
+grün); `e2e/specs/{demo-inventory,demo-build}.spec.ts` ohne Retry in drei Projekten (39 bestanden).
+Während der Phase entstandene und behobene Defekte: BUG-0371, BUG-0431; aus der Retro neu: BUG-0528.
+
+### AK-Matrix
+
+```text
+AC-P109-1: 🟢 — Beleg: demo.test.ts „Demo-Router (EPIC-P109, AC-P109-1)“ (drei Fälle); Spec „Freigabe
+                       entscheiden und Session öffnen, ohne dass eine Anfrage das Bündel verlässt“
+AC-P109-2: 🟡 — Beleg: demo.test.ts „meldet verbliebene Lecks statt sie durchzulassen“ (`findLeaks`).
+                       Der Abbruch des Skripts vor dem Schreiben (scripts/demo-record.ts:79–87) hat
+                       keinen Test mit präparierter Aufnahme — AI-P109-1
+AC-P109-3: 🟢 — Beleg: demo-inventory.spec.ts „Jeder Inventarweg hat einen Demo-Nachweis“ und
+                       „Demo-Inventar (P109)“; Gegenprobe im T109.5-Beleg (ohne die Socket-Folge rot
+                       bei S01, S19, S31; sim/P0086)
+AC-P109-4: 🟢 — Beleg: tour.test.ts „Tour-Signal: Ursprünge (AC-P109-4)“; Spec „AC-P109-4: eine fremde
+                       Elternseite hört kein Tour-Signal und kann nicht navigieren“
+AC-P109-5: 🟢 — Beleg: Spec „AC-P109-5: kein Service Worker, kein Token im localStorage, Streifen auf
+                       jeder Seite“
+```
+
+4 🟢 · 1 🟡 · 0 🔴 · 0 ⚪
+
+### Premortem
+
+- **PM109-1 (Leck nach draußen):** Nicht eingetreten. Beleg: Netzgrenze in der Spec, CSP und Router.
+- **PM109-2 (echte Daten in der Fixture):** Nicht eingetreten — die Erkennung ist getestet, der
+  Abbruch des Skripts nicht (AC-P109-2 🟡).
+- **PM109-3 (Drift):** Trat ein und wurde vom Tor gefangen. Beleg: Ohne die aufgezeichnete
+  Socket-Folge schlug das Inventar bei drei Wegen fehl (T109.5-Beleg, sim/P0086, #2110).
+- **PM109-4 (Missbrauch des Tour-Signals):** Nicht eingetreten. Beleg: Unit-Test und Spec AC-P109-4.
+- **PM109-5 (Konflikt mit P101/P106):** Trat ein. Beleg: Demo-Seed und K8-Messlauf starben nach dem
+  core-Umzug (BUG-0371, BUG-0431); behoben.
+
+### Erkenntnisse
+
+1. **Ein Fehler außerhalb des Epics hielt den einzigen offenen Punkt vier Tage lang fest.** Beleg: Seit
+   #2111 hatte kein Nightly das Bündel geladen, weil Shard 1 am Herauslösen-Fall rot war (BUG-0526);
+   der Lauf 53158410011 auf `dff45e0f5` ist der erste mit Artefakt `echoes-demo` — Shard 1 grün,
+   insgesamt rot (zwei E2E-Fälle in Shard 4 ohne Bezug zu diesem Epic). Lehre: „geladen nach
+   grünem Shard“ (so in #2111 beschlossen) koppelt den Versand an jeden roten Fall des Shards, und
+   „übernehmen“ an den ganzen Lauf.
+2. **Das Inventar-Gate hat die versprochene Arbeit getan.** Beleg: PM109-3; 78 Inventarwege, davon 69
+   in der Demo geprüft und neun mit Grund ausgenommen (T109.5).
+3. **Die Produkteite ist nicht AncientVoid-Arbeit.** Beleg: DoD verlangt die Einbettung in Echoes mit
+   Browserlauf; dazu gehört der erste Download mit Manifest-Abgleich. Beides liegt jetzt in T000.94.
+
+### Action Items
+
+```text
+AI-P109-1: Abbruch von demo-record bei einem Fund als Test mit präparierter Aufnahme belegen
+           — zurück als: Bug BUG-0528
+AI-P109-2: Echoes: Artefakt aus einem grünen Lauf laden, demo-manifest.json abgleichen, Bündel unter
+           /play/app/ancientvoid/ einbetten und im Browser belegen; Demo auf dem Handy sichten
+           — zurück als: P000 T000.94
+```

@@ -857,3 +857,17 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
     Auftrag starten; die [Vorbereitung vom 2.12.2026](../docs/messlauf/2026-12-02-p91-pstack-eval-vorbereitung.md)
     gilt weiter.
   - Beleg: Datum, Entscheidung (Go, Budget oder erneute Vertagung); nach der Serie ein Bericht unter `docs/messlauf/`.
+
+### Übernommen aus EPIC-P109 (Abschluss 1.1.2027)
+
+- [ ] **T000.94 — P109 Demo-Bündel in Echoes einbetten und die Demo auf dem Handy sichten.**
+  (Herkunft: [EPIC-P109](done/EPIC-P109-demo-build-fuer-die-produktreise.md) T109.7, DoD; Retro AI-P109-2)
+  - Voraussetzung: ein insgesamt grüner Nightly mit Artefakt `echoes-demo`. Der Lauf vom 1.1.2027 auf `dff45e0f5`
+    ([53158410011](https://github.com/securesight-ai/AncientVoid/actions/runs/53158410011)) ist der erste seit #2111
+    mit Artefakt (Shard 1 grün), aber insgesamt rot. Übernehmen nur aus grünen Läufen; ein Artefakt hält 14 Tage.
+  - Echoes: Artefakt herunterladen, `demo-manifest.json` gegen die Dateien abgleichen (Commit, SHA-256 je Datei), Bündel
+    unter `/play/app/ancientvoid/` einbetten. Beleg: Station, Datum, Abgleich ohne Abweichung.
+  - Browserlauf in der Welt: Start, Freigaben und eine Session öffnen; eine Freigabe entscheiden; eine neue Session
+    anlegen. Das Tour-Signal meldet nur Routen und Inventar-IDs an den erlaubten Ursprung. Beleg: Commit des Bündels, Bild.
+  - Handy (412 px): Demo öffnen; der Streifen „Demo · Simulation“ steht unter dem Eingabebereich, nichts rollt quer.
+    Beleg: Gerät, Bild.
