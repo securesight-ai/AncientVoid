@@ -1,7 +1,7 @@
 ---
 id: BUG-0514
 slug: dependabot-automerge-nimmt-major-nicht
-status: open
+status: fixed
 severity: S2
 area: ci
 instance: dev
@@ -63,3 +63,9 @@ Vorschlag: fail-closed — Auto-Merge nur bei `version-update:semver-patch` oder
 `.github/**` braucht die Kreuzfreigabe der anderen Seite; in diesem Lauf nichts geändert.
 
 Behelf bis dahin: `gh pr merge <Nummer> --disable-auto` an jedem Major-Bump.
+
+## Korrektur 31.12.2026
+
+Nur semver-patch und semver-minor lösen das Stellen des Auto-Merge aus.
+Der allgemeine Wächter überspringt Dependabot anhand des PR-Autors bei beiden Ereignissen.
+Regressionstest in scripts/ci-pipeline.test.mjs (BUG-0514).
