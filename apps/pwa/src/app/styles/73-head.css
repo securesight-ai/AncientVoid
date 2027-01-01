@@ -330,6 +330,11 @@ button.head-ring:active { scale: 0.94; }
 .head-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--fg-dim); font-size: var(--text-md); font-weight: 500; cursor: pointer; }
 .head-tools button:hover,
 .head-tools button[aria-pressed="true"] { background: var(--soft); color: var(--fg); }
+.head-tools .chat-back { display: none; }
+@media (min-width: 700px) { /* ab hier gibt es die Seitenleiste (WIDE), nur ohne deren Mindesthöhe: Die Tastatur soll den Knopf nicht wegnehmen */
+  .head-tools .chat-back { display: inline-flex; }
+  .popout-chat .head-tools .chat-back { display: none; } /* dort steht „In die App zurück“ schon in der Fensterleiste */
+}
 .head-tools .chat-icon { width: 18px; height: 18px; stroke-width: 1.6; }
 .head-files { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .head .head-files button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }

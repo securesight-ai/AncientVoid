@@ -59,6 +59,17 @@ test.describe("Chat-Fenster aus der Seitenleiste — mit Hub-Profil", () => {
     await zu;
   });
 
+  test("lässt sich das Fenster nicht schließen, wird es über „In die App zurück“ selbst zur App @desktop", async ({ app, context }) => {
+    // Ein nach dem Browserneustart wiederhergestelltes Fenster gilt nicht mehr als vom Skript geöffnet: close() bleibt dort ohne Wirkung.
+    await context.addInitScript(() => { window.close = () => undefined; });
+    const popupP = context.waitForEvent("page");
+    await app.getByRole("button", { name: "Chat in eigenem Fenster öffnen" }).click();
+    const popup = await popupP;
+    await popup.getByRole("button", { name: "In die App zurück" }).click();
+    await expect(popup.locator("nav.sidebar")).toBeVisible();
+    await expect(popup).not.toHaveURL(/window=1|#\/chat/);
+  });
+
   test("nach einem gescheiterten Profil-Abruf kommen die Einstiege zurück, ohne neu zu laden @desktop", async ({ app, hub, context }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Erzaehl kurz was" });
     const profil = "**/api/chat/profile";
@@ -76,5 +87,31 @@ test.describe("Chat-Fenster aus der Seitenleiste — mit Hub-Profil", () => {
     await app.evaluate(() => { window.dispatchEvent(new Event("focus")); });
     await expect((await openHead(app)).getByRole("button", { name: "Einfacher Chat" })).toBeVisible();
     await expect(app.getByRole("button", { name: "Chat in eigenem Fenster öffnen" })).toBeVisible();
+  });
+});
+
+/** BUG-0525: Die Seitenleiste gibt es auch am Tablet und am aufgeklappten Foldable. Dort legt `window.open` eine Seite vor die App. */
+test.describe("Chat aus der Seitenleiste am Touch-Gerät", () => {
+  test.use({ hubOptions: { chat: { enabled: true, adapter: "opencode" } } });
+  test.skip(({ isMobile }) => !isMobile, "nur mit Touch");
+
+  test("öffnet in der App und der Knopf oben rechts führt dorthin zurück, wo man war @tablet", async ({ app, context }) => {
+    test.skip(test.info().project.name !== "tablet", "die Seitenleiste gibt es erst ab 700 px");
+    await app.locator('nav.sidebar [data-sidebar-id="settings"]').click();
+    const vorher = app.url();
+    await app.getByRole("button", { name: "Zur Chat-Oberfläche" }).last().click();
+    await expect(app.locator(".chat-input")).toBeVisible();
+    expect(context.pages()).toHaveLength(1);
+
+    await app.locator(".chat-input").fill("Hallo vom Tablet");
+    await app.locator(".chat-send").click();
+    await expect(app.locator(".chat-answer-text")).toContainText("Antwort auf");
+
+    const zurueck = app.getByRole("button", { name: "In die App zurück" });
+    const kasten = (await zurueck.boundingBox())!;
+    expect(kasten.x + kasten.width).toBeGreaterThan(app.viewportSize()!.width - 80);
+    await zurueck.tap();
+    await expect(app.locator("nav.sidebar")).toBeVisible();
+    expect(app.url()).toBe(vorher);
   });
 });

@@ -78,6 +78,10 @@ export function ChatHead(props: {
           <button type="button" aria-label={tChat("chat.new_chat")} title={tChat("chat.new_chat")} onClick={then(() => ports.newChat())}>
             <ChatIcon name="plus" /><span>{tChat("chat.new_chat")}</span>
           </button>
+          {/* Wo die Seitenleiste in den Chat führt, steht der Rückweg sichtbar; am schmalen Handy im aufgeklappten Kopf (BUG-0525). */}
+          <button class="chat-back" type="button" aria-label={tChat("chat.head_back")} title={tChat("chat.head_back")} onClick={() => ports.openClassic()}>
+            <ChatIcon name="chevronLeft" /><span>{tChat("chat.head_back")}</span>
+          </button>
         </span>
       }
       lead={busy && props.canInterrupt ? <div class="head-acts"><button class="stop-btn" type="button" onClick={then(props.onStop)}>{tChat("chat.stop")}</button></div> : null}

@@ -52,7 +52,7 @@ import { createConversationFiles } from "../features/session/infrastructure/conv
 import { chatHash, fileHash } from "./route.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
 import { wireChatVoice } from "./wire-chat-voice.ts";
-import { isPopoutWindow } from "./windows/windows.ts";
+import { isPopoutWindow, leaveWindow } from "./windows/windows.ts";
 import type { InferenceFaehigkeiten } from "@ancientvoid/contracts";
 
 
@@ -66,7 +66,7 @@ export function rememberClassicHash(hash: string): void {
 function openClassic(): void {
   // Im eigenen Chat-Fenster ist die klassische Oberfläche das Hauptfenster: das Fenster geht zu.
   if (isPopoutWindow()) {
-    window.close();
+    leaveWindow("#/");
     return;
   }
   location.hash = lastClassicHash;

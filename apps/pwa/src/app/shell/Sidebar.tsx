@@ -8,6 +8,7 @@ import { areaLabels, useSidebar } from "./AreaLinks.tsx";
 import { AppRailGroup } from "./AppEntries.tsx";
 import { tApp } from "../i18n.ts";
 import { ChatEntryIcon } from "../ChatEntryIcon.tsx";
+import { chatOpensWindow } from "../windows/chat-window.ts";
 
 /** Kürzel hinter den Zielen, auch für die Leiste am Handy (Dock.tsx). „approvals“ gibt es hier nicht als Eintrag. */
 export const ENTRY_SHORTCUT: Record<string, string | undefined> = {
@@ -16,6 +17,7 @@ export const ENTRY_SHORTCUT: Record<string, string | undefined> = {
 
 export function Sidebar({ active, onNavigate, activeApp = null, onOpenApp, onOpenChatWindow }: { active: ListPage | null; onNavigate: (page: ListPage) => void; activeApp?: string | null; onOpenApp: (appId: string) => void; onOpenChatWindow?: (() => void) | undefined }) {
   const prefs = useSidebar();
+  const chatLabel = tApp(chatOpensWindow() ? "shell.chat_window" : "app.chat_hint");
   return <nav class={`dock sidebar${prefs.minimized ? " minimized" : ""}`} aria-label={t("shell.sidebar")} onKeyDown={(e) => {
     if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(e.key)) return;
     const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>(".dock-item")].filter((button) => button.offsetParent !== null);
@@ -42,7 +44,7 @@ export function Sidebar({ active, onNavigate, activeApp = null, onOpenApp, onOpe
     </div>
     <div data-area="account" role="group" aria-label={areaLabels.account} hidden={prefs.minimized}>
       {onOpenChatWindow && (
-        <button type="button" class="dock-item chat-window-open" title={tApp("shell.chat_window")} aria-label={tApp("shell.chat_window")} onClick={onOpenChatWindow}><ChatEntryIcon /></button>
+        <button type="button" class="dock-item chat-window-open" title={chatLabel} aria-label={chatLabel} onClick={onOpenChatWindow}><ChatEntryIcon /></button>
       )}
       <button type="button" class="dock-item desk-open" data-shortcut="desk.open" title={tApp("windows.desk_new")} aria-label={tApp("windows.desk_new")} onClick={() => openLayer("desk")}><TabIcon name="schirm" /></button>
       {!prefs.hidden.includes("settings") && (

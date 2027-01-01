@@ -19,7 +19,7 @@ import { ConnectionBadge } from "../shell/ConnectionBadge.tsx";
 import { NYX_INTEREST, OVERVIEW_INTEREST, SHELL_INTEREST, useHubPoll } from "../hub-poll.ts";
 import { App } from "../App.tsx";
 import { SESSION_VIEW_KINDS, VIEW_LABEL, VIEW_TAB, type PanelTarget, type SessionViewKind, type WindowTarget } from "./protocol.ts";
-import { announceWindow, openPopout, postWindowMessage, rememberWindowGeometry } from "./windows.ts";
+import { announceWindow, leaveWindow, openPopout, postWindowMessage, rememberWindowGeometry } from "./windows.ts";
 import { projectName } from "../project-name.ts";
 import { Button } from "../../shared/ui/index.ts";
 import { useAppEntry } from "../../features/apps/application/use-apps.ts";
@@ -105,7 +105,7 @@ export function PopoutShell() {
 
   const giveBack = () => {
     if (target) postWindowMessage({ type: "return", id, target });
-    window.close();
+    leaveWindow(target?.kind === "chat" ? "#/" : location.hash);
   };
 
   if (!target) return <div class="popout-shell"><div class="ui-empty">{tApp("windows.window_no_target")}</div></div>;
