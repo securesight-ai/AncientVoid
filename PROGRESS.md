@@ -1,6 +1,6 @@
-# AncientVoid am 31.12.2026
+# AncientVoid am 01.01.2027
 
-Basis `123a990c9`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `393fa4e3b`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
@@ -21,6 +21,10 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
 - P91 braucht für den Modellvergleich ein festes Budget. P117 hängt für Empfehlungen von P102 ab.
 
 ## Betrieb und Abnahme
+- P0088 begrenzt Neustartvorschläge auf ausgefallene Benutzer-Units im Soll. Nach Ablauf oder Nein
+  mindestens sieben Tage Abstand ab Anfrage. Nach dem Rollout den nächsten Traumlauf prüfen.
+- P0089 korrigiert die englischen Statuszähler. Login-Zeichen waren mobil und am Desktop korrekt.
+  Für die weitere Diagnose fehlt die betroffene Textstelle.
 
 - P129 (P0039) erhält den vollständigen Entwurf. Die [Eingabeprobe](docs/messlauf/2026-12-31-p129-eingabe.md)
   verfehlte die Ruhegrenze auch auf Evo (2,11 beim zweiten Durchgang). T129.1 bleibt offen.
