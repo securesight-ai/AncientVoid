@@ -30,6 +30,7 @@ import { useViewModel } from "./use-view-model.ts";
 
 import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
+import { useRestingDock } from "../application/use-resting-dock.ts";
 
 
 export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { open: boolean } }) {
@@ -46,6 +47,9 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     chatLevel, setChatLevel, keepPlace,
     turnModel, setTurnModel,
   } = v;
+
+  // BUG-0527: Ein Layoutwechsel unter dem ruhenden Zeiger darf das Dock nicht schließen.
+  useRestingDock(dockRef);
 
   const modelOnly = features?.modelSwitch && !features.permissionModes?.length && features.turnModel !== "restart";
   const configure = !controlsFolded && !observerOnly && (
