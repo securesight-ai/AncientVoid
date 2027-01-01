@@ -3404,6 +3404,11 @@
       "en": "Assistant"
     },
     {
+      "key": "chat.head_back",
+      "de": "In die App zurück",
+      "en": "Back to the app"
+    },
+    {
       "key": "chat.head_classic",
       "de": "Profi-Ansicht",
       "en": "Pro view"

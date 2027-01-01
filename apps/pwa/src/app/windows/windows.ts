@@ -122,6 +122,17 @@ export function isPopoutWindow(): boolean {
   return new URLSearchParams(location.search).get("window") === "1";
 }
 
+/** So lange hat der Browser Zeit, das Fenster wirklich zu schließen. */
+const CLOSE_WAIT_MS = 300;
+/**
+ * Zurück aus einem eigenen Fenster: schließen. Nach einem Browserneustart gilt ein wiederhergestelltes Fenster nicht mehr als vom
+ * Skript geöffnet, dann verweigert der Browser das. Der Knopf täte nichts (BUG-0525), also wird das Fenster selbst zur App.
+ */
+export function leaveWindow(appHash: string): void {
+  window.close();
+  setTimeout(() => { if (!window.closed) location.replace(`/${appHash}`); }, CLOSE_WAIT_MS);
+}
+
 export type PopoutResult = "opened" | "focused" | "blocked";
 const HELLO_WAIT_MS = 3000;
 /** Ein Bildschirm lädt die ganze App, das dauert länger als eine schlanke Hülle. */
