@@ -13,21 +13,30 @@ test("Startdialog ohne Scrollen @desktop", async ({ app }) => {
 
 test("Chatsteuerung am unteren Rand @desktop", async ({ app, hub }) => {
   const id = await hub.createSession({ adapter: "opencode", prompt: "Hallo" });
+  // Jedes Ereignis einer Session ordnet die Seite neu; das Dock am unteren Rand rückt dabei unter dem
+  // ruhenden Zeiger weg und klappt ein (BUG-0527). Deshalb erst nach dem Zug öffnen — und das Öffnen
+  // mit dem Klick wiederholen, solange die Fläche den Zeiger noch abfängt.
+  await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
   const dock = app.locator(".dock-stack:has(.chat-level)").first();
   await expect(dock).toBeVisible();
   await expect(dock.getByTestId("chat-level-details")).toHaveText("Werkzeuge");
   await expect(dock.getByTestId("chat-level-all")).toHaveText("Ereignisse");
+  const field = dock.locator(".composer-input");
   if (test.info().project.name === "desktop") {
     await expect.poll(() => dock.evaluate(el => el.clientHeight)).toBeLessThan(32);
-    await dock.hover();
+    await expect(async () => {
+      await dock.hover();
+      await expect(field).toBeVisible({ timeout: 1000 });
+      await expect(dock.locator(".session-configure")).toBeHidden({ timeout: 1000 });
+      await field.click({ timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
   } else {
     await expect.poll(() => dock.evaluate(el => el.clientHeight)).toBeGreaterThan(32);
+    await expect(field).toBeVisible();
+    await expect(dock.locator(".session-configure")).toBeHidden();
+    await field.click();
   }
-  const field = dock.locator(".composer-input");
-  await expect(field).toBeVisible();
-  await expect(dock.locator(".session-configure")).toBeHidden();
-  await field.click();
   if (test.info().project.name === "desktop" && process.env.CHAT_SHOT) await app.screenshot({ path: process.env.CHAT_SHOT + "/Chat.png" });
   const model = dock.locator(".session-configure select").first();
   await expect(model).toBeVisible();
