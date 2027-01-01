@@ -299,7 +299,7 @@ Entscheidungstore bleiben offen), Doku-Pflege.
 ### Übernommen aus EPIC-P91 (2026-11-29)
 
 - [ ] **T000.42 — Entire-Trails neben Git am Gerät abnehmen.**
-  (Herkunft: [EPIC-P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md)
+  (Herkunft: [EPIC-P91](done/EPIC-P91-dark-factory-loops-pstack-entire-trails.md)
   AC-P91-7/AC-P91-9) Am Live-Hub mit angemeldeter Entire-CLI auf Handy
   (Hoch- und Querformat) und PC (eine Kachel und zwei Kacheln) den Reiter
   „Git“ öffnen: Abzeichen und Details eines echten Checkpoints; Spalte bzw.
@@ -384,7 +384,7 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Eintrag mit „No-go, entfällt“ schließen. Beleg: Datum, Spur, Urteil.
 
 - [ ] **T000.52 — P91 Dark-Factory-Probelauf mit echtem Agenten.**
-  (Herkunft: [P91](EPIC-P91-dark-factory-loops-pstack-entire-trails.md)
+  (Herkunft: [P91](done/EPIC-P91-dark-factory-loops-pstack-entire-trails.md)
   T91.2/T91.3/T91.16) Ein `ralph-hub`/`dark`-Lauf gegen ein kleines
   freigegebenes Ziel: Bestätigung, Gates, genau ein Merge durch den
   Connector (oder `blocked` mit benanntem Gate); Abzeichen `dark` sichtbar;
@@ -844,3 +844,16 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   - Zeile antippen: Die Seite „Projektgedächtnis“ zeigt vier Abschnitte untereinander und die Lücken. Danach ist die Zeile weg,
     bis wieder etwas Neues kommt.
   - Zeile ausschalten: keine Zeile, keine Lücke, kein Hinweis. Gerät und Abweichungen protokollieren.
+
+### Übernommen aus EPIC-P91 (Abschluss 1.1.2027)
+
+- [ ] **T000.93 — P91 T91.8: Go und Budget für die pstack-Eval-Serie entscheiden.**
+  (Herkunft: [EPIC-P91](done/EPIC-P91-dark-factory-loops-pstack-entire-trails.md) T91.8/AC-P91-6, Retro AI-P91-1/-2)
+  - Ohne Go bleibt das Profil `pstack` wählbar und aus (Vorgabe `none`); AC-P91-6 ist mit dem Epic-Abschluss
+    ausdrücklich vertagt.
+  - Vor dem Go lesen: Die Sperrliste der pstack-Playbooks steht heute nur im Prompt (Retro, AC-P91-18 🟡).
+    Ist eine mechanische Sperre nötig, ist das ein Auftrag vor der Serie, kein Grund für ein Go.
+  - Mit Go: Budget nennen (≥ 5 gepaarte Wiederholungen, Harness und Modell fest) und die Serie als eigenen
+    Auftrag starten; die [Vorbereitung vom 2.12.2026](../docs/messlauf/2026-12-02-p91-pstack-eval-vorbereitung.md)
+    gilt weiter.
+  - Beleg: Datum, Entscheidung (Go, Budget oder erneute Vertagung); nach der Serie ein Bericht unter `docs/messlauf/`.
