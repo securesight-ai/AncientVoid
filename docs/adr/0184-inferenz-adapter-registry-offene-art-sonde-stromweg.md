@@ -1,6 +1,6 @@
 # 0184: Inferenz: nur der Adapter kennt seine Engine — Registry, offene Art, eine Sonde, Werte im Stromweg
 
-- **Status:** vorgeschlagen — Go der Entwicklerin für [EPIC-P131](../../epics/active/EPIC-P131-inferenz-alle-lokalen-modelle-echtzeit.md) am 29.12.2026; die Annahme dieses ADRs liegt beim Menschen (Kreuzfreigabe ADRs)
+- **Status:** vorgeschlagen — Go der Entwicklerin für [EPIC-P131](../../epics/done/EPIC-P131-inferenz-alle-lokalen-modelle-echtzeit.md) am 29.12.2026; die Annahme dieses ADRs liegt beim Menschen (Kreuzfreigabe ADRs)
 - **Date:** 2026-12-29
 - **Evidence:** [P0058](../../sim/P0058-eine-neue-inferenz-engine-braucht.md), [P0059](../../sim/P0059-was-kann-loom-serve-melden.md)
 - **Ergänzt:** [ADR-0125](0125-inferenz-token-tempo.md) (Vertrag `inference/`, Seite), [ADR-0023](0023-honest-metrics.md) (`null` ≠ 0), [ADR-0116](0116-pforte-pro-modell-endpoint.md) (Pforte, unverändert), [ADR-0146](0146-feature-schichten-architektur.md) (Schichten)

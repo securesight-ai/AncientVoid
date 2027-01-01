@@ -1,6 +1,6 @@
 # AncientVoid am 01.01.2027
 
-Basis `393fa4e3b`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `ad67f8bc6`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
@@ -16,8 +16,12 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
   [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) auf Kreuzprüfung.
 - Die P128-Abnahmen T000.82–85 sind erledigt. T000.90 bleibt ARTEX zugeordnet,
   die Handy-Abnahme von P131 steht jetzt unter T000.92.
-- P131 hat die Messung mit zwei Modellen am Evo bestanden. Der Live-Checkout enthält fremde Änderungen.
-  Den Nachweis in der laufenden App vor dem Abschluss nachholen. P118 nutzt die Leitung von P131 mit.
+- P131 ist abgeschlossen: Der Nachweis in der App am echten Evo ist erbracht (P0090,
+  [Messlauf](docs/messlauf/2027-01-01-p131-live-in-der-app.md)); dabei gefundene BUG-0520 und BUG-0521 sind
+  mit #2120/#2122 behoben. Am Live-Hub fehlt der `pool`-Eintrag mit Neustart — Entscheidung der Entwicklerin
+  (T000.92). Der Live-Checkout enthält weiter fremde uncommittete Arbeit und hängt hinter `main`.
+  BUG-0522 (Laden-Zeichen am Handy) und BUG-0523 (Grenzwächter nur als Test) sind offen. P118 nutzt die
+  Leitung von P131 mit.
 - P91 braucht für den Modellvergleich ein festes Budget. P117 hängt für Empfehlungen von P102 ab.
 
 ## Betrieb und Abnahme
