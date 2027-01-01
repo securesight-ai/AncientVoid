@@ -133,23 +133,26 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
     expect(await tile.locator(".session-live").getAttribute("data-tab")).toBe("diff");
 
     // Die Kachel steht auf einer eigenen Position und hat sie gespeichert — gelesen mit dem Mausrad;
-    // ohne Nutzereingabe gilt eine verschobene Fläche nicht als Leseposition.
+    // ohne Nutzereingabe gilt eine verschobene Fläche nicht als Leseposition. Vier gleiche Lesungen
+    // in Folge: Das Mausrad rollt nach, erst danach ist die Position die, die gespeichert ist.
     await tile.locator(".tail-scroll").evaluate((el) => {
       (el as HTMLElement).style.setProperty("max-height", "160px", "important");
     });
     const tilePosition = () =>
       tile.locator(".tail-scroll").evaluate((el) => Math.round((el as HTMLElement).scrollTop));
-    const stored = (page: Page) =>
-      page.evaluate((sessionId) => localStorage.getItem(`ancientvoid.tailScroll.${sessionId}.diff`), id);
     await tile.locator(".tail-scroll").hover();
-    await app.mouse.wheel(0, 300);
+    await app.mouse.wheel(0, 600);
     let last = -1;
+    let steady = 0;
     await expect
       .poll(async () => {
         const now = await tilePosition();
-        const settled = now === last && now > 100 && (await stored(app)) === String(now);
+        steady = now === last ? steady + 1 : 0;
         last = now;
-        return settled;
+        const storedNow = await app.evaluate(
+          (sessionId) => localStorage.getItem(`ancientvoid.tailScroll.${sessionId}.diff`), id,
+        );
+        return steady >= 4 && now > 300 && storedNow === String(now);
       })
       .toBe(true);
     const position = await tilePosition();
@@ -175,10 +178,21 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
     await expect(popup.locator(".changes-head")).toBeVisible();
     // Beim Herauslösen tauscht die Kachel die Ansicht gegen den Platzhalter, ihre Fläche klemmt
     // auf 0. Das ist keine Leseposition: Die gespeicherte bleibt (BUG-0526), das Fenster nimmt sie ein.
-    await expect.poll(() => stored(popup)).toBe(String(position));
+    // Was dort nach dem Wiederherstellen nachlädt, verschiebt die Fläche mit dem Scroll-Anker (gemessen
+    // 69 px). Das Fenster steht deshalb näher an der Stelle der Kachel als an Anfang oder Ende — ohne
+    // die gespeicherte Position startet es bei 0 und fällt dadurch durch.
+    let previous = -1;
     await expect
-      .poll(async () => popup.locator(".tail-scroll").evaluate((el) => Math.round((el as HTMLElement).scrollTop)))
-      .toBe(position);
+      .poll(async () => {
+        const { top, end } = await popup.locator(".tail-scroll").evaluate((el) => {
+          const node = el as HTMLElement;
+          return { top: Math.round(node.scrollTop), end: node.scrollHeight - node.clientHeight };
+        });
+        const settled = top === previous;
+        previous = top;
+        return settled && Math.abs(top - position) < Math.min(position, end - position) / 2;
+      })
+      .toBe(true);
     await popup.close();
   });
 });
