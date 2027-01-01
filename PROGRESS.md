@@ -1,22 +1,23 @@
 # AncientVoid am 01.01.2027
 
-Basis `dff45e0f5`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `b3c1b9b37`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
 
 - #2099, #2111 und #2114 sind nach persönlicher Owner-Freigabe gemergt (P0085, V19).
-- [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot, seit Lauf 53046403605 nur noch
-  wegen eines Falls: `herausloesen.spec.ts:126`. Ursache war ein Produktfehler — die Kachel löschte beim
-  Herauslösen die Leseposition ([BUG-0526](bugs/bug-0526-herausloesen-loescht-lesposition.md), P0085 V20). Der Fix ist
-  mit [#2131](https://github.com/securesight-ai/AncientVoid/pull/2131) gemergt (`dff45e0f5`), `ci/full-suite` steht
-  darauf. Der nächste planvolle Lauf (16:37 UTC) ist zu prüfen; ein grüner Lauf schließt #2002 automatisch.
+- [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot. Lauf 53158410011 auf `dff45e0f5`:
+  Shard 1 grün — der Fix für [BUG-0526](bugs/bug-0526-herausloesen-loescht-lesposition.md) hält, `echoes-demo` wurde
+  erstmals geladen. Shard 4 rot wegen zweier Spec-Fälle, beide mit
+  [#2135](https://github.com/securesight-ai/AncientVoid/pull/2135) behoben: `herausloesen` im Projekt `desktop`
+  (exakte Gleichheit war zeitabhängig) und `session-bedienung` — das Dock klappt unter dem ruhenden Zeiger ein,
+  wenn ein Ereignis die Seite neu ordnet ([BUG-0527](bugs/bug-0527-dock-klappt-unter-ruhendem-zeiger-ein.md), offen).
+  Der nächste vollständige Lauf ab `b3c1b9b37` ist zu prüfen; ein grüner Lauf schließt #2002 automatisch.
   Desktop-Eingabe und Live-Antwort bestanden lokal je drei Wiederholungen.
-- P109 hat Freigaben (#2103) und Demo-Inventar (P0086, 69 Wege und neun begründete
-  Ausnahmen). Der Workflow für `echoes-demo` ist gemergt (#2111), lädt das Bündel aber erst nach
-  grünem Shard hoch — und Shard 1 war seit dem Merge jedes Mal am Herauslösen-Fall rot. Ein
-  Artefakt gab es noch nicht. Nach dem ersten grünen Lauf: T109.7 mit Lauf-Beleg abhaken, das Epic
-  schließen; Einbettung in Echoes und Handy-Sichtung gehen nach P000.
+- P109 ist abgeschlossen (1.1.2027): Freigaben (#2103), Demo-Inventar (P0086, 69 Wege und neun begründete
+  Ausnahmen), Workflow für `echoes-demo` (#2111); das Artefakt liegt seit Lauf 53158410011 bereit. Übernehmen aus
+  einem insgesamt grünen Lauf, Einbettung in Echoes und Handy-Sichtung: T000.94.
+  BUG-0528 (Abbruch von `demo-record` ohne Test) ist offen.
 - P98 ist über #2102 abgeschlossen. Die Konvention bleibt ohne zusätzlichen Lint.
 - BUG-0513 wurde in #2031 behoben. Beide PWA-Wächter bestehen lokal. BUG-0514 wurde in
   [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) behoben.
