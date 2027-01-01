@@ -59,6 +59,7 @@ export const AccessBroker = z.object({
   entry: z
     .object({
       origin: z.string().min(1),
+      hubOrigin: z.string().min(1).optional(),
       ready: z.boolean(),
       /** Further ways to the same machine; the app takes the one whose hub address it was opened with. */
       also: z.array(z.object({ origin: z.string().min(1), hubOrigin: z.string().min(1), ready: z.boolean() }).strict()).optional(),

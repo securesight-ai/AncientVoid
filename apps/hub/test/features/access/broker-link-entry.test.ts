@@ -51,7 +51,7 @@ it("Eingabe-Origin des Vermittlers: antwortet sie, ist der Chat der Weg; ohne, s
   const entryOrigin = `https://127.0.0.1:${(entry.address() as { port: number }).port}`;
   try {
     await writeFile(join(configDir, "entry.conf"), `AV_ENTRY_ORIGIN=${entryOrigin}\nAV_HUB_ORIGIN=https://hub.example.org\n`);
-    await expect.poll(() => link.state().broker?.entry).toEqual({ origin: entryOrigin, ready: true });
+    await expect.poll(() => link.state().broker?.entry).toEqual({ origin: entryOrigin, hubOrigin: "https://hub.example.org", ready: true });
     expect(accessHint(link.state(), "hubctl")).toContain("hubctl zugang vorschlagen");
     // Der Editor bleibt im Text — für alles, was kein API-Zugang ist.
     expect(accessHint(link.state(), "hubctl")).not.toContain("sudo av-zugang-edit secrets");
@@ -60,7 +60,7 @@ it("Eingabe-Origin des Vermittlers: antwortet sie, ist der Chat der Weg; ohne, s
     await new Promise<void>((resolve) => entry.close(() => resolve()));
   }
   // Steht der Dienst still, bleibt die Origin bekannt — und der Editor ist wieder der Weg.
-  await expect.poll(() => link.state().broker?.entry).toEqual({ origin: entryOrigin, ready: false });
+  await expect.poll(() => link.state().broker?.entry).toEqual({ origin: entryOrigin, hubOrigin: "https://hub.example.org", ready: false });
   expect(accessHint(link.state(), "hubctl")).toContain("sudo av-zugang-edit secrets");
 
   // Ein sinnloser Eintrag steht als Problem des Vermittlers, nicht als Origin.

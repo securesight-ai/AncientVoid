@@ -158,6 +158,7 @@ export function AccessSettings() {
                   </Button>
                 </>
               )}
+              {entry.kind === "unmatched" && <span class="push-status warn access-wrap">{tAccess("access.entry_unmatched", { hubs: entry.hubs.join(", ") })}</span>}
               {entry.kind === "missing" && (
                 <>
                   <span class="push-status warn access-wrap">{tAccess("access.entry_missing")}</span>

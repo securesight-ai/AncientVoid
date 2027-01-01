@@ -31,6 +31,9 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
 - P0089 korrigiert die englischen Statuszähler. Login-Zeichen waren mobil und am Desktop korrekt.
   Für die weitere Diagnose fehlt die betroffene Textstelle.
 
+- P124 (P0087, BUG-0517) zeigt das Formular im Dialog der passenden App-Adresse.
+  ADR-0200 braucht Kreuzprüfung. Geräteprüfung mit Zertifikat nach Auslieferung.
+
 - P129 (P0039) erhält den vollständigen Entwurf. Die [Eingabeprobe](docs/messlauf/2026-12-31-p129-eingabe.md)
   verfehlte die Ruhegrenze auch auf Evo (2,11 beim zweiten Durchgang). T129.1 bleibt offen.
 

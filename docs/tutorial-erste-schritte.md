@@ -183,7 +183,9 @@ VCS-Kürzel nur wenn Forge/Repo greifbar.)
 - **Freigaben** (der Agent will etwas schreiben, du entscheidest vom Handy):
   erscheinen unter „Du bist dran“ in der Übersicht.
 - **Eigene Web-App oder Obsidian einbinden:** [`apps-einrichten.md`](apps-einrichten.md).
-- **Passwörter und Schlüssel:** nie in den Chat. Trage sie am Rechner in die
+- **Passwörter und Schlüssel:** nie in den Chat. Bei eingerichtetem
+  [Vermittler](zugaenge-vermittler.md) öffnet „Zugang anlegen“ das separate
+  Formular im Dialog der App. Ohne Vermittler trägst du sie am Rechner in die
   Zugangsdatei ein; ihr Pfad steht unter Einstellungen → „Zugänge“
   ([`configuration.md`](configuration.md), Abschnitt „Zugangsdatei“).
 - **Alle Befehle und Felder nachschlagen:** [`referenz-hubctl.md`](referenz-hubctl.md),

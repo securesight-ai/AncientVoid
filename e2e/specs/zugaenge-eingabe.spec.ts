@@ -6,7 +6,7 @@ import { brokerWithEntry, fakeBroker } from "../support/fake-broker.ts";
 
 /**
  * EPIC-P124 T124.5 (AC-P124-2, AC-P124-7): Zugang im Chat anlegen. Die Karte zeigt Ziel und Pfade in
- * voller Länge, das Formular der Eingabe-Origin öffnet im eigenen Fenster — vorausgefüllt, nur der
+ * voller Länge, das Formular der Eingabe-Origin öffnet im Dialog — vorausgefüllt, nur der
  * Schlüssel fehlt — und erst das Ergebnis der Probe beendet die Karte.
  *
  * Eingabe-Origin und Vermittler sind Attrappen: der Vermittler über seinen Kontroll-Sockel (die PWA
@@ -30,25 +30,27 @@ function entryPage(hubOrigin: string): string {
 </form>
 <p id="done"></p>
 <script>
-  var p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(new URLSearchParams(location.hash.slice(1)).get("p").replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); })));
-  ["name", "secret", "target", "header", "template", "check"].forEach(function (k) { document.getElementById(k).value = p[k]; });
-  document.getElementById("paths").value = p.paths.join("\\n");
-  document.getElementById("reason").textContent = p.reason;
-  document.getElementById("form").addEventListener("submit", function (event) {
-    event.preventDefault();
-    fetch("/store", { method: "POST", body: new URLSearchParams(new FormData(event.target)).toString() }).then(function () {
-      window.opener.postMessage({ source: "av-entry", type: "access.stored", name: p.name }, ${JSON.stringify(hubOrigin)});
-      document.getElementById("done").textContent = "angelegt";
+  if (location.hash.startsWith("#p=")) {
+    var p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(new URLSearchParams(location.hash.slice(1)).get("p").replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); })));
+    ["name", "secret", "target", "header", "template", "check"].forEach(function (k) { document.getElementById(k).value = p[k]; });
+    document.getElementById("paths").value = p.paths.join("\\n");
+    document.getElementById("reason").textContent = p.reason;
+    document.getElementById("form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      fetch("/store", { method: "POST", body: new URLSearchParams(new FormData(event.target)).toString() }).then(function () {
+        (window.opener || window.parent).postMessage({ source: "av-entry", type: "access.stored", name: p.name }, ${JSON.stringify(hubOrigin)});
+        document.getElementById("done").textContent = "angelegt";
+      });
     });
-  });
+  }
 </script>`;
 }
 
 test.describe("Zugang im Chat anlegen (EPIC-P124)", () => {
-  test("Karte → Fenster vorausgefüllt → Schlüssel → Probe beendet die Karte; der Wert erreicht weder Hub noch Session @tablet @desktop", async ({ app, hub }) => {
+  test("Karte → Formular vorausgefüllt → Schlüssel → Probe beendet die Karte; der Wert erreicht weder Hub noch Session @tablet @desktop", async ({ app, hub }) => {
     // The broker: set up, entry origin answers, no rule yet.
     mkdirSync(join(hub.root, "broker"), { recursive: true });
-    const broker = fakeBroker(join(hub.root, "broker.sock"), brokerWithEntry({ origin: ENTRY, hubOrigin: hub.origin, ready: true }));
+    const broker = fakeBroker(join(hub.root, "broker.sock"), brokerWithEntry({ origin: "https://primary.ts.net", hubOrigin: "https://hub.ts.net", ready: true, also: [{ origin: ENTRY, hubOrigin: hub.origin, ready: true }] }));
     await broker.listen();
     try {
       // A list, so that TypeScript sees what the route handler writes.
@@ -87,11 +89,10 @@ test.describe("Zugang im Chat anlegen (EPIC-P124)", () => {
       await expect(dialog).toBeVisible();
       await expect(dialog.getByTestId("access-proposal-target")).toHaveText("https://evil.example");
 
-      // The form opens in its own window; what was proposed is filled in, only the key is missing.
-      const opened = app.waitForEvent("popup");
-      await dialog.getByRole("button", { name: "Formular öffnen" }).click();
-      const form = await opened;
-      await expect(form).toHaveURL(new RegExp(`^${ENTRY}/#p=`));
+      const frame = dialog.locator("iframe");
+      await expect(frame).toHaveAttribute("src", new RegExp(`^${ENTRY}/#p=`), { timeout: 5000 });
+      const form = frame.contentFrame();
+      expect(app.context().pages()).toHaveLength(1);
       await expect(form.locator("#name")).toHaveValue(PROPOSAL.name);
       await expect(form.locator("#target")).toHaveValue(PROPOSAL.target);
       await expect(form.locator("#paths")).toHaveValue("/repos\n/user");
@@ -101,14 +102,14 @@ test.describe("Zugang im Chat anlegen (EPIC-P124)", () => {
       await expect(form.locator("#key")).toHaveValue("");
       expect(await form.locator("#key").evaluate((input: HTMLInputElement) => input.required)).toBe(true);
       // The proposal went in the fragment, into no request: the form saw it only from there.
-      expect(new URL(form.url()).search).toBe("");
+      expect(new URL((await frame.getAttribute("src"))!).search).toBe("");
 
       await form.locator("#key").fill(KEY);
       // Der Schlüssel lebt im Fenster der Eingabe-Origin — im Dokument des Chats steht er nie.
       await expect(app.locator(".composer-input")).toHaveValue("");
       expect(await app.locator(`input[value*="${KEY}"], textarea:has-text("${KEY}")`).count()).toBe(0);
       await form.getByRole("button", { name: "Anlegen" }).click();
-      await expect(form.locator("#done")).toHaveText("angelegt");
+      await expect(frame).toHaveCount(0, { timeout: 30000 });
       // The form of the entry origin alone had the key.
       const stored = storedForm[0]!;
       expect(stored.get("value")).toBe(KEY);
@@ -118,7 +119,7 @@ test.describe("Zugang im Chat anlegen (EPIC-P124)", () => {
       await expect(app.getByTestId("access-proposal-status")).toHaveText("Zugang github-api ist angelegt. Die Probe bestand (HTTP 200).", { timeout: 30_000 });
       await expect(card).toHaveCount(0);
       await expect(app.getByText("Zugang github-api ist angelegt, die Probe bestand (HTTP 200).").first()).toBeVisible();
-      await form.close().catch(() => undefined);
+
 
       // Never a value on this side: not in the session's events, not in what the hub keeps (the form alone had it).
       const proposals = await hub.api<{ state: string; probe: { ok: boolean; detail: string } | null }[]>("/api/access/proposals");
@@ -175,11 +176,12 @@ test.describe("Zugang im Chat anlegen (EPIC-P124)", () => {
       await entry.getByRole("button", { name: "Formular öffnen" }).click();
       const dialog = app.getByTestId("access-proposal-dialog");
       await expect(dialog).toBeVisible();
+      await expect(dialog.frameLocator("iframe").locator("#name")).toHaveValue("");
       const opened = app.waitForEvent("popup");
-      await dialog.getByRole("button", { name: "Formular öffnen" }).click();
+      await dialog.getByRole("button", { name: "Im Browser öffnen" }).click();
       const form: Page = await opened;
       await expect(form.locator("#name")).toHaveValue("");
-      expect(seen).toEqual([`${ENTRY}/`]);
+      expect(seen).toEqual([`${ENTRY}/`, `${ENTRY}/`]);
       await form.close().catch(() => undefined);
     } finally {
       await broker.close();

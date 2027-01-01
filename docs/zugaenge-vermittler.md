@@ -370,7 +370,12 @@ App-Adresse. CA und Geräte-Zertifikat bleiben, nur das Server-Zertifikat ist ne
   --hub https://rechner.name.ts.net,https://rechner.nb.example.org:7443
 ```
 
-Die App nimmt das Formular des Netzes, über das sie geöffnet wurde. Der Port muss
+Die App gleicht die vollständige App-Adresse einschließlich Port ab. Öffnest du
+AncientVoid über NetBird, erscheint das NetBird-Formular direkt im Dialog.
+Passt keine Adresse, zeigt die App die eingerichteten Adressen an. Wähle
+„Im Browser öffnen“ nur, wenn die Zertifikatauswahl im Dialog ausbleibt.
+
+Der Port muss
 auch im zweiten Netz offen sein (bei NetBird eine Policy für TCP 8444). Ist auf dem Rechner eine Firewall
 aktiv, etwa `ufw`: `sudo ufw allow in on wt0 to any port 8444 proto tcp`.
 

@@ -516,3 +516,10 @@ a[href] {
   border-radius: 6px;
   font-size: var(--text-xs);
 }
+
+.access-entry-frame {
+  width: 100%;
+  height: 54dvh;
+  flex: none;
+  border: 0;
+}

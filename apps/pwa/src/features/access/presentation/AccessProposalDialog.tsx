@@ -12,7 +12,7 @@ import { ProposalFacts } from "./ProposalFacts.tsx";
 
 /**
  * EPIC-P124 T124.5: the one dialog for a proposal. A card in the chat or the settings open it; it
- * shows what is proposed, opens the form of the entry origin in its own window, and names the result
+ * shows what is proposed, opens the form of the entry origin inside the dialog, and names the result
  * of the probe. It never has the value: that goes into the form alone.
  */
 export function AccessProposalDialog() {
@@ -35,11 +35,9 @@ function ProposalDialog({ target }: { target: AccessProposalTarget }) {
   const { entry, record, outcome, phase } = flow;
   const title = tAccess("access.proposal_title");
 
-  const openForm = (): void => {
-    if (entry.kind !== "ready") return;
-    // Stored: the rule exists, the form would refuse the name. Otherwise the form opens with what is proposed.
-    flow.openForm(entryWindowUrl(entry.origin, outcome.kind === "stored" ? null : record, secretName));
-  };
+  const url = entry.kind === "ready" && formAllowed(outcome, entry) && (!proposalId || record) && phase !== "reported"
+    ? entryWindowUrl(entry.origin, record, secretName)
+    : null;
 
   const status = (): string => {
     if (phase === "blocked") return tAccess("access.proposal_blocked");
@@ -56,6 +54,7 @@ function ProposalDialog({ target }: { target: AccessProposalTarget }) {
 
   return (
     <Modal open onClose={proposalDialog.close} label={title} title={title} testid="access-proposal-dialog">
+      {entry.kind === "unmatched" && <p class="push-status warn access-wrap">{tAccess("access.entry_unmatched", { hubs: entry.hubs.join(", ") })}</p>}
       {entry.kind === "missing" && (
         <>
           <p class="ui-modal-text">{tAccess("access.entry_missing")}</p>
@@ -95,10 +94,16 @@ function ProposalDialog({ target }: { target: AccessProposalTarget }) {
         </p>
       )}
       {flow.failure !== "" && <div class="reply-error">{flow.failure}</div>}
+      {url && entry.kind === "ready" && phase !== "opened" && (
+        <>
+          <p class="dim access-wrap">{entry.origin}</p>
+          <iframe ref={flow.frame} src={url} title={title} class="access-entry-frame" referrerPolicy="no-referrer" />
+        </>
+      )}
       <div class="ui-modal-actions">
-        {formAllowed(outcome, entry) && (
-          <Button variant="primary" onClick={openForm}>
-            {phase === "opened" ? tAccess("access.proposal_open_again") : tAccess("access.proposal_open_form")}
+        {url && (
+          <Button onClick={() => flow.openForm(url)}>
+            {phase === "opened" ? tAccess("access.proposal_open_again") : tAccess("access.open_browser")}
           </Button>
         )}
         {outcome.kind === "open" && (

@@ -46,7 +46,7 @@ export function fakeBroker(socket: string, start: BrokerList): FakeBroker {
 }
 
 /** A broker that knows nothing but an entry origin — what a freshly set up machine looks like. */
-export function brokerWithEntry(entry: { origin: string; ready: boolean; hubOrigin: string } | null, http: BrokerList["http"] = []): BrokerList {
+export function brokerWithEntry(entry: NonNullable<BrokerList["entry"]> | null, http: BrokerList["http"] = []): BrokerList {
   return {
     secretsPath: "/etc/ancientvoid-broker/secrets.env",
     rulesPath: "/etc/ancientvoid-broker/rules.json",
