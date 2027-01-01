@@ -8,12 +8,12 @@ import { berichtNotiz, freigabeKlasse, freigabePlan, laufFaellig, traumVorhaben,
 import type { NetzAbzugPort } from "./ports.ts";
 import type { NetzTraumReader } from "./traum.ts";
 
-/** So lange wartet eine Freigabe: bis der nächste Lauf sie neu stellen kann. */
+/** So lange wartet eine Freigabe: danach gilt ebenfalls die Ruhefrist. */
 const FRIST_MS = 86_400_000;
 /** Höchstens so viele neue Freigaben je Lauf — der Rest steht im Bericht und kommt in späteren Läufen. */
 const MAX_FREIGABEN = 10;
-/** Nach einem Nein fragt der Traumlauf eine Woche nicht wieder dasselbe. */
-const RUHE_NACH_NEIN_MS = 7 * 86_400_000;
+/** Nach einem Nein oder Ablauf fragt der Traumlauf eine Woche nicht wieder dasselbe. */
+const RUHE_MS = 7 * 86_400_000;
 const PRUEF_TAKT_MS = 15 * 60_000;
 
 type TraumZustand = "offen" | "laeuft" | "erledigt" | "gescheitert";
@@ -59,6 +59,7 @@ export interface TraumAusfuehrer {
 export interface TraumLaufDeps {
   pakete?: { modelle(): Promise<string[]>; tick(now: Date): Promise<void>; read(): PaketCheck; save(update: PaketCheckUpdate): Promise<PaketCheck> } | undefined;
   hostId: string;
+  sollUnits: ReadonlySet<string>;
   reader: NetzTraumReader;
   abzug: NetzAbzugPort;
   store: TraumStore;
@@ -106,7 +107,7 @@ export function createTraumLauf(deps: TraumLaufDeps): TraumLauf {
     if (alt.zustand === "laeuft") return true;
     if (alt.ausloeser !== "freigabe" || alt.zustand !== "offen") return false;
     const status = deps.freigaben.status(alt.id);
-    return status === "pending" || (status === "rejected" && jetztMs - alt.ts < RUHE_NACH_NEIN_MS);
+    return status === "pending" || ((status === "rejected" || status === "timed_out") && jetztMs - alt.ts < RUHE_MS);
   }
 
   async function lauf(datum: string): Promise<void> {
@@ -116,7 +117,7 @@ export function createTraumLauf(deps: TraumLaufDeps): TraumLauf {
     const vorhaben = traumVorhaben({
       host: deps.hostId,
       alarme: deps.alarme(deps.hostId),
-      dienste: sicht.fehler === null ? sicht.dienste : [],
+      dienste: sicht.fehler === null ? sicht.dienste.filter((d) => d.status === "failed" && deps.sollUnits.has(d.id)) : [],
       nacht: deps.abzug.nacht(deps.hostId),
     });
     let freigaben = 0;

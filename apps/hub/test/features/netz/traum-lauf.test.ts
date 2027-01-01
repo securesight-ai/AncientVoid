@@ -38,6 +38,7 @@ function aufbau(opts: { autofix?: boolean } = {}) {
   const deps: TraumLaufDeps = {
     pakete: { modelle: async () => [], read: stand, save: async () => stand(), tick: async () => void pruefungen.push(jetzt) },
     hostId: HOST,
+    sollUnits: new Set(),
     reader: { report: () => ({ generatedAt: jetzt.toISOString(), befunde: [], truncated: 0, ohneNachtlauf: [], meldungen: [] }) },
     abzug: {
       hosts: () => [HOST],
@@ -56,7 +57,7 @@ function aufbau(opts: { autofix?: boolean } = {}) {
     now: () => jetzt,
     logger: { warn: () => undefined },
   };
-  return { pruefungen, lauf: createTraumLauf(deps), freigaben, ausgefuehrt, notizen, stelle: (d: Date) => (jetzt = d) };
+  return { deps, pruefungen, lauf: createTraumLauf(deps), freigaben, ausgefuehrt, notizen, stelle: (d: Date) => (jetzt = d) };
 }
 
 describe("Traumlauf (T110.11–T110.13)", () => {
@@ -104,7 +105,7 @@ describe("Traumlauf (T110.11–T110.13)", () => {
     expect(a.lauf.traeume().aktionen.find((x) => x.art === "datei-neu-schreiben")).toMatchObject({ zustand: "erledigt" });
   });
 
-  it("fragt nicht doppelt: offen ruht, nach einem Nein eine Woche, nach Ablauf wird neu gefragt", async () => {
+  it("fragt nicht doppelt: offen ruht, nach einem Nein eine Woche, auch nach Ablauf eine Woche", async () => {
     const a = aufbau();
     await a.lauf.tick();
     a.stelle(um(29, 5));
@@ -114,7 +115,25 @@ describe("Traumlauf (T110.11–T110.13)", () => {
     a.freigaben[1]!.status = "timed_out";
     a.stelle(um(30, 5));
     await a.lauf.tick();
-    expect(a.freigaben.slice(2).map((f) => f.fix.art)).toEqual(["datei-loeschen"]);
+    expect(a.freigaben).toHaveLength(2);
+    a.stelle(um(35, 5));
+    await a.lauf.tick();
+    expect(a.freigaben.slice(2).map((f) => f.fix.art)).toEqual(["datei-neu-schreiben", "datei-loeschen"]);
+  });
+
+  it("bietet nur ausgefallene Benutzer-Units des eigenen Solls an", async () => {
+    const { deps, freigaben } = aufbau();
+    const ids = ["rollout.service", "dauer.service", "gesund.service"];
+    const host = deps.abzug.host(HOST);
+    deps.abzug.host = () => ({ ...host, dienste: ids.map((id) => ({
+      id, name: id, art: "user-unit", status: id === "gesund.service" ? "running" : "failed",
+      seitMs: null, ramBytes: null, cpuPercent: null, exitCode: null, beendetMs: null,
+    })) });
+    deps.alarme = () => ids.map((subject) => ({ kind: "service_failed", level: "crit", subject, since: um(27, 4).toISOString() }));
+    const lauf = createTraumLauf({ ...deps, sollUnits: new Set(ids.slice(1)) });
+    await lauf.tick();
+    expect(freigaben.filter((f) => f.fix.art === "unit-neustart").map((f) => f.fix))
+      .toEqual([{ art: "unit-neustart", unit: "dauer.service" }]);
   });
 
   it("Fälligkeit, Klasse und Notiz", () => {
