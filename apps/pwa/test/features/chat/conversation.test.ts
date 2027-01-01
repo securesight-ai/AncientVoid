@@ -178,6 +178,13 @@ describe("chat: Unterhaltung (application)", () => {
     expect(calm.calls.steer[0]?.input.queue).toBeUndefined();
   });
 
+  it("reiht ein, während das Gespräch zusammengefasst wird — der Hub lehnte die Frage sonst ab (BUG-0529)", async () => {
+    const h = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Frage" }), ev(2, "assistant", { text: "Antwort" }), ev(3, "system", { kind: "pi.compaction_start" })] } });
+    await h.conversation.openSession("s1");
+    await h.conversation.send("Nochwas", "standard");
+    expect(h.calls.steer[0]?.input.queue).toBe(true);
+  });
+
   it("stoppt nur, wenn der Hub Unterbrechen meldet", async () => {
     const h = harness();
     await h.conversation.openSession("s1");
