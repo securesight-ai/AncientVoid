@@ -22,6 +22,15 @@ async function openDemo(page: Page, route: string) {
 }
 
 test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
+  test("BUG-0519: englischer Status zählt offene Freigaben @desktop", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ancientvoid.language", "en"));
+    await openDemo(page, "#/freigaben");
+    await page.locator(".nyx-button").click();
+    const details = page.locator(".hub-status-details");
+    await expect(details).toContainText("2 Approvals open", { timeout: 8000 });
+    await details.screenshot({ path: test.info().outputPath("status.png") });
+  });
+
   test("Freigabe entscheiden und Session öffnen, ohne dass eine Anfrage das Bündel verlässt", async ({ page }) => {
     const foreign = await openDemo(page, "#/freigaben");
     const allow = page.getByRole("button", { name: /^(Allow|Erlauben|Freigeben|Zulassen)$/ });
