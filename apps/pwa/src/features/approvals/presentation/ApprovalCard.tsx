@@ -130,7 +130,7 @@ export function ApprovalCard({
           {destructive && passkey.state === "none" && (
             <div class="approval-passkey">
               <p class="approval-passkey-hint" role="status">
-                {tApprovals("approvals.passkey_missing")}
+                {tApprovals("approvals.passkey_missing", { host: location.hostname })}
               </p>
               <Button disabled={busy || registering} onClick={() => void passkey.register()} variant="subtle" class={registering ? "busy" : undefined}>
                 {registering ? t("common.loading_dots") : tApprovals("approvals.passkey_register")}

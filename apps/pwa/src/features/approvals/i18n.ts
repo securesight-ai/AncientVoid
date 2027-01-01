@@ -36,7 +36,9 @@ const de = {
   "approvals.own_answer_q": "Eigene Antwort auf „{q}“",
   "approvals.passkey_approve": "🔒 Mit Passkey freigeben",
   "approvals.passkey_missing":
-    "Kein Passkey auf diesem Gerät. Registriere einen dafür — oder bestätige die Freigabe ausdrücklich ohne.",
+    "Kein Passkey auf diesem Gerät für {host} registriert. Du kannst einen anlegen oder die Freigabe ausdrücklich ohne Passkey bestätigen.",
+  "approvals.passkey_not_allowed":
+    "Passkey für {host} wurde nicht eingerichtet. Der Vorgang wurde abgebrochen, blockiert oder dauerte zu lange. Prüfe die Bildschirmsperre und den Passkey-Anbieter und versuche es erneut.",
   "approvals.passkey_register": "Passkey registrieren",
   "approvals.passkey_unavailable":
     "Auf diesem Weg ist kein Passkey möglich (Hub ohne WebAuthn oder Adresse ohne Zugangsweg). Freigeben geht nur mit deiner ausdrücklichen Bestätigung.",
@@ -95,7 +97,9 @@ const en: Record<keyof typeof de, string> = {
   "approvals.own_answer_q": "Own answer to “{q}”",
   "approvals.passkey_approve": "🔒 Approve with passkey",
   "approvals.passkey_missing":
-    "No passkey on this device. Register one for it — or confirm the approval explicitly without one.",
+    "No passkey registered for this device on {host}. Register one or explicitly confirm without a passkey.",
+  "approvals.passkey_not_allowed":
+    "Passkey setup for {host} did not finish. It was cancelled, blocked or timed out. Check your screen lock and passkey provider, then try again.",
   "approvals.passkey_register": "Register passkey",
   "approvals.passkey_unavailable":
     "No passkey is possible on this path (hub without WebAuthn, or address without access path). Approving only works with your explicit confirmation.",

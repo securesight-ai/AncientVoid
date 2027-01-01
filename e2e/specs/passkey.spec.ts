@@ -30,6 +30,33 @@ test.describe("Passkey", () => {
     expect((await hub.api("/api/webauthn/status")).body).toEqual({ registered: true });
   }
 
+  for (const ort of ["Karte", "Einstellungen"]) {
+    test(`Registrierung an der Stelle ${ort} abgebrochen, erneuter Versuch entscheidet keine Freigabe`, async ({ app, hub }) => {
+      await virtualAuthenticator(app);
+      const id = await hub.createSession({ adapter: "claude", prompt: "Bitte WERKZEUG GEFAHR" });
+      await app.goto(ort === "Einstellungen" ? hub.localOrigin : `${hub.localOrigin}/#/sessions/${id}`);
+      if (ort === "Einstellungen") await dockGo(app, "Einstellungen");
+      const bereich = ort === "Karte" ? app.locator(KARTE) : app.locator("body");
+      const registrieren = bereich.getByRole("button", { name: "Passkey registrieren" });
+      await app.evaluate(() => {
+        const create = navigator.credentials.create.bind(navigator.credentials);
+        navigator.credentials.create = async () => {
+          navigator.credentials.create = create;
+          throw new DOMException("The operation either timed out or was not allowed. https://www.w3.org/TR/webauthn-2/", "NotAllowedError");
+        };
+      });
+      await registrieren.click();
+      await expect(registrieren).toBeEnabled();
+      expect((await hub.api("/api/webauthn/status")).body).toEqual({ registered: false });
+      await expect(bereich).toContainText("Passkey für localhost wurde nicht eingerichtet", { timeout: 4000 });
+      await expect(bereich).not.toContainText("www.w3.org/TR/webauthn");
+      await registrieren.click();
+      await expect(registrieren).toHaveCount(0);
+      await expect.poll(async () => (await hub.api("/api/webauthn/status")).body).toEqual({ registered: true });
+      expect((await hub.api("/api/approvals?status=pending")).body).toHaveLength(1);
+    });
+  }
+
   test("in den Einstellungen registriert: der Hub führt den Nachweis für dieses Gerät und diese Adresse", async ({ app, hub }) => {
     expect((await hub.api("/api/webauthn/status")).body).toEqual({ registered: false });
     await registrieren(app, hub);

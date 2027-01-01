@@ -1133,8 +1133,13 @@
     },
     {
       "key": "approvals.passkey_missing",
-      "de": "Kein Passkey auf diesem Gerät. Registriere einen dafür — oder bestätige die Freigabe ausdrücklich ohne.",
-      "en": "No passkey on this device. Register one for it — or confirm the approval explicitly without one."
+      "de": "Kein Passkey auf diesem Gerät für {host} registriert. Du kannst einen anlegen oder die Freigabe ausdrücklich ohne Passkey bestätigen.",
+      "en": "No passkey registered for this device on {host}. Register one or explicitly confirm without a passkey."
+    },
+    {
+      "key": "approvals.passkey_not_allowed",
+      "de": "Passkey für {host} wurde nicht eingerichtet. Der Vorgang wurde abgebrochen, blockiert oder dauerte zu lange. Prüfe die Bildschirmsperre und den Passkey-Anbieter und versuche es erneut.",
+      "en": "Passkey setup for {host} did not finish. It was cancelled, blocked or timed out. Check your screen lock and passkey provider, then try again."
     },
     {
       "key": "approvals.passkey_register",
@@ -17079,6 +17084,11 @@
       "match": "Passkey",
       "de": "Passkey",
       "en": "Passkey"
+    },
+    {
+      "key": "settings.passkey_not_allowed",
+      "de": "Passkey für {host} wurde nicht eingerichtet. Der Vorgang wurde abgebrochen, blockiert oder dauerte zu lange. Prüfe die Bildschirmsperre und den Passkey-Anbieter und versuche es erneut.",
+      "en": "Passkey setup for {host} did not finish. It was cancelled, blocked or timed out. Check your screen lock and passkey provider, then try again."
     },
     {
       "key": "settings.pc_input",

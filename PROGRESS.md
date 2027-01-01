@@ -1,6 +1,6 @@
 # AncientVoid am 01.01.2027
 
-Basis `ad67f8bc6`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `7cb68eb55`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
@@ -10,11 +10,11 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
   Nach den gemergten Korrekturen bis #2109 den nächsten vollständigen Lauf prüfen.
   Desktop-Eingabe und Live-Antwort bestanden lokal je drei Wiederholungen.
 - P109 hat Freigaben (#2103) und Demo-Inventar (P0086, 69 Wege und neun begründete
-  Ausnahmen). Der Nightly-Entwurf für `echoes-demo` wartet auf Kreuzprüfung.
+  Ausnahmen). Der Workflow für `echoes-demo` ist gemergt (#2111).
   Anschließend den ersten grünen Lauf und die Einbettung in Echoes prüfen.
 - P98 ist über #2102 abgeschlossen. Die Konvention bleibt ohne zusätzlichen Lint.
-- BUG-0513 wurde in #2031 behoben. Beide PWA-Wächter bestehen lokal. BUG-0514 wartet in
-  [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) auf Kreuzprüfung.
+- BUG-0513 wurde in #2031 behoben. Beide PWA-Wächter bestehen lokal. BUG-0514 wurde in
+  [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) behoben.
 - Die P128-Abnahmen T000.82–85 sind erledigt. T000.90 bleibt ARTEX zugeordnet,
   die Handy-Abnahme von P131 steht jetzt unter T000.92.
 - P131 ist abgeschlossen: Der Nachweis in der App am echten Evo ist erbracht (P0090,
@@ -26,13 +26,15 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
 - P91 braucht für den Modellvergleich ein festes Budget. P117 hängt für Empfehlungen von P102 ab.
 
 ## Betrieb und Abnahme
+- P0091 erklärt eine abgebrochene Passkey-Registrierung für den aktuellen Host.
+  Am Android-Gerät bleibt zu prüfen, ob der Anbieter die Registrierung abschließt.
 - P0088 begrenzt Neustartvorschläge auf ausgefallene Benutzer-Units im Soll. Nach Ablauf oder Nein
   mindestens sieben Tage Abstand ab Anfrage. Nach dem Rollout den nächsten Traumlauf prüfen.
 - P0089 korrigiert die englischen Statuszähler. Login-Zeichen waren mobil und am Desktop korrekt.
   Für die weitere Diagnose fehlt die betroffene Textstelle.
 
 - P124 (P0087, BUG-0517) zeigt das Formular im Dialog der passenden App-Adresse.
-  ADR-0200 braucht Kreuzprüfung. Geräteprüfung mit Zertifikat nach Auslieferung.
+  #2114 ist gemergt. Geräteprüfung mit Zertifikat nach Auslieferung.
 
 - P129 (P0039) erhält den vollständigen Entwurf. Die [Eingabeprobe](docs/messlauf/2026-12-31-p129-eingabe.md)
   verfehlte die Ruhegrenze auch auf Evo (2,11 beim zweiten Durchgang). T129.1 bleibt offen.
