@@ -10,7 +10,8 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
   Nach den gemergten Korrekturen bis #2109 den nächsten vollständigen Lauf prüfen.
   Desktop-Eingabe und Live-Antwort bestanden lokal je drei Wiederholungen.
 - P109 hat Freigaben (#2103) und Demo-Inventar (P0086, 69 Wege und neun begründete
-  Ausnahmen). Offen sind Nightly-Artefakt und Einbettungsnachweis in Echoes.
+  Ausnahmen). Der Nightly-Entwurf für `echoes-demo` wartet auf Kreuzprüfung.
+  Anschließend den ersten grünen Lauf und die Einbettung in Echoes prüfen.
 - P98 ist über #2102 abgeschlossen. Die Konvention bleibt ohne zusätzlichen Lint.
 - BUG-0513 wurde in #2031 behoben. Beide PWA-Wächter bestehen lokal. BUG-0514 wartet in
   [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) auf Kreuzprüfung.

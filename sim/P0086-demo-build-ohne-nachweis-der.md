@@ -66,3 +66,13 @@ superseded_by:
   - **Result:** 5/5 grün, darunter alle drei Bereiche am Test-Hub und T109.8.
   - **Decision:** Gemeinsame Wege und gemeinsamen Server übernehmen.
   - **Evidence:** funktionsinventar.spec.ts und demo-build.spec.ts, mobil
+
+- V6 2026-12-31
+  - **Context:** T109.7, nightly.yml und ci-pipeline.test.mjs
+  - **Change:** Das Demo-Bündel im ersten E2E-Shard explizit bauen und einmal als Artefakt für Echoes sichern.
+  - **Why:** Ein geprüftes Bündel soll ohne erneuten Build abrufbar sein.
+  - **Hypothesis:** Der bestehende Shard-Lauf nimmt den neuen Spec mit. Für das Artefakt fehlt der Upload.
+  - **Expected (before the test):** Neuer Workflow-Test zunächst rot, anschließend alle Fälle der CI-Datei grün. Manifest im lokalen Bündel vorhanden.
+  - **Result:** Vorher 52 grün und ein fehlender Bauschritt. Nachher 53/53 grün. Expliziter Build mit Manifest und PC-Inventar mit DEMO_REUSE=1 bestanden.
+  - **Decision:** Als Entwurf zur Kreuzprüfung einreichen. Nur aus insgesamt grünen Läufen übernehmen.
+  - **Evidence:** scripts/ci-pipeline.test.mjs, .github/workflows/nightly.yml, demo-inventory.spec.ts

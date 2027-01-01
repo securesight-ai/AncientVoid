@@ -510,6 +510,23 @@ describe("workflow routing and permissions", () => {
     expect(rest).toEqual(["*", "*", "*", "*"]);
     expect(Number(takt[2])).toBeLessThanOrEqual(15);
   });
+  it("builds the Echoes demo once on shard one and uploads it after the browser tests", () => {
+    const { steps } = workflow("nightly").jobs["e2e-shards"];
+    const build = steps.findIndex((step) => step.run?.includes("run build:demo"));
+    const browser = steps.findIndex((step) => step.run?.includes("npm run test:e2e -- --shard="));
+    const uploads = steps.filter((step) => step.with?.name === "echoes-demo");
+    expect(build).toBeGreaterThanOrEqual(0);
+    expect(steps[build].if).toBe("matrix.shard == 1");
+    expect(browser).toBeGreaterThan(build);
+    expect(steps[browser].env.DEMO_REUSE).toContain("matrix.shard == 1");
+    expect(uploads).toHaveLength(1);
+    expect(steps.indexOf(uploads[0])).toBeGreaterThan(browser);
+    expect(uploads[0]).toMatchObject({
+      if: "matrix.shard == 1",
+      uses: expect.stringMatching(/^actions\/upload-artifact@/),
+      with: { path: "apps/pwa/dist-demo/", "if-no-files-found": "error" },
+    });
+  });
   it("retries the system tools install once in every job that installs them (BUG-0373)", () => {
     // APT on the runner sometimes fails with exit code 100 before any test ran (PR #1009, nightly 48619815470).
     for (const name of ["ci", "nightly"]) {
