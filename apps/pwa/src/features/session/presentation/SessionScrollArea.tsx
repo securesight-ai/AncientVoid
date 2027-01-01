@@ -21,6 +21,9 @@ export function SessionScrollArea(props: {
     session, activeTab, events, olderNote, loadOlder, tailRef, stickRef, awayRef,
     userInputAt, touchY, tailMaxHeight, liveText, queueRefresh, api, chatLevel, chatItems,
   } = v;
+  // Herausgelöst liegt der Platzhalter in derselben Fläche; ihr Klemmen auf 0 beim Herauslösen ist
+  // keine Leseposition. Die gehört jetzt dem Fenster (AC-P43-7, BUG-0526).
+  const detached = Boolean(props.viewWindow && props.viewKind);
   return (
     <div
       ref={tailRef}
@@ -48,7 +51,7 @@ export function SessionScrollArea(props: {
       onKeyDown={() => (userInputAt.current = Date.now())}
       onScroll={() => {
         const el = tailRef.current;
-        if (!el) return;
+        if (!el || detached) return;
         if (el.scrollHeight - el.clientHeight - el.scrollTop < 48) {
           stickRef.current = true;
           awayRef.current = false;

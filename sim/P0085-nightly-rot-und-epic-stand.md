@@ -4,7 +4,7 @@ title: Nightly rot und Epic-Stand widersprüchlich durch fehlende Prüfungen
 status: open
 area: ci
 opened: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-01
 models: []
 adr: []
 skills: []
@@ -157,3 +157,63 @@ superseded_by:
   - **Result:** 3/3 in 13,4 Sekunden. Der erste Zug bleibt im Verlauf, der zweite fügt erst nach Abschluss einen Eintrag hinzu.
   - **Decision:** Übernehmen. Keine längeren Fristen und keine Änderung am Testadapter.
   - **Evidence:** e2e/specs/nachricht-aus-abschnitten.spec.ts:114
+
+- V15 2027-01-01
+  - **Context:** Entwürfe #2099, #2111, #2114 und main 075fd3ac9.
+  - **Change:** Merge-Bäume vergleichen, Konflikte auf den betroffenen Zweigen lösen und gezielt prüfen.
+  - **Why:** Zwischenzeitliche Änderungen an Stand, Index und Tutorial.
+  - **Hypothesis:** Die fachlichen Änderungen sind unabhängig, gemeinsame Dokumente können kollidieren.
+  - **Expected (before the test):** Nach Abgleich drei konfliktfreie Bäume, CI-Tests und Zugangstests grün.
+  - **Result:** #2099 konfliktfrei, #2111 Index, #2114 Index, Stand und Bugliste kollidieren. #2111 check:context grün, node --test scheitert vor den Fällen.
+  - **Decision:** Index neu generieren, vorgesehenen Testrunner verwenden.
+  - **Evidence:** git merge-tree, scripts/ci-pipeline.test.mjs
+
+- V16 2027-01-01
+  - **Context:** Vitest, Git-Hooks und CI
+  - **Change:** CI-Tests mit Vitest prüfen, zwei betroffene Zweige mit main zusammenführen.
+  - **Why:** node --test lädt die Vitest-Tests nicht.
+  - **Hypothesis:** Mit dem Runner des Projekts laufen die Fälle unverändert.
+  - **Expected (before the test):** 53 CI-Fälle je Workflow-Zweig, 29 Zugangstests, keine Konflikte, verify grün.
+  - **Result:** 53/53 je Workflow, 31/31 für Zugang und Tutorial, 5/5 Browser mobil und Desktop. Beide Push-Hooks grün. GitHub meldet alle drei konfliktfrei. Zwei verify laufen noch.
+  - **Decision:** Entwürfe bis zur unabhängigen Prüfung beibehalten.
+  - **Evidence:** 6635edfc1, 77eee8c33 und 1ff1d3182, zugaenge-eingabe.spec.ts
+
+- V17 2027-01-01
+  - **Context:** Gemeinsame Vorschau außerhalb des Arbeitsbaums und GitHub Actions
+  - **Change:** Alle drei Diffs auf exportiertem main anwenden und die gemeinsame Testdatei prüfen.
+  - **Why:** Beide Workflow-Änderungen ergänzen dieselbe Datei.
+  - **Hypothesis:** Die Änderungen laufen auch zusammen und der Index bleibt reproduzierbar.
+  - **Expected (before the test):** 54/54 CI-Tests, identischer generierter Index, drei erfolgreiche verify.
+  - **Result:** Alle Diffs anwendbar, Index identisch. Workspace-Wächter stoppt vor Vitest wegen 28 Paketverweisen in den Originalbaum.
+  - **Decision:** Eigene Paketinstallation im Export verwenden.
+  - **Evidence:** Vitest globalSetup, INDEX.md unchanged
+
+- V18 2027-01-01
+  - **Context:** Gemeinsamer Export, isolierte npm-Workspaces
+  - **Change:** npm ci offline mit Lockfile, GitHub-Status der drei Köpfe abgleichen.
+  - **Why:** Nur den Code des gemeinsamen Standes prüfen.
+  - **Hypothesis:** Lokale Workspace-Links lassen den Teststart zu.
+  - **Expected (before the test):** 54/54 CI-Tests und drei grüne verify.
+  - **Result:** 54/54 zusammen, alle drei verify erfolgreich. Keine unabhängigen Reviews.
+  - **Decision:** Konfliktlösungen behalten. Entwürfe bis zur Kreuzprüfung offen lassen. Bei #2111 erst nach vollständig grünem Nightly übernehmen, bei #2114 Zertifikat auf dem Gerät separat prüfen.
+  - **Evidence:** GitHub-Jobs 163983254735, 164471857726, 164472543879 und scripts/ci-pipeline.test.mjs
+
+- V19 2027-01-01
+  - **Context:** Persönliche Owner-Freigabe im Chat für die drei geprüften Köpfe.
+  - **Change:** Entwürfe nacheinander über GitHub freigeben und Merge-Commits kontrollieren.
+  - **Why:** Der Owner entscheidet für diese drei PRs selbst.
+  - **Hypothesis:** Die geprüften Köpfe sind unverändert und der GitHub-Wächter führt die PRs zusammen.
+  - **Expected (before the test):** Drei grüne verify, drei Merge-Commits auf main, keine offenen PRs dieser Gruppe.
+  - **Result:** Alle drei Köpfe unverändert und grün. Drei Merge-Commits, Baum fe2bae44c5 wie vorher berechnet. Remote-Zweige entfernt. Neu hinzugekommen ist #2126.
+  - **Decision:** Owner-Freigabe auf diese drei PRs begrenzen. Auslieferung und Geräteprüfung getrennt behandeln.
+  - **Evidence:** b96858793, 113fe54b4, 3acb1185a, git merge-base --is-ancestor und git ls-remote.
+
+- V20 2027-01-01
+  - **Context:** GLM-5.4 in OpenCode, Playwright Chromium, main efe04a2dc, Nightly 53143065305 (1695 Tests, 1 Fehler, zweimal auch im Retry)
+  - **Change:** `herausloesen.spec.ts:126` am Desktop ohne Retry dreimal lokal wiederholen; vorher die zwei Stellen benannt, die die gesetzte Position löschen können (`writeTailScroll` mit 0 aus `onScroll`, `setToken` beim Tokenwechsel).
+  - **Why:** Der Nightly ist seit 53046403605 nur noch wegen dieses Falls rot (`getItem` → null statt „360").
+  - **Hypothesis:** Das Fenster löscht die Position selbst, bevor der Test sie liest: `onScroll` schreibt 0, weil die Änderungsfläche beim ersten Scroll-Ereignis noch kurz ist (am Grund → `stickRef` wahr). Der Init-Script-Lauf ist nicht die Ursache.
+  - **Expected (before the test):** unbekannt, erste Messung — lokal entweder 0/3 (ursächlich im Code, an einer der zwei Stellen sichtbar) oder 3/3 (lastabhängig, nur im Nightly reproduzierbar).
+  - **Result:** 0/3 lokal, deterministisch. Die alte Fassung des Falls war nur rot, weil die Kachel zufällig auf Position 57 stand. Speicher-Protokoll mit Wegwerf-Spec: Das Init-Script läuft im Fenster und setzt die Position, im Fenster löscht sie niemand. Das Hauptfenster löscht: Beim Herauslösen tauscht die Kachel die Ansicht gegen den Platzhalter (Inhalt 1122 → 132 px), die Fläche klemmt von 57 auf 0, `onScroll` schreibt 0 und `writeTailScroll` entfernt den Schlüssel. Die Hypothese lag beim Auslöser daneben (Kachel, nicht Fenster), im Mechanismus richtig. Neue Fassung des Falls mit Mausrad in der Kachel: rot an der richtigen Stelle (Erwartet „357“, gelesen `null`), 0/3. Ein programmatisch gesetztes `scrollTop` zählt nicht (ohne Nutzereingabe bleibt `stickRef` wahr). Mit Fix 3/3 grün in 21,4 s; Nachbarn (herausloesen, session-scroll, windows, chat-fenster, chat-aeltere-laden) 48 bestanden, 5 sichtbar übersprungen.
+  - **Decision:** Übernehmen. Die herausgelöste Kachel schreibt keine Position mehr (BUG-0526). Der Fall liest jetzt mit dem Mausrad in der Kachel, statt die Position ins Fenster zu schreiben.
+  - **Evidence:** BUG-0526, [#2130](https://github.com/securesight-ai/AncientVoid/issues/2130), e2e/specs/herausloesen.spec.ts:126–180, apps/pwa/src/features/session/presentation/SessionScrollArea.tsx:61, Nightly 53143065305
