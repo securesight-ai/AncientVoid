@@ -812,9 +812,21 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
 ### Übernommen aus EPIC-P131 (2026-12-29)
 
 - [ ] **T000.92 — P131 Inferenz-Seite: alle Modelle des Evo, Echtzeitwerte am Gerät.**
-  (Herkunft: [EPIC-P131](active/EPIC-P131-inferenz-alle-lokalen-modelle-echtzeit.md) T131.10, AC-P131-2/AC-P131-3/AC-P131-10/AC-P131-13)
+  (Herkunft: [EPIC-P131](done/EPIC-P131-inferenz-alle-lokalen-modelle-echtzeit.md) T131.9 Live-Schritt und T131.10,
+  AC-P131-2/AC-P131-3/AC-P131-10/AC-P131-13/AC-P131-15)
+  - Voraussetzung am Live-Hub (seit 1.1.2027, [EPIC-P131](done/EPIC-P131-inferenz-alle-lokalen-modelle-echtzeit.md)
+    T131.9): Der Live-Hub trägt den Code bereits; es fehlt der Eintrag `{ "id": "evo", "kind": "pool", "url":
+    "http://127.0.0.1:18340", "label": "Evo" }` in `inference.engines` der Live-Konfiguration und ein
+    Hub-Neustart. Beides greift in den laufenden Hub ein — Freigabe geben oder selbst ausführen (Rezept:
+    Skill `hub-neustart-live`).
+  - Danach ausliefern: `bash scripts/evo/install.sh` aus einem Checkout ab main `ad67f8bc6` — startet Brücke
+    und Pool neu und bringt die Korrekturen BUG-0520 (Vorwärmen meldete „nicht verfügbar“) und BUG-0521
+    („belegt 0,0 GiB“ beim Laden) an das Evo.
   - Statistik → Inferenz am Handy öffnen: sechs Chips — Halogen und die fünf Modelle des Pools. Ein nicht
     geladenes Modell zeigt „verfügbar, nicht geladen“ mit Planwert, keine Karten voller „—“.
+  - Am Chip eines ladenden Modells: Das Laden-Zeichen ist ein sichtbares Symbol, kein Ersatzzeichen-Kasten
+    (im Test-Browser vom 1.1.2027 war es einer, BUG-0522).
+  - Solange ein Modell lädt, zeigt die Zustandszeile „lädt“ ohne „belegt 0,0 GiB“ (BUG-0521).
   - In einer Session ein Pool-Modell antworten lassen und die Seite offen lassen: Tempo, Zeit seit dem
     ersten Stück und belegter Speicher wandern alle 2 s; die Einheit heißt „Stücke/s“, wenn die Engine
     keine `usage` meldet. Beleg: AC-P131-3 — zwei Abrufe nacheinander abfotografieren.

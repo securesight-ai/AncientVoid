@@ -1,3 +1,4 @@
+import { HubStatusDetails } from "../../../src/app/shell/HubStatusDetails.tsx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, render } from "preact";
 import { miniDocument, MiniNode } from "../../support/mini-dom.ts";
@@ -43,4 +44,12 @@ describe("useHubStatus", () => {
     await settle(5);
     expect(root.textContent).toBe("2");
   });
+});
+
+it("BUG-0519: Einzahl der Fehler und Mehrzahl der Freigaben auf Englisch", () => {
+  vi.stubGlobal("localStorage", { getItem: () => "en" });
+  publishHubStatus({ pendingApprovals: 9, sessions: [{ status: "error" } as never] });
+  render(h(HubStatusDetails, { focused: null, onOpenApprovals: vi.fn(), onOpenStatus: vi.fn() }), root as never);
+  expect(root.textContent).toContain("1 error ·");
+  expect(root.textContent).toContain("9 Approvals open");
 });

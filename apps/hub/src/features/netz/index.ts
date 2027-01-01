@@ -51,6 +51,7 @@ export function createNetzFeature(deps: NetzDeps): NetzFeature {
     ? createTraumLauf({
         ...deps.traum,
         hostId: deps.hostId,
+        sollUnits: new Set(deps.soll.dienste.flatMap((d) => d.host === deps.hostId && d.pruefung.userUnit ? [d.pruefung.userUnit] : [])),
         reader: traum,
         abzug: deps.abzug,
         alarme: (host) => reader.report().hosts.find((h) => h.id === host)?.alarms ?? [],

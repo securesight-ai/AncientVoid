@@ -40,11 +40,11 @@ export function HubStatusDetails({ focused, onOpenApprovals, onOpenStatus }: {
         {fleet.text}
       </span>
       <span class="status-item" title={tApp("shell.sessions_by_state")}>
-        {counts.working} {t("common.running_dot")} {counts.waiting} {t("common.waiting_dot")} {counts.error} {t("common.errors_dot")} {counts.idle} {t("common.ready")}
+        {counts.working} {t("common.running_dot")} {counts.waiting} {t("common.waiting_dot")} {counts.error} {counts.error === 1 ? tApp("shell.error_dot") : t("common.errors_dot")} {counts.idle} {t("common.ready")}
       </span>
       {hub.pendingApprovals > 0 && (
         <button class="status-item status-link" type="button" onClick={onOpenApprovals} aria-live="polite">
-          {hub.pendingApprovals} {t("common.approval")}{hub.pendingApprovals === 1 ? "" : "n"} {t("common.open_count")}
+          {hub.pendingApprovals} {hub.pendingApprovals === 1 ? t("common.approval") : t("common.approvals")} {t("common.open_count")}
         </button>
       )}
       {windows > 0 && (

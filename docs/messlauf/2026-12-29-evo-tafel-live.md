@@ -75,3 +75,5 @@ liegt bei 78–82 tok/s für beide Modelle gleichzeitig. `Tafel.tempoTokS` zeigt
 - **„In der App“ fehlt:** Der Live-Hub steht noch auf dem Stand vor T131.2–T131.8 (Rollout blockiert:
   uncommittete Arbeit einer anderen Session im Live-Checkout). Die Werte sind an der Brücke belegt,
   nicht als Screenshot der Seite.
+  → **Nachtrag 1.1.2027:** In der App nachgeholt ([Messlauf](2027-01-01-p131-live-in-der-app.md)); die
+  Aussage zum Live-Hub stimmte damals schon nicht mehr — er lief seit 29.12. 23:42 UTC mit dem Code.
