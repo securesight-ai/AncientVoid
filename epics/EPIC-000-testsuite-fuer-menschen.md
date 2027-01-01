@@ -862,9 +862,9 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
 
 - [ ] **T000.94 — P109 Demo-Bündel in Echoes einbetten und die Demo auf dem Handy sichten.**
   (Herkunft: [EPIC-P109](done/EPIC-P109-demo-build-fuer-die-produktreise.md) T109.7, DoD; Retro AI-P109-2)
-  - Voraussetzung: ein insgesamt grüner Nightly mit Artefakt `echoes-demo`. Der Lauf vom 1.1.2027 auf `dff45e0f5`
-    ([53158410011](https://github.com/securesight-ai/AncientVoid/actions/runs/53158410011)) ist der erste seit #2111
-    mit Artefakt (Shard 1 grün), aber insgesamt rot. Übernehmen nur aus grünen Läufen; ein Artefakt hält 14 Tage.
+  - Voraussetzung erfüllt: Der Lauf [53167146981](https://github.com/securesight-ai/AncientVoid/actions/runs/53167146981)
+    auf `18c543e80` (1.1.2027, 17:18 UTC) ist insgesamt grün und trägt `echoes-demo` — der erste übernehmbare seit
+    #2111. Ein Artefakt hält 14 Tage; ist es abgelaufen, den nächsten grünen Lauf abwarten.
   - Echoes: Artefakt herunterladen, `demo-manifest.json` gegen die Dateien abgleichen (Commit, SHA-256 je Datei), Bündel
     unter `/play/app/ancientvoid/` einbetten. Beleg: Station, Datum, Abgleich ohne Abweichung.
   - Browserlauf in der Welt: Start, Freigaben und eine Session öffnen; eine Freigabe entscheiden; eine neue Session

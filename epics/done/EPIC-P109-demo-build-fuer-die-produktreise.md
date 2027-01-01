@@ -54,8 +54,9 @@ Leitsatz: **Dieselbe Oberfläche, nur der Hub ist eine Attrappe im Browser.**
   Kreuzprüfung: persönliche Owner-Freigabe (P0085 V19). Erster Lauf mit Artefakt `echoes-demo`:
   [53158410011](https://github.com/securesight-ai/AncientVoid/actions/runs/53158410011) auf
   `dff45e0f5` — Shard 1 grün, der Lauf ist insgesamt rot (zwei Fälle in Shard 4 ohne Bezug zu
-  diesem Epic). Übernehmen erst aus einem insgesamt grünen Lauf; erster Download mit
-  Manifest-Abgleich und Einbettung in Echoes: → nach P000 verschoben (T000.94).
+  diesem Epic). Erster insgesamt grüner Lauf mit Artefakt: [53167146981](https://github.com/securesight-ai/AncientVoid/actions/runs/53167146981)
+  auf `18c543e80` (1699 Tests, 0 Fehler) — übernehmbar. Erster Download mit Manifest-Abgleich und
+  Einbettung in Echoes: → nach P000 verschoben (T000.94).
 - [x] **T109.8** Der mobile Demo-Streifen hat unter dem Eingabebereich eine eigene Zeile. Nach der Entscheidung zieht die Freigabenliste über `refreshHub` und `onPendingChange` nach. Kein zusätzliches Socket-Ereignis erforderlich. Beleg in `demo-build.spec.ts` (T109.8, 412×860 mit Bildschirmfoto und Zähler 2 → 1 auf allen drei Formaten).
 - [x] **T109.9** Freigabe-Szenarien für G63 und S38 im Demo-Bündel ergänzen (Echoes E25-S02, [#944](https://github.com/securesight-ai/AncientVoid/issues/944)).
 
@@ -184,9 +185,10 @@ AC-P109-5: 🟢 — Beleg: Spec „AC-P109-5: kein Service Worker, kein Token im
 1. **Ein Fehler außerhalb des Epics hielt den einzigen offenen Punkt vier Tage lang fest.** Beleg: Seit
    #2111 hatte kein Nightly das Bündel geladen, weil Shard 1 am Herauslösen-Fall rot war (BUG-0526);
    der Lauf 53158410011 auf `dff45e0f5` ist der erste mit Artefakt `echoes-demo` — Shard 1 grün,
-   insgesamt rot (zwei E2E-Fälle in Shard 4 ohne Bezug zu diesem Epic). Lehre: „geladen nach
-   grünem Shard“ (so in #2111 beschlossen) koppelt den Versand an jeden roten Fall des Shards, und
-   „übernehmen“ an den ganzen Lauf.
+   insgesamt rot (zwei E2E-Fälle in Shard 4 ohne Bezug zu diesem Epic). Am selben Tag folgte der erste
+   insgesamt grüne Lauf (53167146981 auf `18c543e80`, Nachtrag vor dem Merge dieses Textes). Lehre:
+   „geladen nach grünem Shard“ (so in #2111 beschlossen) koppelt den Versand an jeden roten Fall des
+   Shards, und „übernehmen“ an den ganzen Lauf.
 2. **Das Inventar-Gate hat die versprochene Arbeit getan.** Beleg: PM109-3; 78 Inventarwege, davon 69
    in der Demo geprüft und neun mit Grund ausgenommen (T109.5).
 3. **Die Produkteite ist nicht AncientVoid-Arbeit.** Beleg: DoD verlangt die Einbettung in Echoes mit
