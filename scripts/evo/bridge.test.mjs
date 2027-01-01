@@ -128,7 +128,7 @@ function post(path, body) {
         let text = "";
         res.setEncoding("utf8");
         res.on("data", (part) => (text += part));
-        res.on("end", () => resolve({ status: res.statusCode, text }));
+        res.on("end", () => resolve({ status: res.statusCode, text, type: res.headers["content-type"] }));
         // Ein vorzeitig geschlossener Strom ist ein Fehler, kein Warten bis zur Frist.
         res.on("close", () => {
           if (!res.complete) reject(Error("Antwort vorzeitig beendet"));
@@ -256,7 +256,9 @@ test("Beim Vorwärmen steht die Zeile zum Anhalten im Strom, bevor das Modell l�
         : { status: 200, type: ndjson, text: check + event({ error: short + " Halogen belegt den Rest." }) },
     "/holders": holder,
   };
-  expect(lines(await warm("qwen4-35b"))).toEqual([
+  const answer = await warm("qwen4-35b");
+  expect(answer.type, "BUG-0520: Die Zeile zum Anhalten geht vor dem Kopf des Pools raus — der Kopf muss schon stehen").toBe(ndjson);
+  expect(lines(answer)).toEqual([
     { line: "Prüfe Grafikspeicher und laufende Modelle" },
     { line: "Halogen wird angehalten" },
     { line: "Prüfe Grafikspeicher und laufende Modelle" },
@@ -292,7 +294,9 @@ test("Weiß die Brücke, dass Halogen läuft, weicht es vor dem ersten Versuch",
     "/warm": () => ({ status: 200, type: ndjson, text: check + event({ ready: true }) }),
   };
   expect((await chat(halogen.id)).status).toBe(200);
-  expect(lines(await warm("muse-glimmer-1.5-30b-uncensored"))).toEqual([
+  const answer = await warm("muse-glimmer-1.5-30b-uncensored");
+  expect(answer.type, "BUG-0520: Die Zeile zum Anhalten geht vor dem Kopf des Pools raus — der Kopf muss schon stehen").toBe(ndjson);
+  expect(lines(answer)).toEqual([
     { line: "Halogen wird angehalten" },
     { line: "Prüfe Grafikspeicher und laufende Modelle" },
     { ready: true },
