@@ -44,3 +44,21 @@ superseded_by:
   - **Result:** Alle genannten Prüfungen sowie check:ids, check:max-lines und check:di grün.
   - **Decision:** Änderungen einreichen, keine Änderung der Anmeldung ohne Repro.
   - **Evidence:** npm run typecheck, lint, check:i18n, check:arch und check:context.
+- V4 2027-01-01
+  - **Context:** GitHub verify 164452504979 meldet check:context rot.
+  - **Change:** Nach Commit mit neuem Stand erneut prüfen.
+  - **Why:** CI prüft die eingecheckten Dateien und deren Alter.
+  - **Hypothesis:** Neuer Stand überschreitet eine Frischegrenze oder hat einen Formatfehler.
+  - **Expected (before the test):** Lokal mindestens ein benannter Verstoß.
+  - **Result:** check:context meldet 31 statt höchstens 30 App-Commits seit dem Tutorialreview.
+  - **Decision:** Tutorial nachprüfen.
+  - **Evidence:** docs/tutorial-erste-schritte.md, verify 164452504979.
+- V5 2027-01-01
+  - **Context:** Tutorial, 31 App-Commits, Setup und CLI.
+  - **Change:** NetBird und Setup-Hinweise aus dem parallelen Entwurf übernehmen, ohne die ausstehende Formularänderung.
+  - **Why:** Login-Texte und Erreichbarkeit mit der ausgelieferten Anleitung abgleichen.
+  - **Hypothesis:** Die bestehende Befehlsfolge bleibt gültig.
+  - **Expected (before the test):** Tutorialtest und check:context grün.
+  - **Result:** 2/2 Tutorialfälle und check:context grün.
+  - **Decision:** Geprüfte Anleitung mit NetBird-Weg übernehmen.
+  - **Evidence:** apps/hub/test/tutorial-schritte.test.ts, docs/tutorial-erste-schritte.md.
