@@ -208,7 +208,7 @@ export function statusFromSession(session: { status?: unknown } | null, fallback
 }
 
 /** Läuft noch etwas? Nur dann darf eine neue Frage als „wartet“ eingereiht werden. */
-const BUSY: ReadonlySet<ChatStatusId> = new Set(["sending", "writing", "thinking", "working", "searching", "reading", "running", "approval", "engine_starting"]);
+const BUSY: ReadonlySet<ChatStatusId> = new Set(["sending", "writing", "thinking", "working", "searching", "reading", "running", "approval", "compacting", "engine_starting"]);
 
 export function isBusy(id: ChatStatusId): boolean {
   return BUSY.has(id);
