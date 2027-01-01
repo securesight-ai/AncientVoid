@@ -1,6 +1,6 @@
 # EPIC-P118 — Zustand der lokalen Modelle: der Modellpool in der App sichtbar
 
-**Status:** Planungsentwurf (Nutzerauftrag 19.12.2026: „Ladezustand in der App“: Epic mit Schnitt und Abnahmekriterien). Die gemeinsame Statusabfrage ist mit P131 umgesetzt. Die P118-spezifischen Kriterien sind noch offen. · **Phase:** P118 · **Dauer:** 5–7 Karten, etwa drei Arbeitstage
+**Status:** Planungsentwurf (Nutzerauftrag 19.12.2026: „Ladezustand in der App“: Epic mit Schnitt und Abnahmekriterien). Die gemeinsame Statusabfrage ist mit P131 umgesetzt. Die P118-spezifischen Kriterien sind noch offen. · **Phase:** P118 · **Dauer:** 5–7 Karten, etwa drei Arbeitstage · **Tracker:** [#2140](https://github.com/securesight-ai/AncientVoid/issues/2140)
 **Abhängigkeit:** [P117 Multi-Modell-Sessions](EPIC-P117-multi-modell-sessions.md) ist in Umsetzung (offen: T117.17–T117.19). P118 berührt die Inferenz-Schicht und die Modellwahl im Dock aus T117.6, nicht T117.18/.19. P117 startete am 17.12.2026 mit außer Kraft gesetztem Gating; für P118 entscheidet die Entwicklerin ebenso, ob sie parallel läuft.
 
 Startcheck am 19.12.2026 auf origin/main `d936985e3`:

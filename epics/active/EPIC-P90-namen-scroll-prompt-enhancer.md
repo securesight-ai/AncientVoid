@@ -281,6 +281,11 @@ konkrete Befunde stehen in der Eval-Suite und im Messlaufprotokoll.
   sind registriert; Start nach P84-Kernserie und Hub-Neustart (Enhance muss
   `scan`/`model` liefern). Go-Entscheidung erst nach vollständiger Serie —
   bis dahin bleibt der Scan Opt-in.
+  *Nachtrag 1.1.2027 (Tracker-Sichtung): Der Teillauf vom 2./3.12.2026 erfasste
+  20 von 100 Läufen (Wiederholung 1, beide Arme) und endete, als der Runner in
+  einem Session-Worktree lief, der verschwand — kein Bericht, kein Export. Die
+  Folge-Serien `p90-rea-scan` und `p90-variant-*` vom 3.12. erfassten nichts. Ein
+  Nachhollauf über einen stabilen Klon ist für den 2.1.2027 eingeplant.*
 - [ ] **T90.8** `docs/funktionsinventar.md` (S83, G82 ergänzt),
   `docs/einstellungen-empfehlungen.md`, Epic-Abschluss-Notiz. Geräte- und
   Alltagsabnahme in [T000.41](EPIC-000-testsuite-fuer-menschen.md). — Doku

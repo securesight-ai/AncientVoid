@@ -1,7 +1,7 @@
 ---
 id: BUG-0510
 slug: sessions-modal-kuerzel-gestapelt
-status: fixed
+status: done
 severity: S3
 area: pwa
 instance: dev

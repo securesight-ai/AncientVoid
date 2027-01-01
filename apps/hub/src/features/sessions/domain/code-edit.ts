@@ -1,6 +1,6 @@
 /**
  * ADR-0201: erkennt am Werkzeugaufruf, dass ein Agent Programmcode ändert, und am Text, dass ein Plan dasteht.
- * Agenten schreiben meist über die Shell (sim/P0093: 24.586 Shell-Aufrufe gegen 2.160 mit einem Datei-Werkzeug), deshalb zählen auch
+ * Agenten schreiben meist über die Shell (sim/P0094: 24.586 Shell-Aufrufe gegen 2.160 mit einem Datei-Werkzeug), deshalb zählen auch
  * Umleitungen und Ähnliches. Große Aufrufe kommen gekürzt an (K5), dann steht ihr Anfang als Text in `preview`. Ein Fehlalarm
  * kostet eine Erinnerung, ein Übersehen auch nicht mehr als heute.
  */

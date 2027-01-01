@@ -1,5 +1,5 @@
 ---
-id: P0093
+id: P0094
 title: Der Planer greift im Chat nicht von selbst
 status: solved
 area: sessions
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0093: Der Planer greift im Chat nicht von selbst
+# P0094: Der Planer greift im Chat nicht von selbst
 
 **Suspected cause:** ADR-0192 lässt die Chat-Fassade aus, und niemand prüft, ob ein Plan dasteht.
 

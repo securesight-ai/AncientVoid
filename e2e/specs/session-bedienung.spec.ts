@@ -13,9 +13,9 @@ test("Startdialog ohne Scrollen @desktop", async ({ app }) => {
 
 test("Chatsteuerung am unteren Rand @desktop", async ({ app, hub }) => {
   const id = await hub.createSession({ adapter: "opencode", prompt: "Hallo" });
-  // Jedes Ereignis einer Session ordnet die Seite neu; das Dock am unteren Rand rückt dabei unter dem
-  // ruhenden Zeiger weg und klappt ein (BUG-0527). Deshalb erst nach dem Zug öffnen — und das Öffnen
-  // mit dem Klick wiederholen, solange die Fläche den Zeiger noch abfängt.
+  // Erst nach dem Zug öffnen und das Öffnen mit dem Klick wiederholen, solange die Fläche den Zeiger
+  // noch abfängt. Früher klappte das Dock dabei ein, wenn ein Ereignis die Seite neu ordnete (BUG-0527,
+  // behoben); der Fall direkt darunter hält das fest.
   await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
   const dock = app.locator(".dock-stack:has(.chat-level)").first();
@@ -44,6 +44,36 @@ test("Chatsteuerung am unteren Rand @desktop", async ({ app, hub }) => {
   await expect(model).toBeFocused();
   await app.mouse.move(10, 10);
   await expect(field).toBeInViewport();
+});
+
+test("Das geöffnete Dock bleibt offen, wenn unter dem ruhenden Zeiger ein Zug endet @desktop", async ({ app, hub }, info) => {
+  test.skip(info.project.name !== "desktop", "Das Einziehen gibt es erst ab 1280 px.");
+  // BUG-0527: Der Statuswechsel ordnet die Seite neu, das sticky Dock rückt weg, der Hover fällt weg.
+  const id = await hub.createSession({ adapter: "opencode", prompt: "Hallo WARTE6" });
+  await app.goto(`${hub.origin}/#/sessions/${id}`);
+  const dock = app.locator(".dock-stack:has(.chat-level)").first();
+  await expect(dock).toBeVisible();
+  await expect.poll(() => dock.evaluate((el) => el.clientHeight)).toBeLessThan(32);
+  await dock.hover();
+  await expect.poll(() => dock.evaluate((el) => el.clientHeight)).toBeGreaterThan(32);
+  await expect(dock.locator(".composer-input")).toBeVisible();
+  // Die ersten Schritte des Zugs (Attrappe: innerhalb einer Viertelsekunde) sind vorbei, die Antwort kommt nach 6 s.
+  await app.waitForTimeout(1500);
+
+  // Maus nicht bewegen und das Zugende abwarten: Die Seite ordnet sich neu.
+  await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
+  await expect(dock).toHaveAttribute("data-rest-open", "");
+  await expect.poll(() => dock.evaluate((el) => el.clientHeight)).toBeGreaterThan(32);
+
+  // Ohne erneutes Anfahren klickbar.
+  await dock.locator(".composer-input").click();
+  await expect(dock.locator(".session-configure")).toBeVisible();
+
+  // Erst eine echte Zeigerbewegung aus dem Dock schließt es wieder.
+  await app.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await app.mouse.move(5, 5);
+  await expect(dock).not.toHaveAttribute("data-rest-open");
+  await expect.poll(() => dock.evaluate((el) => el.clientHeight)).toBeLessThan(32);
 });
 
 test.describe("Traumzyklus", () => {

@@ -184,3 +184,25 @@ sie wird kein Issue nachträglich angelegt.
 | EPIC-P79 | f | abgeschlossen 25.11.2026 (Geräteabnahme nach P000 verschoben, T000.38) — kein Issue nachträglich |
 | EPIC-P80 | f | abgeschlossen 25.11.2026 (Menschen-Abnahme nach P000 verschoben, T000.37) — kein Issue nachträglich |
 | EPIC-P93 | f | abgeschlossen am 30.11.2026 (PR #554), nach der Tracker-Sichtung des Epics; Menschen-Abnahme nach P000 — kein offener Agentenrest, kein Issue nachträglich |
+| EPIC-P105 | f | abgeschlossen 21.12.2026; Menschen-Abnahme in P000 (T000.69) — kein Issue nachträglich |
+| EPIC-P116 | f | abgeschlossen 27.12.2026 (Restpunkte in den Geschwister-Repos vermerkt) — kein Issue nachträglich |
+| EPIC-P122 | f | umgesetzt 22.12.2026 (T122.1–T122.7) — kein Issue nachträglich |
+| EPIC-P128 | f | abgeschlossen 29.12.2026 (am Gerät abgenommen, T000.82–T000.86) — kein Issue nachträglich |
+| EPIC-P130 | f | abgeschlossen 29.12.2026 (Migration im selben PR) — kein Issue nachträglich |
+| EPIC-P132 | f | abgeschlossen 29.12.2026 (PR #2048; Menschen-Abnahme P000 T000.91) — kein Issue nachträglich |
+| BUG-0368 | d | erledigt (PR #968); kein Issue nachgetragen |
+| BUG-0369 | d | erledigt; Beleg in der Akte — kein Issue nachgetragen |
+| BUG-0370 | d | erledigt (PR #957, #960, #1379); kein Issue nachgetragen |
+| BUG-0377 | d | erledigt (PR #1077); kein Issue nachgetragen |
+| BUG-0378 | d | erledigt (PR #1190, #1199); kein Issue nachgetragen |
+| BUG-0379 | d | erledigt (PR #1215); kein Issue nachgetragen |
+| BUG-0415 | d | erledigt; Beleg in der Akte — kein Issue nachgetragen |
+| BUG-0416 | d | erledigt; Beleg in der Akte — kein Issue nachgetragen |
+| BUG-0419 | d | erledigt (eigener Sync-Workflow seit 16.11.2026); kein Issue nachgetragen |
+| BUG-0425 | d | erledigt (PR #1468); kein Issue nachgetragen |
+| BUG-0427 | d | erledigt (PR #1489); kein Issue nachgetragen |
+| BUG-0508 | d | erledigt; Beleg in der Akte — kein Issue nachgetragen |
+| BUG-0509 | d | erledigt; Beleg in der Akte — kein Issue nachgetragen |
+| BUG-0445 | d | Fix gemergt (`f651681dd`), Geräte-Bestätigung in P000 T000.95 — kein Issue nachgetragen |
+| BUG-0510 | d | erledigt (PR #1958) im Zuge von EPIC-P128 — kein Issue nachgetragen |
+| BUG-0529 | d | erledigt mit PR #2138 — kein Tracker-Issue |

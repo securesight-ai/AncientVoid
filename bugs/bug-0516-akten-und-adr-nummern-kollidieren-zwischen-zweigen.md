@@ -6,7 +6,7 @@ severity: S3
 area: scripts
 instance: dev
 commit: "1203cf1f8"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/2144"
 epic: "EPIC-P103"
 created: 2026-12-29
 reporter: "Claude (Retro EPIC-P103)"

@@ -1,7 +1,7 @@
 ---
 id: BUG-0527
 slug: dock-klappt-unter-ruhendem-zeiger-ein
-status: open
+status: done
 severity: S4
 area: pwa
 instance: dev
@@ -84,8 +84,21 @@ grün. Die Spec bleibt grün, das Verhalten des Docks bleibt.
 sticky Stand des Docks in der laufenden Fläche. Keine Änderung vorgeschlagen, bevor entschieden ist,
 ob Öffnen-Halten gewünscht ist.
 
+## Behebung
+
+`useRestingDock` (`features/session/application`): Ein Verlassen des Docks hält es offen
+(`data-rest-open`); die CSS-Regel behandelt das Attribut wie `:hover`. Schließt erst die nächste
+Zeigerbewegung oder der nächste Klick außerhalb — wer wirklich geht, erzeugt die sofort. Ein Zeitkriterium
+(„keine Bewegung seit 120 ms") erwies sich im Test als zu grob: Eine Layoutänderung direkt nach dem Anfahren
+fiel dadurch wie ein echtes Fortgehen aus.
+
+Test: `session-bedienung.spec.ts` „Das geöffnete Dock bleibt offen, wenn unter dem ruhenden Zeiger ein Zug
+endet" (deterministisch mit `WARTE6`): ohne Fix rot (Attribut bleibt aus, Dock klappt zu), mit Fix grün;
+ Laststichprobe 10 Läufe mit fünf Parallelen bestanden. Die Spec „Chatsteuerung am unteren Rand" bleibt
+mit Warten und Wiederholung als Sicherheit.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`

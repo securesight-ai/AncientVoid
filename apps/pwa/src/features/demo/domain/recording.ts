@@ -79,3 +79,16 @@ export function findLeaks(text: string, s: Secrets & { user: string }): string[]
   for (const m of text.matchAll(/avt_[A-Za-z0-9_-]{8,}/g)) found.push(`token: ${m[0].slice(0, 8)}…`);
   return [...new Set(found)];
 }
+
+/** Ergebnis der Fixture-Entscheidung: Text zum Schreiben — oder Abbruch mit den Funden (AC-P109-2). */
+export type FixtureDecision = { ok: true; text: string } | { ok: false; leaks: string[] };
+
+/**
+ * Abbruch statt Teilergebnis (AC-P109-2): Steht nach der Normalisierung noch ein Rechnerpfad,
+ * Hostname, Nutzername oder Token in der Aufnahme, gibt es keinen Text. Das Skript entscheidet
+ * hier und nicht am Dateisystem — derselbe Weg ist damit ohne Build und Browser prüfbar.
+ */
+export function fixtureDecision(recording: Recording, s: Secrets & { user: string }): FixtureDecision {
+  const leaks = findLeaks(JSON.stringify(recording), s);
+  return leaks.length ? { ok: false, leaks } : { ok: true, text: `${JSON.stringify(recording, null, 1)}\n` };
+}
