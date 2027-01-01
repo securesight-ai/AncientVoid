@@ -194,6 +194,8 @@ const de = {
   "settings.package_osv": "Lockfile + OSV",
   "settings.package_source": "Prüfquelle",
   "settings.passkey": "Passkey",
+  "settings.passkey_not_allowed":
+    "Passkey für {host} wurde nicht eingerichtet. Der Vorgang wurde abgebrochen, blockiert oder dauerte zu lange. Prüfe die Bildschirmsperre und den Passkey-Anbieter und versuche es erneut.",
   "settings.pc_input": "PC-Eingabe",
   "settings.phone_preset":
     "Fenster-Preset „Handy“: neue Browser-Fenster mit 390 × 844 Pixeln, an die Anzeige angepasst.",
@@ -517,6 +519,8 @@ const en: Record<keyof typeof de, string> = {
   "settings.package_osv": "Lockfile + OSV",
   "settings.package_source": "Check source",
   "settings.passkey": "Passkey",
+  "settings.passkey_not_allowed":
+    "Passkey setup for {host} did not finish. It was cancelled, blocked or timed out. Check your screen lock and passkey provider, then try again.",
   "settings.pc_input": "PC input",
   "settings.phone_preset":
     "Browser window preset “Phone”: new browser windows at 390 × 844 pixels, adapted to the display.",

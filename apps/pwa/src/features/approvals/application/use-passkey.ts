@@ -62,7 +62,9 @@ export function usePasskey(client: ApprovalsClient | undefined) {
       const result = await client.webauthnRegisterVerify(attestation);
       if (result.ok) setState("registered");
     } catch (err) {
-      setError(err instanceof Error ? err.message : tApprovals("approvals.biometric_failed"));
+      setError(err instanceof Error && err.name === "NotAllowedError"
+        ? tApprovals("approvals.passkey_not_allowed", { host: location.hostname })
+        : err instanceof Error ? err.message : tApprovals("approvals.biometric_failed"));
     } finally {
       setRegistering(false);
     }

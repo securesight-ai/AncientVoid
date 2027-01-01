@@ -1,3 +1,4 @@
+import { tSettings } from "../i18n.ts";
 import { useEffect, useState } from "preact/hooks";
 import { startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
@@ -73,7 +74,9 @@ export function useSecuritySettings() {
       const result = await settingsFrame.api.webauthnRegisterVerify(attestation);
       setPasskey(result.ok);
     } catch (err) {
-      setPasskeyError(err instanceof Error ? err.message : "Passkey-Registrierung fehlgeschlagen");
+      setPasskeyError(err instanceof Error && err.name === "NotAllowedError"
+        ? tSettings("settings.passkey_not_allowed", { host: location.hostname })
+        : err instanceof Error ? err.message : "Passkey-Registrierung fehlgeschlagen");
     } finally {
       setPasskeyBusy(false);
     }
