@@ -10,8 +10,8 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
   [53167146981](https://github.com/securesight-ai/AncientVoid/actions/runs/53167146981) auf `18c543e80` ist grün
   (1699 Tests, 0 Fehler, 103 benannte Skips) — der erste grüne Gesamtlauf seit Eröffnung des Tickets am 29.12.2026.
   Ursachen des Rot waren [BUG-0526](bugs/bug-0526-herausloesen-loescht-lesposition.md) (Fix #2131) und zwei Specs
-  (#2135). Das Dock-Verhalten aus `session-bedienung` steht als
-  [BUG-0527](bugs/bug-0527-dock-klappt-unter-ruhendem-zeiger-ein.md) offen.
+  (#2135); das Dock-Verhalten dahinter ist mit
+  [BUG-0527](bugs/bug-0527-dock-klappt-unter-ruhendem-zeiger-ein.md) behoben.
 - P109 ist abgeschlossen (1.1.2027): Freigaben (#2103), Demo-Inventar (P0086, 69 Wege und neun begründete
   Ausnahmen), Workflow für `echoes-demo` (#2111). Das Artefakt liegt aus dem grünen Lauf 53167146981 bereit und
   darf übernommen werden; Einbettung in Echoes und Handy-Sichtung: T000.94.

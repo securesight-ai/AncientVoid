@@ -306,14 +306,16 @@
   display: none;
 }
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
-  .dock-stack[data-retract]:has(.chat-level):not(:hover, :focus-within, :has(.session-approvals, .queue-list, .reply-error, .draft-conflict, .expanded, [aria-modal="true"])) {
+  /* BUG-0527: `[data-rest-open]` hält das Dock offen, wenn ein Layoutwechsel es unter dem ruhenden
+     Zeiger weggerückt hat (useRestingDock) — bis der Zeiger wirklich fortgeht. */
+  .dock-stack[data-retract]:has(.chat-level):not(:hover, :focus-within, [data-rest-open], :has(.session-approvals, .queue-list, .reply-error, .draft-conflict, .expanded, [aria-modal="true"])) {
     height: 22px;
     min-height: 0;
     overflow: clip;
     padding: 0;
     background: linear-gradient(var(--accent), var(--accent)) center / 64px 3px no-repeat;
   }
-  .dock-stack[data-retract]:has(.chat-level):not(:hover, :focus-within, :has(.session-approvals, .queue-list, .reply-error, .draft-conflict, .expanded, [aria-modal="true"])) > * {
+  .dock-stack[data-retract]:has(.chat-level):not(:hover, :focus-within, [data-rest-open], :has(.session-approvals, .queue-list, .reply-error, .draft-conflict, .expanded, [aria-modal="true"])) > * {
     opacity: 0;
     pointer-events: none;
   }
