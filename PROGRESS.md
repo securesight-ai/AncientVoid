@@ -1,13 +1,13 @@
 # AncientVoid am 01.01.2027
 
-Basis `7cb68eb55`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `d3b936194`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
 
-- [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot. Der Lauf auf `9f2fa249e`
-  meldete 21 E2E-Fehler in elf Dateien. Er enthält die Änderungen ab #2105 noch nicht.
-  Nach den gemergten Korrekturen bis #2109 den nächsten vollständigen Lauf prüfen.
+- #2099, #2111 und #2114 sind nach persönlicher Owner-Freigabe gemergt (P0085, V19).
+- [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot. Lauf 53046403605 auf
+  `393fa4e3b` meldete einen Fehler in herausloesen.spec.ts:126 (Scrollposition). Diesen Fall prüfen.
   Desktop-Eingabe und Live-Antwort bestanden lokal je drei Wiederholungen.
 - P109 hat Freigaben (#2103) und Demo-Inventar (P0086, 69 Wege und neun begründete
   Ausnahmen). Der Workflow für `echoes-demo` ist gemergt (#2111).
@@ -26,7 +26,7 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
 - P91 braucht für den Modellvergleich ein festes Budget. P117 hängt für Empfehlungen von P102 ab.
 
 ## Betrieb und Abnahme
-- P0091 erklärt eine abgebrochene Passkey-Registrierung für den aktuellen Host.
+- P0091 (#2128, gemergt) erklärt eine abgebrochene Passkey-Registrierung für den aktuellen Host.
   Am Android-Gerät bleibt zu prüfen, ob der Anbieter die Registrierung abschließt.
 - P0088 begrenzt Neustartvorschläge auf ausgefallene Benutzer-Units im Soll. Nach Ablauf oder Nein
   mindestens sieben Tage Abstand ab Anfrage. Nach dem Rollout den nächsten Traumlauf prüfen.
