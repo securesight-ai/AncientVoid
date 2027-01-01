@@ -11,6 +11,10 @@ test.describe("Anmeldung per Geräte-Token (BUG-0006, AC-P4.5-4)", () => {
     await page.goto(hub.origin);
     await expect(page.getByText(new URL(hub.origin).host, { exact: true })).toBeVisible();
     await page.getByText("Wo finde ich meinen Token?").click();
+    await expect(page.getByPlaceholder("Token einfügen")).toBeVisible();
+    await expect(page.locator(".pairing-help")).toContainText("Gerätenamen");
+    await expect(page.locator(".profile-picker small")).toContainText("„Mehr“");
+    await page.screenshot({path: test.info().outputPath("login.png"), fullPage: true});
     await expect(page.getByText("hubctl token issue mein-telefon")).toBeVisible();
     const cube = page.locator(".pairing-cube");
     await page.emulateMedia({ reducedMotion: "no-preference" });
