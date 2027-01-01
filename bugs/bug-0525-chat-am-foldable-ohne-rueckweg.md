@@ -6,7 +6,7 @@ severity: S2
 area: pwa
 instance: live
 commit: "c497dfda4"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/pull/2129"
 epic: ""
 created: 2027-01-01
 reporter: "Nutzer"
