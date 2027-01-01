@@ -11,7 +11,7 @@ import { SettingsStore } from "../../../src/features/sessions/infrastructure/set
 import { createSessionManager } from "../../support/session-manager.ts";
 
 /** Ein Hub mit einem Adapter, dessen Ereignisse der Test schreibt; `boot` startet ihn auf denselben Daten neu. */
-export async function planSetup(cleanups: (() => Promise<void>)[], { rules = false, planReport = false, midTurn = false } = {}) {
+export async function planSetup(cleanups: (() => Promise<void>)[], { rules = false, planReport = false, midTurn = false, planGuide = undefined as string | undefined } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "av-plan-"));
   cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const contexts = new Map<string, AdapterContext>();
@@ -39,7 +39,7 @@ export async function planSetup(cleanups: (() => Promise<void>)[], { rules = fal
     const db = new HubDatabase(join(dir, "hub.db"));
     const store = new EventStore(dir);
     const settings = new SettingsStore(db);
-    const sessions = createSessionManager({ db, events: store, adapters: registry, workers: new ProcessRunner(), sessionRules: { enabled: rules, settings, command: "hubctl" } });
+    const sessions = createSessionManager({ db, events: store, adapters: registry, workers: new ProcessRunner(), sessionRules: { enabled: rules, settings, command: "hubctl", ...(planGuide ? { planGuide } : {}) } });
     let open = true;
     const close = async () => {
       if (!open) return;

@@ -13,8 +13,9 @@ import type { NormalizedEvent } from "./event.ts";
  * Fassung 7 (ADR-0190): nach einer Programmieraufgabe bietet der Agent ein Review an und kennt den Pfad der Anleitung.
  * Fassung 8 (ADR-0192): vor dem ersten Code-Edit steht ein Plan; der Agent kennt den Pfad der Anleitung und ihrer zwei Prüfungen.
  * Fassung 9 (ADR-0194): das Review-Angebot steht als Zeile `Folgefragen:`; nach fünf Minuten Ruhe schickt es der Hub einmal ab.
+ * Fassung 10 (ADR-0201): die Planvorgabe gilt auch im Chat, und vor dem Plan steht eine Websuche.
  */
-export const SESSION_RULES_VERSION = 9;
+export const SESSION_RULES_VERSION = 10;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";
 export const LEARNING_LOOP_PROJECT_DEFAULT = "docs/learning-loop.md";
 export const SESSION_RULES = [
@@ -35,9 +36,9 @@ const reviewRule = (skill: string): string =>
  * ADR-0192: gilt wie `PLAN_RULE` immer. `skill`: `plan-vor-code/SKILL.md` auf dem Rechner des Hubs; die beiden Prüfungen liegen im
  * selben Ordner daneben, so findet sie jedes Harness in jedem Projekt.
  */
-const planGuideRule = (skill: string): string => {
+const planGuideRule = (skill: string, chat = false): string => {
   const dir = skill.replace(/plan-vor-code\/SKILL\.md$/, "");
-  return `[AncientVoid] Plan vor Code: Bevor du die erste Datei mit Programmcode änderst, steht dein Plan in der Antwort und in der Stand-Datei. Lies dafür \`${skill}\`; die zwei Pflichtprüfungen der Planphase stehen in \`${dir}anti-over-engineering/SKILL.md\` und \`${dir}standalone-tool-check/SKILL.md\`. Für Fragen, Suchen oder eine einzelne Tippfehlerzeile brauchst du keinen Plan.`;
+  return `[AncientVoid] Plan vor Code: Bevor du die erste Datei mit Programmcode änderst, suchst du im Web nach dem Stand der Technik, und dein Plan steht in der Antwort und in der Stand-Datei. Lies dafür \`${skill}\`; die zwei Pflichtprüfungen der Planphase stehen in \`${dir}anti-over-engineering/SKILL.md\` und \`${dir}standalone-tool-check/SKILL.md\`. Für Fragen, Suchen oder eine einzelne Tippfehlerzeile brauchst du keinen Plan.${chat ? " Den Plan schickst du dem Menschen als eigene kurze Nachricht, bevor du etwas änderst: in Alltagssprache, ohne Dateinamen und Pfade, mit den Zeilen „Ziel:“, „Recherche:“, „Nicht dabei:“, „Schritte:“ und „Nachweis:“. In der Stand-Datei allein zählt er nicht, dort sieht ihn der Mensch nicht." : ""}`;
 };
 
 export const sessionRulesSettingsPath = "/api/settings/session-rules";
@@ -91,7 +92,7 @@ export interface SessionRulesState {
   learning?: LearningLoopState | null;
   /** ADR-0190: Pfad der Review-Anleitung. Im Chat fehlt er hier, dort steht er bei jeder Frage in `chatFaceText`. */
   review?: string;
-  /** ADR-0192: Pfad von `plan-vor-code`. Im Chat fehlt er: dort wird nicht programmiert. */
+  /** ADR-0192, ADR-0201: Pfad von `plan-vor-code`; er gilt auch im Chat. */
   planGuide?: string;
 }
 
@@ -172,7 +173,7 @@ export function sessionRulesText(want: SessionRulesState, last: SessionRulesStat
   }
   const call = report ? planCall(report) : null;
   // Im Chat steht die To-do-Liste bei jeder Frage in `chatFaceText`.
-  if (want.chat) return parts.join("\n\n");
+  if (want.chat) return [...parts, ...(want.planGuide ? [planGuideRule(want.planGuide, true)] : [])].join("\n\n");
   if (call && want.planReport) {
     parts.push(
       `[AncientVoid] To-do-Liste: Dieses Harness hat kein Aufgaben-Werkzeug. Hat die Arbeit mehrere Schritte, führe sie über die Shell: ${call}. Genau ein Punkt läuft; hake ihn sofort ab, bevor du den nächsten beginnst. Für eine Frage oder einen einzelnen Schritt brauchst du keinen.`,

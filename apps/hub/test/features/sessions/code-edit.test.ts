@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { changesCode, showsPlan } from "../../../src/features/sessions/domain/code-edit.ts";
+
+const shell = (command: string) => ({ id: "x", name: "Bash", input: { command } });
+
+describe("Code-Edit erkennen (ADR-0201)", () => {
+  it.each([
+    [{ name: "edit", input: { path: "/p/src/a.ts" } }],
+    [{ name: "Edit", input: { file_path: "apps/pwa/x.tsx" } }],
+    [{ name: "write", input: { path: "tool.py", content: "x" } }],
+    [{ name: "apply_patch", input: { patch: "*** Begin Patch\n*** Update File: src/a.go\n" } }],
+    // K5: ein großer Aufruf kommt nur als gekürzter Text an.
+    [{ truncated: true, bytes: 5410, preview: '{"id":"c","name":"write","input":{"path":"/p/src/groß.ts","content":"' }],
+    [shell("cat > src/a.py <<'E'\nprint(1)\nE")],
+    [shell("cd /p && sed -i 's/a/b/' src/a.ts")],
+    [shell("echo x | tee -a run.sh")],
+    [shell("python3 - <<'E'\np=pathlib.Path('a.ts');p.write_text('x')\nE")],
+    [shell("git apply --index fix.patch")],
+  ])("ja: %j", (payload) => expect(changesCode(payload)).toBe(true));
+
+  it.each([
+    [{ name: "read", input: { path: "/p/src/a.ts" } }],
+    [{ name: "edit", input: { path: "/p/PROGRESS.md" } }],
+    [{ name: "write", input: { path: "/tmp/probe.py", content: "x" } }],
+    [shell("grep -rn foo src/a.ts | head")],
+    [shell("npx vitest run a.test.ts > /tmp/log.txt 2>&1")],
+    [shell("cat > /tmp/x/probe.sh <<'E'\nls\nE")],
+    [shell("git apply --check fix.patch")],
+    [shell("sed -n 1,20p src/a.ts")],
+  ])("nein: %j", (payload) => expect(changesCode(payload)).toBe(false));
+
+  it("erkennt den Plan mit und ohne Fettschrift, in beiden Sprachen", () => {
+    expect(showsPlan("PLAN\nZiel:      x\nNachweis:  y")).toBe(true);
+    expect(showsPlan("- **Ziel:** x\n- **Nachweis:** y")).toBe(true);
+    expect(showsPlan("**Goal**: x\n**Proof**: y")).toBe(true);
+    expect(showsPlan("Mein Ziel ist klar, der Nachweis folgt.")).toBe(false);
+  });
+});
