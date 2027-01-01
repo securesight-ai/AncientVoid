@@ -1,7 +1,7 @@
 ---
 id: P0085
 title: Nightly rot und Epic-Stand widersprüchlich durch fehlende Prüfungen
-status: open
+status: solved
 area: ci
 opened: 2026-12-31
 updated: 2027-01-01
@@ -247,3 +247,13 @@ superseded_by:
   - **Result:** Bestätigt. Kein Lauf zwischen #2111 und dem Fix hatte `echoes-demo`: Der Schritt „Demo für Echoes sichern“ folgt erst nach grünem Shard. Lauf 53158410011 ist der erste mit Artefakt (4 167 585 Bytes), Shard 1 grün, insgesamt rot (zwei E2E-Fälle in Shard 4, V22). Nachweise des Epics: Demo-Unit-Tests 4 Dateien 28 Tests, E2E 39 bestanden. Retro: 4 🟢, 1 🟡 — AC-P109-2 ist nur auf Funktionsebene belegt, der Abbruch von `demo-record` vor dem Schreiben hat keinen Test (BUG-0528). Premortem PM109-3 (Drift) und PM109-5 (Konflikt mit dem core-Umzug) traten ein und wurden gefangen.
   - **Decision:** P109 abschließen. Übernahme aus einem insgesamt grünen Lauf, Einbettung in Echoes und Handy-Sichtung nach P000 (T000.94).
   - **Evidence:** epics/done/EPIC-P109-demo-build-fuer-die-produktreise.md (Retro 1.1.2027), GitHub-Artefakte der drei Läufe, bugs/bug-0528-demo-record-abbruch-ohne-test.md
+
+- V24 2027-01-01
+  - **Context:** GLM-5.4 in OpenCode, Nightly 53167146981 auf `18c543e80` (Handlauf auf `ci/full-suite`, weil die planvollen Läufe Stunden später kommen: 04:37 → 13:10, 16:37 → 22:10 am Vortag)
+  - **Change:** keine; Prüfung des ersten Laufs nach #2131 (BUG-0526) und #2135 (beide Specs).
+  - **Why:** Nachweis, dass der Nightly wieder grün ist und #2002 sich schließt.
+  - **Hypothesis:** Mit den beiden berichtigten Specs ist der Lauf grün.
+  - **Expected (before the test):** 0 Fehler in vier Shard-Berichten (1699 Tests), Artefakt `echoes-demo`, #2002 schließt automatisch.
+  - **Result:** Bestätigt. „E2E-Aggregation: 4/4 Shard-Berichte, 1699 Tests, 0 Failures, 103 Skips → GRÜN“, alle Jobs grün, Artefakt `echoes-demo` 4 167 585 Bytes, #2002 am 1.1.2027 um 17:19:16 UTC automatisch geschlossen — der erste grüne Gesamtlauf seit Eröffnung des Tickets am 29.12.2026. Der Tracker-Audit lief danach: Klasse a und c ohne Fund, #566 (P91) automatisch geschlossen.
+  - **Decision:** P0085 auf gelöst. Offen bleibt die Tracker-Drift in #587 (53 Funde Bestand, keiner aus dieser Runde) als eigener Block. Lehren fürs Testen notiert, nicht in einen Skill geschrieben (Skill-Pflege läuft über `skills:curate`): eine geänderte Spec in allen Projekten fahren, nicht nur in einem; nach dem Wiederherstellen einer Scrollposition keine exakte Pixel-Gleichheit prüfen; Hover und Klick am eingezogenen Dock wiederholen.
+  - **Evidence:** https://github.com/securesight-ai/AncientVoid/actions/runs/53167146981, https://github.com/securesight-ai/AncientVoid/issues/2002

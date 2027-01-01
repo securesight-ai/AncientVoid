@@ -1,7 +1,7 @@
 ---
 id: BUG-0517
 slug: zugangsformular-im-chat
-status: in-progress
+status: done
 severity: S3
 area: pwa
 instance: dev
@@ -42,6 +42,12 @@ PWA, Playwright Chromium, Pixel 7, lokaler Hub, Node 26.15.1.
 
 Playwright am 31.12.2026 gegen 20:57 MEZ, access-proposal-dialog,
 iframe, „Timeout: 5000ms“, „element(s) not found“.
+
+## Behebung
+
+Das Formular öffnet im Dialog der passenden App-Adresse; bei unbekannter Adresse gibt es keinen Wechsel ins
+andere Netz. Gemergt mit [#2114](https://github.com/securesight-ai/AncientVoid/pull/2114) (`3acb1185a`), das
+Issue #2113 ist geschlossen. Die Geräteprüfung mit Zertifikat ist in P000 T000.72 eingetragen.
 
 ## Testlücke
 

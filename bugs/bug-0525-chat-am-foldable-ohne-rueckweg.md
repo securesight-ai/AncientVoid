@@ -1,7 +1,7 @@
 ---
 id: BUG-0525
 slug: chat-am-foldable-ohne-rueckweg
-status: in-progress
+status: done
 severity: S2
 area: pwa
 instance: live
@@ -42,6 +42,7 @@ Touch-Gerät legt dafür eine Seite vor die App. `PopoutShell.giveBack` verließ
 
 - Am Touch-Gerät öffnet der Knopf den Chat in der App. Der Rückweg steht ab 700 px sichtbar im Kopf.
 - `leaveWindow()`: Bleibt ein Fenster trotz `close()` offen (wiederhergestellt nach einem Browserneustart), lädt es die App.
+- Gemergt mit [#2129](https://github.com/securesight-ai/AncientVoid/pull/2129) (`efe04a2dc`).
 
 ## Testlücke
 
