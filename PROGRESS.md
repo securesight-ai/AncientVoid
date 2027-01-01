@@ -1,20 +1,22 @@
 # AncientVoid am 01.01.2027
 
-Basis `efe04a2dc`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `dff45e0f5`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
 
 - #2099, #2111 und #2114 sind nach persönlicher Owner-Freigabe gemergt (P0085, V19).
 - [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot, seit Lauf 53046403605 nur noch
-  wegen eines Falls: `herausloesen.spec.ts:126`. Lauf 53143065305 auf `d3b936194` (1695 Tests, 1 Fehler).
-  Ursache ist ein Produktfehler: Die Kachel löscht beim Herauslösen die Leseposition
-  ([BUG-0526](bugs/bug-0526-herausloesen-loescht-lesposition.md), P0085 V20). Nach dem Merge des Fixes den nächsten
-  vollständigen Lauf prüfen; ein grüner Lauf schließt #2002 automatisch.
+  wegen eines Falls: `herausloesen.spec.ts:126`. Ursache war ein Produktfehler — die Kachel löschte beim
+  Herauslösen die Leseposition ([BUG-0526](bugs/bug-0526-herausloesen-loescht-lesposition.md), P0085 V20). Der Fix ist
+  mit [#2131](https://github.com/securesight-ai/AncientVoid/pull/2131) gemergt (`dff45e0f5`), `ci/full-suite` steht
+  darauf. Der nächste planvolle Lauf (16:37 UTC) ist zu prüfen; ein grüner Lauf schließt #2002 automatisch.
   Desktop-Eingabe und Live-Antwort bestanden lokal je drei Wiederholungen.
 - P109 hat Freigaben (#2103) und Demo-Inventar (P0086, 69 Wege und neun begründete
-  Ausnahmen). Der Workflow für `echoes-demo` ist gemergt (#2111).
-  Anschließend den ersten grünen Lauf und die Einbettung in Echoes prüfen.
+  Ausnahmen). Der Workflow für `echoes-demo` ist gemergt (#2111), lädt das Bündel aber erst nach
+  grünem Shard hoch — und Shard 1 war seit dem Merge jedes Mal am Herauslösen-Fall rot. Ein
+  Artefakt gab es noch nicht. Nach dem ersten grünen Lauf: T109.7 mit Lauf-Beleg abhaken, das Epic
+  schließen; Einbettung in Echoes und Handy-Sichtung gehen nach P000.
 - P98 ist über #2102 abgeschlossen. Die Konvention bleibt ohne zusätzlichen Lint.
 - BUG-0513 wurde in #2031 behoben. Beide PWA-Wächter bestehen lokal. BUG-0514 wurde in
   [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) behoben.
@@ -26,7 +28,10 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
   (T000.92). Der Live-Checkout enthält weiter fremde uncommittete Arbeit und hängt hinter `main`.
   BUG-0522 (Laden-Zeichen am Handy) und BUG-0523 (Grenzwächter nur als Test) sind offen. P118 nutzt die
   Leitung von P131 mit.
-- P91 braucht für den Modellvergleich ein festes Budget. P117 hängt für Empfehlungen von P102 ab.
+- P91 ist abgeschlossen (1.1.2027): 21 ACs gegen ihre benannten Tests grün (29 Dateien, 335 Tests; zwei
+  E2E-Specs 14 bestanden). T91.8/AC-P91-6 (pstack-Eval-Serie) ist ausdrücklich bis zum Go vertagt — Go und
+  Budget bei der Entwicklerin (T000.93); die Sperrliste der pstack-Playbooks steht nur im Prompt (Retro
+  AC-P91-18). P117 hängt für Empfehlungen von P102 ab.
 
 ## Betrieb und Abnahme
 - P0091 (#2128, gemergt) erklärt eine abgebrochene Passkey-Registrierung für den aktuellen Host.

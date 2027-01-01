@@ -1,6 +1,6 @@
 # EPIC-P91 — Dark-Factory-Loops: Ralph und pstack ohne Mensch, Auto-Merge bei Grün, Entire-Trails neben Git
 
-**Status:** In Umsetzung — Spur A (Dark-Factory T91.1–T91.4, T91.13–T91.18), Spur B T91.5–T91.7 und Spur C (Entire T91.9–T91.12) fertig; T91.8 (Eval pstack) wartet auf Go und Budget · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur B · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt. · **Tracker:** [#566](https://github.com/securesight-ai/AncientVoid/issues/566)
+**Status:** abgeschlossen am 1.1.2027 (T91.1–T91.7 und T91.9–T91.18 erledigt, 21 ACs gegen ihre benannten Tests grün, Retro unten) · T91.8/AC-P91-6: ausdrücklich bis zum Go vertagt (DoD §7) — Go und Budget für die pstack-Eval-Serie bei der Entwicklerin, nach P000 verschoben (T000.93); Sichtabnahmen am Gerät: T000.42 und T000.52 · **Phase:** P91 · **Dauer:** 3–4 Agenten-Wochen (Schätzung) zuzüglich Messzeit für Spur B · **Abhängigkeit:** keine blockierende (Quer-Epic wie P84–P90). Baut auf P19/ADR-0038 (Loop-Contract), P54/ADR-0110 (`ralph-hub`), ADR-0113 (Review-Rolle), P41 (Automationen), P73 (Issue-Session-Bridge), P90 Spur D (`repoVariant`) und der Entire-Anbindung (PR #487, [docs/entire.md](../docs/entire.md)) auf. P30/P31 bleiben On hold und unberührt. · **Tracker:** [#566](https://github.com/securesight-ai/AncientVoid/issues/566)
 
 Quelle: Nutzeraufträge vom 29.11.2026 —
 „Wir brauchen in den Loops Ralph und pstack; beides darf dort ohne Human in
@@ -164,7 +164,7 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   Test: `scripts/eval/corpus.test.mjs`. → AC-P91-6 —
   Beleg: `dark-worktree`, `finish-gate-evidence`, `loop-notify-status`,
   `loop-session-title` in `scripts/eval/corpus.json` (Schema-Max 25)
-- [ ] **T91.8** Eval-Serie Ralph-dark ohne/mit pstack als `configurationFingerprint`
+- [ ] **T91.8** Eval-Serie Ralph-dark ohne/mit pstack als `configurationFingerprint` — ausdrücklich bis zum Go vertagt (DoD §7, Abschluss 1.1.2027): Go und Budget bei der Entwicklerin, nach P000 verschoben (T000.93); nach Go eigener Auftrag.
   (Harness und Modell fest, ≥ 5 gepaarte Wiederholungen, Primärmetrik vorab);
   nur auf ausdrückliches Go und mit Budget. Vorbereitung:
   [2026-12-02-p91-pstack-eval-vorbereitung.md](../docs/messlauf/2026-12-02-p91-pstack-eval-vorbereitung.md)
@@ -195,7 +195,7 @@ einen zweiten Merge-Weg aufmachen). Cursor-only-Schritte werden laut
   unter der Zeilenoberkante in Spurfarbe, Spurfläche = Zeilenhöhe (vorher
   44 px bei 63 px Zeile), Band an der Zeile gedeckelt auf 288 px, Spaltenkopf
   207 px; Handy 412×839, Blatt-Inhalt x 7–405, kein Querrollen.
-  Geräteabnahme: [T000.42](EPIC-000-testsuite-fuer-menschen.md)
+  Geräteabnahme: [T000.42](../EPIC-000-testsuite-fuer-menschen.md)
 - [x] **T91.12** Dark-Läufe als Trail verknüpfen (`entire trail link` bzw.
   `create`) — nur wenn Entire verbunden; sonst laut übersprungen. → AC-P91-8
   — Beleg: `ralph-hub.dark-trail.test.ts` (darin „AC-P91-8: …“),
@@ -269,7 +269,7 @@ unabhängig von A/B bis auf T91.12).
   voll nutzbar und zeigt „Entire nicht verbunden“; kein Fehler, kein Hänger.
 - **AC-P91-9 (Gerät):** Handy-Darstellung (Blatt) und Desktop (Spalte) sind
   geometrisch belegt; die Sichtabnahme am Gerät ist nach
-  [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben.
+  [P000](../EPIC-000-testsuite-fuer-menschen.md) verschoben.
 
 - **AC-P91-10 (Neustart):** Nach Hub-Neustart oder Absturz läuft jeder offene
   Loop-Lauf weiter, ohne zweite Review und ohne zweiten PR; beendete Läufe
@@ -333,3 +333,119 @@ unabhängig von A/B bis auf T91.12).
   und `docs/configuration.md` (Not-Aus, Limits, Allowlist) nachgezogen.
 - Gate grün (gezielte Tests + lint/typecheck); Geräteabnahme in P000.
 - Retro angehängt.
+
+## Retro (1.1.2027)
+
+Zeitraum 29.11.2026 – 1.1.2027 · 21 gemergte PRs mit P91-Bezug im Titel (Entwurf #490/#491 am
+29.11.; Bau #516, #518, #539, #555 und ADR-0133 am 30.11.; Störfall-Nachtrag #730 am 3.12.) ·
+Abgleich gegen die 21 ACs (15 + sechs Störfall-ACs), die sechs Premortem-Risiken und den
+Git-Verlauf. Nachweis am 1.1.2027 auf dem Baum von `dff45e0f5`: die 29 im Epic benannten
+Testdateien mit Vitest (335 Tests grün) und `e2e/specs/{ralph-hub,git-graph-entire}.spec.ts`
+ohne Retry (14 bestanden; „AC-P91-7/-9: Spalte rechts neben dem Graphen“ ist im Projekt
+`mobile` bestimmungsgemäß übersprungen und im Projekt `desktop` grün). Während der Phase
+entstandene und behobene Defekte: BUG-0298, BUG-0334, BUG-0337 bis BUG-0341, BUG-0348,
+BUG-0369 — alle `done`.
+
+### AK-Matrix
+
+```text
+AC-P91-1:  🟢 — Beleg: ralph-hub.dark.test.ts „AC-P91-1: Trennung“; ralph-hub.pstack.test.ts „Plugin liegt
+                        im Loop-Run, nicht im Repo-Root und nicht in .claude/skills; Fingerprint im Lauf“
+AC-P91-2:  🟢 — Beleg: ralph-hub.dark-ci.test.ts, ralph-hub.dark-merge.test.ts, ralph-hub.dark-k7.test.ts;
+                        e2e/specs/ralph-hub.spec.ts „Mensch startet dark mit Bestätigung → alle Gates grün,
+                        genau ein Merge durch den Connector (AC-P91-2)“
+AC-P91-3:  🟢 — Beleg: packages/contracts/test/approvals/policy.test.ts „policy table — Dark Factory
+                        (EPIC-P91 T91.4, ADR-0129 §5)“; loops/dark-wiring.test.ts; automations-dark.test.ts;
+                        Spec „„Bug angelegt“ startet per Automation … (AC-P91-3, K7)“
+AC-P91-4:  🟢 — Beleg: dark-factory/factory.test.ts (Dedupe, Tageslimit, Not-Aus), triggers.test.ts,
+                        automations/dark-events.test.ts
+AC-P91-5:  🟢 — Beleg: ralph-hub.pstack.test.ts „AC-P91-5: pstack gekapselt“ (drei Fälle, darunter „fehlt
+                        das Plugin, endet der erste Zug mit loop.broken“); contracts automation.test.ts
+                        „Profil pstack ist optional am Loop-Ziel“
+AC-P91-6:  ⚪ bewusst vertagt — Beleg: DoD §7 („ausdrücklich bis zum Go vertagt“); Korpus und Vorbereitung
+                        stehen (scripts/eval/corpus.json: dark-worktree, finish-gate-evidence,
+                        loop-notify-status, loop-session-title; Messlauf 2026-12-02-p91-pstack-eval-
+                        vorbereitung.md). pstack bleibt wählbar und aus — AI-P91-1, P000 T000.93
+AC-P91-7:  🟢 — Beleg: git-graph/build.test.ts „T91.9: Entire-Checkpoint-Trailer je Commit, ohne Netz“;
+                        pwa git-graph/trail-view.test.tsx „Checkpoint-Abzeichen (AC-P91-7)“; Spec
+                        „AC-P91-7/-9: Spalte rechts neben dem Graphen …“
+AC-P91-8:  🟢 — Beleg: entire/service.test.ts („AC-P91-8: …“, „T91.12: …“), entire.integration.test.ts;
+                        ralph-hub.dark-trail.test.ts „AC-P91-8: …“; Spec „AC-P91-8: hängt Entire, steht der
+                        Graph trotzdem sofort“
+AC-P91-9:  🟢 — Beleg: Spec „AC-P91-9: am Handy liegt der Trail im Blatt …“; Geometrie vom 29.11.2026
+                        (T91.11). Sichtabnahme am Gerät: P000 T000.42
+AC-P91-10: 🟢 — Beleg: loops/dark-recovery.test.ts „Recovery wartender Loop-Läufe“; ralph-hub.resume.test.ts
+                        „AC-P91-10: goal-gate übersteht den Neustart (BUG-0298)“; Spec „… Hub-Neustart in
+                        der CI-Wartezeit ergibt keinen zweiten PR“
+AC-P91-11: 🟢 — Beleg: ralph-hub.dark-autonomy.test.ts „AC-P91-11: Selbstreparatur“; Spec „rotes CI → der
+                        Lauf repariert, hält an … (AC-P91-11/12)“
+AC-P91-12: 🟢 — Beleg: ralph-hub.resume.test.ts „AC-P91-12: …“; sessions/handover.test.ts „ADR-0133: …“;
+                        dark-factory/factory.test.ts „ADR-0133: Wiederaufnahme und Vorgänger“
+AC-P91-13: 🟢 — Beleg: ralph-hub.dark-autonomy.test.ts „AC-P91-13: Anforderung → geprüftes Ergebnis“
+                        (Agenten-Attrappe; echtes Modell: P000 T000.52)
+AC-P91-14: 🟢 — Beleg: ralph-hub.dark-autonomy.test.ts „pre-push-Hook lehnt ab …“, „CI-Wackler …“
+AC-P91-15: 🟢 — Beleg: ralph-hub.dark-base.test.ts „AC-P91-15: Basis weitergelaufen“; Regression
+                        „außerhalb des Connectors“
+AC-P91-16: 🟢 — Beleg: triggers.test.ts „außerhalb der Allowlist läuft kein Befehl; der Grund ist sichtbar“;
+                        factory.test.ts (Dedupe, Tageslimit, Not-Aus); dark-merge.test.ts (kein Merge ohne
+                        Gates); Policy-Tabelle (AC-P91-3). Kein Vorfall dieser Art in bugs/
+AC-P91-17: 🟢 — Beleg: ralph-hub.test.ts „BUG-0259/ADR-0113: blockierte Review beendet den Lauf laut
+                        (Level 2)“; ralph-hub.dark-slices.test.ts „ein Slice über 20 000 Zeilen endet
+                        blocked, ohne PR“; Repo-Regel Bugfix → roter Test
+AC-P91-18: 🟡 — Beleg: ralph-hub.pstack.test.ts „Fingerprint bindet Version und Revision“ (gepinnte
+                        Sperrliste) und „Prompt nennt poteto-mode und die Sperrliste“. Die Sperrliste
+                        wirkt als Text im Prompt; ein mechanischer Abbruch, wenn ein Playbook
+                        trotzdem einen Loop anstößt, ist nicht belegt. Merges neben dem Connector fängt
+                        der Wächter aus AC-P91-2 (Regression „außerhalb des Connectors“) — AI-P91-2
+AC-P91-19: 🟢 — Beleg: ralph-hub.pstack.test.ts „Fingerprint bindet Version und Revision“ (0.15.49,
+                        40-stellige Revision); ein Update ist eine Code-Änderung, der Fingerprint steht je
+                        Lauf („… Fingerprint im Lauf“)
+AC-P91-20: 🟢 — Beleg: entire/service.test.ts und entire.integration.test.ts („nicht verbunden“,
+                        Zeitlimit); Spec „AC-P91-7/-8: ohne Entire-Login bleiben Abzeichen und Git-Seite
+                        nutzbar“
+AC-P91-21: 🟢 — Beleg: policy.test.ts „policy table — Dark Factory (…)“; EPIC-P96 erweiterte den Akteur
+                        für Dark Fabric nur mit ADR-0143 — zweite Tabelle „Dark Fabric Child-Admission“
+```
+
+19 🟢 · 1 🟡 · 0 🔴 · 1 ⚪
+
+### Premortem
+
+Keines der sechs Risiken trat als Störfall ein. Drei verdienen einen Satz:
+
+- **PM91-2 (Grün ist nicht richtig):** Nicht als falscher Merge eingetreten, aber am Rand: Der
+  Reparatur-Agent sah den Fehler nicht (BUG-0341) und ein Lauf verbrannte Züge an Menschen-Gates
+  (BUG-0338). Beides behoben; `maxRepairAttempts` und die Sichtbarkeit des Fehlers sind getestet
+  (AC-P91-11).
+- **PM91-3 (Zwei Schleifen):** Nicht eingetreten — die Sperrliste ist aber nur Prompt-Text
+  (AC-P91-18 🟡).
+- **PM91-6 (Policy-Aufweichung):** Der Akteur wurde erweitert (EPIC-P96, Dark Fabric) — mit
+  ADR-0143 und einer zweiten Policy-Tabelle, so wie das Risiko es verlangt.
+
+### Erkenntnisse
+
+1. **Der Bau lag an einem Tag, das Geradeziehen dauerte eine Woche.** Beleg: #516, #518, #539,
+   #555 und ADR-0133 am 30.11.; danach neun Defekte an den Rändern eines echten Laufs
+   (Checkout-Zustand BUG-0334, Betriebsart unter Last BUG-0337, Menschen-Gates BUG-0338,
+   Meldungsflut BUG-0339/0340, Recovery BUG-0298). Lehre: Attrappen belegen die Gates, nicht den
+   Zustand eines echten Checkouts — deshalb der Probelauf am echten Ziel (T000.52).
+2. **Entire-Trails sind ausschließlich gegen Attrappen belegt.** Beleg: T91.10 und T91.12 („es gab
+   keinen echten Trail“, `trail create`/`link` nur gegen die Attrappe `e2e/support/bin/entire`).
+   Die Sichtabnahme mit echtem Trail bleibt offen (T000.42).
+3. **Der Störfall-Nachtrag von EPIC-P98 kostete keinen neuen Code.** Beleg: #730; AC-P91-16…21
+   zeigen auf vorhandene Tests, eine Lücke wurde erst bei der Retro sichtbar (AC-P91-18).
+4. **pstack bleibt wählbar und aus.** Beleg: `parseProfile` (Vorgabe `none`), AC-P91-6 ⚪; die Serie
+   lief nicht, weil Go und Budget fehlen — nicht, weil der Vergleich nicht vorbereitet wäre.
+
+### Action Items
+
+```text
+AI-P91-1: Eval-Serie Ralph-dark ohne/mit pstack (T91.8, AC-P91-6) nach ausdrücklichem Go und mit
+          Budget als eigener Auftrag fahren; Vorbereitung vom 2.12.2026 ist weiter gültig
+          — zurück als: P000 T000.93 (Entscheidung), danach neuer Auftrag
+AI-P91-2: Vor einem Go für pstack klären, ob die Sperrliste mechanisch wirken muss (Playbook stößt
+          einen Loop an): heute nur Prompt-Text — zurück als: Prüfauftag in P000 T000.93
+AI-P91-3: Dark-Factory-Probelauf mit echtem Agenten gegen ein freigegebenes Ziel, Not-Aus und
+          Abzeichen — zurück als: P000 T000.52
+AI-P91-4: Entire-Trails am Gerät mit echtem Trail (Handy, PC) — zurück als: P000 T000.42
+```
