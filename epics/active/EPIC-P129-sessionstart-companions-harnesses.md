@@ -1,6 +1,6 @@
 # EPIC-P129 — Sessionstart, Companions und Harness-Vergleich
 
-**Status:** offen, in Umsetzung, Ersatzplanung vom 28.12.2026 · **Phase:** P129 · **Dauer:** je Integrationspaket nach Kompatibilitätstest schätzen.
+**Status:** offen, in Umsetzung, Ersatzplanung vom 28.12.2026 · **Phase:** P129 · **Dauer:** je Integrationspaket nach Kompatibilitätstest schätzen. · **Tracker:** [#2143](https://github.com/securesight-ai/AncientVoid/issues/2143)
 **Abhängigkeit:** [P128](../done/EPIC-P128-arbeitsplatz.md) ist abgeschlossen. Die Abnahmen T000.82–85 sind in [P000](../EPIC-000-testsuite-fuer-menschen.md) erledigt.
 
 Startcheck 28.12.2026 auf 72d2db511. #1958 und #1959 vor Umsetzung bis 9a40e70ef übernommen.

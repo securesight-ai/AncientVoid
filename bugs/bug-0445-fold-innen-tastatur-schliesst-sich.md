@@ -1,7 +1,7 @@
 ---
 id: BUG-0445
 slug: fold-innen-tastatur-schliesst-sich
-status: in-progress
+status: done
 severity: S2
 area: pwa
 instance: dev
@@ -128,7 +128,7 @@ nur `pointerdown`.
 
 ## Offen
 
-- Geräte-Bestätigung (echte Tastatur) steht aus.
+- Geräte-Bestätigung (echte Tastatur): → nach P000 verschoben (T000.95).
 - Cosmetik in `e2e/specs/fold-innen.spec.ts`: Testtitel grammatisch verdreht,
   Helper-Key `feldGetroffbar`.
 

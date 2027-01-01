@@ -1,6 +1,6 @@
 # EPIC-P127 — Modellwechsel in jeder Kombination: jeder Adapter, jedes Modell, aus der App
 
-**Status:** geplant 2026-12-26 · **Phase:** P127 · **Dauer:** unbekannt (nicht geschätzt; T127.1 klärt den Umfang) · **Tracker:** noch keine Issue.
+**Status:** geplant 2026-12-26 · **Phase:** P127 · **Dauer:** unbekannt (nicht geschätzt; T127.1 klärt den Umfang) · **Tracker:** [#2142](https://github.com/securesight-ai/AncientVoid/issues/2142)
 **Abhängigkeit:** [P117](EPIC-P117-multi-modell-sessions.md) (Modellwechsel je Session und je Zug),
 [P122](EPIC-P122-modell-katalog-und-effort.md) (Katalog und Stufe). Den Zustand des Pools in der
 App plant [P118](EPIC-P118-lokale-modelle-zustand.md); dieses Epic ersetzt es nicht.

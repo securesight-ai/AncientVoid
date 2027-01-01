@@ -16,8 +16,9 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
   Ausnahmen), Workflow für `echoes-demo` (#2111). Das Artefakt liegt aus dem grünen Lauf 53167146981 bereit und
   darf übernommen werden; Einbettung in Echoes und Handy-Sichtung: T000.94.
   BUG-0528 (Abbruch von `demo-record` ohne Test) ist offen.
-- P0085 ist gelöst. Offen bleibt die Tracker-Drift im Ticket
-  [#587](https://github.com/securesight-ai/AncientVoid/issues/587): 53 Funde Bestand, keiner aus dieser Runde.
+- P0085 ist gelöst. Die Tracker-Drift in
+  [#587](https://github.com/securesight-ai/AncientVoid/issues/587) ist abgearbeitet (P0093): 53 Funde auf null im
+  Trockenlauf des Audits; 29 dokumentierte Ausnahmen für erledigte Akten und abgeschlossene Epics ohne Issue.
 - P98 ist über #2102 abgeschlossen. Die Konvention bleibt ohne zusätzlichen Lint.
 - BUG-0513 wurde in #2031 behoben. Beide PWA-Wächter bestehen lokal. BUG-0514 wurde in
   [#2099](https://github.com/securesight-ai/AncientVoid/pull/2099) behoben.

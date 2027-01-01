@@ -1,7 +1,7 @@
 ---
 id: BUG-0514
 slug: dependabot-automerge-nimmt-major-nicht
-status: fixed
+status: done
 severity: S2
 area: ci
 instance: dev

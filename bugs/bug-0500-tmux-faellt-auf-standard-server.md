@@ -1,7 +1,7 @@
 ---
 id: BUG-0500
 slug: tmux-faellt-auf-standard-server
-status: fixed
+status: done
 severity: S2
 area: workers
 instance: dev

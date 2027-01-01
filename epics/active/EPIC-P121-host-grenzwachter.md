@@ -1,6 +1,6 @@
 # EPIC-P121: Host-Grenz-Wächter (Alerting für Limit- und Überlast-Erkennung an allen angebundenen Geräten)
 
-**Status:** Planungsentwurf · Umsetzung: gesperrt (wartet auf Nutzer-Review, beauftragt 2026-12-22) · **Phase:** P121 · **Dauer:** 2 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** keine harte; nutzt P81 (Host-Monitoring) und die Hub-Health-API. ADR-0117 („kein SSH-Scraping") bleibt verbindlich — siehe §3.5.
+**Status:** Planungsentwurf · Umsetzung: gesperrt (wartet auf Nutzer-Review, beauftragt 2026-12-22) · **Phase:** P121 · **Dauer:** 2 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** keine harte; nutzt P81 (Host-Monitoring) und die Hub-Health-API. ADR-0117 („kein SSH-Scraping") bleibt verbindlich — siehe §3.5. · **Tracker:** [#2141](https://github.com/securesight-ai/AncientVoid/issues/2141)
 
 ## 1. Ziel
 
