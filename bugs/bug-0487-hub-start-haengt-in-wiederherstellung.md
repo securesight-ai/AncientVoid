@@ -1,7 +1,7 @@
 ---
 id: BUG-0487
 slug: hub-start-haengt-in-wiederherstellung
-status: open
+status: done
 severity: S2
 area: hub
 instance: live
@@ -202,3 +202,10 @@ Workern steht jeder Dateizugriff: Wiederherstellung und Start enden nicht, bei f
 Offen bis zum Live-Beleg: ein Rollout mit dem Fix. Hängt der Start erneut, zeigt
 `cat /proc/<hub-pid>/task/*/wchan` mit `wait_for_partner`, ob ein FIFO die Ursache ist.
 
+## Behebung und Live-Beleg
+
+`pipeWriter` öffnet den FIFO mit `O_RDWR` (`packages/workers/src/tmux-io.ts`), Regressionstest in
+`packages/workers/test/tmux-ende.test.ts`. Live-Beleg vom 1.1.2027: Der Live-Hub auf `127.0.0.1:7373`
+(PID 2056, Code-Checkout mit dem Fix, `tmux-io.ts` vom 29.12.2026) startete um 21:40:53 MEZ nach einem
+Neustart durch Wiederherstellung und Anlauf; kein Thread stand in `wait_for_partner`, der Hub meldet
+sich gesund. Issue #1870 ist geschlossen.

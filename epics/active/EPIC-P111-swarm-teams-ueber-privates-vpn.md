@@ -1,6 +1,6 @@
 # EPIC-P111 — Team-Sessions über das private VPN: eigenes Netz, Partner-Netze, sichtbar verwaltet
 
-**Status:** offen (Planungsentwurf 09.12.2026, überarbeitet 13.12.2026 nach Nutzerauftrag; Start M1 nach Infrastruktur-Gate §3.8) · **Phase:** P111 · **Dauer:** M1 1–2 Agenten-Wochen, M2 2–3 Wochen, M3 2 Wochen (grobe Schätzung, ohne die P83-Anteile) · **Abhängigkeit:** Infrastruktur-Gate §3.8 (NetBird läuft; Betrieb **außerhalb** dieses Repos). Baut auf: [P83](EPIC-P83-team-kollaboration.md) Team-Verbindung (ADR-0118, ADR-0119; T83.0–T83.3 fertig), ADR-0150 Zugangswege (#982), ADR-0139 Vermittler, [P6](EPIC-P6-multi-host-fleet.md) Flotte, Swarm-Koordinator (P102). **Tracker:** wird bei Freigabe angelegt ([`docs/issues.md`](../docs/issues.md)).
+**Status:** offen (Planungsentwurf 09.12.2026, überarbeitet 13.12.2026 nach Nutzerauftrag; Start M1 nach Infrastruktur-Gate §3.8) · **Phase:** P111 · **Dauer:** M1 1–2 Agenten-Wochen, M2 2–3 Wochen, M3 2 Wochen (grobe Schätzung, ohne die P83-Anteile) · **Abhängigkeit:** Infrastruktur-Gate §3.8 (NetBird läuft; Betrieb **außerhalb** dieses Repos). Baut auf: [P83](EPIC-P83-team-kollaboration.md) Team-Verbindung (ADR-0118, ADR-0119; T83.0–T83.3 fertig), ADR-0150 Zugangswege (#982), ADR-0139 Vermittler, [P6](EPIC-P6-multi-host-fleet.md) Flotte, Swarm-Koordinator (P102). **Tracker:** [#2139](https://github.com/securesight-ai/AncientVoid/issues/2139)
 
 ## 1. Ziel
 

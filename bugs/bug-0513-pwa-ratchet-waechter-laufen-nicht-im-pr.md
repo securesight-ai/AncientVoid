@@ -1,7 +1,7 @@
 ---
 id: BUG-0513
 slug: pwa-ratchet-waechter-laufen-nicht-im-pr
-status: fixed
+status: done
 severity: S3
 area: ci
 instance: dev

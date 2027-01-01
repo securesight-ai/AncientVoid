@@ -1,6 +1,6 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
-**Status:** abgeschlossen am 1.1.2027 (Code, automatisierte Tests und Nachweis am Evo grün: T131.1–T131.9 erledigt, T131.10 nach P000 verschoben). Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben. Was am Live-Hub aussteht, ist ein Schritt des Menschen: der `pool`-Eintrag in der Live-Konfiguration samt Hub-Neustart — am 1.1. erfragt, nicht entschieden (P000 T000.92). Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+**Status:** abgeschlossen am 1.1.2027 (Code, automatisierte Tests und Nachweis am Evo grün: T131.1–T131.9 erledigt, T131.10 nach P000 verschoben). Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben. Was am Live-Hub aussteht, ist ein Schritt des Menschen: der `pool`-Eintrag in der Live-Konfiguration samt Hub-Neustart — am 1.1. erfragt, nicht entschieden (P000 T000.92). Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020)
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).

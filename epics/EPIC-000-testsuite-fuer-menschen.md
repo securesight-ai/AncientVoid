@@ -871,3 +871,11 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
     anlegen. Das Tour-Signal meldet nur Routen und Inventar-IDs an den erlaubten Ursprung. Beleg: Commit des Bündels, Bild.
   - Handy (412 px): Demo öffnen; der Streifen „Demo · Simulation“ steht unter dem Eingabebereich, nichts rollt quer.
     Beleg: Gerät, Bild.
+
+### Übernommen aus BUG-0445 (1.1.2027)
+
+- [ ] **T000.95 — Fold-Innendisplay: Tastatur bleibt beim Antippen des Chatfelds offen.**
+  (Herkunft: [BUG-0445](../bugs/bug-0445-fold-innen-tastatur-schliesst-sich.md), dort „Offen“)
+  Am aufgeklappten Fold (Galaxy Z Fold-Serie, Chrome) das Chatfeld antippen: Ein Tipp auf `.composer-input`
+  setzt den Fokus, die Tastatur bleibt offen, getippte Zeichen landen im Feld — nicht nur in der
+  Desktop-Emulation. Beleg: Gerät, Datum, Urteil je Schritt.

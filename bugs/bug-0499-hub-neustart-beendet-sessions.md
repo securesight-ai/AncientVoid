@@ -1,7 +1,7 @@
 ---
 id: BUG-0499
 slug: hub-neustart-beendet-sessions
-status: fixed
+status: done
 severity: S1
 area: hub
 instance: dev
