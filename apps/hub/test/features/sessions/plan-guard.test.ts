@@ -170,3 +170,44 @@ describe("Abhaken über den Meldeweg (ADR-0181)", () => {
     expect(await hub.sessions.reportPlan(id, { done: [7] })).toMatchObject({ ok: false, detail: expect.stringContaining("Punkt 7 gibt es nicht") });
   });
 });
+
+describe("Ohne Plan kein Code (ADR-0201)", () => {
+  const planGuide = "/hub/.claude/skills/plan-vor-code/SKILL.md";
+  const edit = (path: string): EmittedEvent => ({ type: "tool_use", summary: "edit", payload: { id: `e${Math.random()}`, name: "edit", input: { path, edits: [] } } });
+  const ruhig = async (hub: PlanHub, id: string, n: number) => vi.waitFor(async () => expect((await journal(hub, id)).filter((e) => e.type === "tool_use")).toHaveLength(n));
+
+  it("erinnert beim ersten Code-Edit ohne Plan, einmal je Auftrag, und beim nächsten Auftrag wieder", async () => {
+    const t = await planSetup(cleanups, { midTurn: true, planGuide });
+    const hub = t.boot();
+    const id = await create(hub, t.dir);
+    await arbeitet(t, hub, id);
+    t.emit(id, ...werkzeuge(1), edit("/p/README.md"));
+    await ruhig(hub, id, 2);
+    expect(await erinnerungen(hub, id)).toEqual([]);
+    t.emit(id, edit("/p/src/a.ts"), edit("/p/src/b.ts"));
+    await vi.waitFor(async () => expect(await erinnerungen(hub, id)).toEqual(["no_plan"]));
+    expect(t.received.at(-1)).toContain("steht noch kein Plan");
+    expect(t.received.at(-1)).toContain(planGuide);
+    expect(t.received.at(-1)).toContain("suche im Web");
+    await hub.sessions.steer(id, { kind: "prompt", text: "Und jetzt das Nächste" });
+    t.emit(id, edit("/p/src/c.ts"));
+    await vi.waitFor(async () => expect(await erinnerungen(hub, id)).toEqual(["no_plan", "no_plan"]));
+  });
+
+  it("schweigt, wenn der Plan dasteht, auch in Alltagssprache, und ohne Anleitung", async () => {
+    const t = await planSetup(cleanups, { midTurn: true, planGuide });
+    const hub = t.boot();
+    const id = await create(hub, t.dir);
+    await arbeitet(t, hub, id);
+    t.emit(id, antwort("**Plan**\n- **Ziel:** Die Frage wartet.\n- **Nachweis:** Eine Probe."), edit("/p/src/a.ts"));
+    await ruhig(hub, id, 1);
+    expect(await erinnerungen(hub, id)).toEqual([]);
+    const ohne = await planSetup(cleanups, { midTurn: true });
+    const other = ohne.boot();
+    const quiet = await create(other, ohne.dir);
+    await arbeitet(ohne, other, quiet);
+    ohne.emit(quiet, edit("/p/src/a.ts"));
+    await ruhig(other, quiet, 1);
+    expect(await erinnerungen(other, quiet)).toEqual([]);
+  });
+});

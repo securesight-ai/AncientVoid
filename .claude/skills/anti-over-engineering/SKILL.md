@@ -68,7 +68,7 @@ git diff --stat | tail -1                                     # Zeilenzahl zum U
 warum sie von außen aufgerufen wird (CLI, HTTP, Timer - dann die Stelle nennen).
 
 Zeigt `git diff --name-only` Dateien, die nicht in `Umfang:` des Plans standen, wurde still erweitert:
-Plan nachziehen oder die Dateien zurücknehmen (`plan-vor-code` Schritt 3).
+Plan nachziehen oder die Dateien zurücknehmen (`plan-vor-code` Schritt 4).
 
 ## 5. Erlaubte Ausnahmen - ausdrücklich benennen
 

@@ -16,11 +16,11 @@ describe("Review-Timer: Angebot erkennen, festen Text senden (ADR-0194)", () => 
     expect(REVIEW_AUTO_TEXT.en.startsWith(REVIEW_OFFER.en)).toBe(true);
   });
 
-  it("die Regel verlangt das Angebot als Folgefragen-Zeile (Fassung 9)", () => {
+  it("die Regel verlangt das Angebot als Folgefragen-Zeile (seit Fassung 9)", () => {
     const text = sessionRulesText({ version: SESSION_RULES_VERSION, rules: false, progressFile: null, review: "/hub/abschluss-review/SKILL.md" }, null);
     expect(text).toContain(`\`Folgefragen: ${REVIEW_OFFER.de}\``);
     expect(text).toContain("schickt es der Hub nach fünf Minuten Ruhe");
-    expect(SESSION_RULES_VERSION).toBe(9);
+    expect(SESSION_RULES_VERSION).toBe(10);
   });
 
   it("die Oberfläche sieht die Frist, bis eine Nachricht, ein Abbruch oder das Senden sie beendet", () => {

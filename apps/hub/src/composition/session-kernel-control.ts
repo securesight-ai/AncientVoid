@@ -43,6 +43,7 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
   const planGuard = new PlanGuard({
     midTurn: (session) => session.adapter.capabilities().midTurnInput === true,
     call: (session) => (opts.sessionRules?.command && registry.get(session.record.adapter)?.capabilities.features.planReport === true ? planCall({ command: opts.sessionRules.command, sessionId: session.record.id }) : null),
+    planGuide: opts.sessionRules?.planGuide,
     queued: (id) => k.queue.count(id),
     send: (session, text) => session.adapter.steer(session.handle!, { kind: "prompt", text }, makeContext(session)),
     emit: emitSystem,

@@ -154,7 +154,7 @@ export class SessionRules {
     const progress = options ? this.projects().projects[session.record.project] : undefined;
     // Ein ausgeschalteter Eintrag bleibt gespeichert, damit laufende Sessions davon erfahren.
     const planReport = options?.command !== undefined && this.deps.planReport(session.record.adapter);
-    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, plan: true, ...(chat ? { chat } : {}), ...(planReport ? { planReport } : {}), learning, ...(options?.reviewSkill && !chat ? { review: options.reviewSkill } : {}), ...(options?.planGuide && !chat ? { planGuide: options.planGuide } : {}) };
+    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, plan: true, ...(chat ? { chat } : {}), ...(planReport ? { planReport } : {}), learning, ...(options?.reviewSkill && !chat ? { review: options.reviewSkill } : {}), ...(options?.planGuide ? { planGuide: options.planGuide } : {}) };
     if (fresh) session.rules = { last: null, reason: "new_context" };
     const before = (session.rules ??= foldSessionRules(await this.deps.replay(session.record.id)));
     const report = options?.command ? { command: options.command, sessionId: session.record.id } : undefined;

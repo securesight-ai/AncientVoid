@@ -54,7 +54,12 @@ describe("Sitzungsregeln (EPIC-P114, ADR-0153)", () => {
     expect(text).toContain(`Lies dafür \`${planGuide}\``);
     expect(text).toContain("`/hub/.claude/skills/anti-over-engineering/SKILL.md`");
     expect(text).toContain("`/hub/.claude/skills/standalone-tool-check/SKILL.md`");
-    expect(sessionRulesText({ ...state(false, null), planGuide, chat: true }, null)).not.toContain("Plan vor Code");
+    expect(text).toContain("suchst du im Web nach dem Stand der Technik");
+    expect(text).not.toContain("Alltagssprache");
+    // ADR-0201: Auch im Chat wird programmiert; dort steht der Plan in Alltagssprache.
+    const chat = sessionRulesText({ ...state(false, null), planGuide, chat: true }, null);
+    expect(chat).toContain(`Lies dafür \`${planGuide}\``);
+    expect(chat).toContain("als eigene kurze Nachricht, bevor du etwas änderst: in Alltagssprache");
   });
 
   it("bietet nach Programmieraufgaben ein Review an und nennt die Anleitung; im Chat steht beides in der Weisung (ADR-0190)", () => {
