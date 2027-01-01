@@ -188,3 +188,20 @@ npm run --silent hubctl -- token issue kratz --db /tmp/av-kratze/data/hub.db
   Einheit (`systemd-run --user --wait --pipe`), PWA-Bau nach `-- --outDir <Wegwerf-Verzeichnis>
   --emptyOutDir` — das Bündel auf der Platte bleibt unberührt. Beide Proben dauern unter einer
   Minute; der dritte Lauf des Tages kam mit 4 s Unterbrechung durch.
+
+## Ein Nachtrag aus dem Nachweis am Evo (1.1.2027, EPIC-P131 T131.9)
+
+- **Der Test-Hub aus dem E2E-Werkzeug ist der schnellere Kratz-Hub.** Ein Wegwerf-Spec mit
+  `test.use({ hubOptions: { inference: { engines: [ … ] } } })` startet einen echten Hub mit eigenem
+  Datenordner, eigenem Token und eigenem Bündel (`dist-e2e`); die Fixture `app` meldet die Seite ab.
+  Gegen die echte Brücke zeigt er, was der Live-Hub mit demselben Eintrag zeigen würde — der Live-Hub
+  bleibt unberührt. Vorher den Stand des Live-Hubs aus `/api/health` lesen (`runtimeSha`), nicht aus
+  Notizen: Am 1.1. lief er längst mit dem Code, den eine Epic-Notiz noch als „nicht ausgerollt“ führte.
+- **Nur explizite Pool-IDs an die Brücke** (`gemma-4-12b` …). `laufend` und die Halogen-ID starten
+  Halogens Units am Evo und verdrängen die Modelle des Pools.
+- **In jeden Live-Nachweis gehören das Vorwärmen über die Hub-Route** (`POST /api/inference/evo`) **und
+  der Zustand „lädt“** — genau dort lagen BUG-0520 (Vorwärmen meldete „nicht verfügbar“) und BUG-0521
+  („belegt 0,0 GiB“), die Attrappe und Tests nicht sahen. Maschinenwerte je Sekunde aus
+  `/api/inference/sources` mitlesen; Screenshots allein belegen keine wechselnden Werte.
+- **`pool`-Eintrag und Neustart des Live-Hubs sind eine Entscheidung der Entwicklerin** (Produktiv-Hub,
+  fremde uncommittete Arbeit im Live-Checkout möglich). Ohne Antwort bleibt der Schritt in P000.

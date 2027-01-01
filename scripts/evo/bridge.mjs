@@ -218,7 +218,12 @@ async function forwardPool(res, body, warm) {
 // Halogen weicht: Die Brücke hält es an, im Vorwärmstrom steht die Zeile davor.
 async function yieldHalogen(res, warm) {
   await exclusive(() => stopHalogen(warm));
-  if (warm) res.write(event({ line: "Halogen wird angehalten" }));
+  if (!warm) return;
+  // Die Zeile geht vor dem Kopf des Pools raus (BUG-0520): Ohne eigenen Kopf sendet Node ihn
+  // ohne Medientyp, und die Hub-Route (/api/inference/evo) lehnt den Strom dann ab — das Modell
+  // lädt trotzdem, die Oberfläche liest nur „nicht verfügbar“.
+  if (!res.headersSent) res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+  res.write(event({ line: "Halogen wird angehalten" }));
 }
 
 // EPIC-P131 T131.6 (ADR-0184 §8): die Tafel lesen — GET /v1/status (Liste) und GET /v1/status/<id>

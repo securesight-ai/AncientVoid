@@ -17775,6 +17775,11 @@
       "en": "Reconnecting …"
     },
     {
+      "key": "shell.error_dot",
+      "de": "Fehler ·",
+      "en": "error ·"
+    },
+    {
       "key": "shell.sessions_by_state",
       "match": "Sessions nach Zustand",
       "de": "Sessions nach Zustand",

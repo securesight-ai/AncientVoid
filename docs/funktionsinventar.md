@@ -2,6 +2,13 @@
 
 **Art:** referenz
 
+**Prüfung 2027-01-01:** EPIC-P131 T131.9 (Abschluss). G115 am echten Evo nachgesehen: Pool und Brücke sind
+seit dem 29.12. ausgeliefert; während zwei gleichzeitiger Antworten zeigte die Seite je Modell Tempo in tok/s
+aus den Zählern der Engine, Zeit seit dem ersten Stück und belegten Speicher
+([Messlauf](messlauf/2027-01-01-p131-live-in-der-app.md)). Zwei Funde des Nachweises sind behoben
+(BUG-0520, BUG-0521). Am Live-Hub zeigt die Seite die Modelle erst, wenn `inference.engines` den Eintrag
+mit `kind: "pool"` trägt und der Hub neu gestartet ist (P000 T000.92).
+
 **Prüfung 2026-12-29:** EPIC-P131 T131.8. Neu: G115 (die Modelle des Evo auf der Inferenz-Seite, je Modell
 eine Quelle mit Zustand). Die Seite liest dafür nur das Vertragsfeld `pool` und die `features`, nie die
 Engine-Art (ADR-0184); ein nicht geladenes Modell zeigt „verfügbar, nicht geladen“ mit Planwert. Der zugehörige

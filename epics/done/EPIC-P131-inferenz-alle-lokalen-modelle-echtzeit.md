@@ -1,14 +1,13 @@
 # EPIC-P131 — Inferenz-Seite: alle lokalen Modelle erkennen, Echtzeitwerte je Modell
 
-**Status:** Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben; Umsetzung
-läuft — T131.1 bis T131.8 umgesetzt, T131.9 am Evo ausgeliefert und gemessen (#2053, #2054). Offen bleibt der Live-Nachweis in der App. Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
+**Status:** abgeschlossen am 1.1.2027 (Code, automatisierte Tests und Nachweis am Evo grün: T131.1–T131.9 erledigt, T131.10 nach P000 verschoben). Go der Entwicklerin erteilt (29.12.2026, „für alles“): alle zehn Karten freigegeben. Was am Live-Hub aussteht, ist ein Schritt des Menschen: der `pool`-Eintrag in der Live-Konfiguration samt Hub-Neustart — am 1.1. erfragt, nicht entschieden (P000 T000.92). Nutzerauftrag am selben Tag: „Unsere Inferenz-Seite muss auch
 andere Modelle außer unserem Halogen erkennen und die Realtime-Werte anzeigen können“; Nachtrag: Inferenz-
 Schicht und Sonde sauber abgekapselt, „egal was wir nutzen, immer alle Infos“. · **Phase:** P131 · **Dauer:**
 10 Karten, etwa sechs Arbeitstage zuzüglich Messzeit am Evo · **Tracker:** [#2020](https://github.com/securesight-ai/AncientVoid/issues/2020).
-**Abhängigkeit:** keine blockierende Vorgänger-Phase. [P129](EPIC-P129-sessionstart-companions-harnesses.md)
+**Abhängigkeit:** keine blockierende Vorgänger-Phase. [P129](../active/EPIC-P129-sessionstart-companions-harnesses.md)
 läuft parallel und berührt weder `features/inference` noch `scripts/evo`; das Gating „P129 grün vor P131“
 wird mit dem Go der Entwicklerin außer Kraft gesetzt, wie bei P117 und P118. Enger Bezug:
-[P118 — Zustand der lokalen Modelle](EPIC-P118-lokale-modelle-zustand.md) teilt mit diesem Epic Quelle,
+[P118 — Zustand der lokalen Modelle](../active/EPIC-P118-lokale-modelle-zustand.md) teilt mit diesem Epic Quelle,
 Brücke und Adapter-Art (§3.9).
 
 Startcheck für die Planung (29.12.2026) auf `main 89a6c3064`:
@@ -432,7 +431,7 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   geladen. **Befund:** `bewerte` fügte seine eigene `usage_strom`-Zeile neben die der Tafel — doppelt und
   widersprüchlich; die Tafel antwortet, die allgemeine Bewertung schweigt dazu. Hinweise im Adapter
   formatieren Zahlen deutsch („12,5 s“) wie die Seite.
-- [ ] **T131.9** Nach 8, Betrieb und Doku (K9, AC3/AC15). `scripts/evo/install.sh` verteilt Pool und
+- [x] **T131.9** Nach 8, Betrieb und Doku (K9, AC3/AC15). `scripts/evo/install.sh` verteilt Pool und
   Brücke; `docs/inference-token-tempo.md` (Zeile „Pool (`pool`)“, Checkliste „Neue Engine anbinden“,
   `hubctl inferenz sonde`), `docs/local-llm.md` (Karte, Werte, Grenzen „Stücke/s“),
   `docs/referenz-config.md`, `docs/referenz-hubctl.md`, `docs/funktionsinventar.md`. Nachweis am Evo:
@@ -454,11 +453,27 @@ Leitungsbauten wären doppelte Arbeit mit zwei Formaten (PM131-7). Deshalb:
   vorab; [Messlauf](../../docs/messlauf/2026-12-29-evo-tafel-live.md)): Kaltstart Gemma 4,21 s / 3,15 s,
   Muse 5,95 s / 3,63 s; zwei Antworten zugleich — unabhängige Zähler, 82,4 und 78,4 tok/s im letzten
   Fenster, `aktiv` je Modell ≤ 1, Phase idle → execute → idle, Zeilen mit Token je Antwort.
-  **Stand am 29.12. vor dem Rollout:** Der Live-Hub steht noch vor T131.2–T131.8 — der Rollout ist blockiert durch uncommittete
-  Arbeit einer anderen Session im Live-Checkout (`kiosk-release.EzpXWt/AncientVoid`: `features/apps/
-  …studio.ts`, `studio.routes.ts`, `policy-operations.ts`; `runtimeDirty: true`), und das Rollout-Skript
-  bricht bei unsauberem Checkout ab. Bis dahin: Nachweis „in der App“ mit Screenshot (AC-P131-15) und
-  der Eintrag `kind: "pool"` in der Live-Konfiguration.
+  **Nachtrag 1.1.2027 — Nachweis in der App (AC-P131-15):** Die Notiz vom 29.12. („Live-Hub steht vor
+  T131.2–T131.8, Rollout blockiert“) stimmte nicht mehr: Der Live-Hub lief seit 29.12. 23:42 UTC auf
+  `a70167f77` mit dem ganzen P131-Code (`/api/health`), nur der `pool`-Eintrag fehlte. Nachweis deshalb an
+  einem Test-Hub aus dem E2E-Werkzeug (`main 6b2ae5c44`, gleicher Inferenz-Code) mit dem vorgesehenen
+  `pool`-Eintrag und dem Halogen-Eintrag der Live-Konfiguration, gegen die echte Brücke und das echte Evo
+  (`sim/P0090`): zwei Antworten zugleich (Gemma 4 12B, Muse Glimmer 1.5 30B; 900 Token bzw. 400 Zeilen).
+  Die Seite zeigte je Modell zehn verschiedene Decode-Werte in **tok/s** (Gemma 34,0 → 32,0 → 29,0 → 28,1 →
+  28,0 → 31,1 → 27,9 → 32,0; Muse 8,0 → 18,0 → 24,0 → 16,0 → 16,1 → 24,0 → 32,0 → 40,0), „Antwort läuft seit
+  2,5 s, erstes Stück nach 0,31 s, 19 Stücke“ bis „28,5 s … 222 Stücke“, „belegt 7,4 / 21,8 GiB von 24 GiB
+  Plan“, „Daten 2 s alt“, danach Protokollzeilen 900 / 868 Token mit TTFT 311 ms / 1,1 s. Der frische Hub
+  des zweiten Laufs zeigte die Zeilen des ersten aus der Tafel (AC-P131-12). Wegwerf-Spec 57 s grün;
+  [Messlauf 1.1.](../../docs/messlauf/2027-01-01-p131-live-in-der-app.md). `docs/referenz-config.md` ist
+  generiert und frisch (`gen-reference.mjs --check`): `inference.engines` steht dort als `array<object>`,
+  `kind` ist seit ADR-0184 ein offener Name — der Pool-Eintrag ist in `docs/inference-token-tempo.md`
+  erklärt. **Drei Funde des Nachweises:** BUG-0520 (S2) — der erste Vorwärm-Auftrag über die Hub-Route
+  meldete 503 „nicht verfügbar“, obwohl das Modell lud (Brücke schrieb die Zeile vor dem Kopf; PR #2120,
+  gemergt); BUG-0521 (S4) — „lädt · belegt 0,0 GiB“ (PR #2122, gemergt); BUG-0522 (S4, noch nicht
+  entschieden) — das Laden-Zeichen am Chip ist im Test-Browser ein Ersatzzeichen, am Handy zu prüfen.
+  → nach P000 verschoben (T000.92): der Eintrag `kind: "pool"` in der Live-Konfiguration mit dem Neustart
+  des Live-Hubs (Freigabe der Entwicklerin — am 1.1. erfragt, nicht entschieden) und das Ausliefern der
+  beiden Korrekturen an Brücke und Pool (`bash scripts/evo/install.sh` aus einem Checkout ab `ad67f8bc6`).
 
 - [ ] **T131.10** Nach 9, Menschen-Abnahme (K2/K10). Sichtprüfung am Handy — Chips, Werte während einer Antwort, Wechsel des Modells, Alter der Tafel ohne Netz — nach P000 verschoben (Eintrag dort, §3). (T000.92)
 
@@ -578,3 +593,101 @@ sie. Die Checkliste „Neue Engine anbinden“ steht in der Doku, und der Wächt
 von `check:arch`. Der Ablauf ist am Evo mit mindestens zwei Modellen belegt (AC-P131-15), nicht nur an
 der Attrappe. Das ADR ist angenommen oder beim Menschen zur Annahme offen gelegt. Die Menschen-Abnahme
 am Handy ist in [P000](../EPIC-000-testsuite-fuer-menschen.md) eingetragen (T000.92).
+
+**Stand der DoD beim Abschluss (1.1.2027):** Zwei Punkte sind nicht wörtlich erfüllt und hier benannt,
+nicht umgedeutet. (1) Der Wächter steht seit T131.2 als Vitest-Test `grenze.test.ts` im Feature, nicht in
+`check:arch` — depcruise kennt keine Textregel; die Metrik in `check-architektur.mjs` folgt mit BUG-0523
+(AC-P131-16 🟡, AI-P131-1). (2) `npm run gate` wurde für den Abschluss nicht gefahren: Breite lokale Läufe
+sind seit dem 16.11.2026 nur auf ausdrücklichen Auftrag (AGENTS.md); an ihre Stelle traten die gezielten
+Gates je PR (Tests der geänderten Verhaltensweise, Lint, Typecheck) und `verify` auf jedem der 14 PRs.
+Der Abschluss-PR ändert nur Dokumentation.
+
+## Retro (1.1.2027)
+
+Zeitraum 29.12.2026 – 1.1.2027 · 51 Commits auf `main`, 14 PRs (#2022, #2024, #2026, #2027, #2028, #2030,
+#2032, #2035, #2037, #2051, #2053, #2054, #2120, #2122) · Abgleich gegen die 21 ACs, die elf Premortem-Risiken
+und den Git-Verlauf. Während der Phase entstandene und behobene Defekte: BUG-0520, BUG-0521; offen: BUG-0522,
+BUG-0523.
+
+### AK-Matrix
+
+```text
+AC-P131-1:  🟢 — Beleg: Startvermerk T131.3 oben (29.12., 12:29–12:30 UTC, Befehl je Frage); sim/P0059 V1
+AC-P131-2:  🟢 — Beleg: e2e/specs/inferenz-pool-echtzeit.spec.ts Fall 1; Live 1.1.: output/p131/01 (sechs Chips)
+AC-P131-3:  🟢 — Beleg: Spec Fall 2; Live 1.1.: Messlauf 2027-01-01-p131-live-in-der-app.md (je Modell zehn
+                        Decode-Werte, „Laufzeit 2,5 s → 28,5 s“, „belegt 7,4 / 21,8 GiB“)
+AC-P131-4:  🟢 — Beleg: scripts/evo/server.test.mjs „Stromzähler“; Spec; Live 1.1.: Protokollzeilen je Modell
+AC-P131-5:  🟢 — Beleg: apps/hub/test/features/inference/pool-adapter.test.ts „Stücke/s stehen nie im Feld
+                        decodeTokS“; server.test.mjs „prove() ohne usage“
+AC-P131-6:  🟢 — Beleg: packages/contracts/test/inference/pool.test.ts (4 865 Byte); bridge.test.mjs Verbote
+AC-P131-7:  🟢 — Beleg: server.test.mjs „Durchsatz mit und ohne Zähler“; Messlauf 2026-12-29-p131-stromzaehler.md
+AC-P131-8:  🟢 — Beleg: server.test.mjs „Ausfall mitten in der Antwort“
+AC-P131-9:  🟢 — Beleg: bridge.test.mjs „adaptiver Takt gezählt“
+AC-P131-10: 🟢 — Beleg: pool-adapter.test.ts (nicht geladen: kein Live-Wert); Live 1.1.: ungeladene Modelle
+                        decodeTokS null, geladene mit „seit 07:38:16 UTC“
+AC-P131-11: 🟢 — Beleg: apps/hub/test/features/inference/routes.test.ts; Spec Fall 4; Live 1.1.: Halogen-Chip
+                        „nicht erreichbar“, Evo-Chips grün
+AC-P131-12: 🟢 — Beleg: Recovery-Test im Tracker-Store (pool-adapter.test.ts); Live 1.1.: der frische Hub des
+                        zweiten Laufs zeigt die Zeilen des ersten aus der Tafel
+AC-P131-13: 🟢 — Beleg: Spec Fall 4 (letzter Stand bleibt); am Gerät: P000 T000.92
+AC-P131-14: 🟢 — Beleg: Contracttest pool.test.ts (ein Feld trägt Zustand und Zahlen); ein Endpunkt
+                        (`GET /v1/status`, bridge.mjs); ADR-0184 §8. P118 selbst ist nicht umgesetzt — der
+                        zweite Teil der Bedingung prüft P118 bei seinem Abschluss.
+AC-P131-15: 🟢 — Beleg: Messlauf 2027-01-01-p131-live-in-der-app.md (zwei Modelle, echter Strom, Screenshots)
+AC-P131-16: 🟡 — Beleg: grenze.test.ts (Test-Adapter `testart` über die Registry; Wächter gegen `kind ===`).
+                        Die Regel steht als Vitest-Test im Feature, nicht als Metrik in check:architektur
+                        (Abweichung T131.2, sim/P0058) — AI-P131-1.
+AC-P131-17: 🟢 — Beleg: grenze.test.ts (Startfehler `halgon` nennt die bekannten Arten)
+AC-P131-18: 🟢 — Beleg: Spec Fall 5 (Art `xyz` rendert); routes.test.ts (`xyz` → 200)
+AC-P131-19: 🟢 — Beleg: packages/contracts/test/inference/sonde.test.ts 9/9
+AC-P131-20: 🟢 — Beleg: pool-adapter.test.ts „nicht geladen braucht nur den Listen-Abruf“; Spec Fall 1
+AC-P131-21: 🟢 — Beleg: pool-adapter.test.ts (tok/s aus Zählern); server.test.mjs „Metrik-Leser“; Spec Fall 2;
+                        Live 1.1.: „34,0 tok/s“ … (Messlauf)
+```
+
+20 🟢 · 1 🟡 · 0 🔴 · 0 ⚪
+
+### Premortem
+
+Keines der elf Risiken trat ein. Vier verdienen einen Satz:
+
+- **PM131-1 (erfundene Token):** Die Sonde vor dem Bau widerlegte die Annahme „loom-serve meldet keine
+  Metrik“ (sim/P0059 V1) — daraus wurde Stufe 1 für Loom und „tok/s“ aus Zählern (AC-P131-21).
+- **PM131-4 (Vermittler als Flasche):** In Attrappe und Test-Hub eingetreten nicht (≤ 60 Aufrufe je Minute,
+  bridge.test.mjs). Am Live-Hub nicht gemessen — dort fehlt der `pool`-Eintrag noch (T000.92).
+- **PM131-7 (zwei Leitungen):** Nicht eingetreten; P118 ist am 31.12. auf diese Leitung abgeglichen (#2100).
+- **PM131-8 (Zugang des Vermittlers zu Halogens `/metrics`):** Kein Störfall, aber auch nicht erledigt: Am
+  Hub-Rechner antwortet auf 18099 nichts (Halogen-Units am Evo seit 31.12. inaktiv), der Halogen-Chip steht
+  deshalb auf „nicht erreichbar“. Gehört zu P0071, nicht zu diesem Epic.
+
+### Erkenntnisse
+
+1. **Die Sonde am echten Gerät vor dem Bau hat die Planung korrigiert.** Beleg: sim/P0059 V1 (Hypothese
+   widerlegt am 29.12.), danach §3.5/§3.6 und AC-P131-21 umgeschrieben.
+2. **Der Live-Nachweis in der App fand zwei Defekte, die Attrappe und Tests nicht sahen.** Beleg:
+   BUG-0520 — bridge.test.mjs deckte den Fall, prüfte aber nur die Zeilen, nicht den Medientyp; BUG-0521 —
+   „belegt 0,0 GiB“ stand nur im Bild. Lehre: Vorwärmen über die echte Hub-Route und der Zustand „lädt“
+   gehören in jeden Live-Nachweis (Nachtrag im Skill `hub-neustart-live`).
+3. **„Gemergt“ ist nicht „live“, und Epic-Notizen dazu altern.** Beleg: Die Notiz „Live-Hub steht vor
+   T131.2–T131.8“ war am 1.1. falsch — `/api/health` zeigte `a70167f7` mit dem ganzen Code; der Rollout von
+   `main` hängt weiter an fremder uncommitteter Arbeit im Live-Checkout (12 Dateien seit 30.12.). Lehre: Den
+   Stand des Live-Hubs aus `/api/health` lesen, nicht aus Notizen.
+4. **K7 hielt nebenbei.** Beleg: Der zweite Lauf startete einen frischen Hub mit leerem Store und zeigte die
+   Protokollzeilen des ersten Laufs aus der Tafel des Pools (AC-P131-12).
+5. **Der Wächter für die Grenze steht am falschen Ort für die DoD.** Beleg: T131.2-Abweichung, sim/P0058:
+   `check:arch` ist depcruise und kennt keine Textregel; `check-architektur.mjs` braucht Kreuzfreigabe.
+
+### Action Items
+
+```text
+AI-P131-1: Wächter „kein kind === außerhalb der Registry, kein kind in features/statistics außer
+           aimetrics“ als Metrik in check:architektur.mjs nachziehen (oder die DoD-Formel anpassen)
+           — zurück als: Bug BUG-0523
+AI-P131-2: Live-Hub: pool-Eintrag in die Live-Konfiguration, Hub-Neustart, Ausliefern der Korrekturen
+           BUG-0520/0521 an Brücke und Pool (install.sh), dann Sichtprüfung am Handy
+           — zurück als: P000 T000.92 (Freigabe der Entwicklerin; am 1.1. erfragt, nicht entschieden)
+AI-P131-3: Laden-Zeichen am Chip (⟳) am Handy prüfen, bei Ersatzzeichen durch ein Zeichen aus den
+           geladenen Schriften oder ein Icon ersetzen — zurück als: Bug BUG-0522
+AI-P131-4: Nachweis am echten Evo ohne Anfassen des Live-Hubs: Test-Hub aus dem E2E-Werkzeug gegen die
+           echte Brücke — zurück als: Nachtrag in .claude/skills/hub-neustart-live/references/betrieb.md
+```

@@ -2,42 +2,15 @@
 
 **Art:** tutorial
 
-Stand 2026-12-29, Nachreview (32 Commits seit dem Review desselben Tages): `setup.sh` und das Tailscale-Skript sind unverändert (0 Commits). `hubctl` hat `inferenz sonde` dazubekommen — ein Lese-Befehl für Inferenz-Endpunkte, keiner der hier gezeigten Befehle ändert sich. An `app/` lagen Sitzungskopf, einklappbare Ergebnis-Karten, die eigene Chat-Gruppe, das Benachrichtigungs-Panel und die Eingabe als Karte mit Zustellungsschalter — alles an der Session- und Chat-Fläche, nicht an Klon, Wizard, Anmeldung, Kopplung oder dem ersten Zug. `tutorial-schritte.test.ts` läuft grün (9/9); `erststart.spec.ts` nicht gefahren (E2E im Nightly); am Gerät nicht nachgesehen. Die Schritte 1 bis 7 bleiben gleich.) Stand 2026-12-29 (Review nach 45 Commits: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `plan`
-dazubekommen, die Befehle hier bleiben. An `app/` lagen Chat-Verlauf und Vorlesen, der Eintrag „System“, der Start-Dialog mit
-Companions, die To-do-Leiste und der Swarm-Leitstand mit Workflow-Besetzung; die Schritte 1 bis 7 bleiben gleich. `tutorial-schritte.test.ts` und `erststart.spec.ts` (mobil)
-laufen grün; am Gerät nicht nachgesehen.) Stand 2026-12-28 (Review: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `zugang`
-dazubekommen und `activity` nutzt den Session-Zugang — die hier gezeigten Befehle bleiben. An `app/` ändert
-den Erststart das Bedienprofil: die Anmeldung zeigt eine Auswahl, ein neues Gerät startet mit
-„Chat & Recherche“; in Schritt 6 ergänzt. Zusätzlich im Zweig Chat-Fassade: `#/chat` (nur mit Hub-Profil
-`chat`), Theme-Vorgabe `auto` und ein kompakter Betrieb-Knopf mit Harness, tatsächlich gemeldetem Modell,
-Live-Warteschaetzung und menschlicher Bestätigung für Modell- oder Übergabe-Wechsel; die Schritte 1 bis 7
-bleiben gleich. `tutorial-schritte.test.ts` und
-`erststart.spec.ts` laufen grün; am Gerät nicht nachgesehen.)
-22.12. unverändert, `hubctl` hat keinen inhaltlichen Commit dazubekommen. An `app/` lagen seit dem
-22.12. die Apps aus EPIC-P115 (eigener Bereich „Apps“ in Einstellungen und Seitenmenü, eigenes Fenster
-eingebetteter Apps), das Beta-Schild (EPIC-P117), die Chat-Stufen und zwei Layout-Korrekturen
-(BUG-0444, BUG-0445) — keine ändert die Schritte 1 bis 7: Knöpfe und Namen sind dieselben.
-`tutorial-schritte.test.ts` und `erststart.spec.ts` laufen grün auf `9b5db5d64a`; am Gerät nicht
-nachgesehen. Ergänzt unter „Weiter“: der Weg zu eigener Web-App und Obsidian.) Stand 2026-12-22 (Review nach Stufe F der Architecture Note 1: `setup.sh` und das Tailscale-Skript sind
-unverändert, `hubctl` hat nur `fabric create` und `fabric metrics` dazubekommen — `token`, `adapters` und
-`sessions` laufen wie beschrieben, `tutorial-schritte.test.ts` führt die Befehle gegen einen echten Hub. Die
-Commits an `app/` seit dem 21.12. sind Typen und Verdrahtung ohne Laufzeitunterschied, je Datei als erzeugtes
-JavaScript gegen die Merge-Basis verglichen; davor lagen drei Umbauten der Oberfläche, die den Erststart
-berühren: das Handy-Dock (`8e1f9d9e2`), Nebenstatus an Karte und Kopf (`486d73769`) und die einklappbare
-Sektion Nebenläufe (`d176cdc4f`). Korrigiert: die neue Session heißt in der Leiste am Handy „＋“, und den
-Dock-Griff zum Wechseln offener Fenster gibt es nicht mehr. `erststart.spec.ts` läuft grün; am Gerät nicht
-nachgesehen.) Stand 2026-12-20 (Nachreview: seit dem 17.12. wurde `app/` auf je Instanz verdrahtete Frames umgestellt — `main.tsx` rendert die Provider einmal an der Wurzel, am Ablauf des Erststarts ändert das nichts; `erststart.spec.ts` läuft grün, `setup.sh` und das Tailscale-Skript sind unverändert). Stand 2026-12-17 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
-Tailscale-Skript — Ablauf hält: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat nur
-`worktrees` dazubekommen (`token revoke` bleibt), `app/main.tsx` ist in Hooks zerlegt, T117.15 verdrahtet
-in `app/wire-frame.ts` nur das Modul „Hier weiterarbeiten“; der Erststart ist per `erststart.spec.ts`
-belegt. Nicht am Gerät nachgesehen: die Sätze zu Karte und Sitzungskopf nach den P103-Umbauten.
-Stop-Knopf heißt „Stop“, nicht „Stopp“). Der Erststart führt vom Setup-Wizard über den Device-Token
+Stand 01.01.2027. Die Anmeldung wurde auf einem simulierten Handy und am Desktop geprüft.
+Die Statusanzeige zählt offene Freigaben auch auf Englisch korrekt.
+Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
 Übersicht bleiben die Karten unverändert; verfügbare VCS-Kürzel sitzen unten
 links und öffnen die Session-Registerkarte oder die externe Forge; die Einmalwahl im Composer (T117.6)
 und die Zweitmeinung an Antwort und Diff (T117.12) sind Aktionen in der laufenden Sitzung und ändern den
-Erststart nicht).
+Erststart nicht.
 
 Ziel: Du hast einen laufenden Hub, dein Handy zeigt ihn an, und du hast von
 dort aus eine Nachricht an eine laufende Agent-Session geschickt. Wir nehmen
@@ -48,7 +21,7 @@ Handy erreicht den Hub ≤ 10, erste Nachricht ≤ 15 (Richtwerte, noch nicht
 gemessen — EPIC-P57 T57.10).
 
 Du brauchst: Node 22.18+, 24 oder 26+, git, npm, curl, ein Handy und
-[Tailscale](https://tailscale.com) auf Rechner und Handy (nur für Schritt 6).
+[Tailscale](https://tailscale.com) oder [NetBird](zugang-netbird.md) auf Rechner und Handy für den mobilen Zugriff.
 
 Bezeichner wie `<…>` sind Platzhalter. Befehle in Blöcken mit `tutorial-step`
 werden im Test gegen einen echten Hub ausgeführt; `tutorial-manual` sind
@@ -64,7 +37,8 @@ git clone <repo-url> AncientVoid && cd AncientVoid
 Der Wizard prüft die Voraussetzungen, legt `hub.config.json` an, installiert,
 baut die PWA, stellt ein **Device-Token** aus und startet den Hub. Er
 schlägt laut fehl, wenn etwas fehlt; die Exit-Codes stehen in
-[`referenz-wizard.md`](referenz-wizard.md). Ein zweiter Lauf ist sicher.
+[`referenz-wizard.md`](referenz-wizard.md). Im interaktiven Modus kannst du auch
+die lokale Spracherkennung vormerken. Ein zweiter Lauf ist sicher.
 
 **Kopiere das angezeigte Token jetzt** — es wird nur einmal gezeigt (der Hub
 speichert nur einen Hash). Verloren? `hubctl token revoke` und neu ausstellen
@@ -129,7 +103,14 @@ node apps/hubctl/src/cli.ts sessions
 # erwartet: dummy
 ```
 
-## 5. Handy erreicht den Hub (Tailscale)
+## 5. Handy erreicht den Hub
+
+Nutzt du NetBird, öffne die [eingerichtete HTTPS-Adresse](zugang-netbird.md)
+im NetBird-Netz und gehe zu Schritt 6. Für ein bereits gekoppeltes Gerät
+bleib bei derselben Adresse. Der Wechsel zu einer anderen Adresse kann eine
+neue Kopplung erfordern.
+
+### Über Tailscale
 
 Der Hub lauscht nur lokal; fürs Handy gibt es **keinen** offenen Port, sondern
 `tailscale serve` (Ende-zu-Ende im privaten Tailnet).

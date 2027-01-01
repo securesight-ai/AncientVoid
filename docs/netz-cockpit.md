@@ -59,10 +59,10 @@ Einmal am Tag ab `netz.traum.stunde` (ab Werk 4 Uhr) prüft der Hub. Für Befund
 | Fix | Freigabe |
 |---|---|
 | Langsam gewordene Datei neu schreiben (`ssd-refresh.sh`) | normal |
-| Ausgefallene Benutzer-Unit neu starten | normal |
+| Ausgefallene Benutzer-Unit aus dem Soll des Hosts neu starten | normal |
 | Alte Sicherungskopie oder leeres Archiv löschen | mit Passkey |
 
-Freigeben unter `#/freigaben`: Die Karte nennt Befehl, Rückweg und Risiko. Ein Nein gilt sieben Tage, dann fragt der Lauf wieder. Fixes laufen nur auf dem Host des Hubs; Befunde anderer Hosts stehen im Bericht.
+Freigeben unter `#/freigaben`: Die Karte nennt Befehl, Rückweg und Risiko. Bei Ablehnung oder Ablauf fragt der Lauf frühestens sieben Tage nach der Anfrage erneut. Fehlgeschlagene Jobs außerhalb des Solls bleiben im Bericht. Fixes laufen nur auf dem Host des Hubs; Befunde anderer Hosts stehen im Bericht.
 
 - `netz.traum.autofix: true` erlaubt zusätzlich ohne Rückfrage: Journal auf 1 GB kürzen und zwei Tage unberührte Arbeitsordner `agent-*` und `*-wt` direkt unter `/tmp` löschen. Ab Werk aus.
 - `netz.traum.berichtOrdner` schreibt je Lauf `<Datum>.md` in diesen Ordner. Der Hub committet nicht.

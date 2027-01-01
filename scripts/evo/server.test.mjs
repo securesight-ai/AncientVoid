@@ -130,6 +130,8 @@ createServer(async (req, res) => {
     const sse = (obj) => "data: " + JSON.stringify(obj) + "\\n\\n";
     const usageSchluss = (n) => 'data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":' + n + "}}\\n\\n";
     if (j.max_tokens === 1) {
+      // BUG-0521: $HOME/holdprove hält den Probelauf offen — das Modell steht dann „lädt“ in der Tafel.
+      while (existsSync(home + "/holdprove")) await new Promise((done) => setTimeout(done, 20));
       if (mode === "nousage" && j.stream_options) {
         res.writeHead(400, { "content-type": "application/json" });
         return res.end(JSON.stringify({ error: { message: "stream_options is not supported" } }));
@@ -669,6 +671,24 @@ test("Tafel: /status listet jeden Katalogeintrag — ungeladen heißt verfügbar
   expect(liste.alterS).toBe(0);
   expect(liste.erzeugt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   expect((await status("/status/nicht-im-katalog")).status).toBe(404);
+});
+
+test("Tafel: während „lädt“ ist der belegte Speicher null — gemessen wird nach dem Laden (BUG-0521)", async () => {
+  await start("usage", TAKT);
+  writeFileSync(join(home, "holdprove"), "");
+  const warmen = ask("gemma-4-12b", "/warm");
+  await bis(async () => ((await zeile("gemma-4-12b")).zustand === "lädt" ? true : undefined));
+  const ladend = await zeile("gemma-4-12b");
+  expect(ladend.giB, "0 wäre eine Messung, die noch nicht stattfand (ADR-0023: null ist „—“, nie 0)").toEqual({ belegt: null, plan: 24 });
+  expect(ladend.live).toBeNull();
+  expect(ladend.laufend).toBeNull();
+  expect(ladend.seit).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  rmSync(join(home, "holdprove"));
+  expect((await warmen).status).toBe(200);
+  const d = await modell("gemma-4-12b");
+  expect(d.zustand).toBe("aktiv");
+  expect(d.giB.belegt).toEqual(expect.any(Number));
+  expect(d.giB.belegt).toBeGreaterThan(0);
 });
 
 test("Stromzähler: eine Antwort hinterlässt ihre Zeile im Detail; prove() beantwortet usage_strom mit ja", async () => {
