@@ -1,13 +1,16 @@
 # AncientVoid am 01.01.2027
 
-Basis `d3b936194`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
+Basis `efe04a2dc`. Der [Epic-Index](epics/README.md) und `npm run epics:status` führen die einzelnen Vorhaben.
 Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und P31 bleiben zurückgestellt.
 
 ## Konsolidierung (P0085)
 
 - #2099, #2111 und #2114 sind nach persönlicher Owner-Freigabe gemergt (P0085, V19).
-- [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot. Lauf 53046403605 auf
-  `393fa4e3b` meldete einen Fehler in herausloesen.spec.ts:126 (Scrollposition). Diesen Fall prüfen.
+- [Nightly #2002](https://github.com/securesight-ai/AncientVoid/issues/2002) ist rot, seit Lauf 53046403605 nur noch
+  wegen eines Falls: `herausloesen.spec.ts:126`. Lauf 53143065305 auf `d3b936194` (1695 Tests, 1 Fehler).
+  Ursache ist ein Produktfehler: Die Kachel löscht beim Herauslösen die Leseposition
+  ([BUG-0526](bugs/bug-0526-herausloesen-loescht-lesposition.md), P0085 V20). Nach dem Merge des Fixes den nächsten
+  vollständigen Lauf prüfen; ein grüner Lauf schließt #2002 automatisch.
   Desktop-Eingabe und Live-Antwort bestanden lokal je drei Wiederholungen.
 - P109 hat Freigaben (#2103) und Demo-Inventar (P0086, 69 Wege und neun begründete
   Ausnahmen). Der Workflow für `echoes-demo` ist gemergt (#2111).

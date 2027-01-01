@@ -207,3 +207,13 @@ superseded_by:
   - **Result:** Alle drei Köpfe unverändert und grün. Drei Merge-Commits, Baum fe2bae44c5 wie vorher berechnet. Remote-Zweige entfernt. Neu hinzugekommen ist #2126.
   - **Decision:** Owner-Freigabe auf diese drei PRs begrenzen. Auslieferung und Geräteprüfung getrennt behandeln.
   - **Evidence:** b96858793, 113fe54b4, 3acb1185a, git merge-base --is-ancestor und git ls-remote.
+
+- V20 2027-01-01
+  - **Context:** GLM-5.4 in OpenCode, Playwright Chromium, main efe04a2dc, Nightly 53143065305 (1695 Tests, 1 Fehler, zweimal auch im Retry)
+  - **Change:** `herausloesen.spec.ts:126` am Desktop ohne Retry dreimal lokal wiederholen; vorher die zwei Stellen benannt, die die gesetzte Position löschen können (`writeTailScroll` mit 0 aus `onScroll`, `setToken` beim Tokenwechsel).
+  - **Why:** Der Nightly ist seit 53046403605 nur noch wegen dieses Falls rot (`getItem` → null statt „360").
+  - **Hypothesis:** Das Fenster löscht die Position selbst, bevor der Test sie liest: `onScroll` schreibt 0, weil die Änderungsfläche beim ersten Scroll-Ereignis noch kurz ist (am Grund → `stickRef` wahr). Der Init-Script-Lauf ist nicht die Ursache.
+  - **Expected (before the test):** unbekannt, erste Messung — lokal entweder 0/3 (ursächlich im Code, an einer der zwei Stellen sichtbar) oder 3/3 (lastabhängig, nur im Nightly reproduzierbar).
+  - **Result:** 0/3 lokal, deterministisch. Die alte Fassung des Falls war nur rot, weil die Kachel zufällig auf Position 57 stand. Speicher-Protokoll mit Wegwerf-Spec: Das Init-Script läuft im Fenster und setzt die Position, im Fenster löscht sie niemand. Das Hauptfenster löscht: Beim Herauslösen tauscht die Kachel die Ansicht gegen den Platzhalter (Inhalt 1122 → 132 px), die Fläche klemmt von 57 auf 0, `onScroll` schreibt 0 und `writeTailScroll` entfernt den Schlüssel. Die Hypothese lag beim Auslöser daneben (Kachel, nicht Fenster), im Mechanismus richtig. Neue Fassung des Falls mit Mausrad in der Kachel: rot an der richtigen Stelle (Erwartet „357“, gelesen `null`), 0/3. Ein programmatisch gesetztes `scrollTop` zählt nicht (ohne Nutzereingabe bleibt `stickRef` wahr). Mit Fix 3/3 grün in 21,4 s; Nachbarn (herausloesen, session-scroll, windows, chat-fenster, chat-aeltere-laden) 48 bestanden, 5 sichtbar übersprungen.
+  - **Decision:** Übernehmen. Die herausgelöste Kachel schreibt keine Position mehr (BUG-0526). Der Fall liest jetzt mit dem Mausrad in der Kachel, statt die Position ins Fenster zu schreiben.
+  - **Evidence:** BUG-0526, [#2130](https://github.com/securesight-ai/AncientVoid/issues/2130), e2e/specs/herausloesen.spec.ts:126–180, apps/pwa/src/features/session/presentation/SessionScrollArea.tsx:61, Nightly 53143065305

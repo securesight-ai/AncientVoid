@@ -132,10 +132,31 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
     await expect(tile.locator(".changes-head")).toBeVisible();
     expect(await tile.locator(".session-live").getAttribute("data-tab")).toBe("diff");
 
-    // Init-Script: Popouts mit noopener starten frisch — Position vor dem Laden setzen,
-    // und die Scrollfläche trotz React-`style=`-Prop scrollbar halten.
-    await context.addInitScript((sessionId) => {
-      localStorage.setItem(`ancientvoid.tailScroll.${sessionId}.diff`, "360");
+    // Die Kachel steht auf einer eigenen Position und hat sie gespeichert — gelesen mit dem Mausrad;
+    // ohne Nutzereingabe gilt eine verschobene Fläche nicht als Leseposition.
+    await tile.locator(".tail-scroll").evaluate((el) => {
+      (el as HTMLElement).style.setProperty("max-height", "160px", "important");
+    });
+    const tilePosition = () =>
+      tile.locator(".tail-scroll").evaluate((el) => Math.round((el as HTMLElement).scrollTop));
+    const stored = (page: Page) =>
+      page.evaluate((sessionId) => localStorage.getItem(`ancientvoid.tailScroll.${sessionId}.diff`), id);
+    await tile.locator(".tail-scroll").hover();
+    await app.mouse.wheel(0, 300);
+    let last = -1;
+    await expect
+      .poll(async () => {
+        const now = await tilePosition();
+        const settled = now === last && now > 100 && (await stored(app)) === String(now);
+        last = now;
+        return settled;
+      })
+      .toBe(true);
+    const position = await tilePosition();
+
+    // Init-Script: Popouts mit noopener starten frisch; die Scrollfläche bleibt
+    // trotz React-`style=`-Prop scrollbar.
+    await context.addInitScript(() => {
       const keep = () => {
         const node = document.querySelector(".tail-scroll") as HTMLElement | null;
         if (!node) return;
@@ -148,12 +169,16 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
       };
       if (document.documentElement) boot();
       else document.addEventListener("DOMContentLoaded", boot);
-    }, id);
+    });
 
     const popup = await detach(context, app, "Änderungen");
     await expect(popup.locator(".changes-head")).toBeVisible();
-    expect(await popup.evaluate((sessionId) => localStorage.getItem(`ancientvoid.tailScroll.${sessionId}.diff`), id)).toBe("360");
-    await expect.poll(async () => popup.locator(".tail-scroll").evaluate((el) => (el as HTMLElement).scrollTop)).toBeGreaterThan(200);
+    // Beim Herauslösen tauscht die Kachel die Ansicht gegen den Platzhalter, ihre Fläche klemmt
+    // auf 0. Das ist keine Leseposition: Die gespeicherte bleibt (BUG-0526), das Fenster nimmt sie ein.
+    await expect.poll(() => stored(popup)).toBe(String(position));
+    await expect
+      .poll(async () => popup.locator(".tail-scroll").evaluate((el) => Math.round((el as HTMLElement).scrollTop)))
+      .toBe(position);
     await popup.close();
   });
 });
