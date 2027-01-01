@@ -1,7 +1,7 @@
 ---
 id: BUG-0528
 slug: demo-record-abbruch-ohne-test
-status: open
+status: done
 severity: S4
 area: scripts
 instance: dev
@@ -64,8 +64,18 @@ n/a — kein Lauf protokolliert die Lücke; sie zeigt sich daran, dass kein Test
 kleine Funktion mit eingespritztem Schreiben, vom Skript aufgerufen; der Test arbeitet mit einer
 vorbereiteten Aufnahme, ohne Build und Browser.
 
+## Behebung
+
+Die Entscheidung steht jetzt als `fixtureDecision` in der reinen Domain (`recording.ts`): Funde → kein Text,
+sonst der Fixture-Text. `scripts/demo-record.ts` ruft sie auf und schreibt nur im zweiten Fall. Der Test
+arbeitet mit einer präparierten Aufnahme, ohne Build und Browser: mit Fund kein Text (rot vor der Änderung
+mit `fixtureDecision is not a function`), ohne Fund der Text der Aufnahme.
+
+Nebenbefund, nicht behoben: Der Detektor meldet jeden `/home/`-Pfad — auch `/demo/home/…`, das die
+Normalisierung selbst erzeugt. Trägt eine echte Antwort einen Home-Pfad, bricht die Aufnahme ab.
+
 ## Handoff
 
 - [ ] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` (Test und Entscheidung in der Domain)

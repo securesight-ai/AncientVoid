@@ -16,7 +16,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
-import { findLeaks, normalizeText, type Recording, type RecordedResponse } from "../apps/pwa/src/features/demo/domain/recording.ts";
+import { fixtureDecision, normalizeText, type Recording, type RecordedResponse } from "../apps/pwa/src/features/demo/domain/recording.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..");
 const out = join(repoRoot, "apps/pwa/src/features/demo/infrastructure/recording.json");
@@ -76,15 +76,15 @@ async function main() {
   }
 
   const recording: Recording = { version: 1, recordedAt: new Date().toISOString(), source: "scripts/demo-seed.ts (EPIC-P62 T62.3)", responses: [...responses.values()].sort((a, b) => `${a.method} ${a.path}${a.query}`.localeCompare(`${b.method} ${b.path}${b.query}`)), sockets };
-  const leaks = findLeaks(JSON.stringify(recording), { ...secrets, user: userInfo().username });
+  const fixture = fixtureDecision(recording, { ...secrets, user: userInfo().username });
   rmSync(dataDir, { recursive: true, force: true });
-  if (leaks.length) {
-    console.error(`demo-record: Abbruch — ${leaks.length} Fund(e) außerhalb der Demo-Allowlist, nichts geschrieben:`);
-    for (const l of leaks.slice(0, 20)) console.error(`  ${l}`);
+  if (!fixture.ok) {
+    console.error(`demo-record: Abbruch — ${fixture.leaks.length} Fund(e) außerhalb der Demo-Allowlist, nichts geschrieben:`);
+    for (const l of fixture.leaks.slice(0, 20)) console.error(`  ${l}`);
     process.exit(1);
   }
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify(recording, null, 1)}\n`);
+  writeFileSync(out, fixture.text);
   console.log(`demo-record: ${recording.responses.length} Antworten, ${Object.keys(sockets).length} Socket-Strecken → ${out}`);
 }
 

@@ -1,6 +1,6 @@
 import { ApprovalRequest, SessionStatus } from "@ancientvoid/contracts";
 import { describe, expect, it } from "vitest";
-import { findLeaks, normalizeText, type Recording, type Secrets } from "../../../src/features/demo/domain/recording.ts";
+import { fixtureDecision, findLeaks, normalizeText, type Recording, type Secrets } from "../../../src/features/demo/domain/recording.ts";
 import { createDemoRouter, shiftTimestamps } from "../../../src/features/demo/domain/router.ts";
 import { createDemoState } from "../../../src/features/demo/domain/state.ts";
 
@@ -109,6 +109,25 @@ describe("Aufnahme: Normalisierung und Leck-Prüfung (AC-P109-2)", () => {
     const out = normalizeText(raw, s);
     expect(out).toBe('{"t":"demo","u":"/api/x","p":"/demo/repo/a.ts","d":"/demo/data/db","h":"demo-host","o":"demo"}');
     expect(findLeaks(out, { ...s, user: "alice" })).toEqual([]);
+  });
+
+  it("entscheidet ohne Text ab, wenn ein Fund bleibt — dann schreibt demo-record nichts (BUG-0528)", () => {
+    // Präparierte Aufnahme: ein Körper, den die Normalisierung nicht erreicht hat.
+    const aufnahme = (body: string): Recording => ({
+      version: 1, recordedAt: "2026-12-02T10:00:00.000Z", source: "scripts/demo-seed.ts",
+      responses: [{ method: "GET", path: "/api/sessions", query: "", status: 200, type: "application/json", body, base64: false }],
+      sockets: {},
+    });
+    const dirty = fixtureDecision(aufnahme('{"note":"/home/alice/privat","owner":"alice"}'), { ...s, user: "alice" });
+    expect(dirty.ok).toBe(false);
+    if (!dirty.ok) expect(dirty.leaks.join("\n")).toMatch(/pfad: \/home\/alice/);
+    // Hinweis am Rande: `/demo/home/…` gilt dem Detektor als Fund (er kennt jedes `/home/`), deshalb ein Datenpfad.
+    const clean = fixtureDecision(aufnahme('{"note":"/demo/data/x"}'), { ...s, user: "alice" });
+    expect(clean.ok).toBe(true);
+    if (clean.ok) {
+      expect(clean.text.endsWith("\n")).toBe(true);
+      expect(JSON.parse(clean.text)).toEqual(aufnahme('{"note":"/demo/data/x"}'));
+    }
   });
 
   it("meldet verbliebene Lecks statt sie durchzulassen", () => {
