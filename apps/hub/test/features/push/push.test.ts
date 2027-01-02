@@ -10,7 +10,7 @@ import { pushConfig } from "../../../src/features/push/infrastructure/config.ts"
 const sub = (endpoint = "https://fcm.googleapis.com/fcm/send/abc") => ({ endpoint, keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } });
 const note = (id: number, kind: string): HubNotification => ({ id, sessionId: "s1", level: "warning", title: "Freigabe nötig", detail: "rm -rf dist", kind, createdAt: "x" });
 
-function setup(opts: { status?: number; now?: Date; statuses?: number[] } = {}) {
+function setup(opts: { status?: number; now?: Date; statuses?: number[]; preferredHosts?: string[] } = {}) {
   const db = new HubDatabase(":memory:");
   const sent: { endpoint: string; payload: string }[] = [];
   const sender: PushSender = async (s, payload) => {
@@ -18,7 +18,7 @@ function setup(opts: { status?: number; now?: Date; statuses?: number[] } = {}) 
     return { statusCode: opts.statuses?.shift() ?? opts.status ?? 201 };
   };
   const push = createPushFeature({ db, settings: new SettingsStore(db), sender, renderMessage: renderServerMessage,
-    options: { retryDelaysMs: [0, 0], hostId: "workstation", ...(opts.now ? { now: () => opts.now! } : {}) } });
+    options: { retryDelaysMs: [0, 0], hostId: "workstation", preferredHosts: opts.preferredHosts ?? [], ...(opts.now ? { now: () => opts.now! } : {}) } });
   return { db, push, sent };
 }
 
@@ -43,6 +43,18 @@ describe("Web Push (T8.3, ADR-0026)", () => {
     for (const bad of ["http://fcm.googleapis.com/x", "https://127.0.0.1/x", "https://evil.example/x", "https://fcm.googleapis.com.evil.example/x"]) expect(push.subscribe(sub(bad), "pixel"), bad).toMatchObject({ ok: false });
     expect(pushHostAllowed("https://db5p.notify.windows.com/w/?token=1")).toBe(true);
     expect(push.subscribe(sub(), "pixel")).toEqual({ ok: true });
+  });
+
+  it("ein Abo über die Vorrang-Adresse verdrängt die anderen Wege", async () => {
+    const { push, sent } = setup({ preferredHosts: ["hub.netbird.example"] });
+    push.setEnabled(true);
+    push.subscribe(sub("https://fcm.googleapis.com/fcm/send/alt"), "pixel");
+    push.subscribe(sub("https://fcm.googleapis.com/fcm/send/andere"), "pixel", "hub.tailnet.example");
+    expect(await push.notify(note(1, "tool.permission_requested"))).toBe(2);
+    push.subscribe(sub("https://fcm.googleapis.com/fcm/send/vorrang"), "pixel", "hub.netbird.example:7443");
+    sent.length = 0;
+    expect(await push.notify(note(2, "tool.permission_requested"))).toBe(1);
+    expect(sent.map((s) => s.endpoint)).toEqual(["https://fcm.googleapis.com/fcm/send/vorrang"]);
   });
 
   it("one push per notification and device, payload ohne Prosadaten; turn ends only when asked", async () => {

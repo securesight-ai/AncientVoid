@@ -26,4 +26,10 @@ export const pushMigrations: ReadonlyArray<{ readonly id: number; readonly name:
       );
     `,
   },
+  {
+    id: 56,
+    name: "push-subscription-host",
+    // Über welche Hub-Adresse sich das Gerät angemeldet hat (Vorrangweg, `push.preferredHosts`).
+    sql: `ALTER TABLE push_subscriptions ADD COLUMN host TEXT;`,
+  },
 ];

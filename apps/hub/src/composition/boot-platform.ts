@@ -90,7 +90,7 @@ export async function bootPlatform(rt: Runtime) {
   // EPIC-P106 T106.74: Schlüssel-I/O und Modellbindung liegen in composition/gatekeeper.ts.
   const gatekeeper = await wireGatekeeper({ config: gk, pforte: config.inference?.gate ? inferenzPforte : null, logger });
   const assistantModel = await wireAssistantModel({ assistant: config.assistant.model ?? gk.model, pforte: config.inference?.gate ? inferenzPforte : null });
-  const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
+  const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject, preferredHosts: config.push.preferredHosts } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
   const attachments = wireAttachments({ db, dataDir: resolve(dataDir, "attachments"), extractOptions: () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }) });
   return { sttConfig, discovery, accessFile, access, accessProposals, db, store, identity, runner, registry, fabric, worktrees, approvals, operations, reportingSinks, opencodeDataDir, settings, vault, mainSyncService, inferenzPforte, loopHost, gatekeeper, assistantModel, push, tessdataDir, attachments };

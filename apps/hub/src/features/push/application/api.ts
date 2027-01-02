@@ -15,6 +15,7 @@ export interface PushOptions {
   sender?: PushSender;
   hosts?: readonly string[];
   subject?: string;
+  preferredHosts?: readonly string[];
   hostId?: string;
   now?: () => Date;
   /** Waits before re-sending after a transient failure (timeout, 429, 5xx); tests pass zeros. */
@@ -26,7 +27,7 @@ export interface PushFacade {
   enabled(): boolean;
   setEnabled(on: boolean): void;
   publicKey(): string | null;
-  subscribe(input: PushSubscribeInput, device: string | null): { ok: true } | { ok: false; detail: string };
+  subscribe(input: PushSubscribeInput, device: string | null, host?: string | null): { ok: true } | { ok: false; detail: string };
   unsubscribe(endpoint: string): boolean;
   list(device: string | null): PushSubscriptionView[];
   /** `chat`: die Session ist ein Gespräch der Chat-Fläche — eigener Text, und ein Tipp führt dorthin. */
