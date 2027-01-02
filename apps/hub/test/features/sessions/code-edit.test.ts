@@ -18,6 +18,9 @@ describe("Code-Edit erkennen (ADR-0201)", () => {
     [shell("git apply --index fix.patch")],
     [shell("cd /tmp/probe && cat > /home/u/p/src/a.ts <<'E'\nx\nE")],
     [shell("cd /tmp/probe; cd ~/p && cat > a.py <<'E'\nx\nE")],
+    [shell("cd ~/p && sed -i 's/A,/A,\\\\n  B,/' src/a.ts")],
+    // BUG-0531: Das `cd` ins Projekt steht am Zeilenanfang.
+    [shell("cd /tmp/probe && ls\ncd ~/p && cat > src/a.js <<'E'\nx\nE")],
   ])("ja: %j", (payload) => expect(changesCode(payload)).toBe(true));
 
   it.each([
@@ -32,6 +35,10 @@ describe("Code-Edit erkennen (ADR-0201)", () => {
     [shell("mkdir -p /tmp/probe && cd /tmp/probe && cat > saat.py <<'E'\nprint(1)\nE")],
     [shell("python3 - <<'E'\np=pathlib.Path('docs/PROGRESS.md');p.write_text('x')\nE")],
     [shell("sed -n 1,20p src/a.ts")],
+    // BUG-0531: erst eine Wegwerf-Probe schreiben, danach im Projekt nur lesen.
+    [shell("cd /tmp/probe && cat > t.cjs <<'E'\nx\nE\necho x; cd ~/p && git show HEAD:a.js")],
+    [shell("cd /tmp/probe && mkdir -p a && cd a && cat > t.js <<'E'\nx\nE")],
+    [shell("sed -i 's/a/b/' sim/P0001-x.md\npython3 sim/sim_index.py")],
   ])("nein: %j", (payload) => expect(changesCode(payload)).toBe(false));
 
   it("erkennt den Plan mit und ohne Fettschrift, in beiden Sprachen", () => {

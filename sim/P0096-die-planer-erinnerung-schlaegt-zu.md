@@ -36,3 +36,12 @@ superseded_by:
   - **Result:** 264 Treffer weniger, keiner dazu. Stichprobe von 12: 11 keine Code-Edits, 1 echter (Ziel steht in einer Variablen)
   - **Decision:** adopted
   - **Evidence:** `code-edit.test.ts`, `plan-guard.test.ts`
+- V3 2027-01-02
+  - **Context:** Stand `6c304d2fa`, dasselbe Gespräch; 15 Erinnerungen an einem Tag, obwohl der Plan jedes Mal als Nachricht unter 200 Zeichen dastand
+  - **Change:** Vermerke der CLI und Aufträge an Subagenten sind kein Nutzer-Ereignis mehr (BUG-0531); jedes Schreibziel gehört zum letzten `cd` davor
+  - **Why:** Zwischen Plan und Erinnerung lag jedes Mal ein Eintrag „[Image: original …]“ oder der Auftrag an einen Subagenten, beide als Nachricht des Menschen gespeichert
+  - **Hypothesis:** Ohne falsche Nutzer-Ereignisse vergisst der Hub den Plan nicht mehr
+  - **Expected (before the test):** mindestens 6 der 16 Erinnerungen fallen weg; die Code-Erkennung ändert sich an unter 1 % der Aufrufe
+  - **Result:** am Verlauf 70 falsche Nutzer-Ereignisse weniger, 6 von 16 Erinnerungen unbegründet; Erkennung 3 weniger (alles Wegwerf-Proben), 10 mehr (echte Eingriffe) von 41.894
+  - **Decision:** adopted
+  - **Evidence:** `normalize.test.ts`, `code-edit.test.ts`, `bugs/bug-0531-bildvermerk-gilt-als-nachricht-des-menschen.md`
