@@ -14,7 +14,7 @@ import type { NormalizedEvent } from "./event.ts";
  * Fassung 8 (ADR-0192): vor dem ersten Code-Edit steht ein Plan; der Agent kennt den Pfad der Anleitung und ihrer zwei Prüfungen.
  * Fassung 9 (ADR-0194): das Review-Angebot steht als Zeile `Folgefragen:`; nach fünf Minuten Ruhe schickt es der Hub einmal ab.
  * Fassung 10 (ADR-0201): die Planvorgabe gilt auch im Chat, und vor dem Plan steht eine Websuche.
- * Fassung 11 (sim/P0095): im Chat passt der Plan in 200 Zeichen; längere Zwischentexte kamen bei Claude nur als gekürzter Denk-Text an.
+ * Fassung 11 (sim/P0096): im Chat passt der Plan in 200 Zeichen; längere Zwischentexte kamen bei Claude nur als gekürzter Denk-Text an.
  */
 export const SESSION_RULES_VERSION = 11;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";

@@ -35,7 +35,7 @@ https://code.claude.com/docs/en/best-practices
 - Der Hub prüft, ob ein Plan dasteht, nicht ob er gut ist oder ob wirklich gesucht wurde.
 - Harnesse ohne Eingabe im laufenden Zug bekommen nur die Vorgabe, keine Erinnerung.
 
-## Nachtrag 02.01.2027 (`sim/P0095`)
+## Nachtrag 02.01.2027 (`sim/P0096`)
 
 - **Der Plan in der Stand-Datei zählt für die Erinnerung mit.** Claude liefert lange Zwischentexte nur als gekürzten Denk-Text; der Hub sah den
   Plan deshalb nicht, obwohl er geschrieben war, und der Mensch sah ihn auch nicht.

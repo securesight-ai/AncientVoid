@@ -28,7 +28,7 @@ describe("Code-Edit erkennen (ADR-0201)", () => {
     [shell("npx vitest run a.test.ts > /tmp/log.txt 2>&1")],
     [shell("cat > /tmp/x/probe.sh <<'E'\nls\nE")],
     [shell("git apply --check fix.patch")],
-    // Fehlalarme vom 01.01.2027 (P0095): Wegwerf-Ordner mit relativem Ziel und Notizen per Skript.
+    // Fehlalarme vom 01.01.2027 (P0096): Wegwerf-Ordner mit relativem Ziel und Notizen per Skript.
     [shell("mkdir -p /tmp/probe && cd /tmp/probe && cat > saat.py <<'E'\nprint(1)\nE")],
     [shell("python3 - <<'E'\np=pathlib.Path('docs/PROGRESS.md');p.write_text('x')\nE")],
     [shell("sed -n 1,20p src/a.ts")],

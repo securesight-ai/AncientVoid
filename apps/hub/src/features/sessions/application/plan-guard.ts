@@ -83,7 +83,7 @@ export class PlanGuard {
       else if (event.type === "tool_use" && !isPlanTool(planToolName(event.payload))) {
         watch.since++;
         watch.tools++;
-        // Lange Zwischentexte kommen bei manchen Anbietern nur gekürzt an (sim/P0095): Der Plan in der Stand-Datei zählt auch.
+        // Lange Zwischentexte kommen bei manchen Anbietern nur gekürzt an (sim/P0096): Der Plan in der Stand-Datei zählt auch.
         if (showsPlan(callText(event.payload).replace(/\\+n/g, "\n"))) watch.planned = true;
         unplanned ||= !watch.planned && changesCode(event.payload);
       }

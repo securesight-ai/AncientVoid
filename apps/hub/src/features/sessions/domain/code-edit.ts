@@ -15,7 +15,7 @@ const shellWrites = (from: string): RegExp[] => [
   new RegExp(String.raw`\bsed\s+(?:-\w+\s+)*-i[^|;&]*\s[\\"']*${from}${PATH}${CODE}`, "i"),
 ];
 const ANYWHERE = shellWrites("");
-/** Wer nur in `/tmp/…` arbeitet, schreibt mit relativem Ziel eine Wegwerf-Probe (sim/P0095). */
+/** Wer nur in `/tmp/…` arbeitet, schreibt mit relativem Ziel eine Wegwerf-Probe (sim/P0096). */
 const ABSOLUTE = shellWrites(String.raw`(?=[\/~$])`);
 const APPLY = /\bgit\s+apply\b(?!\s+--(?:check|stat))/;
 const SCRIPTED = /\.write_text\(|\bwriteFileSync\(/;

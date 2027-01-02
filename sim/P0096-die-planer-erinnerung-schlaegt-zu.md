@@ -1,5 +1,5 @@
 ---
-id: P0095
+id: P0096
 title: Die Planer-Erinnerung schlägt zu Unrecht an
 status: solved
 area: sessions
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0095: Die Planer-Erinnerung schlägt zu Unrecht an
+# P0096: Die Planer-Erinnerung schlägt zu Unrecht an
 
 **Suspected cause:** Die Erkennung nimmt Wegwerf-Proben und Notizen für Programmcode, und lange Zwischentexte kommen nicht als Nachricht an.
 
