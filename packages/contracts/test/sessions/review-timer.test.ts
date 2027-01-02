@@ -20,7 +20,7 @@ describe("Review-Timer: Angebot erkennen, festen Text senden (ADR-0194)", () => 
     const text = sessionRulesText({ version: SESSION_RULES_VERSION, rules: false, progressFile: null, review: "/hub/abschluss-review/SKILL.md" }, null);
     expect(text).toContain(`\`Folgefragen: ${REVIEW_OFFER.de}\``);
     expect(text).toContain("schickt es der Hub nach fünf Minuten Ruhe");
-    expect(SESSION_RULES_VERSION).toBe(10);
+    expect(SESSION_RULES_VERSION).toBe(11);
   });
 
   it("die Oberfläche sieht die Frist, bis eine Nachricht, ein Abbruch oder das Senden sie beendet", () => {

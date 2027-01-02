@@ -60,6 +60,7 @@ describe("Sitzungsregeln (EPIC-P114, ADR-0153)", () => {
     const chat = sessionRulesText({ ...state(false, null), planGuide, chat: true }, null);
     expect(chat).toContain(`Lies dafür \`${planGuide}\``);
     expect(chat).toContain("als eigene kurze Nachricht, bevor du etwas änderst: in Alltagssprache");
+    expect(chat).toContain("höchstens 200 Zeichen");
   });
 
   it("bietet nach Programmieraufgaben ein Review an und nennt die Anleitung; im Chat steht beides in der Weisung (ADR-0190)", () => {

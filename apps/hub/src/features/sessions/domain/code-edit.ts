@@ -9,18 +9,31 @@ const PATH = String.raw`(?!\/(?:tmp|dev|var\/tmp)\/)[^\s"'\\|;&<>()]+`;
 const EDIT_TOOL = /^(?:multi|notebook)?(?:edit|write)$|^(?:apply_patch|str_replace\w*|create_file|write_file|edit_file)$/i;
 const EDITED_FILE = new RegExp(String.raw`\\?"(?:file_?path|path|notebook_path)\\?"\s*:\s*\\?"${PATH}${CODE}`, "i");
 const PATCHED_FILE = new RegExp(String.raw`\*\*\* (?:Add|Update|Delete) File: ${PATH}${CODE}`, "i");
-const SHELL_WRITES = [
-  new RegExp(String.raw`(?:>>?|\btee\s+(?:-a\s+)?)\s*[\\"']*${PATH}${CODE}`, "i"),
-  new RegExp(String.raw`\bsed\s+(?:-\w+\s+)*-i[^|;&]*\s[\\"']*${PATH}${CODE}`, "i"),
-  /\bgit\s+apply\b(?!\s+--(?:check|stat))/,
-  /\.write_text\(|\bwriteFileSync\(/,
+/** Schreibzugriffe der Shell; `from` begrenzt, womit ein Ziel beginnen darf. */
+const shellWrites = (from: string): RegExp[] => [
+  new RegExp(String.raw`(?:>>?|\btee\s+(?:-a\s+)?)\s*[\\"']*${from}${PATH}${CODE}`, "i"),
+  new RegExp(String.raw`\bsed\s+(?:-\w+\s+)*-i[^|;&]*\s[\\"']*${from}${PATH}${CODE}`, "i"),
 ];
+const ANYWHERE = shellWrites("");
+/** Wer nur in `/tmp/…` arbeitet, schreibt mit relativem Ziel eine Wegwerf-Probe (sim/P0096). */
+const ABSOLUTE = shellWrites(String.raw`(?=[\/~$])`);
+const APPLY = /\bgit\s+apply\b(?!\s+--(?:check|stat))/;
+const SCRIPTED = /\.write_text\(|\bwriteFileSync\(/;
+const NAMED_CODE = new RegExp(String.raw`["'\x60]${PATH}${CODE}`, "i");
+const inScratchOnly = (text: string): boolean => {
+  const dirs = [...text.matchAll(/\bcd\s+[\\"']*([^\s"'\\;&|]+)/g)].map((m) => m[1]!);
+  return dirs.length > 0 && dirs.every((dir) => /^\/(?:var\/)?tmp(?:\/|$)/.test(dir));
+};
+
+/** Der Aufruf als Text; gekürzte Aufrufe bringen ihren Anfang schon als Text mit. */
+export const callText = (payload: Record<string, unknown>): string => (typeof payload.preview === "string" ? payload.preview : JSON.stringify(payload));
 
 export function changesCode(payload: Record<string, unknown>): boolean {
-  const text = typeof payload.preview === "string" ? payload.preview : JSON.stringify(payload);
+  const text = callText(payload);
   const name = typeof payload.name === "string" ? payload.name : (/"name"\s*:\s*"([^"]+)"/.exec(text)?.[1] ?? "");
   if (EDIT_TOOL.test(name)) return EDITED_FILE.test(text) || PATCHED_FILE.test(text);
-  return /"command"\s*:/.test(text) && SHELL_WRITES.some((write) => write.test(text));
+  if (!/"command"\s*:/.test(text)) return false;
+  return (inScratchOnly(text) ? ABSOLUTE : ANYWHERE).some((write) => write.test(text)) || APPLY.test(text) || (SCRIPTED.test(text) && NAMED_CODE.test(text));
 }
 
 /** Der Plan nach `plan-vor-code` nennt mindestens Ziel und Nachweis, im Chat in Alltagssprache und mit Fettschrift. */
