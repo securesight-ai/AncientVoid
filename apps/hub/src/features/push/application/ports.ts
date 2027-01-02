@@ -40,6 +40,7 @@ export interface PushSubscriptionRecord {
   gone: boolean;
   lastNotificationId: number;
   locale: string | null;
+  host: string | null;
 }
 
 interface PushSubscriptionWrite {
@@ -51,6 +52,7 @@ interface PushSubscriptionWrite {
   quiet: string | null;
   done: boolean;
   locale: string;
+  host: string | null;
 }
 
 /** Fachlicher Speicher der Push-Abos; SQLite liegt dahinter (T112.125). */

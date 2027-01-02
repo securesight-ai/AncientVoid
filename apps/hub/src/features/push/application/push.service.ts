@@ -56,13 +56,13 @@ export class PushService implements PushFacade {
     return this.enabled() ? this.settings.get("push.vapidPublic") : null;
   }
 
-  subscribe(input: PushSubscribeInput, device: string | null): { ok: true } | { ok: false; detail: string } {
+  subscribe(input: PushSubscribeInput, device: string | null, host: string | null = null): { ok: true } | { ok: false; detail: string } {
     if (!this.enabled()) return { ok: false, detail: "Push ist auf diesem Hub aus." };
     if (!pushHostAllowed(input.endpoint, this.opts.hosts ?? DEFAULT_PUSH_HOSTS)) return { ok: false, detail: "Unbekannter Push-Dienst — nur die der Browser-Hersteller." };
     if (input.oldEndpoint) this.subscriptions.remove(input.oldEndpoint);
     this.subscriptions.upsert({
       endpoint: input.endpoint, p256dh: input.keys.p256dh, auth: input.keys.auth, device, createdAt: this.now().toISOString(),
-      quiet: input.quiet ? JSON.stringify(input.quiet) : null, done: input.done === true, locale: input.locale ?? "de",
+      quiet: input.quiet ? JSON.stringify(input.quiet) : null, done: input.done === true, locale: input.locale ?? "de", host,
     });
     return { ok: true };
   }
@@ -92,7 +92,7 @@ export class PushService implements PushFacade {
   async notify(n: HubNotification, opts: { chat?: boolean } = {}): Promise<number> {
     const category = PUSH_KIND_CATEGORY[n.kind];
     if (!category || !this.enabled()) return 0;
-    const rows = this.subscriptions.pendingFor(n.id).filter((r) => (category !== "done" || r.done) && !inQuietHours(r.quiet ? JSON.parse(r.quiet) : null, this.now()));
+    const rows = this.preferred(this.subscriptions.pendingFor(n.id)).filter((r) => (category !== "done" || r.done) && !inQuietHours(r.quiet ? JSON.parse(r.quiet) : null, this.now()));
     // Jedes Gerät für sich: hängt ein Push-Dienst, warten die anderen nicht auf seine Wiederholungen.
     const results = await Promise.all(rows.map((r) => this.deliverWithRetry(r, n, category, opts.chat === true)));
     return results.filter((result) => result === "ok").length;
@@ -109,6 +109,17 @@ export class PushService implements PushFacade {
       result = await this.deliver(r, body, null);
     }
     return result;
+  }
+
+  /** Ein Abo über eine Vorrang-Adresse verdrängt alle anderen Wege; ohne ein solches bekommt jedes die Meldung. */
+  private preferred(rows: PushSubscriptionRecord[]): PushSubscriptionRecord[] {
+    const wanted = (this.opts.preferredHosts ?? []).map((w) => w.toLowerCase());
+    const matches = (r: PushSubscriptionRecord) => {
+      const name = (r.host ?? "").replace(/:\d+$/, "").toLowerCase();
+      return wanted.some((w) => (w.startsWith(".") ? name.endsWith(w) : name === w));
+    };
+    // Über alle aktiven Abos entschieden, nicht nur über die noch offenen dieser Meldung.
+    return this.subscriptions.active().some(matches) ? rows.filter(matches) : rows;
   }
 
   /** A test push to one device's own subscriptions. */

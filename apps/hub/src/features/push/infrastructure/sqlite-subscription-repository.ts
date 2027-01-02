@@ -15,6 +15,7 @@ interface Row {
   gone: number;
   last_notification_id: number;
   locale: string | null;
+  host: string | null;
 }
 
 const toRecord = (r: Row): PushSubscriptionRecord => ({
@@ -32,16 +33,17 @@ const toRecord = (r: Row): PushSubscriptionRecord => ({
   gone: r.gone === 1,
   lastNotificationId: r.last_notification_id,
   locale: r.locale,
+  host: r.host,
 });
 
 export function createSqlitePushSubscriptions(db: PushDb): PushSubscriptionRepository {
   return {
     upsert(s) {
       db.prepare(
-        `INSERT INTO push_subscriptions (endpoint, p256dh, auth, device, created_at, quiet, done, gone, last_notification_id, locale)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 0, (SELECT COALESCE(MAX(id), 0) FROM notifications), ?)
-         ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device, quiet = excluded.quiet, done = excluded.done, gone = 0, locale = excluded.locale`,
-      ).run(s.endpoint, s.p256dh, s.auth, s.device, s.createdAt, s.quiet, s.done ? 1 : 0, s.locale);
+        `INSERT INTO push_subscriptions (endpoint, p256dh, auth, device, created_at, quiet, done, gone, last_notification_id, locale, host)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, (SELECT COALESCE(MAX(id), 0) FROM notifications), ?, ?)
+         ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device, quiet = excluded.quiet, done = excluded.done, gone = 0, locale = excluded.locale, host = excluded.host`,
+      ).run(s.endpoint, s.p256dh, s.auth, s.device, s.createdAt, s.quiet, s.done ? 1 : 0, s.locale, s.host);
     },
     remove(endpoint) {
       return Number(db.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").run(endpoint).changes) > 0;

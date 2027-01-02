@@ -35,7 +35,7 @@ export function registerPushRoutes(app: FastifyInstance, deps: { push: PushFacad
   app.post("/api/push/subscriptions", async (req, reply) => {
     const body = PushSubscribeInput.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "endpoint and keys required" });
-    const res = deps.push.subscribe(body.data, device(req));
+    const res = deps.push.subscribe(body.data, device(req), req.headers.host ?? null);
     return res.ok ? reply.code(201).send({ ok: true }) : reply.code(422).send({ error: res.detail });
   });
 
