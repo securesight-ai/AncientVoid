@@ -134,7 +134,9 @@ export function normalizeClaudeLine(raw: unknown, mainModel?: string): EmittedEv
           },
         ];
       }
-      const events = blocks.flatMap((block) => normalizeContentBlock(block, line.type as "assistant" | "user"));
+      // BUG-0531: Vermerke der CLI (etwa zur Bildgröße nach `Read`) und Aufträge an Subagenten kommen als Nutzer-Text, hat aber kein Mensch geschrieben.
+      const notHuman = line.isSynthetic === true || line.isMeta === true || typeof line.parent_tool_use_id === "string";
+      const events = blocks.filter((block) => !(notHuman && line.type === "user" && block.type === "text")).flatMap((block) => normalizeContentBlock(block, line.type as "assistant" | "user"));
       // ADR-0174: Werkzeuge eines Subagenten bleiben als solche erkennbar — seine Liste ist nicht der Plan der Session.
       if (typeof line.parent_tool_use_id === "string") {
         for (const e of events) if (e.type === "tool_use" || e.type === "tool_result") e.payload = { ...e.payload, parentToolUseId: line.parent_tool_use_id };

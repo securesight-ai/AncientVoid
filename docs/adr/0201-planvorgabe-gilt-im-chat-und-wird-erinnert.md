@@ -41,3 +41,5 @@ https://code.claude.com/docs/en/best-practices
   Plan deshalb nicht, obwohl er geschrieben war, und der Mensch sah ihn auch nicht.
 - **Im Chat passt der Plan in 200 Zeichen**, damit er als Nachricht ankommt. Die ausführliche Fassung steht in der Stand-Datei.
 - **Wegwerf-Proben in `/tmp` mit relativem Ziel und Skripte, die nur Notizen schreiben, zählen nicht mehr** als Code-Edit.
+- **Nur was ein Mensch schreibt, beginnt einen neuen Auftrag** (BUG-0531): Vermerke der CLI und Aufträge an Subagenten setzen den Plan nicht mehr
+  zurück. Ein Schreibziel gehört zum letzten `cd` davor.

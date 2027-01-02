@@ -12,7 +12,7 @@ const PATCHED_FILE = new RegExp(String.raw`\*\*\* (?:Add|Update|Delete) File: ${
 /** Schreibzugriffe der Shell; `from` begrenzt, womit ein Ziel beginnen darf. */
 const shellWrites = (from: string): RegExp[] => [
   new RegExp(String.raw`(?:>>?|\btee\s+(?:-a\s+)?)\s*[\\"']*${from}${PATH}${CODE}`, "i"),
-  new RegExp(String.raw`\bsed\s+(?:-\w+\s+)*-i[^|;&]*\s[\\"']*${from}${PATH}${CODE}`, "i"),
+  new RegExp(String.raw`\bsed\s+(?:-\w+\s+)*-i[^|;&\n]*\s[\\"']*${from}${PATH}${CODE}`, "i"),
 ];
 const ANYWHERE = shellWrites("");
 /** Wer nur in `/tmp/…` arbeitet, schreibt mit relativem Ziel eine Wegwerf-Probe (sim/P0096). */
@@ -20,10 +20,18 @@ const ABSOLUTE = shellWrites(String.raw`(?=[\/~$])`);
 const APPLY = /\bgit\s+apply\b(?!\s+--(?:check|stat))/;
 const SCRIPTED = /\.write_text\(|\bwriteFileSync\(/;
 const NAMED_CODE = new RegExp(String.raw`["'\x60]${PATH}${CODE}`, "i");
-const inScratchOnly = (text: string): boolean => {
-  const dirs = [...text.matchAll(/\bcd\s+[\\"']*([^\s"'\\;&|]+)/g)].map((m) => m[1]!);
-  return dirs.length > 0 && dirs.every((dir) => /^\/(?:var\/)?tmp(?:\/|$)/.test(dir));
-};
+const CD = /(?:^|[\s;&|("'`])cd\s+[\\"']*([^\s"'\\;&|)]+)/g;
+/** Jedes Ziel gehört zum letzten `cd` davor (BUG-0531). Ein relatives `cd` bleibt, wo es ist. */
+function writesCode(text: string): boolean {
+  let scratch = false;
+  let from = 0;
+  for (const match of text.matchAll(CD)) {
+    if ((scratch ? ABSOLUTE : ANYWHERE).some((write) => write.test(text.slice(from, match.index)))) return true;
+    if (/^[/~$]/.test(match[1]!)) scratch = /^\/(?:var\/)?tmp(?:\/|$)/.test(match[1]!);
+    from = match.index + match[0].length;
+  }
+  return (scratch ? ABSOLUTE : ANYWHERE).some((write) => write.test(text.slice(from)));
+}
 
 /** Der Aufruf als Text; gekürzte Aufrufe bringen ihren Anfang schon als Text mit. */
 export const callText = (payload: Record<string, unknown>): string => (typeof payload.preview === "string" ? payload.preview : JSON.stringify(payload));
@@ -33,7 +41,7 @@ export function changesCode(payload: Record<string, unknown>): boolean {
   const name = typeof payload.name === "string" ? payload.name : (/"name"\s*:\s*"([^"]+)"/.exec(text)?.[1] ?? "");
   if (EDIT_TOOL.test(name)) return EDITED_FILE.test(text) || PATCHED_FILE.test(text);
   if (!/"command"\s*:/.test(text)) return false;
-  return (inScratchOnly(text) ? ABSOLUTE : ANYWHERE).some((write) => write.test(text)) || APPLY.test(text) || (SCRIPTED.test(text) && NAMED_CODE.test(text));
+  return writesCode(text.replace(/(?<!\\)\\n/g, "\n")) || APPLY.test(text) || (SCRIPTED.test(text) && NAMED_CODE.test(text));
 }
 
 /** Der Plan nach `plan-vor-code` nennt mindestens Ziel und Nachweis, im Chat in Alltagssprache und mit Fettschrift. */

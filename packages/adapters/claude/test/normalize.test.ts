@@ -188,6 +188,15 @@ describe("Buchhaltungszeilen des Transkripts (ADR-0040)", () => {
     expect(normalizeClaudeLine({ type: "assistant", message: { content: [{ type: "text", text: "Klar" }] } })[0]!.type).toBe("assistant");
   });
 
+  it("BUG-0531: Vermerke der CLI und Aufträge an Subagenten sind keine Nachricht des Menschen", () => {
+    const user = (text: string, extra: Record<string, unknown>) => normalizeClaudeLine({ type: "user", message: { role: "user", content: [{ type: "text", text }] }, ...extra });
+    expect(user("[Image: original 2358x1704, displayed at 2000x1445.]", { isSynthetic: true, parent_tool_use_id: null })).toEqual([]);
+    expect(user("[Image: original 2358x1704, displayed at 2000x1445.]", { isMeta: true })).toEqual([]);
+    expect(user("Read these three pages", { parent_tool_use_id: "toolu_1" })).toEqual([]);
+    const mixed = normalizeClaudeLine({ type: "user", isSynthetic: true, message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_1", content: "ok" }, { type: "text", text: "Vermerk" }] } });
+    expect(mixed.map((e) => e.type)).toEqual(["tool_result"]);
+  });
+
   it("ein wirklich unbekannter Typ bleibt laut", () => {
     const events = normalizeClaudeLine({ type: "etwas-neues" });
     expect(events[0]!.summary).toContain("unhandled stream-json type");

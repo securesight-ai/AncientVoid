@@ -206,3 +206,4 @@ sie wird kein Issue nachträglich angelegt.
 | BUG-0445 | d | Fix gemergt (`f651681dd`), Geräte-Bestätigung in P000 T000.95 — kein Issue nachgetragen |
 | BUG-0510 | d | erledigt (PR #1958) im Zuge von EPIC-P128 — kein Issue nachgetragen |
 | BUG-0529 | d | erledigt mit PR #2138 — kein Tracker-Issue |
+| BUG-0531 | d | Fix im PR, kein Tracker-Issue |
