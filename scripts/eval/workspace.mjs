@@ -32,9 +32,12 @@ async function skillDigest(directory, subpath = "") {
 }
 
 // Jede Arbeitskopie ist ein eigenes, sauberes Git-Repo: Sonst gilt dem Hub ein umgebendes Repo als Projekt
-// (parallele Läufe kollidieren, der Agent sieht fremden Verlauf).
+// (parallele Läufe kollidieren, der Agent sieht fremden Verlauf). Ohne die Git-Umgebung des Benutzers: Ein
+// globaler Hook (gitleaks, Unterschriften) ließ sonst jeden Startcommit scheitern — stumm, mit Exit 1 (BUG-0530).
+const WORKSPACE_GIT_ENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+
 export async function snapshotWorkspace(directory) {
-  const git = (...args) => run("git", ["-c", "user.name=bench", "-c", "user.email=bench@invalid", "-c", "commit.gpgsign=false", ...args], { cwd: directory, maxBuffer: 8 * 1024 * 1024 });
+  const git = (...args) => run("git", ["-c", "user.name=bench", "-c", "user.email=bench@invalid", "-c", "commit.gpgsign=false", ...args], { cwd: directory, maxBuffer: 8 * 1024 * 1024, env: WORKSPACE_GIT_ENV });
   await git("init", "-q");
   await git("add", "-A");
   await git("commit", "-q", "--allow-empty", "-m", "start");
