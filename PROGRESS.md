@@ -36,6 +36,11 @@ Frühere Versuche und Messungen stehen im [Problemindex](sim/INDEX.md). P30 und 
   AC-P91-18). P117 hängt für Empfehlungen von P102 ab.
 
 ## Betrieb und Abnahme
+- Die lokalen Messserien (P84 Kernserie n=5, 50 Läufe; P90 Scan an/aus n=5×10, 100 Läufe) starten Sonntag
+  3.1.2027 um 5:00 Uhr über den dauerhaften Timer `messstand-nacht-2027-01-03` am Prüfstand-Hub mit Halogen
+  auf dem Evo; Energie über den Vermittler `hub-lesen`. Die Kette ist mit einem Durchstich belegt (4 von 4 Läufen,
+  5–7 Minuten je Lauf); der Start am 2.1. scheiterte dreimal an der Verdrahtung (P0095), zuletzt am globalen
+  Git-Hook des Benutzers (BUG-0530). Auswertung und Bericht stehen aus.
 - P0091 (#2128, gemergt) erklärt eine abgebrochene Passkey-Registrierung für den aktuellen Host.
   Am Android-Gerät bleibt zu prüfen, ob der Anbieter die Registrierung abschließt.
 - P0088 begrenzt Neustartvorschläge auf ausgefallene Benutzer-Units im Soll. Nach Ablauf oder Nein
