@@ -202,6 +202,11 @@ describe("Ohne Plan kein Code (ADR-0201)", () => {
     t.emit(id, antwort("**Plan**\n- **Ziel:** Die Frage wartet.\n- **Nachweis:** Eine Probe."), edit("/p/src/a.ts"));
     await ruhig(hub, id, 1);
     expect(await erinnerungen(hub, id)).toEqual([]);
+    // Manche Anbieter liefern lange Zwischentexte nur gekürzt als Denk-Text (P0095). Der Plan in der Stand-Datei zählt deshalb auch.
+    await hub.sessions.steer(id, { kind: "prompt", text: "Und weiter" });
+    t.emit(id, { type: "tool_use", summary: "bash", payload: { id: "s", name: "Bash", input: { command: "cat >> /p/PROGRESS.md <<'E'\nPLAN\nZiel:      x\nNachweis:  y\nE" } } }, edit("/p/src/b.ts"));
+    await ruhig(hub, id, 3);
+    expect(await erinnerungen(hub, id)).toEqual([]);
     const ohne = await planSetup(cleanups, { midTurn: true });
     const other = ohne.boot();
     const quiet = await create(other, ohne.dir);

@@ -16,6 +16,8 @@ describe("Code-Edit erkennen (ADR-0201)", () => {
     [shell("echo x | tee -a run.sh")],
     [shell("python3 - <<'E'\np=pathlib.Path('a.ts');p.write_text('x')\nE")],
     [shell("git apply --index fix.patch")],
+    [shell("cd /tmp/probe && cat > /home/u/p/src/a.ts <<'E'\nx\nE")],
+    [shell("cd /tmp/probe; cd ~/p && cat > a.py <<'E'\nx\nE")],
   ])("ja: %j", (payload) => expect(changesCode(payload)).toBe(true));
 
   it.each([
@@ -26,6 +28,9 @@ describe("Code-Edit erkennen (ADR-0201)", () => {
     [shell("npx vitest run a.test.ts > /tmp/log.txt 2>&1")],
     [shell("cat > /tmp/x/probe.sh <<'E'\nls\nE")],
     [shell("git apply --check fix.patch")],
+    // Fehlalarme vom 01.01.2027 (P0095): Wegwerf-Ordner mit relativem Ziel und Notizen per Skript.
+    [shell("mkdir -p /tmp/probe && cd /tmp/probe && cat > saat.py <<'E'\nprint(1)\nE")],
+    [shell("python3 - <<'E'\np=pathlib.Path('docs/PROGRESS.md');p.write_text('x')\nE")],
     [shell("sed -n 1,20p src/a.ts")],
   ])("nein: %j", (payload) => expect(changesCode(payload)).toBe(false));
 

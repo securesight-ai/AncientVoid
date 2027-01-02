@@ -14,8 +14,9 @@ import type { NormalizedEvent } from "./event.ts";
  * Fassung 8 (ADR-0192): vor dem ersten Code-Edit steht ein Plan; der Agent kennt den Pfad der Anleitung und ihrer zwei Prüfungen.
  * Fassung 9 (ADR-0194): das Review-Angebot steht als Zeile `Folgefragen:`; nach fünf Minuten Ruhe schickt es der Hub einmal ab.
  * Fassung 10 (ADR-0201): die Planvorgabe gilt auch im Chat, und vor dem Plan steht eine Websuche.
+ * Fassung 11 (sim/P0095): im Chat passt der Plan in 200 Zeichen; längere Zwischentexte kamen bei Claude nur als gekürzter Denk-Text an.
  */
-export const SESSION_RULES_VERSION = 10;
+export const SESSION_RULES_VERSION = 11;
 export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";
 export const LEARNING_LOOP_PROJECT_DEFAULT = "docs/learning-loop.md";
 export const SESSION_RULES = [
@@ -38,7 +39,7 @@ const reviewRule = (skill: string): string =>
  */
 const planGuideRule = (skill: string, chat = false): string => {
   const dir = skill.replace(/plan-vor-code\/SKILL\.md$/, "");
-  return `[AncientVoid] Plan vor Code: Bevor du die erste Datei mit Programmcode änderst, suchst du im Web nach dem Stand der Technik, und dein Plan steht in der Antwort und in der Stand-Datei. Lies dafür \`${skill}\`; die zwei Pflichtprüfungen der Planphase stehen in \`${dir}anti-over-engineering/SKILL.md\` und \`${dir}standalone-tool-check/SKILL.md\`. Für Fragen, Suchen oder eine einzelne Tippfehlerzeile brauchst du keinen Plan.${chat ? " Den Plan schickst du dem Menschen als eigene kurze Nachricht, bevor du etwas änderst: in Alltagssprache, ohne Dateinamen und Pfade, mit den Zeilen „Ziel:“, „Recherche:“, „Nicht dabei:“, „Schritte:“ und „Nachweis:“. In der Stand-Datei allein zählt er nicht, dort sieht ihn der Mensch nicht." : ""}`;
+  return `[AncientVoid] Plan vor Code: Bevor du die erste Datei mit Programmcode änderst, suchst du im Web nach dem Stand der Technik, und dein Plan steht in der Antwort und in der Stand-Datei. Lies dafür \`${skill}\`; die zwei Pflichtprüfungen der Planphase stehen in \`${dir}anti-over-engineering/SKILL.md\` und \`${dir}standalone-tool-check/SKILL.md\`. Für Fragen, Suchen oder eine einzelne Tippfehlerzeile brauchst du keinen Plan.${chat ? " Den Plan schickst du dem Menschen als eigene kurze Nachricht, bevor du etwas änderst: in Alltagssprache, ohne Dateinamen und Pfade, höchstens 200 Zeichen, mit „Ziel:“, „Nicht dabei:“ und „Nachweis:“. Längere Zwischentexte kommen bei manchen Anbietern nur gekürzt an. Die ausführliche Fassung samt Recherche gehört in die Stand-Datei." : ""}`;
 };
 
 export const sessionRulesSettingsPath = "/api/settings/session-rules";

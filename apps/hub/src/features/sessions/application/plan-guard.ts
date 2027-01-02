@@ -11,7 +11,7 @@
  * Der Hub ändert die Liste nie selbst. Der Stand hier ist flüchtig: Nach einem Neustart zählt er von vorn.
  */
 import { isLoopAdapter, isPlanTool, planCounts, planList, planToolName, SESSION_PLAN_REMINDER, SESSION_PLAN_UPDATED, type Ack, type EmittedEvent, type NormalizedEvent, type SessionTask } from "@ancientvoid/contracts";
-import { changesCode, showsPlan } from "../domain/code-edit.ts";
+import { callText, changesCode, showsPlan } from "../domain/code-edit.ts";
 import { lostTasks } from "../domain/session-plan.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 
@@ -83,6 +83,8 @@ export class PlanGuard {
       else if (event.type === "tool_use" && !isPlanTool(planToolName(event.payload))) {
         watch.since++;
         watch.tools++;
+        // Lange Zwischentexte kommen bei manchen Anbietern nur gekürzt an (sim/P0095): Der Plan in der Stand-Datei zählt auch.
+        if (showsPlan(callText(event.payload).replace(/\\+n/g, "\n"))) watch.planned = true;
         unplanned ||= !watch.planned && changesCode(event.payload);
       }
     }
